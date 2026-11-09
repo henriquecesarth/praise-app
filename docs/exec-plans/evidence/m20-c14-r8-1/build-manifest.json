@@ -1,0 +1,25 @@
+{
+  "project": "prj_IXyRDcVckZ5E15nVWPch1YKD9m5S",
+  "team": "team_ylfphncn6owT7qNenQR0kyjY",
+  "target": "preview",
+  "branch": "feat/m20-phase-2a-android-share",
+  "head": "452a2558e9fbb16e509a99a682c368e329821d15",
+  "scopeOnlyPdfHeader": true,
+  "checks": {
+    "backendCorrect": true,
+    "twoPixelGuard": true,
+    "wrapping": true,
+    "marker": true,
+    "routes": true
+  },
+  "assets": [
+    {
+      "path": "/assets/index-Bhb5fAPY.js",
+      "sha256": "31d765a55ac715e1ec6674dab56099845dd59f1895038ba8ce118034a3e1b8b3"
+    },
+    {
+      "path": "/assets/index-MUD_a2Sn.css",
+      "sha256": "90400a606f5553294ac8d4e6cbbbd6cef71c5aacdd3d4931e47cf3837d8db4db"
+    }
+  ]
+}

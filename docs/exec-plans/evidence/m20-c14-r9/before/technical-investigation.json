@@ -1,0 +1,63 @@
+{
+  "wrapper": {
+    "width": 718.109375,
+    "height": 0,
+    "position": "fixed",
+    "left": "-10000px",
+    "top": "0px",
+    "overflow": "hidden",
+    "maxHeight": "0px"
+  },
+  "root": {
+    "width": 718.109375,
+    "height": 182.25,
+    "scrollWidth": 718,
+    "clientWidth": 718,
+    "offsetWidth": 718,
+    "paddingLeft": "0px",
+    "paddingRight": "0px",
+    "boxSizing": "border-box"
+  },
+  "header": {
+    "width": 718.109375,
+    "height": 29.5,
+    "left": -10000,
+    "right": -9281.890625,
+    "paddingRight": "2px",
+    "gap": "16px",
+    "display": "flex",
+    "justifyContent": "space-between"
+  },
+  "titleGroup": {
+    "width": 593.21875,
+    "right": -9406.78125,
+    "gap": "16px"
+  },
+  "marker": {
+    "text": "Min. Infantil IBBP",
+    "width": 106.890625,
+    "height": 19.5,
+    "left": -9390.78125,
+    "right": -9283.890625,
+    "scrollWidth": 107,
+    "clientWidth": 107,
+    "offsetWidth": 107,
+    "flex": "0 1 auto",
+    "whiteSpace": "normal",
+    "overflowWrap": "break-word",
+    "boxSizing": "border-box",
+    "textAlign": "right",
+    "fontFamily": "Arial, Helvetica, sans-serif",
+    "fontSize": "13px",
+    "fontWeight": "600"
+  },
+  "gapBetweenTitleGroupAndMarker": 16,
+  "clearanceFromRootRight": 2,
+  "canvasTextMeasurement": {
+    "text": "Min. Infantil IBBP",
+    "width": 106.8818359375,
+    "actualBoundingBoxLeft": 0,
+    "actualBoundingBoxRight": 107.2109375,
+    "font": "600 13px Arial, Helvetica, sans-serif"
+  }
+}

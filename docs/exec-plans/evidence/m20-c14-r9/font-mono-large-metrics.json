@@ -1,0 +1,28 @@
+{
+  "id": "font-mono-large",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "Min. Infantil IBBP",
+  "font": "monospace",
+  "size": 24,
+  "description": "6a. Monospace tamanho 24px",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Min. Infantil IBBP",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1876
+  },
+  "safeDistanceCanvasPx": 27,
+  "safeDistanceCssPx": 13.5,
+  "isFullyInsideCanvas": true,
+  "hash": "833fcf6f4eab7af37eb78a25aaeedf664148452df75c11a4b171efc40384f958",
+  "sameBlobHash": true
+}

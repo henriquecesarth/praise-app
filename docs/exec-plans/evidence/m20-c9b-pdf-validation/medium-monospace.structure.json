@@ -1,0 +1,36 @@
+{
+  "file": "medium-monospace.pdf",
+  "pages": [
+    {
+      "page": 1,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I0",
+          "filename": "medium-monospace-page-1.jpg",
+          "width": 1438,
+          "height": 2096
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I1",
+          "filename": "medium-monospace-page-2.jpg",
+          "width": 1438,
+          "height": 242
+        }
+      ]
+    }
+  ],
+  "note": "Actual html2pdf pages are raster JPEGs; fonts are rendered pixels, not embedded searchable fonts."
+}

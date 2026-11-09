@@ -1,0 +1,200 @@
+[
+  {
+    "file": "reported-min-infantil.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 140.87,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "alphabet-p.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 140.87,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "long-marker.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 103.6,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "empty-marker.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 140.87,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "long-both.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 117.35,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "font-mono-large.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 39.13,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "font-courier-small.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 168.88,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "font-times-medium.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 113.12,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "file": "font-verdana-large.pdf",
+    "totalPages": 1,
+    "pages": [
+      {
+        "page": 1,
+        "a4DimensionsMm": {
+          "width": 210,
+          "height": 297
+        },
+        "placements": [
+          {
+            "leftMm": 10,
+            "rightMm": 10,
+            "topMm": 10,
+            "bottomWhitespaceMm": 75.86,
+            "widthMm": 190
+          }
+        ]
+      }
+    ]
+  }
+]

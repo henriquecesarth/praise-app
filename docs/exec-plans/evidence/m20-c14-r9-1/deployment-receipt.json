@@ -1,0 +1,35 @@
+{
+  "deploymentId": "dpl_Cv6XfGwssGVvoLFCsQyJTGPzsBi2",
+  "url": "https://praise-app-m7tn-mtjbm28yk-henriquecesarths-projects.vercel.app",
+  "readyState": "READY",
+  "target": null,
+  "alias": "praise-app-m7tn-git-feat-m20-p-904232-henriquecesarths-projects.vercel.app",
+  "aliasBefore": "dpl_5stHGxxCzB8oku9Yvbr7bC4QkT8k",
+  "aliasAfter": "dpl_Cv6XfGwssGVvoLFCsQyJTGPzsBi2",
+  "previousDeploymentPreserved": "dpl_5stHGxxCzB8oku9Yvbr7bC4QkT8k",
+  "rollbackM20C13": "dpl_6G2oZpyJW4ggsYVUxmHBWRx4keHn",
+  "backendId": "dpl_FqJPG3H3rTXHWVVVtZd9Jz4vTy8c",
+  "backendUrl": "https://praise-qvjml6wfi-henriquecesarths-projects.vercel.app/api/v1",
+  "projectId": "prj_IXyRDcVckZ5E15nVWPch1YKD9m5S",
+  "teamId": "team_ylfphncn6owT7qNenQR0kyjY",
+  "branch": "feat/m20-phase-2a-android-share",
+  "assets": {
+    "js": "/assets/index-BVS6yUjl.js",
+    "css": "/assets/index-MUD_a2Sn.css"
+  },
+  "r9FixIncluded": {
+    "headerPaddingRight12px": true,
+    "markerInlineBlock": true,
+    "wordBreakBreakWord": true,
+    "overflowWrapBreakWord": true,
+    "backendPreviewUrl": true
+  },
+  "preAliasSmokePassed": true,
+  "aliasSmokePassed": true,
+  "protectionUnchanged": true,
+  "productionDeployment": false,
+  "tests": 62,
+  "e2eScenarios": 22,
+  "realPdfScenarios": 9,
+  "manualAuthenticatedVerification": "NOT_EXECUTED: no legitimate session available in isolated runner"
+}

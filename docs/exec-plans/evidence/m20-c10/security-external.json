@@ -1,0 +1,46 @@
+{
+  "/api/health": {
+    "status": 200,
+    "cors": true,
+    "body": {
+      "status": "ok",
+      "service": "praise-backend",
+      "preview": true,
+      "timestamp": "2026-11-03T14:50:38.524Z"
+    }
+  },
+  "/api/v1/auth/me": {
+    "status": 401,
+    "cors": true,
+    "body": {
+      "error": {
+        "message": "Token de autenticação não fornecido."
+      }
+    }
+  },
+  "rateLimit": [
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    400,
+    429
+  ],
+  "otherHosts": [
+    {
+      "host": "praise-gnzzgrp0w",
+      "status": 302,
+      "SSO": true
+    },
+    {
+      "host": "praise-r95710qil",
+      "status": 302,
+      "SSO": true
+    }
+  ]
+}

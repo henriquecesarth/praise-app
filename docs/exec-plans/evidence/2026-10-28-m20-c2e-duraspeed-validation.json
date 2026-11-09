@@ -12,7 +12,7 @@
   ],
   "device": {
     "model": "Lenovo TB-J616F (Lenovo Tab P11 Plus)",
-    "serial": "REDACTED_DEVICE_IDENTIFIER",
+    "serial": "HND29KG9",
     "android_version": "12",
     "api_level": 31,
     "soc_manufacturer": "Mediatek",
@@ -34,7 +34,7 @@
     "detail": "STEP 1 TIMEOUT on local HTML after 10s. onPageStarted/onPageFinished never fired. AMS logcat logged: 'bringUpServiceLocked, suppress to start service!'. ServiceRecord was in Pending services with app=null, binder=null, hasBound=false."
   },
   "temporary_change_authorized": {
-    "command": "adb -s REDACTED_DEVICE_IDENTIFIER shell settings put global setting.duraspeed.enabled 0",
+    "command": "adb -s HND29KG9 shell settings put global setting.duraspeed.enabled 0",
     "verified_value": "0",
     "scope": "Authorized strictly for temporary validation of M20-C2E without reboot, data wipe, or commit."
   },
@@ -67,7 +67,7 @@
     }
   },
   "original_setting_restored": {
-    "command": "adb -s REDACTED_DEVICE_IDENTIFIER shell settings delete global setting.duraspeed.enabled",
+    "command": "adb -s HND29KG9 shell settings delete global setting.duraspeed.enabled",
     "result": "Deleted 1 rows",
     "confirmed_value": null
   },

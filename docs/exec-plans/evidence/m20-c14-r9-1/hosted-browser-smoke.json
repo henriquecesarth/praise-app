@@ -1,0 +1,10 @@
+{
+  "browserVersion": "Chrome headless",
+  "alias": "https://praise-app-m7tn-git-feat-m20-p-904232-henriquecesarths-projects.vercel.app/cifras",
+  "responseStatus": 200,
+  "finalUrl": "https://vercel.com/login",
+  "deploymentProtectionActive": true,
+  "credentialSource": "NONE - fresh isolated browser context",
+  "appAuthenticatedTests": "BLOCKED: no legitimate synthetic session available to runner",
+  "manualAuthenticatedVerification": "READY_FOR_MANUAL_VERIFICATION: owner can sign in with authorized session to verify exact marker"
+}

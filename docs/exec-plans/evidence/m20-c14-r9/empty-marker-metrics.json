@@ -1,0 +1,28 @@
+{
+  "id": "empty-marker",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "",
+  "font": "Times New Roman",
+  "size": 13,
+  "description": "4. Marcador vazio",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "",
+  "markerRightClearance": null,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1106
+  },
+  "safeDistanceCanvasPx": null,
+  "safeDistanceCssPx": null,
+  "isFullyInsideCanvas": true,
+  "hash": "b212e5c9b1b471d9b066d4247d502a0cc87ede038ced424146befbb563e46b74",
+  "sameBlobHash": true
+}

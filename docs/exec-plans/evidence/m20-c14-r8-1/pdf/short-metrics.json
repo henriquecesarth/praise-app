@@ -1,0 +1,20 @@
+{
+  "id": "short",
+  "marker": "IBBP",
+  "title": "Meu universo",
+  "font": "Georgia",
+  "size": 10,
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "2px",
+  "markerText": "IBBP",
+  "markerRightClearance": 2,
+  "markerOverflow": false,
+  "effectiveKey": true,
+  "lineSpacing": "0px",
+  "pages": 1,
+  "sameBlobHash": true,
+  "hash": "3b99f00d733c1ad667ece9a3e348d8f865860057a270485325f0cfe4d174fd1f",
+  "engineCalls": 1
+}

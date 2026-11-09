@@ -1,0 +1,14 @@
+{
+  "project": "demo-m20-c4c",
+  "snapshot": "latest persisted C4C synthetic chord",
+  "original_key": "Bb",
+  "displayed_key": "Bb",
+  "capo": "0",
+  "six_tab_rows": 6,
+  "sections_preserved": true,
+  "slash_chords_preserved": true,
+  "literal_title_tag_preserved": true,
+  "literal_artist_tag_preserved": true,
+  "content_characters": 571,
+  "credentials_logged": false
+}

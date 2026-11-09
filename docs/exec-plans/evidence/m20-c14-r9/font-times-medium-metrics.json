@@ -1,0 +1,28 @@
+{
+  "id": "font-times-medium",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "Min. Infantil IBBP",
+  "font": "Times New Roman",
+  "size": 16,
+  "description": "6c. Times New Roman tamanho 16px",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Min. Infantil IBBP",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1316
+  },
+  "safeDistanceCanvasPx": 26,
+  "safeDistanceCssPx": 13,
+  "isFullyInsideCanvas": true,
+  "hash": "a26f451d22540143095007b4fd7eb43bbb038cad81715548ccbb679e67ac8485",
+  "sameBlobHash": true
+}

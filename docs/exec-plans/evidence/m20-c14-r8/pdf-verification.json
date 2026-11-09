@@ -1,0 +1,180 @@
+[
+  {
+    "id": "reported",
+    "pages": 1,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 178.12575664503166
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": 2,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  },
+  {
+    "id": "short",
+    "pages": 1,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 198.2093703059805
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": 2,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  },
+  {
+    "id": "long",
+    "pages": 1,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 9.999999999999972,
+        "bottomWhitespaceMm": 94.6202051074023
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": 2,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  },
+  {
+    "id": "empty",
+    "pages": 1,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 9.999999999999991,
+        "bottomWhitespaceMm": 158.0421429840828
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": null,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  },
+  {
+    "id": "long-both",
+    "pages": 1,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 82.20007560655232
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": 2,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  },
+  {
+    "id": "mono",
+    "pages": 9,
+    "margins": [
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 10.00000000000001
+      },
+      {
+        "a4WidthMm": 210.0015555555555,
+        "a4HeightMm": 297.0000833333333,
+        "leftMm": 10,
+        "rightMm": 10.00000000000001,
+        "topMm": 10.00000000000001,
+        "bottomWhitespaceMm": 242.3404687451707
+      }
+    ],
+    "sameBlobHash": true,
+    "firstPreviewJpegMatchesEmbeddedPdfJpeg": true,
+    "markerRightClearance": 2,
+    "sourceOverflow": false,
+    "lineSpacing": "0px"
+  }
+]

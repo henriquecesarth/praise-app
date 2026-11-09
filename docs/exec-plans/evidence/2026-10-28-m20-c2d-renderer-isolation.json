@@ -65,7 +65,7 @@
     "APP_CODE_DEFECT": "false",
     "SYSTEM_DEFECT": "true",
     "FIX_APPLIED": "NONE (Unbypassable by application code without unauthorized system reconfiguration / data wipe / reboot)",
-    "TESTS": "Test A: dumpsys webviewupdate, services, processes, dropbox, logcat; Test B: mobile/tool/m20_c2d_minimal_webview.dart on Lenovo TB-J616F (REDACTED_DEVICE_IDENTIFIER); Test C: second environment check (none available); Test D: evaluation of fix feasibility within authorized boundaries",
+    "TESTS": "Test A: dumpsys webviewupdate, services, processes, dropbox, logcat; Test B: mobile/tool/m20_c2d_minimal_webview.dart on Lenovo TB-J616F (HND29KG9); Test C: second environment check (none available); Test D: evaluation of fix feasibility within authorized boundaries",
     "EVIDENCE": "docs/exec-plans/evidence/2026-10-28-m20-c2d-renderer-isolation.json",
     "NEXT_ACTION": "Preserve experimental capture disabled by default. Escalate root cause evidence to product architecture: MediaTek/Lenovo DuraSpeed suppresses isolated child processes (SandboxedProcessService) in third-party debug/unwhitelisted apps, rendering in-process isolated WebView startup non-viable on this device without system-level whitelisting or alternative headless acquisition."
   }

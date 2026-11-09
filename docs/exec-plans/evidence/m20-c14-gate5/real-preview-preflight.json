@@ -1,0 +1,19 @@
+{
+  "health": {
+    "status": 200,
+    "service": "praise-backend",
+    "preview": true
+  },
+  "unauthenticatedApi": {
+    "status": 401,
+    "allowOrigin": null
+  },
+  "localBrowser": {
+    "readable": false,
+    "error": "Failed to fetch"
+  },
+  "authenticatedStaging": "NOT_EXECUTED",
+  "stagingProjectRuntimeIdentity": "Unknown / Not yet verified",
+  "credentialsUsed": false,
+  "remoteWrites": 0
+}

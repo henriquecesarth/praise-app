@@ -1,0 +1,44 @@
+[
+  {
+    "path": "/",
+    "outputLength": 2201,
+    "hasHtmlRoot": true,
+    "hasAssets": true,
+    "hasFix": null
+  },
+  {
+    "path": "/cifras",
+    "outputLength": 2064,
+    "hasHtmlRoot": true,
+    "hasAssets": true,
+    "hasFix": null
+  },
+  {
+    "path": "/cifras/nova",
+    "outputLength": 2063,
+    "hasHtmlRoot": true,
+    "hasAssets": true,
+    "hasFix": null
+  },
+  {
+    "path": "/cifras/m20-c14-smoke/editar",
+    "outputLength": 2064,
+    "hasHtmlRoot": true,
+    "hasAssets": true,
+    "hasFix": null
+  },
+  {
+    "path": "/assets/index-BVS6yUjl.js",
+    "outputLength": 950187,
+    "hasHtmlRoot": null,
+    "hasAssets": null,
+    "hasFix": true
+  },
+  {
+    "path": "/assets/index-MUD_a2Sn.css",
+    "outputLength": 168016,
+    "hasHtmlRoot": null,
+    "hasAssets": null,
+    "hasFix": null
+  }
+]

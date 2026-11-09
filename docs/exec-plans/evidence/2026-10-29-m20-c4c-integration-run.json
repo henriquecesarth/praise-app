@@ -1,0 +1,40 @@
+{
+  "environment": "local real app + Auth/Firestore emulators",
+  "project": "demo-m20-c4c",
+  "persistence_mocks": false,
+  "hosted_persistence": "NOT_EXECUTED",
+  "real_write_read": true,
+  "write_failure": "Injected gRPC7 on Commit, no mock persistence, no success/partial record; recovery saved once",
+  "stored_xss": "No execution/HTML nodes after fresh authenticated context, reload, workspace and PDF DOM; PDF binary not regenerated",
+  "html_payloads": [
+    "script",
+    "event attributes",
+    "javascript/data URLs",
+    "SVG",
+    "iframe srcdoc",
+    "malformed HTML",
+    "encoded tag in title/artist",
+    "literal HTML in lyrics"
+  ],
+  "isolation": {
+    "cross_user_statuses": [
+      404,
+      404,
+      404
+    ],
+    "shared_ministry_does_not_share_chord": 404,
+    "foreign_ministry": 403,
+    "links_partitioned": true
+  },
+  "limits": {
+    "valid_large_payload": 200,
+    "unicode_import_save_read_exact": true,
+    "text_schema": 400,
+    "html_schema": 400,
+    "transport_budget": 413,
+    "invalid_json": 400,
+    "dangerous_source_urls": "rejected"
+  },
+  "save_reopen": "Exact content+metadata via Firestore REST and genuine newly signed-in Auth emulator ID token in fresh browser context",
+  "result": "PASS_LOCAL_REAL_INTEGRATION"
+}

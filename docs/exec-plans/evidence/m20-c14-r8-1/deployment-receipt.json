@@ -1,0 +1,93 @@
+{
+  "deploymentId": "dpl_5stHGxxCzB8oku9Yvbr7bC4QkT8k",
+  "url": "https://praise-app-m7tn-rvk8sibng-henriquecesarths-projects.vercel.app",
+  "readyState": "READY",
+  "target": null,
+  "alias": "praise-app-m7tn-git-feat-m20-p-904232-henriquecesarths-projects.vercel.app",
+  "aliasBefore": "dpl_EJfKuTikmQhLKoBEZNvuUYdAjLRx",
+  "aliasAfter": "dpl_5stHGxxCzB8oku9Yvbr7bC4QkT8k",
+  "previousDeploymentPreserved": "READY",
+  "rollbackM20C13": "dpl_6G2oZpyJW4ggsYVUxmHBWRx4keHn",
+  "backendId": "dpl_FqJPG3H3rTXHWVVVtZd9Jz4vTy8c",
+  "backendUrl": "praise-qvjml6wfi-henriquecesarths-projects.vercel.app",
+  "projectId": "prj_IXyRDcVckZ5E15nVWPch1YKD9m5S",
+  "teamId": "team_ylfphncn6owT7qNenQR0kyjY",
+  "branch": "feat/m20-phase-2a-android-share",
+  "preAliasSmoke": [
+    {
+      "path": "/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "utf16Length": 1669,
+      "fnv1aUtf16": "c5d1964e",
+      "assets": [
+        "/assets/index-Bhb5fAPY.js",
+        "/assets/index-MUD_a2Sn.css"
+      ]
+    },
+    {
+      "path": "/cifras",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "utf16Length": 1506,
+      "fnv1aUtf16": "424b31d3",
+      "assets": [
+        "/assets/index-Bhb5fAPY.js",
+        "/assets/index-MUD_a2Sn.css"
+      ]
+    },
+    {
+      "path": "/cifras/nova",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "utf16Length": 1506,
+      "fnv1aUtf16": "424b31d3",
+      "assets": [
+        "/assets/index-Bhb5fAPY.js",
+        "/assets/index-MUD_a2Sn.css"
+      ]
+    },
+    {
+      "path": "/cifras/m20-c14-smoke/editar",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "utf16Length": 1506,
+      "fnv1aUtf16": "424b31d3",
+      "assets": [
+        "/assets/index-Bhb5fAPY.js",
+        "/assets/index-MUD_a2Sn.css"
+      ]
+    },
+    {
+      "path": "/assets/index-Bhb5fAPY.js",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "utf16Length": 949513,
+      "fnv1aUtf16": "77f7adee",
+      "fixIncluded": {
+        "guard": true,
+        "wrap": true,
+        "backend": true
+      }
+    },
+    {
+      "path": "/assets/index-MUD_a2Sn.css",
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "utf16Length": 167449,
+      "fnv1aUtf16": "49c048fc"
+    }
+  ],
+  "aliasSmoke": {
+    "status": 200,
+    "assets": [
+      "/assets/index-Bhb5fAPY.js",
+      "/assets/index-MUD_a2Sn.css"
+    ]
+  },
+  "protectionUnchanged": true,
+  "tests": 116,
+  "realPdfScenarios": 6,
+  "manualAuthenticatedVerification": "NOT_EXECUTED: no legitimate session available in isolated runner",
+  "productionDeployment": false
+}

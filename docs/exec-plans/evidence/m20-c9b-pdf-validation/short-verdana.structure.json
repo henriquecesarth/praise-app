@@ -1,0 +1,21 @@
+{
+  "file": "short-verdana.pdf",
+  "pages": [
+    {
+      "page": 1,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I0",
+          "filename": "short-verdana-page-1.jpg",
+          "width": 1438,
+          "height": 668
+        }
+      ]
+    }
+  ],
+  "note": "Actual html2pdf pages are raster JPEGs; fonts are rendered pixels, not embedded searchable fonts."
+}

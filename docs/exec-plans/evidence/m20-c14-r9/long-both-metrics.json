@@ -1,0 +1,28 @@
+{
+  "id": "long-both",
+  "title": "Meu Universo — Celebração Especial de Louvor e Adoração em Comunhão com Todas as Congregações",
+  "artist": "PG & Equipe de Louvor Ministerial IBBP",
+  "key": "G",
+  "marker": "Ministério Infantil IBBP — Coordenação Geral de Música e Adoração Infantil",
+  "font": "Georgia",
+  "size": 13,
+  "description": "5. Título longo e marcador longo simultaneamente",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Ministério Infantil IBBP — Coordenação Geral de Música e Adoração Infantil",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1284
+  },
+  "safeDistanceCanvasPx": 34,
+  "safeDistanceCssPx": 17,
+  "isFullyInsideCanvas": true,
+  "hash": "fe8d8bcad737307bcdfc584533ed7ddcab3101fa1dbb777a4d94613e814ccb8c",
+  "sameBlobHash": true
+}

@@ -1,0 +1,20 @@
+{
+  "id": "empty",
+  "marker": "",
+  "title": "Meu universo",
+  "font": "Times New Roman",
+  "size": 16,
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "2px",
+  "markerText": "",
+  "markerRightClearance": null,
+  "markerOverflow": false,
+  "effectiveKey": true,
+  "lineSpacing": "0px",
+  "pages": 1,
+  "sameBlobHash": true,
+  "hash": "550fcfdc46c1f4ecd19f59a871bc60fa421459714a203ff734353240d37b1c48",
+  "engineCalls": 1
+}

@@ -1,0 +1,28 @@
+{
+  "id": "font-verdana-large",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "Min. Infantil IBBP",
+  "font": "Verdana",
+  "size": 20,
+  "description": "6d. Verdana tamanho 20px",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Min. Infantil IBBP",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1598
+  },
+  "safeDistanceCanvasPx": 26,
+  "safeDistanceCssPx": 13,
+  "isFullyInsideCanvas": true,
+  "hash": "1d7b663a0806a10eeb12f572c03869c5ccdc9f9686c677abcd6e11d9ac6e1480",
+  "sameBlobHash": true
+}
