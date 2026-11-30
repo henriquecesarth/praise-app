@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DashboardView } from './DashboardView';
 import { Ministry, Announcement } from '../types';
 
@@ -322,8 +322,13 @@ describe('DashboardView - Persisted Announcements', () => {
 
   it('10. Phase B: descarta aniversariantes lentos do ministério A após troca para o ministério B', async () => {
     let resolveMembersA!: (v: any[]) => void;
-    const futureMonth = String(new Date().getMonth() + 1).padStart(2, '0');
-    const futureDay = String(new Date().getDate()).padStart(2, '0');
+    // Fixed clock (Date only, so waitFor keeps real timers): "today" as a birthday must also exist in the birth year,
+    // which 29 February does not.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 15, 12));
+    onTestFinished(() => { vi.useRealTimers(); });
+    const futureMonth = '06';
+    const futureDay = '15';
 
     getMinistryMembers.mockImplementation((minId: string) => {
       if (minId === 'min-1') {

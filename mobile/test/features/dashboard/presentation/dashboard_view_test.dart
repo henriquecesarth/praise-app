@@ -164,9 +164,10 @@ void main() {
 
     testWidgets('renders upcoming schedules and announcements correctly',
         (tester) async {
-      final now = DateTime.now();
+      // add() rolls over month and year; summing to `day` did not.
+      final future = DateTime.now().add(const Duration(days: 2));
       final futureDateStr =
-          '${now.year}-${(now.month).toString().padLeft(2, '0')}-${(now.day + 2).toString().padLeft(2, '0')}';
+          '${future.year}-${future.month.toString().padLeft(2, '0')}-${future.day.toString().padLeft(2, '0')}';
 
       repo.schedules = [
         DashboardScheduleSummary(
