@@ -23,9 +23,9 @@ export const STEM_DISPLAY_LABELS_PT_BR: Record<CanonicalStemId, string> = {
 export type ExecutionProviderName = 'wasm' | 'webgpu';
 
 export const MAX_MODEL_BYTES = 512 * 1024 * 1024;
-export const DEFAULT_MAX_AUDIO_SECONDS = 300;
-// 300 s of 44.1 kHz stereo PCM16 is 44 + 52,920,000 bytes; 56 MiB leaves ~11% header/extra-chunk headroom.
-export const MAX_AUDIO_WAV_BYTES = 56 * 1024 * 1024;
+export const DEFAULT_MAX_AUDIO_SECONDS = 600;
+// 600 s of 44.1 kHz stereo PCM16 is 44 + 105,840,000 bytes; 112 MiB leaves ~11% header/extra-chunk headroom.
+export const MAX_AUDIO_WAV_BYTES = 112 * 1024 * 1024;
 export const MAX_SEPARATION_TOTAL_FRAMES = 44100 * DEFAULT_MAX_AUDIO_SECONDS;
 
 /**
@@ -545,7 +545,7 @@ export const DEFAULT_SEPARATION_MODEL_REGISTRY =
 export async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
   if (subtle && typeof subtle.digest === 'function') {
-    // SubtleCrypto hashes exactly the bytes of a view, so no defensive copy is needed (a 300 s stem is ~50 MiB, hashed
+    // SubtleCrypto hashes exactly the bytes of a view, so no defensive copy is needed (a 600 s stem is ~100 MiB, hashed
     // up to four times per run). Only a SharedArrayBuffer-backed view, which digest() rejects, is copied first.
     const shared = typeof SharedArrayBuffer !== 'undefined' && bytes.buffer instanceof SharedArrayBuffer;
     const source: Uint8Array = shared ? bytes.slice() : bytes;
@@ -1051,7 +1051,7 @@ export function decodeWavToStereoFloat32(
 
 /**
  * Incremental twin of `decodeWavToStereoFloat32` (M22-M1): decodes straight into caller-owned channel arrays (e.g. the
- * channels of an AudioBuffer) in slices, yielding between slices so a 300 s stem never blocks the main thread for seconds
+ * channels of an AudioBuffer) in slices, yielding between slices so a 600 s stem never blocks the main thread for seconds
  * and no intermediate left/right pair is allocated. Same validation and the same per-frame conversion, so the samples
  * are identical; `rms`/`peak` use the mixer's formula. Resolves `null` when `isCancelled()` turns true.
  */

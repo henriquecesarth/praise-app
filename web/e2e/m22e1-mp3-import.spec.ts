@@ -18,7 +18,7 @@ const STEMS = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
 
 const fx = (name: string) => new Uint8Array(readFileSync(path.join(FIXTURES, name)));
 
-/** Repeats the audio frames of a 4 s fixture to ~168 s (under the 180 s limit) or ~204 s (over it). */
+/** Repeats the audio frames of a 4 s fixture: ~168 s (well under the 600 s limit) or ~640 s (over it). */
 function repeated(copies: number): Uint8Array {
   const one = fx('cbr-stereo-44k-id3.mp3');
   const id3 = 10 + ((one[6] << 21) | (one[7] << 14) | (one[8] << 7) | one[9]);
@@ -47,7 +47,7 @@ test.beforeAll(async () => {
   served.set('/fx/vbr-stereo-48k.mp3', fx('vbr-stereo-48k.mp3'));
   served.set('/fx/cbr-mono-22k.mp3', fx('cbr-mono-22k.mp3'));
   served.set('/fx/long-168s.mp3', repeated(42));
-  served.set('/fx/too-long-204s.mp3', repeated(51));
+  served.set('/fx/too-long-640s.mp3', repeated(160));
   const entry = path.join(WEB_DIR, 'src', '__m22e1_entry__.tsx').replace(/\\/g, '/');
   const plugin: Plugin = {
     name: 'm22e1-harness',
@@ -137,7 +137,7 @@ test.describe('M22-E1 browser MP3 decoding (real Chromium)', () => {
     });
   }
 
-  test('rejects a renamed non-MP3, a damaged MP3 and an over-180 s MP3 before decoding', async ({ page }) => {
+  test('rejects a renamed non-MP3, a damaged MP3 and an over-600 s MP3 before decoding', async ({ page }) => {
     await open(page);
     const renamed = await page.evaluate(async () => {
       const w = window as unknown as { __e1: { prepareSeparationInput: (f: File) => Promise<unknown> } };
@@ -145,7 +145,7 @@ test.describe('M22-E1 browser MP3 decoding (real Chromium)', () => {
       try { await w.__e1.prepareSeparationInput(new File([png], 'musica.mp3', { type: 'audio/mpeg' })); return 'accepted'; } catch (r) { return (r as { code: string }).code; }
     });
     expect(renamed).toBe('NOT_MP3');
-    expect(await importInPage(page, 'too-long-204s.mp3')).toMatchObject({ ok: false, code: 'TOO_LONG' });
+    expect(await importInPage(page, 'too-long-640s.mp3')).toMatchObject({ ok: false, code: 'TOO_LONG' });
   });
 
   test('imports a 168 s MP3 within the memory budget and reports the cost', async ({ page }, testInfo) => {
@@ -171,7 +171,8 @@ test.describe('M22-E1 real Demucs separation started from the screen (real model
 
   async function separate(page: Page, audio: string | { name: string; mimeType: string; buffer: Buffer }) {
     await page.getByTestId('separation-audio').setInputFiles(audio as never);
-    await page.getByTestId('separation-model').setInputFiles(MODEL_PATH);
+    // The screen downloads the model by itself: answer with the local copy.
+    await page.route(/\.onnx$/, (route) => route.fulfill({ path: MODEL_PATH, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' } }));
     await page.getByRole('button', { name: 'Separar faixas' }).click();
     await expect(page.getByRole('heading', { name: 'Pré-escuta das seis faixas' })).toBeVisible({ timeout: 360_000 });
     await page.getByRole('button', { name: 'Preparar publicação' }).click();

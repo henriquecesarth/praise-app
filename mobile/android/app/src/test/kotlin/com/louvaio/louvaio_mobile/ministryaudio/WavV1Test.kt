@@ -74,13 +74,13 @@ class WavV1Test {
     }
 
     @Test
-    fun `duration over 300 s is rejected without reading the data`() {
-        // 8 kHz * 301 s of frames, declared size only (header is all that is read).
-        val frames = 8000L * 301
+    fun `duration over 600 s is rejected without reading the data`() {
+        // 8 kHz, one frame past 600 s, declared size only (header is all that is read).
+        val frames = 8000L * 600 + 1
         val header = Wav.header(8000, frames * 4)
         val source = MemorySource(header, declaredSize = 44 + frames * 4)
         assertCode(MinistryAudioException.WAV_TOO_LONG) { WavV1.parse(source) }
-        val atLimit = 8000L * 300
+        val atLimit = 8000L * 600
         val ok = MemorySource(Wav.header(8000, atLimit * 4), declaredSize = 44 + atLimit * 4)
         assertEquals(atLimit, WavV1.parse(ok).frames)
     }

@@ -43,7 +43,7 @@ class MinistryAudioContract {
   static const int mp3SamplesPerFrame = 1152;
   static const int mp3MaxAlignmentFrames = 4 * 1152;
   static const List<int> mp3SampleRates = [44100, 48000];
-  static const int mp3MaxFrames = 48000 * 300;
+  static const int mp3MaxFrames = 48000 * 600;
 
   /// Bytes of one CBR 256 kbps MPEG-1 Layer III frame, without / with padding.
   static int mp3FrameBytesMin(int sampleRate) => (144 * 256000) ~/ sampleRate;
@@ -54,7 +54,7 @@ class MinistryAudioContract {
   static final int mp3MaxMpegFrames =
       ((mp3MaxFrames + 2 * mp3MaxAlignmentFrames) / mp3SamplesPerFrame).ceil();
 
-  static const int maxSeconds = 300;
+  static const int maxSeconds = 600;
   static const int minSampleRate = 8000;
   static const int maxSampleRate = 48000;
   static const int wavHeaderBytes = 44;

@@ -20,13 +20,14 @@ import {
   type SeparationProgressEvent,
 } from '../audio/separation/demucs-onnx-separator';
 import { DemucsSeparationWorkerClient } from '../audio/separation/demucs-worker-client';
+import { evictDemucsModel, loadDemucsModel, type ModelDownloadProgress } from '../audio/separation/demucs-model-loader';
 import { SixStemMixerPanel } from '../audio/separation/SixStemMixerPanel';
 import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_FIELD, AUDIO_FORM_INPUT } from './ministry-audio-form';
 import { createLibraryMixer } from './ministry-audio-mixer';
 
 // M22-C.5D-C4-B — local stem separation for the ministry library (administrators, emulator-only library).
-// Everything runs in this browser: a Web Worker, a local WAV and a local ONNX file; nothing is uploaded here and nothing is
-// published here. The user listens to the six stems first and must explicitly choose to prepare the publication.
+// Everything runs in this browser: a Web Worker, a local song and the pinned ONNX model (downloaded once and cached);
+// nothing is uploaded here and nothing is published here. The user listens to the six stems first and must explicitly choose to prepare the publication.
 //
 // M22-S2 — experimental, OFF by default (VITE_EXPERIMENTAL_MP3_COMPRESSION=true): after the WAV preview the user may ask to
 // compress the six stems to MP3 CBR 256 locally, see the real savings and listen to the compressed result. This never
@@ -61,12 +62,14 @@ const isCancel = (reason: unknown) =>
 const formatMegabytes = (bytes: number) => `${(bytes / 1_000_000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 
 export function MinistryAudioLocalSeparation({
-  onPrepare, onClose, createWorkerClient, mp3Backend, experimentalMp3Compression = EXPERIMENTAL_MP3_COMPRESSION, createMp3Encoder, mp3Decoder, onPrepareExperimentalMp3,
+  onPrepare, onClose, createWorkerClient, loadModel = loadDemucsModel, mp3Backend,experimentalMp3Compression = EXPERIMENTAL_MP3_COMPRESSION, createMp3Encoder, mp3Decoder, onPrepareExperimentalMp3,
 }: {
   onPrepare: (draft: SeparationDraft) => void;
   onClose: () => void;
   /** Test seam; production always uses the real Worker client. */
   createWorkerClient?: () => DemucsSeparationWorkerClient;
+  /** Test seam; production downloads (or reads from cache) the pinned model. */
+  loadModel?: typeof loadDemucsModel;
   /** Test seam for the MP3 decoder: undefined uses the browser's OfflineAudioContext, null simulates a browser without it. */
   mp3Backend?: Mp3DecodeBackend | null;
   /** Experimental MP3 compression of the draft (default: the build flag, disabled). */
@@ -82,7 +85,7 @@ export function MinistryAudioLocalSeparation({
   onPrepareExperimentalMp3?: (handoff: Mp3PublicationHandoff) => void;
 }) {
   const [audioFile, setAudioFile] = useState<File | null>(null);
-  const [modelFile, setModelFile] = useState<File | null>(null);
+  const [download, setDownload] = useState<ModelDownloadProgress | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const [progress, setProgress] = useState<SeparationProgressEvent | null>(null);
   const [preparingAudio, setPreparingAudio] = useState(false);
@@ -158,13 +161,8 @@ export function MinistryAudioLocalSeparation({
 
   async function separate() {
     if (status === 'separating' || compression === 'compressing') return;
-    if (!audioFile || !modelFile) {
-      setError('Selecione o arquivo da música (MP3 ou WAV) e o arquivo do modelo ONNX.');
-      setStatus('error');
-      return;
-    }
-    if (modelFile.size !== HTDEMUCS_6S_ONNX_DESCRIPTOR.expectedModelBytes) {
-      setError('Este arquivo não corresponde ao modelo HT-Demucs 6 faixas suportado.');
+    if (!audioFile) {
+      setError('Selecione o arquivo da música (MP3 ou WAV).');
       setStatus('error');
       return;
     }
@@ -176,6 +174,7 @@ export function MinistryAudioLocalSeparation({
     discardDraft();
     setError(null);
     setProgress(null);
+    setDownload(null);
     setPreparingAudio(false);
     setStatus('separating');
     const current = () => run.current === mine && !abort.signal.aborted;
@@ -187,10 +186,14 @@ export function MinistryAudioLocalSeparation({
       abort.signal.throwIfAborted();
       setPreparingAudio(false);
       const wav = input.wavBytes;
+      // The song is checked first, so an unusable file never costs a model download.
+      const model = await loadModel({ signal: abort.signal, onProgress: (event) => { if (current()) setDownload(event); } });
+      if (!current()) return;
+      setDownload(null);
       client.current = factory.current ? factory.current() : new DemucsSeparationWorkerClient();
       const result = await client.current.separate({
         descriptor: HTDEMUCS_6S_ONNX_DESCRIPTOR,
-        modelSource: modelFile,
+        modelSource: model,
         audioWavBytes: wav,
         transferInputBuffer: true,
         retainPcmChannels: false, // the draft only needs the six WAVs: skip ~48 B/frame of Float32 PCM end to end
@@ -211,6 +214,9 @@ export function MinistryAudioLocalSeparation({
       if (run.current !== mine) return;
       if (abort.signal.aborted || isCancel(reason)) {
         setError('Separação cancelada.');
+      } else if (reason instanceof AudioSeparationError && reason.code === 'MODEL_CHECKSUM_MISMATCH') {
+        void evictDemucsModel();
+        setError('O modelo baixado está corrompido e foi descartado. Tente novamente para baixá-lo outra vez.');
       } else {
         setError(reason instanceof Error ? reason.message : 'Falha na separação local.');
       }
@@ -332,7 +338,7 @@ export function MinistryAudioLocalSeparation({
     <section className={AUDIO_CARD} aria-label="Separar música localmente">
       <h3 className="text-lg font-semibold">Separar música neste dispositivo</h3>
       <p className="text-sm text-[var(--text-secondary)]">
-        O processamento acontece no seu navegador, sem enviar o áudio para nenhum serviço de separação. Selecione uma música em MP3 ou WAV com até 300 segundos (5 minutos; o MP3 é convertido aqui mesmo, sem você precisar ajustar taxa de amostragem ou canais) e o modelo ONNX HT-Demucs 6 faixas (fp16) já baixado por você.
+        O processamento acontece no seu navegador, sem enviar o áudio para nenhum serviço de separação. Selecione uma música em MP3 ou WAV com até 600 segundos (10 minutos; o MP3 é convertido aqui mesmo, sem você precisar ajustar taxa de amostragem ou canais). Na primeira vez, o modelo de separação (cerca de 136 MB) é baixado automaticamente do site público Hugging Face e fica guardado neste navegador; sua música não é enviada.
         O desempenho e a memória dependem do dispositivo e não são garantidos.
       </p>
       <fieldset disabled={busy || compressing} className="grid min-w-0 gap-3">
@@ -341,18 +347,18 @@ export function MinistryAudioLocalSeparation({
           <input type="file" accept=".mp3,.wav,audio/mpeg,audio/mp3,audio/wav,audio/x-wav"className={AUDIO_FORM_INPUT} data-testid="separation-audio"
             onChange={(event) => setAudioFile(event.target.files?.[0] ?? null)} />
         </label>
-        <label className={AUDIO_FORM_FIELD}>
-          Modelo ONNX local
-          <input type="file" accept=".onnx" className={AUDIO_FORM_INPUT} data-testid="separation-model"
-            onChange={(event) => setModelFile(event.target.files?.[0] ?? null)} />
-        </label>
       </fieldset>
       {busy && (
         <p role="status">
           {progress
             ? `${PHASE_LABEL[progress.phase]} ${Math.round(progress.fraction * 100)}%`
-            : preparingAudio ? 'Preparando áudio… decodificando o MP3 e convertendo para a separação.' : 'Preparando a separação…'}
+            : download
+              ? `Baixando o modelo de separação… ${Math.round((download.receivedBytes / download.totalBytes) * 100)}% (${formatMegabytes(download.receivedBytes)} de ${formatMegabytes(download.totalBytes)})`
+              : preparingAudio ? 'Preparando áudio… decodificando o MP3 e convertendo para a separação.' : 'Preparando a separação…'}
         </p>
+      )}
+      {busy && download && !progress && (
+        <progress className="w-full" max={download.totalBytes} value={download.receivedBytes} aria-label="Progresso do download do modelo" />
       )}
       {error && <p role="alert">{error}</p>}
       <div className={AUDIO_ACTIONS}>

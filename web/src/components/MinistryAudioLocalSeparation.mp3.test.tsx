@@ -5,14 +5,19 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MinistryAudioLocalSeparation } from './MinistryAudioLocalSeparation';
 import { fakeResult, polyfillBlobArrayBuffer } from '../audio/local-separation-fixtures';
 import type { DecodedBufferLike, Mp3DecodeBackend } from '../audio/mp3-stem-decoder';
-import { HTDEMUCS_6S_ONNX_DESCRIPTOR, parseStrictWavDescriptor } from '../audio/separation/demucs-onnx-separator';
+import { parseStrictWavDescriptor } from '../audio/separation/demucs-onnx-separator';
 import type { DemucsSeparationWorkerClient } from '../audio/separation/demucs-worker-client';
 
 vi.mock('../audio/separation/SixStemMixerPanel', () => ({
   SixStemMixerPanel: ({ stems }: { stems: readonly unknown[] | null }) => <div data-testid="mixer-preview">{stems?.length ?? 0} faixas</div>,
 }));
 
-const FIXTURES = join(__dirname, '..', '..', 'e2e', 'fixtures', 'original-mp3');
+vi.mock('../audio/separation/demucs-model-loader', () => ({
+  loadDemucsModel: async () => new Blob(['model']),
+  evictDemucsModel: async () => {},
+}));
+
+const FIXTURES =join(__dirname, '..', '..', 'e2e', 'fixtures', 'original-mp3');
 const mp3 = (name: string, type = 'audio/mpeg') => {
   const bytes = readFileSync(join(FIXTURES, name));
   return new File([new Uint8Array(bytes)], name, { type });
@@ -26,11 +31,6 @@ function decoded(frames: number, channels = 2): DecodedBufferLike {
   return { sampleRate: 44_100, numberOfChannels: channels, length: frames, getChannelData: (c) => data[c] };
 }
 const backend = (result: () => Promise<DecodedBufferLike>): Mp3DecodeBackend & { decode: ReturnType<typeof vi.fn> } => ({ decode: vi.fn(result) });
-const model = () => {
-  const file = new File(['x'], 'model.onnx');
-  Object.defineProperty(file, 'size', { value: HTDEMUCS_6S_ONNX_DESCRIPTOR.expectedModelBytes });
-  return file;
-};
 const pick = (testId: string, file: File) => fireEvent.change(screen.getByTestId(testId), { target: { files: [file] } });
 const start = () => fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
 
@@ -50,7 +50,7 @@ describe('Separação local: importação de MP3', () => {
     expect(screen.getByText('Arquivo da música')).toBeInTheDocument();
     expect(input.accept).toContain('.mp3');
     expect(input.accept).toContain('.wav');
-    expect(screen.getByText(/MP3 ou WAV com até 300 segundos/)).toBeInTheDocument();
+    expect(screen.getByText(/MP3 ou WAV com até 600 segundos/)).toBeInTheDocument();
     expect(screen.queryByText('WAV da música')).not.toBeInTheDocument();
   });
 
@@ -60,7 +60,6 @@ describe('Separação local: importação de MP3', () => {
     worker.separate.mockResolvedValueOnce(await fakeResult());
     mount(mp3Backend);
     pick('separation-audio', mp3('cbr-stereo-44k-id3.mp3'));
-    pick('separation-model', model());
     start();
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Preparando áudio…'));
     expect(worker.separate).not.toHaveBeenCalled();
@@ -77,7 +76,6 @@ describe('Separação local: importação de MP3', () => {
     worker.separate.mockResolvedValueOnce(await fakeResult());
     mount(backend(async () => decoded(4 * 44_100, 1)));
     pick('separation-audio', mp3('cbr-mono-22k.mp3'));
-    pick('separation-model', model());
     start();
     await screen.findByTestId('mixer-preview');
     expect(parseStrictWavDescriptor(worker.separate.mock.calls[0][0].audioWavBytes).channels).toBe(2);
@@ -87,7 +85,6 @@ describe('Separação local: importação de MP3', () => {
     const mp3Backend = backend(async () => decoded(100));
     mount(mp3Backend);
     pick('separation-audio', new File([new TextEncoder().encode('texto renomeado '.repeat(100))], 'musica.mp3', { type: 'audio/mpeg' }));
-    pick('separation-model', model());
     start();
     expect(await screen.findByRole('alert')).toHaveTextContent('Formato não reconhecido');
     expect(mp3Backend.decode).not.toHaveBeenCalled();
@@ -97,7 +94,6 @@ describe('Separação local: importação de MP3', () => {
   it('explains an empty file and a damaged MP3', async () => {
     const mp3Backend = backend(async () => decoded(100));
     mount(mp3Backend);
-    pick('separation-model', model());
     pick('separation-audio', new File([], 'vazio.mp3'));
     start();
     expect(await screen.findByRole('alert')).toHaveTextContent('vazio');
@@ -111,7 +107,6 @@ describe('Separação local: importação de MP3', () => {
   it('says so when the browser cannot decode MP3', async () => {
     mount(null);
     pick('separation-audio', mp3('cbr-stereo-44k-id3.mp3'));
-    pick('separation-model', model());
     start();
     expect(await screen.findByRole('alert')).toHaveTextContent('não consegue decodificar MP3');
     expect(worker.separate).not.toHaveBeenCalled();
@@ -122,7 +117,6 @@ describe('Separação local: importação de MP3', () => {
     const slowBackend = backend(() => new Promise((resolve) => { release = resolve; }));
     mount(slowBackend);
     pick('separation-audio', mp3('cbr-stereo-44k-id3.mp3'));
-    pick('separation-model', model());
     start();
     // The decode must really be in flight before cancelling, otherwise there is nothing to release (was a ~1-in-3 flake).
     await waitFor(() => expect(slowBackend.decode).toHaveBeenCalled());
@@ -138,7 +132,6 @@ describe('Separação local: importação de MP3', () => {
     worker.separate.mockResolvedValue(await fakeResult());
     const mp3Backend = backend(async () => decoded(4 * 44_100));
     mount(mp3Backend);
-    pick('separation-model', model());
     pick('separation-audio', mp3('cbr-mono-22k.mp3'));
     pick('separation-audio', mp3('cbr-stereo-44k-id3.mp3')); // replaces the first pick before any run
     start();
@@ -159,7 +152,6 @@ describe('Separação local: importação de MP3', () => {
     worker.separate.mockResolvedValueOnce(await fakeResult());
     mount(mp3Backend);
     pick('separation-audio', new File([wavBytes], 'musica.wav', { type: 'audio/wav' }));
-    pick('separation-model', model());
     start();
     await screen.findByTestId('mixer-preview');
     expect(mp3Backend.decode).not.toHaveBeenCalled();

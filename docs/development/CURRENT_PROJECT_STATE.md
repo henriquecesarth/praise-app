@@ -1,9 +1,13 @@
 # Estado atual
 
-Atualizado em 2026-11-27. Atualize ao fim de cada marco.
+Atualizado em 2026-11-30. Atualize ao fim de cada marco.
 
 ## Branch
 `fix/louvaio-audit-remediation-20261113`. Enviada ao remoto em 2026-11-26, incluindo as correções `be675ab` (WAV) e `d8417de` (MP3 incremental).
+
+## Em andamento: áudio de 600 s e modelo ONNX automático (M22-L1), 2026-11-30
+Implementado sobre `c1e7978`, **não commitado e sem deploy**. Limite de 300 para 600 s (web, backend, Android/Flutter, cache de 2 GiB) e download automático do modelo. `feature-reviewer` sem bloqueios no código. Música real de 430,5 s: separação (~47 min), publicação no R2 de desenvolvimento e reprodução no tablet com sincronismo confirmado pelo responsável.
+Abertos: falha no primeiro download no tablet (causa Unknown / Not yet verified), ~455 MB por gravação WAV, qualidade do violão, música de 8 a 10 min real e separação completa de 600 s não executadas, produção não validada. Evidências: `docs/exec-plans/active/2026-11-30-audio-10min-onnx-auto.md`.
 
 ## Em andamento: T3 do V3 Musical (acordes interativos acessíveis), 2026-11-27
 Implementada na Web e no Android sobre `5b92119`; commit e push junto com a VH em 2026-11-27, **sem deploy**. A conferência humana no tablet (retrato, toque com o dedo e cifra sem deslocamento) não foi confirmada explicitamente. Evidências, limites e resíduos da revisão: seção "Fechamento da T3" em `docs/exec-plans/active/2026-11-16-v3-musical-phase-1-proposal.md`.
@@ -54,4 +58,3 @@ Corrigidos em `MinistryAudioEngine.kt`: retomar após seek em pausa não toca ma
 - Rebuffering perto do fim também pausa o `AudioTrack` sem contar como pausa para o silêncio; se isso pode cortar o fim: **Unknown / Not yet verified**.
 - Seek para muito perto do fim, sem pausa anterior, também reinicia o `AudioTrack` com buffer parcial e sem silêncio; se o fim é cortado nesse caso: **Unknown / Not yet verified**.
 - E2/E3: a alteração local (não commitada) de `mobile/integration_test/m22_e1_ministry_audio_test.dart` importa um arquivo não rastreado de `integration_test/support/`. A versão commitada não tem esse import; regularizar ao commitar a alteração, antes de homologar um clone limpo.
-- Ampliar duração para 10 minutos; carregamento automático do ONNX.

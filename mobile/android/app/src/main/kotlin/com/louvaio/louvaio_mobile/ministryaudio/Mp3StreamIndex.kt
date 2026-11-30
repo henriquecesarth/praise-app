@@ -80,8 +80,8 @@ object Mp3StreamIndexer {
     private const val PROFILE_TAG_DELAY = 576
     private val PROFILE_PREFIXES = listOf("LAME3.100", "Lavc")
 
-    /** Same ceiling as the server: 300 s of CBR 256 plus the alignment margin. */
-    private const val MAX_AUDIO_FRAMES = 300 * 48_000 / 1152 + 8
+    /** Same ceiling as the server: 600 s of CBR 256 plus the alignment margin. */
+    private const val MAX_AUDIO_FRAMES = 600 * 48_000 / 1152 + 8
     private const val MAX_FRAME_BYTES = 1045
 
     private val CRC_TABLE = IntArray(256) { n ->

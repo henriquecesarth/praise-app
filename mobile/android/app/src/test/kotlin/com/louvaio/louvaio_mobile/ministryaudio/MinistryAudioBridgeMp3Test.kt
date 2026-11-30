@@ -191,9 +191,19 @@ class MinistryAudioBridgeMp3Test {
         b.fails(MinistryAudioException.INVALID_ARGUMENT, args(mp3Keys(mpeg = -1)))
         b.fails(MinistryAudioException.MP3_UNSUPPORTED, args(mp3Keys(codec = "pcm_s16le")))
         b.fails(MinistryAudioException.INVALID_ARGUMENT, args(mp3Keys()) + ("sampleRate" to 22_050))
-        b.fails(MinistryAudioException.INVALID_ARGUMENT, args(mp3Keys()) + ("frames" to 44_100L * 301))
         assertTrue(decoder.decoded.isEmpty())
         assertFalse(tempRoot().exists())
+    }
+
+    @Test
+    fun `the MP3 duration ceiling is exactly 600 s`() {
+        val b = newBridge()
+        // Consistent alignment on both sides, so only the duration rule differs.
+        fun at(frames: Long, padding: Int) =
+            args(mp3Keys(pad = padding, mpeg = 22_970)) + ("sampleRate" to 44_100) + ("frames" to frames)
+        // Arguments accepted: it only fails later because no recording folder was written.
+        b.fails(MinistryAudioException.PATH_REJECTED, at(44_100L * 600, 335))
+        b.fails(MinistryAudioException.INVALID_ARGUMENT, at(44_100L * 600 + 1, 334))
     }
 
     @Test

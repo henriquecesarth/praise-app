@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import MinistryAudioLibraryView from './MinistryAudioLibraryView';
 import { fakeResult, polyfillBlobArrayBuffer } from '../audio/local-separation-fixtures';
-import { CANONICAL_STEM_IDS, HTDEMUCS_6S_ONNX_DESCRIPTOR } from '../audio/separation/demucs-onnx-separator';
+import { AudioSeparationError, CANONICAL_STEM_IDS, HTDEMUCS_6S_ONNX_DESCRIPTOR } from '../audio/separation/demucs-onnx-separator';
 
 const audio = vi.hoisted(() => ({
   list: vi.fn(), reserve: vi.fn(), getUpload: vi.fn(), uploadStem: vi.fn(), finalize: vi.fn(), getPlayback: vi.fn(),
@@ -24,6 +24,13 @@ vi.mock('../audio/separation/demucs-worker-client', () => ({
 }));
 vi.mock('../audio/separation/SixStemMixerPanel', () => ({
   SixStemMixerPanel: ({ stems }: { stems: readonly unknown[] | null }) => <div data-testid="mixer-preview">{stems?.length ?? 0} faixas</div>,
+}));
+
+// The model download is simulated: `load` overrides the default instant success of one test.
+const model = vi.hoisted(() => ({ load: null as null | ((options: any) => Promise<Blob>), evicted: 0 }));
+vi.mock('../audio/separation/demucs-model-loader', () => ({
+  loadDemucsModel: (options: unknown) => (model.load ? model.load(options) : Promise.resolve(new Blob(['model']))),
+  evictDemucsModel: async () => { model.evicted += 1; },
 }));
 
 // Records every draft the screen creates so tests can observe when its files are released.
@@ -51,11 +58,6 @@ const admin = (props: Partial<{ ministryId: string; isAdmin: boolean }> = {}) =>
 function pick(testId: string, file: File) {
   fireEvent.change(screen.getByTestId(testId), { target: { files: [file] } });
 }
-function modelFile(size = HTDEMUCS_6S_ONNX_DESCRIPTOR.expectedModelBytes) {
-  const file = new File(['x'], 'model.onnx');
-  Object.defineProperty(file, 'size', { value: size });
-  return file;
-}
 function wavFile() {
   const file = new File(['RIFF'], 'musica.wav');
   // The format is decided from the content: the worker is mocked, but the screen still sniffs a RIFF/WAVE header.
@@ -65,7 +67,6 @@ function wavFile() {
 async function openSeparation() {
   fireEvent.click(await screen.findByRole('button', { name: 'Separar uma música localmente' }));
   pick('separation-audio', wavFile());
-  pick('separation-model', modelFile());
 }
 async function separateToReady() {
   worker.separate.mockResolvedValueOnce(await fakeResult([...CANONICAL_STEM_IDS].reverse()));
@@ -87,6 +88,8 @@ describe('Separação local na biblioteca', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     worker.instances = 0;
+    model.load = null;
+    model.evicted = 0;
     sessionStorage.clear();
     audio.list.mockResolvedValue({ items: [], nextCursor: null });
   });
@@ -126,14 +129,59 @@ describe('Separação local na biblioteca', () => {
     await waitFor(() => expect(audio.list.mock.calls.length).toBeGreaterThan(1)); // library refreshed
   });
 
-  it('rejects a wrong model file and an oversize WAV before starting any worker', async () => {
+  it('loads the model without asking for a file, showing the download progress', async () => {
+    let finish!: (value: Blob) => void;
+    model.load = ({ onProgress }) => {
+      onProgress({ receivedBytes: 68_214_266, totalBytes: 136_428_532 });
+      return new Promise((resolve) => { finish = resolve; });
+    };
+    worker.separate.mockResolvedValueOnce(await fakeResult());
     render(admin());
-    fireEvent.click(await screen.findByRole('button', { name: 'Separar uma música localmente' }));
-    pick('separation-audio', wavFile());
-    pick('separation-model', modelFile(10));
+    await openSeparation();
+    expect(screen.queryByTestId('separation-model')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('modelo HT-Demucs');
+    expect(await screen.findByText(/Baixando o modelo de separação… 50%/)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Progresso do download do modelo' })).toBeInTheDocument();
     expect(worker.instances).toBe(0);
+    const blob = new Blob(['model']);
+    await act(async () => finish(blob));
+    await screen.findByTestId('mixer-preview');
+    expect(worker.separate.mock.calls[0][0].modelSource).toBe(blob);
+  });
+
+  it('fails clearly when the model download does not finish, without starting a worker', async () => {
+    model.load = () => Promise.reject(new Error('Não foi possível baixar o modelo de separação: o download não terminou.'));
+    render(admin());
+    await openSeparation();
+    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('o download não terminou');
+    expect(worker.instances).toBe(0);
+    expect(screen.getByRole('button', { name: 'Separar faixas' })).toBeEnabled();
+  });
+
+  it('cancelling during the model download aborts it and starts no worker', async () => {
+    let signal!: AbortSignal;
+    model.load = (options) => {
+      signal = options.signal;
+      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('abort', 'AbortError'))));
+    };
+    render(admin());
+    await openSeparation();
+    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+    await waitFor(() => expect(signal).toBeDefined());
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar separação' }));
+    expect(signal.aborted).toBe(true);
+    expect(await screen.findByRole('alert')).toHaveTextContent('cancelada');
+    expect(worker.instances).toBe(0);
+  });
+
+  it('discards the cached model when the worker rejects its checksum', async () => {
+    worker.separate.mockRejectedValueOnce(new AudioSeparationError('MODEL_CHECKSUM_MISMATCH', 'mismatch'));
+    render(admin());
+    await openSeparation();
+    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('foi descartado');
+    expect(model.evicted).toBe(1);
   });
 
   it('cancels a running separation and leaves nothing to publish', async () => {

@@ -219,7 +219,7 @@ class MinistryAudioBridge(
         var alignment: Mp3Alignment? = null
         if (isMp3) {
             if (a[K_CODEC] != MP3_CODEC) throw MinistryAudioException(MinistryAudioException.MP3_UNSUPPORTED, "Codec não suportado.")
-            if (rate != 44_100L && rate != 48_000L || frames > rate * 300L) arg("Manifesto de áudio inválido.")
+            if (rate != 44_100L && rate != 48_000L || frames > rate * WavV1.MAX_SECONDS) arg("Manifesto de áudio inválido.")
             val al = Mp3Alignment(
                 longArg(a, K_DELAY).coerceIn(-1L, 1_000_000L).toInt(),
                 longArg(a, K_PADDING).coerceIn(-1L, 1_000_000L).toInt(),

@@ -114,7 +114,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
       // Bounds extra grants when failures are not caused by expiry (CORS misconfiguration, captive portal).
       let renewals = 0;
       async function renewPlayback() {
-        if (renewals >= 2) throw new Error('Autorização de reprodução inválida.');
+        // One per stem: a 600 s WAV stem (~115 MB) can outlive the grant on a slow link.
+        if (renewals >= 6) throw new Error('Autorização de reprodução inválida.');
         renewals += 1;
         const next = await api.ministryAudio.getPlayback(ministryId, recording.id, signal);
         signal.throwIfAborted();

@@ -97,7 +97,7 @@ export function mp3StemShape(stem: {
   if (stem.codec !== 'mp3_cbr256') problems.push('codec');
   if (![44_100, 48_000].includes(stem.sampleRate)) problems.push('sampleRate');
   if (stem.channels !== 2 || stem.bitrateKbps !== 256 || a.infoFrame !== true) problems.push('format');
-  if (!(stem.frames > 0) || stem.frames > stem.sampleRate * 300) problems.push('frames');
+  if (!(stem.frames > 0) || stem.frames > stem.sampleRate * 600) problems.push('frames');
   if (Math.abs(stem.durationSeconds - stem.frames / stem.sampleRate) > 1e-8) problems.push('duration');
   if (!/^[a-f0-9]{64}$/.test(stem.sha256)) problems.push('sha256');
   if (a.encoderDelayFrames > 4608 || a.paddingFrames > 4608) problems.push('alignment bounds');

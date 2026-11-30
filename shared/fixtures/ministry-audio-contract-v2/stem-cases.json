@@ -20,7 +20,7 @@
     { "name": "mp3 without alignment", "base": "mp3", "patch": { "alignment": null }, "contractValid": false, "webPlayable": false },
     { "name": "mp3 unknown field", "base": "mp3", "patch": { "encoder": "lame" }, "contractValid": false, "webPlayable": false },
     { "name": "mp3 duration mismatch", "base": "mp3", "patch": { "durationSeconds": 31 }, "reason": "Duração", "contractValid": false, "webPlayable": false },
-    { "name": "mp3 over 300 s", "base": "mp3", "patch": { "frames": 13230001, "durationSeconds": 300.00002267573696, "alignment.mpegAudioFrames": 11486, "alignment.encoderDelayFrames": 1105, "alignment.paddingFrames": 766, "sizeBytes": 9600000 }, "reason": ["durationSeconds", "Duração ou frames"], "contractValid": false, "webPlayable": false },
+    { "name": "mp3 over 600 s", "base": "mp3", "patch": { "frames": 26460001, "durationSeconds": 600.0000226757369, "alignment.mpegAudioFrames": 22970, "alignment.encoderDelayFrames": 1105, "alignment.paddingFrames": 334, "sizeBytes": 19190000 }, "reason": ["durationSeconds", "Duração ou frames"], "contractValid": false, "webPlayable": false },
     { "name": "mp3 bad sha256", "base": "mp3", "patch": { "sha256": "XYZ" }, "contractValid": false, "webPlayable": false },
     { "name": "pcm with alignment block", "base": "pcm", "patch": { "alignment": { "encoderDelayFrames": 0 } }, "contractValid": false, "webPlayable": false },
     { "name": "pcm wrong size", "base": "pcm", "patch": { "sizeBytes": 5292045 }, "contractValid": false, "webPlayable": false },

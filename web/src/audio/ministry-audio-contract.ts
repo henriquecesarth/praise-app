@@ -1,6 +1,6 @@
 import type { CanonicalStemId } from './separation/demucs-onnx-separator';
 
-export const MAX_MINISTRY_AUDIO_SECONDS = 300;
+export const MAX_MINISTRY_AUDIO_SECONDS = 600;
 export const MIN_MINISTRY_AUDIO_SAMPLE_RATE = 8000;
 export const MAX_MINISTRY_AUDIO_SAMPLE_RATE = 48000;
 export const MAX_MINISTRY_STEM_BYTES = 44 + MAX_MINISTRY_AUDIO_SECONDS * MAX_MINISTRY_AUDIO_SAMPLE_RATE * 4;

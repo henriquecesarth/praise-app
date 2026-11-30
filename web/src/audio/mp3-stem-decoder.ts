@@ -16,10 +16,10 @@ import { MP3_CALIBRATION_PROBES, MP3_PROBE_CLICKS_L, MP3_PROBE_CLICKS_R } from '
 
 export const MP3_SAMPLES_PER_MPEG_FRAME = 1152;
 export const MP3_MAX_ALIGNMENT_FRAMES = 4 * MP3_SAMPLES_PER_MPEG_FRAME;
-export const MP3_MAX_SECONDS = 300;
+export const MP3_MAX_SECONDS = 600;
 export const MP3_SUPPORTED_SAMPLE_RATES = [44_100, 48_000] as const;
-/** Same ceiling as the contract's mp3_cbr256 profile (≈ 300 s + padding at 256 kbps, 44.1 kHz). */
-export const MP3_MAX_BYTES = 11_000_000;
+/** Same ceiling as the contract's mp3_cbr256 profile (≈ 600 s + padding at 256 kbps, 44.1 kHz). */
+export const MP3_MAX_BYTES = 21_000_000;
 
 export type Mp3SampleRate = (typeof MP3_SUPPORTED_SAMPLE_RATES)[number];
 

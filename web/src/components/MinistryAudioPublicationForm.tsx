@@ -164,7 +164,7 @@ export function MinistryAudioPublicationForm({ ministryId, userId, draft, onCanc
           </div>
         ) : (
           <>
-          <p className="text-sm text-[var(--text-secondary)]">Selecione seis WAVs PCM de 16 bits em estéreo, com duração de até 5 minutos. Você pode usar os arquivos exportados pelo separador.</p>
+          <p className="text-sm text-[var(--text-secondary)]">Selecione seis WAVs PCM de 16 bits em estéreo, com duração de até 10 minutos. Você pode usar os arquivos exportados pelo separador.</p>
           <div className={AUDIO_FORM_GRID}>
           {CANONICAL_STEM_IDS.map((id) => (
             <label key={id} className={AUDIO_FORM_FIELD}>

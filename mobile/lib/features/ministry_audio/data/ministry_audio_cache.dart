@@ -137,7 +137,8 @@ final class MinistryAudioCache {
     this.quotaBytes = defaultQuotaBytes,
   }) : _m = manager;
 
-  static const int defaultQuotaBytes = 1024 * 1024 * 1024;
+  /// One 600 s WAV recording at 48 kHz is ~691 MB, so 2 GiB keeps at least two.
+  static const int defaultQuotaBytes = 2 * 1024 * 1024 * 1024;
   static const String _indexSchema = 'louvaio-ministry-audio-cache-index-v1';
   static const String _indexName = 'index.json';
   static const String _indexTmpName = 'index.json.tmp';

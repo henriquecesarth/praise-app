@@ -470,6 +470,33 @@ void main() {
       expect(repo.calls, 2);
     });
 
+    test('600 s limits: every one of the six stems may need its own renewal',
+        () async {
+      final repo = FakeRepository([playbackOf()]);
+      final transport = FakeTransport(
+        behavior: (s, a, t) {
+          if (a == 1) {
+            throw const AppFailure(
+                message: 'x', code: MinistryAudioTransferCodes.expired);
+          }
+          return Stream.value(payloadOf(s.name));
+        },
+      );
+      final m = MinistryAudioDownloadManager(
+        repository: repo,
+        transport: transport,
+        storage: storage,
+        context: () => contextFn(),
+        nowMillis: () => 1000,
+        reserveBytes: 0,
+      ); // default maxRenewals
+      await m.download(ministryId: 'min_1', recordingId: recordingId);
+      expect(repo.calls, 7); // initial + one per stem
+      expect(await ready(m), isNotNull);
+      // A 600 s WAV set is ~0.64 GB, so the default cache must hold more than one.
+      expect(MinistryAudioCache.defaultQuotaBytes, 2 * 1024 * 1024 * 1024);
+    });
+
     test('renewal is bounded (no infinite retry)', () async {
       final repo = FakeRepository([playbackOf()]);
       final transport = FakeTransport(

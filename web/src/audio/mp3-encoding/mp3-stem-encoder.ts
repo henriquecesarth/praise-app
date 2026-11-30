@@ -90,8 +90,8 @@ export async function encodeWavStemToMp3(wavInput: Uint8Array | ArrayBuffer, opt
   }
   if (rate !== 44_100 && rate !== 48_000) throw new Mp3EncodingError('UNSUPPORTED', `Taxa ${rate} Hz não suportada para MP3.`);
   const totalFrames = format.totalFrames;
-  if (totalFrames <= 0 || totalFrames > rate * (options.maxSeconds ?? 300)) {
-    throw new Mp3EncodingError('UNSUPPORTED', 'Duração fora do limite de 300 segundos.');
+  if (totalFrames <= 0 || totalFrames > rate * (options.maxSeconds ?? 600)) {
+    throw new Mp3EncodingError('UNSUPPORTED', 'Duração fora do limite de 600 segundos.');
   }
 
   const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);

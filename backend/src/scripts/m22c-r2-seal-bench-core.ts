@@ -16,7 +16,8 @@ export const PROFILES: Record<ProfileName, readonly number[]> = {
   large: [30 * MB, MAX_STEM_BYTES],
 };
 export const MAX_RUNS_PER_PROFILE = 3;
-export const MAX_BYTES_PER_PROFILE = 96 * MB;
+// `large` reaches the contract ceiling (a 600 s stem, ~110 MiB) plus the 30 MiB sample.
+export const MAX_BYTES_PER_PROFILE = 160 * MB;
 
 export function parseProfile(argv: readonly string[]): { profile: ProfileName } | { error: string } {
   const args = argv.slice();

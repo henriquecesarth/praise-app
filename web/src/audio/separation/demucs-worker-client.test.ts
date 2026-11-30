@@ -801,16 +801,16 @@ describe('DemucsSeparationWorkerClient (M22-B)', () => {
       digestRejectSpy.mockRestore();
     }
 
-    // 9. 8 kHz 300s+ WAV inside the WAV byte cap rejects BEFORE Worker transfer (not only in decoder)
+    // 9. 8 kHz 600s+ WAV inside the WAV byte cap rejects BEFORE Worker transfer (not only in decoder)
     const lowRateDescriptor = {
       ...testDescriptor,
       sampleRate: 8000,
     };
-    const over300sFrames = 8000 * 300 + 2;
-    const lowRateWav = new Uint8Array(44 + over300sFrames);
+    const over600sFrames = 8000 * 600 + 2;
+    const lowRateWav = new Uint8Array(44 + over600sFrames);
     const lrView = new DataView(lowRateWav.buffer);
     lowRateWav.set([0x52, 0x49, 0x46, 0x46], 0);
-    lrView.setUint32(4, 36 + over300sFrames, true);
+    lrView.setUint32(4, 36 + over600sFrames, true);
     lowRateWav.set([0x57, 0x41, 0x56, 0x45], 8);
     lowRateWav.set([0x66, 0x6d, 0x74, 0x20], 12);
     lrView.setUint32(16, 16, true);
@@ -821,7 +821,7 @@ describe('DemucsSeparationWorkerClient (M22-B)', () => {
     lrView.setUint16(32, 1, true);
     lrView.setUint16(34, 8, true);
     lowRateWav.set([0x64, 0x61, 0x74, 0x61], 36);
-    lrView.setUint32(40, over300sFrames, true);
+    lrView.setUint32(40, over600sFrames, true);
     const postedBefore8k = hashWorker.postedMessages.length;
     await expect(
       client.separate({

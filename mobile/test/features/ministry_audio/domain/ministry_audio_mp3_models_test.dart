@@ -44,16 +44,16 @@ void main() {
     });
   }
 
-  test('a duration close to the 300 s limit is accepted and one frame above it is refused', () {
-    const frames = 44100 * 300;
+  test('a duration close to the 600 s limit is accepted and one frame above it is refused', () {
+    const frames = 44100 * 600;
     final ok = _parse(mp3ManifestJson(stems: [for (final s in stemIds) mp3StemJson(s, frames: frames)]));
     expect(ok.frames, frames);
     expect(
       () => _parse(mp3ManifestJson(stems: [for (final s in stemIds) mp3StemJson(s, frames: frames + 1)])),
       throwsA(_invalid),
     );
-    // 48 kHz: 300 s exactly is fine, but the same frame count at 44.1 kHz is longer than 300 s.
-    expect(() => _parse(mp3ManifestJson(stems: [for (final s in stemIds) mp3StemJson(s, frames: 48000 * 300)])), throwsA(_invalid));
+    // 48 kHz: 600 s exactly is fine, but the same frame count at 44.1 kHz is longer than 600 s.
+    expect(() => _parse(mp3ManifestJson(stems: [for (final s in stemIds) mp3StemJson(s, frames: 48000 * 600)])), throwsA(_invalid));
   });
 
   group('invalid MP3 stems fail closed', () {

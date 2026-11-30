@@ -162,7 +162,8 @@ final class MinistryAudioDownloadManager {
     int Function()? nowMillis,
     int reserveBytes = 256 * 1024 * 1024,
     int expirySkewMillis = 20 * 1000,
-    int maxRenewals = 3,
+    // One per stem: a 600 s WAV stem (~115 MB) can outlive its own grant on a slow link.
+    int maxRenewals = 6,
     int flushThresholdBytes = 1024 * 1024,
     String Function()? transactionId,
   })  : _repository = repository,

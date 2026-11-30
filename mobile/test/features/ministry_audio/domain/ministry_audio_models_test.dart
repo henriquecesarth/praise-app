@@ -76,10 +76,10 @@ void main() {
       'non-hex sha256': {'sha256': 'g' * 64},
       'unknown field': {'extra': true},
       'unknown codec': {'codec': 'flac'},
-      'duration over 300 s': {
-        'durationSeconds': 301.0,
-        'frames': 301 * 44100,
-        'sizeBytes': 44 + 301 * 44100 * 4,
+      'duration over 600 s': {
+        'durationSeconds': 601.0,
+        'frames': 601 * 44100,
+        'sizeBytes': 44 + 601 * 44100 * 4,
       },
     };
     badStems.forEach((name, override) {

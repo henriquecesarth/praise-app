@@ -3,7 +3,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MinistryAudioLocalSeparation } from './MinistryAudioLocalSeparation';
 import { polyfillBlobArrayBuffer } from '../audio/local-separation-fixtures';
 import { createInProcessEncoder, createLookupDecoder, tonesResult } from '../audio/mp3-encoding/mp3-test-support';
-import { HTDEMUCS_6S_ONNX_DESCRIPTOR } from '../audio/separation/demucs-onnx-separator';
 import type { DemucsSeparationWorkerClient } from '../audio/separation/demucs-worker-client';
 
 // M22-S2: the experimental "Comprimir para publicar" step of the local separation screen (flag OFF by default).
@@ -12,6 +11,11 @@ vi.mock('../audio/separation/SixStemMixerPanel', () => ({
   SixStemMixerPanel: ({ stems }: { stems: readonly { sha256?: string }[] | null }) => (
     <div data-testid="mixer-preview" data-source={stems?.[0]?.sha256 ? 'wav' : 'mp3'}>{stems?.length ?? 0} faixas</div>
   ),
+}));
+
+vi.mock('../audio/separation/demucs-model-loader', () => ({
+  loadDemucsModel: async () => new Blob(['model']),
+  evictDemucsModel: async () => {},
 }));
 
 const worker = { separate: vi.fn(), cancelActiveJob: vi.fn(), dispose: vi.fn() };
@@ -23,11 +27,6 @@ function wavFile() {
   bytes.set(new TextEncoder().encode('WAVE'), 8);
   return new File([bytes], 'musica.wav', { type: 'audio/wav' });
 }
-const model = () => {
-  const file = new File(['x'], 'model.onnx');
-  Object.defineProperty(file, 'size', { value: HTDEMUCS_6S_ONNX_DESCRIPTOR.expectedModelBytes });
-  return file;
-};
 const pick = (testId: string, file: File) => fireEvent.change(screen.getByTestId(testId), { target: { files: [file] } });
 
 type Encoder = ReturnType<typeof createInProcessEncoder>;
@@ -44,7 +43,6 @@ async function mountReady(options: { flag?: boolean; encoder?: Encoder; onPrepar
     />,
   );
   pick('separation-audio', wavFile());
-  pick('separation-model', model());
   fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
   await screen.findByTestId('mixer-preview');
   return { encoder, onPrepare, ...view };
@@ -137,8 +135,7 @@ describe('Separação local: compressão experimental para MP3', () => {
     render(<MinistryAudioLocalSeparation onPrepare={() => {}} onClose={() => {}} createWorkerClient={createWorkerClient} mp3Backend={null}
       experimentalMp3Compression createMp3Encoder={() => encoder} />);
     pick('separation-audio', wavFile());
-    pick('separation-model', model());
-    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
     await screen.findByTestId('mixer-preview');
     fireEvent.click(compressButton()!);
     expect(await screen.findByRole('alert')).toHaveTextContent(/decodificar MP3|decodifica MP3/);

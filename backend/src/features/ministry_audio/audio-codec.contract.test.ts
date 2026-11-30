@@ -34,7 +34,9 @@ const v2Body = (stems: unknown[]) => ({ ...common, schemaVersion: 2, stems });
 
 describe('codec profiles', () => {
   it('maps codec to extension and MIME, keeping WAV/audio/wav for existing objects', () => {
-    expect(CODEC_PROFILES.pcm_s16le).toMatchObject({ extension: 'wav', mime: 'audio/wav', maxBytes: 44 + 48_000 * 300 * 4 });
+    expect(CODEC_PROFILES.pcm_s16le).toMatchObject({ extension: 'wav', mime: 'audio/wav', maxBytes: 44 + 48_000 * 600 * 4 });
+    expect(CODEC_PROFILES.pcm_s16le.maxSeconds).toBe(600);
+    expect(CODEC_PROFILES.mp3_cbr256.maxSeconds).toBe(600);
     expect(CODEC_PROFILES.mp3_cbr256).toMatchObject({ extension: 'mp3', mime: 'audio/mpeg' });
     expect(AUDIO_CODECS).toEqual(['pcm_s16le', 'mp3_cbr256']);
   });

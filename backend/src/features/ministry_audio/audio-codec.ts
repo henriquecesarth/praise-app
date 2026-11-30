@@ -10,8 +10,8 @@
 export const AUDIO_CODECS = ['pcm_s16le', 'mp3_cbr256'] as const;
 export type AudioCodec = (typeof AUDIO_CODECS)[number];
 
-export const PCM_MAX_SECONDS = 300;
-export const MP3_MAX_SECONDS = 300;
+export const PCM_MAX_SECONDS = 600;
+export const MP3_MAX_SECONDS = 600;
 export const MPEG_L3_SAMPLES_PER_FRAME = 1152;
 /** Upper bound for priming/padding declared by a client; encoder-agnostic (4 MPEG frames). */
 export const MAX_MP3_ALIGNMENT_FRAMES = 4 * MPEG_L3_SAMPLES_PER_FRAME;

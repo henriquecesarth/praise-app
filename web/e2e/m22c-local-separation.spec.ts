@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, openSync, ftruncateSync, closeSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -43,9 +43,9 @@ async function setup(request: APIRequestContext) {
   return { admin, member };
 }
 
-function inputWav() {
+function inputWav(seconds: number) {
   const rate = 44_100;
-  const frames = rate * 2;
+  const frames = rate * seconds;
   const buffer = Buffer.alloc(44 + frames * 4);
   buffer.write('RIFF'); buffer.writeUInt32LE(buffer.length - 8, 4); buffer.write('WAVEfmt ', 8);
   buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(2, 22); buffer.writeUInt32LE(rate, 24);
@@ -54,19 +54,13 @@ function inputWav() {
   return buffer;
 }
 
-// Sparse files with the exact pinned size; their bytes are never read by the fake Worker.
-const modelDir = mkdtempSync(join(tmpdir(), 'louvaio-c4bv-'));
-function modelFile(name: string) {
-  const path = join(modelDir, name);
-  const fd = openSync(path, 'w');
-  ftruncateSync(fd, MODEL_BYTES);
-  closeSync(fd);
+const workDir = mkdtempSync(join(tmpdir(), 'louvaio-c4bv-'));
+// The song DURATION selects the simulated behaviour: 2 s succeeds, 3 s hangs, 4 s fails.
+function songPath(seconds: 2 | 3 | 4) {
+  const path = join(workDir, `musica-${seconds}.wav`);
+  writeFileSync(path, inputWav(seconds));
   return path;
 }
-const audioPath = join(modelDir, 'musica.wav');
-writeFileSync(audioPath, inputWav());
-
-// The model file NAME selects the simulated behaviour: model-ok / model-hang / model-fail.
 const FAKE_WORKER = `
 const SHA = ${JSON.stringify(MODEL_SHA)};
 const IDS = ${JSON.stringify(stems)};
@@ -86,26 +80,28 @@ self.onmessage = async (event) => {
   const msg = event.data;
   if (msg.type === 'cancel_job') { cancelled = true; return; }
   if (msg.type !== 'run_separation') { self.postMessage({ type: msg.type === 'clear_cache' ? 'cache_cleared' : 'disposed', requestId: msg.requestId }); return; }
-  const name = (msg.modelSource && msg.modelSource.name) || '';
   const frames = new DataView(msg.audioWavBytes).getUint32(40, true) / 4;
   const progress = (phase, fraction) => self.postMessage({ type: 'progress', jobId: msg.jobId, event: { phase, chunkIndex: 0, totalChunks: 1, fraction, elapsedMs: 1 } });
   progress('loading_model', 0.1);
-  if (name.includes('hang')) return; // never answers; the client must cancel/terminate us
-  if (name.includes('fail')) { self.postMessage({ type: 'error', jobId: msg.jobId, code: 'INFERENCE_FAILED', message: 'Falha simulada da inferência.' }); return; }
+  if (frames === 3 * 44100) return; // never answers; the client must cancel/terminate us
+  if (frames === 4 * 44100) { self.postMessage({ type: 'error', jobId: msg.jobId, code: 'INFERENCE_FAILED', message: 'Falha simulada da inferência.' }); return; }
   progress('separating', 0.6);
   const ordered = [];
   for (let i = 0; i < IDS.length; i++) {
     const { out, left, right } = wav(frames, 110 + i * 40);
-    ordered.push({ id: IDS[i], labelPtBr: IDS[i], sampleRate: 44100, channels: 2, totalFrames: frames, leftBuffer: left.buffer, rightBuffer: right.buffer, wavBuffer: out, byteLength: out.byteLength, sha256: await hex(out.slice(0)), rms: 0.07, peak: 0.1 });
+    const keep = msg.retainPcmChannels !== false; // the app asks for the WAV only
+    ordered.push({ id: IDS[i], labelPtBr: IDS[i], sampleRate: 44100, channels: 2, totalFrames: frames, leftBuffer: keep ? left.buffer : null, rightBuffer: keep ? right.buffer : null, wavBuffer: out, byteLength: out.byteLength, sha256: await hex(out.slice(0)), rms: 0.07, peak: 0.1 });
   }
   const telemetry = { modelId: msg.descriptor.id, modelVersion: msg.descriptor.version, executionProvider: 'wasm', ortVersion: 'simulated', modelBytes: msg.descriptor.expectedModelBytes, modelSha256: SHA, modelChecksumVerified: true, sampleRate: 44100, totalFrames: frames, audioDurationSeconds: frames / 44100, segmentSamples: msg.descriptor.segmentSamples, overlapSamples: Math.floor(msg.descriptor.segmentSamples * msg.descriptor.defaultOverlapRatio), chunksProcessed: 1, modelLoadMs: 1, inferenceMs: 1, encodeMs: 1, totalWallMs: 3, rtf: 0.001, jsHeapUsedBytes: null, jsHeapSnapshotKind: 'unavailable', reconstructionMaxAbsError: 0, inputSha256: null };
-  self.postMessage({ type: 'completed', jobId: msg.jobId, descriptor: msg.descriptor, telemetry, orderedStems: ordered }, ordered.flatMap((s) => [s.leftBuffer, s.rightBuffer, s.wavBuffer]));
+  self.postMessage({ type: 'completed', jobId: msg.jobId, descriptor: msg.descriptor, telemetry, orderedStems: ordered }, ordered.flatMap((s) => [s.leftBuffer, s.rightBuffer, s.wavBuffer].filter(Boolean)));
 };
 `;
 
 interface Tracker { writes: string[]; uploadDelayMs: number }
 
-async function pageFor(browser: import('@playwright/test').Browser, token: string, tracker: Tracker, modelRequests: string[]) {
+const modelFetches = (page: Page) => page.evaluate(() => (window as Window & { modelFetches?: number }).modelFetches ?? 0);
+
+async function pageFor(browser: import('@playwright/test').Browser, token: string, tracker: Tracker) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.route('**/*', async (route) => {
     const request = route.request();
@@ -115,7 +111,7 @@ async function pageFor(browser: import('@playwright/test').Browser, token: strin
       await route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_WORKER });
       return;
     }
-    if (/\.(?:onnx|wasm)(?:$|\?)/.test(url.pathname)) { modelRequests.push(url.pathname); await route.abort(); return; }
+    if (url.pathname.endsWith('.wasm')) { await route.abort(); return; }
     if (url.hostname !== '127.0.0.1') { await route.abort(); return; }
     if (method === 'PUT' && url.pathname.startsWith('/api/local/ministry-audio-objects/') && tracker.uploadDelayMs) await new Promise((r) => setTimeout(r, tracker.uploadDelayMs));
     if (method !== 'GET' && method !== 'OPTIONS' && method !== 'HEAD' && /\/audio-library/.test(url.pathname)) {
@@ -124,6 +120,17 @@ async function pageFor(browser: import('@playwright/test').Browser, token: strin
     }
     await route.continue();
   });
+  // The app downloads the model by itself. It is answered inside the page with the exact pinned size (bytes the fake
+  // Worker never reads), because 136 MB does not fit through Playwright's request interception.
+  await context.addInitScript((size) => {
+    const realFetch = window.fetch.bind(window);
+    const counter = window as Window & { modelFetches?: number };
+    window.fetch = (input, init) => {
+      if (!String(input instanceof Request ? input.url : input).endsWith('.onnx')) return realFetch(input, init);
+      counter.modelFetches = (counter.modelFetches ?? 0) + 1;
+      return Promise.resolve(new Response(new Blob([new Uint8Array(size)])));
+    };
+  }, MODEL_BYTES);
   await context.addInitScript((value) => {
     localStorage.setItem('praise_auth_token', value);
     const events: string[] = [];
@@ -144,11 +151,10 @@ async function pageFor(browser: import('@playwright/test').Browser, token: strin
 }
 const fresh = (): Tracker => ({ writes: [], uploadDelayMs: 0 });
 
-async function startSeparation(page: Page, model: string) {
+async function startSeparation(page: Page, seconds: 2 | 3 | 4) {
   await page.goto(`http://127.0.0.1:4176${audioRoute}`);
   await page.getByRole('button', { name: 'Separar uma música localmente' }).click();
-  await page.getByTestId('separation-audio').setInputFiles(audioPath);
-  await page.getByTestId('separation-model').setInputFiles(modelFile(model));
+  await page.getByTestId('separation-audio').setInputFiles(songPath(seconds));
   await page.getByRole('button', { name: 'Separar faixas' }).click();
 }
 async function fillAndConfirm(page: Page, title: string) {
@@ -165,14 +171,14 @@ async function fillAndConfirm(page: Page, title: string) {
 test('separação local, pré-escuta, publicação confirmada e reprodução por outro membro', async ({ browser, request }) => {
   const { admin, member } = await setup(request);
   const tracker = fresh();
-  const modelRequests: string[] = [];
   const title = `Separada localmente ${randomUUID().slice(0, 8)}`;
-  const publisher = await pageFor(browser, admin.token, tracker, modelRequests);
+  const publisher = await pageFor(browser, admin.token, tracker);
   try {
     const { page } = publisher;
-    await startSeparation(page, 'model-ok.onnx');
+    await startSeparation(page, 2);
     await expect(page.getByTestId('m22b-mixer-status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
     for (const stem of stems) await expect(page.getByTestId(`m22b-stem-channel-${stem}`)).toBeVisible();
+    expect(await modelFetches(page), 'the model is downloaded by the app, once').toBe(1);
     expect(tracker.writes, 'nothing is written while previewing').toEqual([]);
 
     await fillAndConfirm(page, title);
@@ -189,8 +195,7 @@ test('separação local, pré-escuta, publicação confirmada e reprodução por
   }
 
   const listenerTracker = fresh();
-  const listenerModels: string[] = [];
-  const listener = await pageFor(browser, member.token, listenerTracker, listenerModels);
+  const listener = await pageFor(browser, member.token, listenerTracker);
   try {
     const { page } = listener;
     await page.goto(`http://127.0.0.1:4176${audioRoute}`);
@@ -206,7 +211,7 @@ test('separação local, pré-escuta, publicação confirmada e reprodução por
     expect(starts).toHaveLength(6);
     expect(new Set(starts).size).toBe(1);
     expect(listenerTracker.writes).toEqual([]);
-    expect(listenerModels).toEqual([]);
+    expect(await modelFetches(page), 'a member never downloads the model').toBe(0);
   } finally {
     await listener.context.close();
   }
@@ -215,15 +220,15 @@ test('separação local, pré-escuta, publicação confirmada e reprodução por
 test('falha ou cancelamento da separação não escreve nada; sair da tela descarta a operação', async ({ browser, request }) => {
   const { admin } = await setup(request);
   const tracker = fresh();
-  const publisher = await pageFor(browser, admin.token, tracker, []);
+  const publisher = await pageFor(browser, admin.token, tracker);
   try {
     const { page } = publisher;
-    await startSeparation(page, 'model-fail.onnx');
+    await startSeparation(page, 4);
     await expect(page.getByRole('alert')).toContainText('Falha simulada');
     await expect(page.getByRole('button', { name: 'Separar faixas' })).toBeEnabled(); // terminal state reached
     await expect(page.getByRole('button', { name: 'Preparar publicação' })).toHaveCount(0);
 
-    await page.getByTestId('separation-model').setInputFiles(modelFile('model-hang.onnx'));
+    await page.getByTestId('separation-audio').setInputFiles(songPath(3));
     await page.getByRole('button', { name: 'Separar faixas' }).click();
     await page.getByRole('button', { name: 'Cancelar separação' }).click();
     await expect(page.getByRole('alert')).toContainText('cancelada');
@@ -248,10 +253,10 @@ test('cancelar o envio não publica; retomar conclui com os mesmos arquivos', as
   const { admin } = await setup(request);
   const tracker = fresh();
   const title = `Cancelada e retomada ${randomUUID().slice(0, 8)}`;
-  const publisher = await pageFor(browser, admin.token, tracker, []);
+  const publisher = await pageFor(browser, admin.token, tracker);
   try {
     const { page } = publisher;
-    await startSeparation(page, 'model-ok.onnx');
+    await startSeparation(page, 2);
     await expect(page.getByTestId('m22b-mixer-status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
     await fillAndConfirm(page, title);
     tracker.uploadDelayMs = 4_000;

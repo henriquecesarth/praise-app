@@ -133,7 +133,7 @@ data class WavHeader(val sampleRate: Int, val frames: Long) {
 
 /**
  * Strict parser of the WAV v1 contract: canonical 44-byte header, PCM16 stereo,
- * 8-48 kHz, at most 300 s, and `size == 44 + frames * 4` exactly (the same rule
+ * 8-48 kHz, at most 600 s, and `size == 44 + frames * 4` exactly (the same rule
  * as the ministry manifest). Anything else (MP3, WAVE_FORMAT_EXTENSIBLE, extra
  * chunks, other layouts) is rejected.
  */
@@ -142,7 +142,7 @@ object WavV1 {
     const val BYTES_PER_FRAME = 4
     const val MIN_SAMPLE_RATE = 8_000
     const val MAX_SAMPLE_RATE = 48_000
-    const val MAX_SECONDS = 300L
+    const val MAX_SECONDS = 600L
 
     fun parse(source: StemSource): WavHeader {
         val size = source.sizeBytes

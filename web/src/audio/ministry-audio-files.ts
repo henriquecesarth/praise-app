@@ -47,7 +47,7 @@ export async function describeMinistryStemFiles(files: MinistryStemFiles, signal
     }
     const durationSeconds = wav.totalFrames / wav.sampleRate;
     if (durationSeconds <= 0 || durationSeconds > MAX_MINISTRY_AUDIO_SECONDS) {
-      throw new Error(`A faixa ${label} precisa ter duração de até 5 minutos.`);
+      throw new Error(`A faixa ${label} precisa ter duração de até 10 minutos.`);
     }
     const first = descriptors[0];
     if (first && (wav.sampleRate !== first.sampleRate || wav.totalFrames !== first.frames)) {
