@@ -71,6 +71,45 @@ describe('Separação local: compressão experimental para MP3', () => {
     expect(compressButton()).not.toBeInTheDocument();
   });
 
+  it('shows the LAME notice and hands a user-chosen LAME file to the encoder, with a warning', async () => {
+    const encoder = createInProcessEncoder();
+    worker.separate.mockResolvedValue(await tonesResult());
+    const factory = vi.fn((_lame?: ArrayBuffer) => encoder);
+    render(<MinistryAudioLocalSeparation onPrepare={() => {}} onClose={() => {}} createWorkerClient={createWorkerClient}
+      experimentalMp3Compression createMp3Encoder={factory} mp3Decoder={createLookupDecoder(encoder)} />);
+    pick('separation-audio', wavFile());
+    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+    await screen.findByTestId('mixer-preview');
+
+    expect(screen.getByText(/biblioteca coberta pela LGPL/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Licença e código-fonte' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByText(/use apenas um arquivo em que você confia/)).toBeInTheDocument();
+
+    const mine = new File([new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])], 'meu-mp3.wasm');
+    pick('user-lame', mine);
+    expect(screen.getByRole('note')).toHaveTextContent('meu-mp3.wasm');
+    fireEvent.click(compressButton()!);
+    await findDone();
+    expect(factory.mock.calls[0]![0]!.byteLength).toBe(8);
+    expect(screen.getByRole('note')).toHaveTextContent('meu-mp3.wasm'); // still said with the result
+
+    // Back to the pinned LAME: nothing of the user's file reaches the next run.
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar compressão' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao LAME do LouvAIO' }));
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    fireEvent.click(compressButton()!);
+    await findDone();
+    expect(factory.mock.calls[1]![0]).toBeUndefined();
+
+    // Discarding the tracks also drops the choice.
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar compressão' }));
+    pick('user-lame', mine);
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar faixas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Separar faixas' }));
+    await screen.findByTestId('mixer-preview');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
   it('never compresses by itself, then compresses on request and reports the real savings', async () => {
     const { encoder } = await mountReady();
     expect(encoder.calls).toBe(0);

@@ -1,6 +1,6 @@
 # Estado atual
 
-Atualizado em 2026-11-30. Atualize ao fim de cada marco.
+Atualizado em 2026-12-01. Atualize ao fim de cada marco.
 
 ## Branch
 `fix/louvaio-audit-remediation-20261113`. Enviada ao remoto em 2026-11-26, incluindo as correções `be675ab` (WAV) e `d8417de` (MP3 incremental).
@@ -9,7 +9,9 @@ Atualizado em 2026-11-30. Atualize ao fim de cada marco.
 Commit `41ab5d4` (correção dos testes que montavam datas inexistentes) enviado ao remoto. Verificado em 2026-11-30: Web CI PASS (run 46487424015) e CI de staging com APK PASS (run 46487423817). O Backend CI não dispara nesse commit (nenhum arquivo em `backend/` ou `shared/`). **Sem deploy**.
 
 ## Em andamento: viabilidade do áudio da Biblioteca Ministerial para o piloto, 2026-11-30
-Retomada do download por faixa e repetição automática da abertura (503, timeout) no Android implementadas e testadas (`flutter test test/features/ministry_audio`: 298 PASS; `feature-reviewer` sem bloqueios), **sem deploy**. No tablet (2026-12-01): retomada com queda de rede PASS, antes da repetição da abertura (essa, não testada no aparelho); causa dos 503 intermitentes em aberto. MP3 com música real (495,9 s): 524,8 → 95,2 MB; **aprovado** na escuta pelo responsável, que pretende usar somente MP3 (ainda não é o padrão no código). Selagem de faixas de 600 s no R2 de desenvolvimento: PASS na segunda execução (até 30,2 s de 38 s); ~8 min aceitos como duração suficiente. Plano: `docs/exec-plans/active/2026-11-30-audio-piloto-download-mp3-600s.md`.
+Retomada do download por faixa e repetição automática da abertura (503, timeout) no Android implementadas e testadas (`flutter test test/features/ministry_audio`: 298 PASS; `feature-reviewer` sem bloqueios), **sem deploy**. Commit `33687fc` enviado em 2026-12-01; CI de staging com APK PASS (run 46673492804). No tablet (2026-12-01): retomada com queda de rede PASS, antes da repetição da abertura (essa, não testada no aparelho); causa dos 503 intermitentes em aberto. MP3 com música real (495,9 s): 524,8 → 95,2 MB; **aprovado** na escuta pelo responsável, que pretende usar somente MP3 (ainda não é o padrão no código). Selagem de faixas de 600 s no R2 de desenvolvimento: PASS na segunda execução (até 30,2 s de 38 s); ~8 min aceitos como duração suficiente. Plano: `docs/exec-plans/active/2026-11-30-audio-piloto-download-mp3-600s.md`.
+
+Depois do `33687fc` (2026-12-01), **sem deploy**: abertura abandonada passa a ser cancelada no Android (303 PASS, revisão PASS); no tablet, 3 aberturas seguidas com cache vazio sem intervenção PASS (uma com 70 s sem rede) e cancelamento no meio do download PASS; web completa 1786 PASS; LGPL do LAME atendida tecnicamente na web (aviso, créditos, fonte hospedado, modificações, troca do `mp3.wasm` pelo usuário, cópias embutidas e codificador Ogg fora do build; revisão PASS, achados corrigidos); medição do R2 em preview (0 falhas em 57 rajadas contra 3 em 57 a partir deste computador). **Faltam termos de uso** (LGPL e lançamento) e revisão jurídica antes do lançamento pago. Plano: `docs/exec-plans/active/2026-12-01-audio-mp3-formato-unico.md`.
 
 ## Em andamento: áudio de 600 s e modelo ONNX automático (M22-L1), 2026-11-30
 Implementado sobre `c1e7978`, commit `98c7ace` enviado em 2026-11-30, **sem deploy**. Web e Backend CI PASS nesse commit; o CI de staging falhou em um teste do Dashboard que montava data somando dias sem virar o mês, corrigido em seguida. Limite de 300 para 600 s (web, backend, Android/Flutter, cache de 2 GiB) e download automático do modelo. `feature-reviewer` sem bloqueios no código. Música real de 430,5 s: separação (~47 min), publicação no R2 de desenvolvimento e reprodução no tablet com sincronismo confirmado pelo responsável.

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:dio/dio.dart' show CancelToken;
+
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,6 +157,10 @@ class MinistryAudioPlaybackController
 
   late final StreamSubscription<MinistryAudioNativeEvent> _events;
   int _epoch = 0;
+
+  /// Cancels the cache work (requests, retry waits, download) of the latest
+  /// [open] once it is superseded, so it never holds up the next recording.
+  CancelToken? _opening;
   bool _disposed = false;
   bool _prepared = false;
   String? _session;
@@ -174,7 +180,8 @@ class MinistryAudioPlaybackController
   /// Any previous playback is closed first. Throws [AppFailure] on failure
   /// (the state also becomes `error`).
   Future<void> open(String recordingId) async {
-    final epoch = ++_epoch;
+    final epoch = _supersede();
+    final cancel = _opening = CancelToken();
     if (!await _closeSession()) {
       throw _fail(MinistryAudioPlayerCodes.closeFailed,
           'O áudio anterior ainda está sendo encerrado.');
@@ -196,6 +203,7 @@ class MinistryAudioPlaybackController
       cached = await _cache.ensureCached(
         ministryId: captured.ministryId,
         recordingId: recordingId,
+        cancel: cancel,
       );
       if (_stale(epoch, captured)) {
         cached.release(); // never reached native: no files open
@@ -222,7 +230,8 @@ class MinistryAudioPlaybackController
       if (_stale(epoch, captured)) throw _contextFailure();
       if (cached.recording.mp3Alignment != null) {
         // Preparing may take long: access may have been revoked meanwhile.
-        await _cache.revalidate(ministryId: captured.ministryId, cached: cached);
+        await _cache.revalidate(
+            ministryId: captured.ministryId, cached: cached, cancel: cancel);
         if (_stale(epoch, captured)) throw _contextFailure();
       }
       _prepared = true;
@@ -327,7 +336,7 @@ class MinistryAudioPlaybackController
 
   /// Ends playback and releases everything (lease only after confirmation).
   Future<bool> close() async {
-    _epoch++; // supersede any open() in flight
+    _supersede(); // any open() in flight
     final ok = await _closeSession();
     if (ok && mounted && state.phase != MinistryAudioPlaybackPhase.error) {
       _set(const MinistryAudioPlaybackState());
@@ -340,7 +349,7 @@ class MinistryAudioPlaybackController
   void checkContext() {
     if (_disposed || _session == null && _lease == null) return;
     if (_stale(_epoch, _captured)) {
-      _epoch++;
+      _supersede();
       unawaited(_closeSession().then((_) {
         if (mounted) _set(const MinistryAudioPlaybackState());
       }));
@@ -360,7 +369,7 @@ class MinistryAudioPlaybackController
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _epoch++;
+    _supersede();
     // The native close is still driven to completion (and only then is the
     // lease released) even though this notifier is gone.
     unawaited(_closeSession().whenComplete(_events.cancel));
@@ -386,6 +395,13 @@ class MinistryAudioPlaybackController
       }
       rethrow;
     }
+  }
+
+  /// A new epoch; whatever an earlier [open] still runs is abandoned.
+  int _supersede() {
+    _opening?.cancel('superseded');
+    _opening = null;
+    return ++_epoch;
   }
 
   bool _usable() => !_disposed && !_stale(_epoch, _captured);

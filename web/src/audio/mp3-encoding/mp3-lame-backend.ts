@@ -5,8 +5,8 @@ import type { Mp3EncoderBackend } from './mp3-stem-encoder';
 // Loaded lazily so nothing is added to any bundle that does not use compression.
 //
 // The WASM binary is a SEPARATE FILE (`wasm-media-encoders/wasm/mp3.wasm`, served as its own asset) that the Worker fetches
-// and instantiates. Its size and SHA-256 are pinned below: a different binary (for example a rebuilt or replaced LAME,
-// which is how the LGPL lets a user swap the library) is refused until the pin is updated on purpose, after review.
+// and instantiates. Its size and SHA-256 are pinned below: another binary on that path is refused until the pin is updated
+// on purpose, after review. The LGPL swap by the user is a separate path (`userWasm`, chosen in the advanced option).
 // See docs/architecture/m22s1-local-mp3-stem-encoding.md and THIRD_PARTY_NOTICES/lame-wasm.md.
 
 export const LAME_WASM_BYTES = 132_999;
@@ -17,6 +17,12 @@ export interface LameBackendOptions {
   readonly wasmUrl?: string;
   /** Already-loaded binary (tests, or a caller that cached it). Takes precedence over `wasmUrl`. */
   readonly wasmBytes?: ArrayBuffer | Uint8Array;
+  /**
+   * A LAME build the USER chose in the advanced option (LGPL substitution). Not pinned by design: it only has to be a
+   * WebAssembly file of reasonable size with the same interface. What confines it is the wrapper giving the module only
+   * two harmless imports (no network, DOM or storage): re-check that on any wrapper upgrade.
+   */
+  readonly userWasm?: ArrayBuffer | Uint8Array;
   readonly signal?: AbortSignal;
   /**
    * Replacement binary (LGPL substitution mechanism): the expected SHA-256 (and optionally size) of a rebuilt or updated LAME.
@@ -28,6 +34,17 @@ export interface LameBackendOptions {
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const USER_LAME_MAX_BYTES = 5_000_000;
+
+/** `\0asm` header and size bound; nothing else about a user-chosen binary can be promised. */
+export function checkUserWasm(binary: ArrayBuffer | Uint8Array): Uint8Array {
+  const bytes = binary instanceof Uint8Array ? binary : new Uint8Array(binary);
+  if (bytes.byteLength < 8 || bytes.byteLength > USER_LAME_MAX_BYTES || bytes[0] !== 0 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) {
+    throw new Mp3EncodingError('ENCODER_FAILED', 'O arquivo escolhido não é um mp3.wasm válido (WebAssembly de até 5 MB).');
+  }
+  return bytes;
 }
 
 async function loadPinnedWasm(options: LameBackendOptions): Promise<Uint8Array> {
@@ -62,7 +79,14 @@ type WasmEncoder = {
 export async function createLameWasmBackend(options: LameBackendOptions = {}): Promise<Mp3EncoderBackend> {
   const lib = await import('wasm-media-encoders');
   let encoder: WasmEncoder;
-  if (options.wasmBytes || options.wasmUrl) {
+  if (options.userWasm) {
+    const binary = checkUserWasm(options.userWasm);
+    try {
+      encoder = await lib.createEncoder('audio/mpeg', binary);
+    } catch {
+      throw new Mp3EncodingError('ENCODER_FAILED', 'Não foi possível usar o arquivo LAME escolhido: a interface não é compatível.');
+    }
+  } else if (options.wasmBytes || options.wasmUrl) {
     encoder = await lib.createEncoder('audio/mpeg', await loadPinnedWasm(options));
   } else {
     encoder = await lib.createMp3Encoder(); // package-inlined binary: unit tests only

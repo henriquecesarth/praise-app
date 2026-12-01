@@ -1,4 +1,5 @@
 import { validatePublishEnvironment } from './src/config/publish-guard';
+import { stripEmbeddedEncoders } from './src/config/strip-embedded-encoders';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -15,6 +16,7 @@ define: { 'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(ex
   plugins: [
     react(),
     tailwindcss(),
+    stripEmbeddedEncoders(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
@@ -79,6 +81,7 @@ define: { 'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(ex
   ],
   worker: {
     format: 'es',
+    plugins: () => [stripEmbeddedEncoders()],
   },
   // Dev only: pre-bundling moves onnxruntime-web into node_modules/.vite/deps, where its .wasm files do not exist
   // (the dev server answers with index.html and the session fails with "expected magic word"). The production build is unaffected.

@@ -33,7 +33,8 @@ export class Mp3EncodingWorkerClient {
   private nextJob = 1;
   private busy = false;
 
-  constructor(private readonly factory: () => Mp3WorkerLike = defaultFactory) {}
+  /** [userLame]: a LAME build chosen by the user; a copy goes to the Worker with every job. */
+  constructor(private readonly factory: () => Mp3WorkerLike = defaultFactory, private readonly userLame?: ArrayBuffer) {}
 
   private release(): void {
     const w = this.worker;
@@ -90,7 +91,7 @@ export class Mp3EncodingWorkerClient {
           }
         })();
       };
-      worker.postMessage({ type: 'encode', jobId, wavBuffer: job.wav, decoderDelayFrames: job.decoderDelayFrames }, [job.wav]);
+      worker.postMessage({ type: 'encode', jobId, wavBuffer: job.wav, decoderDelayFrames: job.decoderDelayFrames, ...(this.userLame ? { userLame: this.userLame.slice(0) } : {}) }, [job.wav]);
     });
   }
 }

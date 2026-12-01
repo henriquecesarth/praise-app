@@ -9,6 +9,8 @@ export interface Mp3WorkerEncodeRequest {
   /** The stem WAV. Transferred to the Worker (the caller passes a copy when it must keep the original). */
   wavBuffer: ArrayBuffer;
   decoderDelayFrames: number;
+  /** LAME build chosen by the user (advanced option); absent uses the pinned one. */
+  userLame?: ArrayBuffer;
 }
 export interface Mp3WorkerCancelRequest { type: 'cancel'; jobId: number }
 export type Mp3WorkerRequest = Mp3WorkerEncodeRequest | Mp3WorkerCancelRequest;

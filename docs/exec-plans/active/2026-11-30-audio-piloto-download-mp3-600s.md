@@ -21,7 +21,7 @@ A autorização de reprodução (abertura, download direto, revalidação após 
 ## Etapas
 - [x] Correção do download, repetição da abertura e testes (`ministry_audio`: 298 PASS; `flutter analyze` da área sem problemas).
 - [x] `feature-reviewer`: PASS, sem bloqueios (nova revisão após a repetição da abertura).
-- [ ] Tablet: 3 aberturas seguidas sem intervenção, já com a repetição.
+- [x] Tablet: 3 aberturas seguidas sem intervenção, já com a repetição.
 - [x] MP3: tamanho e fidelidade numérica.
 - [x] MP3: escuta e sincronismo no tablet (aprovado).
 - [x] Download com queda de rede no tablet (retomada comprovada; 503 intermitentes em aberto).
@@ -59,6 +59,17 @@ Lenovo TB-J616F, app real (flavor `vocal`, debug), emuladores locais por `adb re
 - Sessão manual (MP3 já baixado): a primeira abertura terminou em erro após ~25 s; a segunda ficou pronta em ~25 s. Reprodução e pausas sem erro.
 - Critério "3 downloads estáveis seguidos": retomada comprovada; **não cumprido sem intervenção**, por causa dos 503.
 
+## Tablet, segunda rodada (2026-12-01, com a repetição da abertura e o M1)
+Mesmo aparelho e montagem; uma chamada de abertura por tentativa, sem repetição feita pelo roteiro.
+
+| Abertura com cache vazio (WAV, 524,8 MB) | Queda | Resultado |
+|---|---|---|
+| 1 | nenhuma | PASS: 345 s; 8 requisições (bateria e guitarra recomeçaram sozinhas; motivo **Unknown / Not yet verified**) |
+| 2 | 70 s | PASS: 261 s; só o baixo recomeçou |
+| 3 | nenhuma | PASS: 174 s; 6 requisições, sem bytes repetidos |
+
+M1 no aparelho: fechar no meio do download encerrou a abertura em 118 ms; a gravação MP3 seguinte começou a transferir em 819 ms e ficou pronta em 72 s. Reprodução PASS nas três aberturas WAV. Limpeza do bucket PASS (96 chaves conferidas, 24 existiam, nenhuma restou). O critério de 3 downloads seguidos sem intervenção está **cumprido** nesta rodada. Se houve 503 absorvido pela repetição da autorização durante estas aberturas: **Unknown / Not yet verified**.
+
 ## Duração
 O responsável não terá gravação de 10 minutos e aceitou os ~8 minutos testados como suficientes (2026-12-01). 600 s de ponta a ponta: NOT_EXECUTED.
 
@@ -70,8 +81,9 @@ Tornar o MP3 o padrão exige: abrir o codec no backend (`serverByteValidation`),
 ## Resíduos da revisão (não bloqueiam)
 - Faixas parciais ficam fora da cota e só são removidas por um download posterior no mesmo usuário e ministério.
 - A parcial de outra gravação é descartada antes de se saber se o novo download é viável.
-- Fechar a tela ou abrir outra gravação não interrompe as novas tentativas da anterior, que seguram a fila global; a outra espera "Preparando a gravação" e a abandonada ainda pode ser baixada (M1, MEDIUM; o não cancelamento do download já existia).
-- A espera não acorda por troca de contexto (até 8 s, sem requisição depois) e o cancelamento não aborta a requisição de autorização em voo.
+- M1 (MEDIUM), **corrigido** em 2026-12-01: fechar a tela, abrir outra gravação, trocar de contexto com sessão aberta ou descartar o controlador cancela a abertura anterior, inclusive a autorização em voo e um download em andamento (faixas completas ficam; a faixa em andamento recomeça). `ministry_audio`: 303 PASS, análise sem problemas, `feature-reviewer` PASS.
+- Resíduos LOW do M1: troca de contexto durante o preparo do cache sem sessão não cancela o token (falha fechada; até 8 s de espera); cancelar logo após a promoção deixa a gravação com último acesso 0 (primeira a sair do cache); outro download descarta parciais abandonadas. Sem testes: nada promovido após cancelar, reabrir a mesma gravação, segundo plano durante o download, descarte do controlador no meio da abertura.
+- Próximo ao tema e anterior à mudança: a checagem de contexto volta a `idle` mesmo se o fechamento falhar.
 - Sem conexão, o aviso agora demora ao menos 10 s, sem indicar que está tentando de novo.
 - Certificado inválido e resposta malformada também contam como `NETWORK_ERROR` e são repetidos; 429 ignora `Retry-After`.
 - Sem testes: troca de contexto durante a espera no cache, fechamento no controlador durante a espera e classificação passando pelo `mapDioException` real.

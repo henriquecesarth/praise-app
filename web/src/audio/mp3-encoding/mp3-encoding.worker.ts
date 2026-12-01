@@ -24,7 +24,7 @@ scope.onmessage = async (event: MessageEvent<Mp3WorkerRequest>) => {
   if (message?.type !== 'encode') return;
   const { jobId } = message;
   try {
-    const backend = await createLameWasmBackend(lameBackendOptions());
+    const backend = await createLameWasmBackend(message.userLame ? { userWasm: message.userLame } : lameBackendOptions());
     const wav = new Uint8Array(message.wavBuffer);
     const totalSlices = Math.max(1, Math.ceil(wav.byteLength / 4 / (1152 * 64)));
     let seen = 0;

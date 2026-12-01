@@ -20,6 +20,9 @@ class _Repo implements MinistryAudioRepository {
   final Map<String, MinistryAudioPlayback> byId = {};
   Object? error;
   Completer<void>? gate;
+  final Map<String, Object> errorById = {};
+  final Set<String> hanging = {}; // answered only by cancelling the request
+  final List<String> asked = [];
 
   @override
   Future<MinistryAudioPlayback> getPlayback({
@@ -27,6 +30,13 @@ class _Repo implements MinistryAudioRepository {
     required String recordingId,
     CancelToken? cancelToken,
   }) async {
+    asked.add(recordingId);
+    if (hanging.contains(recordingId)) {
+      await cancelToken!.whenCancel;
+      throw AppFailure.network(); // what a cancelled Dio request becomes
+    }
+    final refused = errorById[recordingId];
+    if (refused != null) throw refused;
     if (gate != null) await gate!.future;
     if (error != null) throw error!;
     final p = byId[recordingId];
@@ -196,10 +206,14 @@ void main() {
     } catch (_) {}
   });
 
-  MinistryAudioPlaybackController build({int closeAttempts = 2, bool incrementalMp3 = false}) {
+  MinistryAudioPlaybackController build({
+    int closeAttempts = 2,
+    bool incrementalMp3 = false,
+    List<Duration> retryDelays = const [], // no real waits unless a test asks
+  }) {
     final storage = FakeStorage(temp.path.replaceAll('\\', '/'));
     final manager = MinistryAudioDownloadManager(
-      retryDelays: const [], // no real waits; retries are covered by data tests
+      retryDelays: retryDelays,
       repository: repo,
       transport: transport,
       storage: storage,
@@ -298,6 +312,88 @@ void main() {
       expect(port.calls.where((x) => x.startsWith('play')), isEmpty);
     });
   }
+
+  group('a superseded open is abandoned', () {
+    const unavailable = AppFailure(message: 'x', statusCode: 503);
+    const longWait = [Duration(minutes: 5)];
+    const changed = HttpMinistryAudioRepository.contextChangedCode;
+    int askedFor(String id) => repo.asked.where((x) => x == id).length;
+
+    test('closing during the wait ends it without another request', () async {
+      final c = build(retryDelays: longWait);
+      repo.errorById[idN(0)] = unavailable;
+      final result = expectLater(c.open(idN(0)), throwsA(code(changed)));
+      await _until(() => askedFor(idN(0)) == 1);
+      await _pump();
+      expect(await c.close(), isTrue);
+      await result;
+      expect(askedFor(idN(0)), 1);
+      expect(c.state.phase, MinistryAudioPlaybackPhase.idle);
+      expect(leases(), 0);
+    });
+
+    test('another recording does not wait for the retries of the previous one',
+        () async {
+      final c = build(retryDelays: longWait);
+      repo.errorById[idN(0)] = unavailable;
+      final first = expectLater(c.open(idN(0)), throwsA(code(changed)));
+      await _until(() => askedFor(idN(0)) == 1);
+      await _pump();
+      await c.open(idN(1)).timeout(const Duration(seconds: 5));
+      await first;
+      expect(askedFor(idN(0)), 1);
+      expect(c.state.recordingId, idN(1));
+      expect(c.state.phase, MinistryAudioPlaybackPhase.ready);
+      expect(leases(), 1);
+    });
+
+    test('a playback request in flight is aborted', () async {
+      final c = build(retryDelays: longWait);
+      repo.hanging.add(idN(0));
+      final first = expectLater(c.open(idN(0)), throwsA(code(changed)));
+      await _until(() => askedFor(idN(0)) == 1);
+      await c.open(idN(1)).timeout(const Duration(seconds: 5));
+      await first;
+      expect(askedFor(idN(0)), 1);
+    });
+
+    test('a transfer in progress stops and nothing of it is promoted', () async {
+      final slow = StreamController<List<int>>();
+      transport.behavior = (s, a, t) {
+        final salt = int.parse(Uri.parse(t.url).pathSegments[1]);
+        return salt == 0 ? slow.stream : Stream.value(payloadOf(s.name, salt: salt));
+      };
+      final c = build();
+      final first = expectLater(c.open(idN(0)), throwsA(code(changed)));
+      await _until(() => transport.opens.isNotEmpty);
+      final second = c.open(idN(1));
+      slow.add(const [1]); // the real transport aborts; the fake needs a chunk
+      await second.timeout(const Duration(seconds: 5));
+      await first;
+      expect(transport.opens[MinistryStemId.drums], 1, reason: 'only B');
+      expect(c.state.recordingId, idN(1));
+      expect(leases(), 1);
+      await slow.close();
+    });
+
+    test('closing while the MP3 revalidation waits asks nothing else', () async {
+      repo.byId[idA] = mp3Playback(id: idA);
+      transport = FakeTransport(behavior: (s, a, t) => Stream.value(mp3Payload(s.name)));
+      final c = build(retryDelays: longWait);
+      port.prepareGate = Completer<void>();
+      final result = expectLater(c.open(idA), throwsA(isA<AppFailure>()));
+      await _until(() => port.calls.contains('prepare:session-1'));
+      final before = askedFor(idA);
+      repo.errorById[idA] = unavailable;
+      port.prepareGate!.complete();
+      await _until(() => askedFor(idA) == before + 1);
+      await _pump();
+      expect(await c.close(), isTrue);
+      await result;
+      expect(askedFor(idA), before + 1);
+      expect(leases(), 0);
+    });
+  });
 
   test('a manifest republished while an MP3 set was being decoded is refused', () async {
     repo.byId[idA] = mp3Playback(id: idA);

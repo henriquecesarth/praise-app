@@ -42,6 +42,19 @@ describe('Mp3EncodingWorkerClient', () => {
     expect(worker.terminated).toBe(1); // the Worker (and its WASM memory) is released after every job
   });
 
+  it('sends a copy of the user LAME file with each job, and none by default', () => {
+    const plain = setup();
+    void plain.client.encodeStem({ wav: new ArrayBuffer(8), decoderDelayFrames: 529 }).catch(() => {});
+    expect(plain.worker.requests[0]).not.toHaveProperty('userLame');
+
+    const worker = new FakeWorker();
+    const lame = new Uint8Array([0, 97, 115, 109]).buffer;
+    void new Mp3EncodingWorkerClient(() => worker, lame).encodeStem({ wav: new ArrayBuffer(8), decoderDelayFrames: 529 }).catch(() => {});
+    const sent = (worker.requests[0] as { userLame?: ArrayBuffer }).userLame!;
+    expect(sent).not.toBe(lame);
+    expect(Array.from(new Uint8Array(sent))).toEqual([0, 97, 115, 109]);
+  });
+
   it('rejects a corrupted or inconsistent result (SHA-256, size) and releases the Worker', async () => {
     for (const mutate of ['sha', 'size'] as const) {
       const { worker, client } = setup();

@@ -1,0 +1,36 @@
+LAME distribuído pelo LouvAIO: modificações em relação ao LAME 3.100
+=====================================================================
+
+Código usado: https://github.com/arseneyr/lame, commit
+98db548e8e851defbba3184125ce10725355c332 (pai:
+852c3083364d5cb0c358fb0a2a63a39f231679c8, versão 3.100 do LAME).
+Cópia completa neste mesmo diretório: lame-3.100-98db548-source.tar.gz
+
+Modificação (autor: arseneyr; data: 22/12/2020; mensagem: "disabling printf")
+Arquivo: libmp3lame/util.c, função lame_report_def. A escrita de mensagens de
+depuração passou a depender de NO_STDIO:
+
+     void
+     lame_report_def(const char *format, va_list args)
+     {
+    +#ifndef NO_STDIO
+         (void) vfprintf(stderr, format, args);
+         fflush(stderr); /* an debug function should flush immediately */
+    +#endif
+     }
+
+O LouvAIO não fez nenhuma outra modificação no código do LAME.
+
+Compilação
+----------
+O arquivo mp3.wasm é o publicado no pacote npm wasm-media-encoders 0.7.0
+(licença MIT), sem recompilação pelo LouvAIO:
+  tamanho 132999 bytes
+  SHA-256 85e81719250b9a667b1258143f689dda70e3e57a7e7c29ab0b4cef65c8f6eb9a
+Arquivos de compilação e o código de ligação (lame_enc.c):
+wasm-media-encoders-0.7.0-build-source.tar.gz. Pelo Makefile, o LAME é
+compilado com Emscripten (imagem emscripten/emsdk:2.0.8), -DNDEBUG
+-DNO_STDIO, -Oz -flto. Recompilar e obter o mesmo SHA-256 não foi tentado.
+
+Para compilar: extraia o código do LAME em src/wasm/lame/lame-src dentro da
+pasta do wrapper e execute o Makefile no ambiente indicado.

@@ -40,6 +40,20 @@ describe('externalised, pinned LAME WebAssembly binary', () => {
     expect(typeof backend.encode).toBe('function');
   });
 
+  it('runs a LAME file chosen by the user without the pin, and refuses what is not an encoder', async () => {
+    const input = wav();
+    // Same code plus an empty custom section: a different file (another SHA-256) with the same interface.
+    const other = new Uint8Array([...realWasm(), 0, 2, 1, 120]);
+    const mine = await encodeWavStemToMp3(input, { backend: await createLameWasmBackend({ userWasm: other }), decoderDelayFrames: 529 });
+    const pinned = await encodeWavStemToMp3(input, { backend: await createLameWasmBackend({ wasmBytes: realWasm() }), decoderDelayFrames: 529 });
+    expect(mine.sha256).toBe(pinned.sha256);
+
+    const header = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0];
+    for (const userWasm of [new TextEncoder().encode('<html>not wasm</html>'), new Uint8Array(header), new Uint8Array(5_000_001)]) {
+      await expect(createLameWasmBackend({ userWasm })).rejects.toMatchObject({ code: 'ENCODER_FAILED' });
+    }
+  });
+
   it('accepts a deliberately substituted binary only with its own expected SHA-256 (LGPL replacement mechanism)', async () => {
     const rebuilt = realWasm();
     const sha = await computeSha256Hex(rebuilt);

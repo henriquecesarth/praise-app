@@ -172,13 +172,15 @@ final class MinistryAudioCache {
   // ---------------------------------------------------------------- public
 
   /// Returns a verified local set for [recordingId], revalidating access
-  /// online first and downloading (with quota/LRU) when needed.
+  /// online first and downloading (with quota/LRU) when needed. [cancel] lets
+  /// the caller abandon the run (requests, waits and transfers); stems already
+  /// complete are kept for a later run.
   Future<MinistryAudioCachedRecording> ensureCached({
     required String ministryId,
     required String recordingId,
+    CancelToken? cancel,
   }) async {
-    final token = CancelToken();
-    _tokens.add(token);
+    final token = _operationToken(cancel);
     try {
       final captured = _m._context();
       if (_disposed ||
@@ -213,6 +215,7 @@ final class MinistryAudioCache {
   Future<void> revalidate({
     required String ministryId,
     required MinistryAudioCachedRecording cached,
+    CancelToken? cancel,
   }) async {
     final captured = _m._context();
     if (_disposed ||
@@ -221,10 +224,12 @@ final class MinistryAudioCache {
         captured.ministryId != ministryId) {
       throw _m._contextChanged();
     }
-    final token = CancelToken();
-    _tokens.add(token);
+    final token = _operationToken(cancel);
     void check() {
-      if (_disposed || _m._disposed || _m._context() != captured) {
+      if (token.isCancelled ||
+          _disposed ||
+          _m._disposed ||
+          _m._context() != captured) {
         throw _m._contextChanged();
       }
     }
@@ -278,6 +283,16 @@ final class MinistryAudioCache {
   }
 
   // ------------------------------------------------------------- operation
+
+  /// Token of one operation: cancelled by [dispose] or by the caller's [cancel].
+  CancelToken _operationToken(CancelToken? cancel) {
+    final token = CancelToken();
+    _tokens.add(token);
+    cancel?.whenCancel.then((_) {
+      if (!token.isCancelled) token.cancel('abandoned');
+    });
+    return token;
+  }
 
   Future<MinistryAudioCachedRecording> _ensureLocked(
     String ministryId,

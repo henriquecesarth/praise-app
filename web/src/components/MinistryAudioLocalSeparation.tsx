@@ -41,10 +41,10 @@ const EXPERIMENTAL_MP3_COMPRESSION = import.meta.env.VITE_EXPERIMENTAL_MP3_COMPR
 
 // The encoder Worker, the LAME WebAssembly file and the package's embedded copy are reachable ONLY through this dynamic import,
 // behind the build-time flag: a build without the flag contains none of them (verified by web/scripts/check-mp3-distribution.mjs).
-async function createDefaultMp3Encoder(): Promise<Mp3StemEncoderLike & { dispose?: () => void }> {
+async function createDefaultMp3Encoder(userLame?: ArrayBuffer): Promise<Mp3StemEncoderLike & { dispose?: () => void }> {
   if (import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION === 'true') {
     const { Mp3EncodingWorkerClient } = await import('../audio/mp3-encoding/mp3-encoding-worker-client');
-    return new Mp3EncodingWorkerClient();
+    return new Mp3EncodingWorkerClient(undefined, userLame);
   }
   throw new Mp3CompressionError('FAILED', 'A compressão MP3 não está incluída nesta versão.');
 }
@@ -75,7 +75,7 @@ export function MinistryAudioLocalSeparation({
   /** Experimental MP3 compression of the draft (default: the build flag, disabled). */
   experimentalMp3Compression?: boolean;
   /** Test seam; production uses the Worker client. */
-  createMp3Encoder?: () => Mp3StemEncoderLike & { dispose?: () => void };
+  createMp3Encoder?: (userLame?: ArrayBuffer) => Mp3StemEncoderLike & { dispose?: () => void };
   /** Test seam; production decodes with the browser (calibrated). */
   mp3Decoder?: Mp3StemDecoderLike;
   /**
@@ -96,6 +96,10 @@ export function MinistryAudioLocalSeparation({
   const [compressionError, setCompressionError] = useState<string | null>(null);
   const [compressed, setCompressed] = useState<Mp3CompressedDraft | null>(null);
   const [preview, setPreview] = useState<PreviewSource>('wav');
+  // Advanced option (LGPL): the user's own LAME build, kept only while this screen is open.
+  const [userLame, setUserLame] = useState<File | null>(null);
+  const [lameReset, setLameReset] = useState(0); // remounts the file input only when the choice is dropped
+  const clearUserLame = () => { setUserLame(null); setLameReset((count) => count + 1); };
   const run = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const client = useRef<DemucsSeparationWorkerClient | null>(null);
@@ -138,6 +142,7 @@ export function MinistryAudioLocalSeparation({
 
   function discardDraft() {
     discardCompression();
+    clearUserLame(); // the choice never carries over to another song unnoticed
     owned.current?.dispose();
     owned.current = null;
     setDraft(null);
@@ -258,7 +263,14 @@ export function MinistryAudioLocalSeparation({
       }
       if (!resumeStore.current || resumeStore.current.closed || resumeStore.current.draft !== target) resumeStore.current = createResumeStore(target);
       const store = resumeStore.current;
-      encoder = encoderFactory.current ? encoderFactory.current() : await createDefaultMp3Encoder();
+      let lame: ArrayBuffer | undefined;
+      if (userLame) {
+        if (userLame.size > 5_000_000) throw new Mp3CompressionError('FAILED', 'O arquivo LAME escolhido passa de 5 MB.');
+        lame = await userLame.arrayBuffer().catch(() => {
+          throw new Mp3CompressionError('FAILED', 'Não foi possível ler o arquivo LAME escolhido. Escolha o arquivo novamente.');
+        });
+      }
+      encoder = encoderFactory.current ? encoderFactory.current(lame) : await createDefaultMp3Encoder(lame);
       if (!current()) throw new Mp3CompressionError('CANCELLED', 'Compressão cancelada.');
       compressionEncoder.current = encoder;
       const result = await compressSeparationDraft({
@@ -386,6 +398,35 @@ export function MinistryAudioLocalSeparation({
           {showCompression && (
             <div className="grid gap-2" aria-label="Compressão experimental para publicação">
               <h4 className="font-semibold">Compressão para publicar (experimental)</h4>
+              <p className="text-sm">
+                <strong>A compressão usa o LAME, biblioteca coberta pela LGPL.</strong>{' '}
+                {/* A new tab: leaving this screen would drop the separated tracks. */}
+                <a href="/licencas" target="_blank" rel="noreferrer">Licença e código-fonte</a>
+              </p>
+              {/* Outside the collapsed option and kept with the result: never used unnoticed. */}
+              {userLame && <p role="note" className="text-sm"><strong>LAME escolhido por você em uso: {userLame.name}</strong></p>}
+              {(compression === 'idle' || compression === 'error') && (
+                <details>
+                  <summary className="min-h-[44px] cursor-pointer">Opção avançada: usar outra versão do LAME</summary>
+                  <div className="grid gap-2">
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Atenção: use apenas um arquivo em que você confia. O LouvAIO não verifica este arquivo; ele pode falhar
+                      ou gerar áudio com defeito. Confira o resultado ouvindo antes de publicar.
+                    </p>
+                    <label className="grid gap-1 text-sm">
+                      Arquivo mp3.wasm
+                      {/* The key empties the input after "Voltar", so it never shows a file that is not in use. */}
+                      <input key={lameReset} type="file" accept=".wasm,application/wasm" data-testid="user-lame" className={AUDIO_FORM_INPUT}
+                        onChange={(event) => { discardCompression(); setUserLame(event.target.files?.[0] ?? null); }} />
+                    </label>
+                    {userLame && (
+                      <div className={AUDIO_ACTIONS}>
+                        <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => { discardCompression(); clearUserLame(); }}>Voltar ao LAME do LouvAIO</button>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
               {compression === 'idle' && (
                 <>
                   <p className="text-sm text-[var(--text-secondary)]">

@@ -435,10 +435,12 @@ final class MinistryAudioDownloadManager {
         return await _repository.getPlayback(
           ministryId: ministryId,
           recordingId: recordingId,
+          cancelToken: token,
         );
       } on AppFailure catch (e) {
-        if (!_isTransientRequest(e) || retries >= _retryDelays.length) rethrow;
+        // First: a request aborted by [token] looks like a network failure.
         checkpoint();
+        if (!_isTransientRequest(e) || retries >= _retryDelays.length) rethrow;
         await _backoff(_retryDelays[retries], token);
         checkpoint();
       }
