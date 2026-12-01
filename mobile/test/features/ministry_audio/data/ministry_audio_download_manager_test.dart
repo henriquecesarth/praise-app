@@ -137,7 +137,7 @@ class FlakyOps extends MinistryAudioFileOps {
 
   @override
   Future<void> renameDirectory(Directory dir, String to) async {
-    if (failPromote && dir.path.contains('.part')) {
+    if (failPromote && dir.path.contains('/partial/')) {
       throw const FileSystemException('rename failed');
     }
     await super.renameDirectory(dir, to);
@@ -174,8 +174,10 @@ void main() {
     int now = 1000,
     int maxRenewals = 3,
     int reserve = 0,
+    List<Duration> retryDelays = const [],
   }) =>
       MinistryAudioDownloadManager(
+        retryDelays: retryDelays,
         repository: repo,
         transport: transport,
         storage: storage,
@@ -226,7 +228,11 @@ void main() {
   Future<void> expectNothingPromoted(MinistryAudioDownloadManager m) async {
     expect(await ready(m), isNull);
     expect(hasPromoted(), isFalse);
-    expect(listing(Directory('${rootOf().path}/staging')), isEmpty);
+    // No half-received file stays behind. A failed promotion may leave the
+    // manifest next to the verified stems; the next run deletes it.
+    for (final path in listing(Directory('${rootOf().path}/partial'))) {
+      expect(path, matches(RegExp(r'/(stem_[a-z]+\.wav|manifest\.json)$')));
+    }
   }
 
   group('successful download', () {
@@ -249,7 +255,7 @@ void main() {
         'manifest.json',
         for (final s in stemIds) 'stem_$s.wav',
       });
-      expect(listing(Directory('${rootOf().path}/staging')), isEmpty);
+      expect(listing(Directory('${rootOf().path}/partial')), isEmpty);
 
       final path = result.directoryPath.replaceAll('\\', '/');
       expect(path, contains('/ministry_audio_library/v1/'));
@@ -439,6 +445,350 @@ void main() {
     });
   });
 
+  group('resume after a failed run', () {
+    // What Dio really emits when the connection drops in the middle of a body.
+    Stream<List<int>> dropped(MinistryStemId s) async* {
+      yield payloadOf(s.name).sublist(0, 20);
+      throw const HttpException('Connection closed while receiving data');
+    }
+
+    Behavior dropOn(MinistryStemId stem, {int times = 1}) =>
+        (s, a, t) => s == stem && a <= times
+            ? dropped(s)
+            : Stream.value(payloadOf(s.name));
+
+    File partialStem(String stem) =>
+        File('${rootOf().path}/partial/$recordingId/stem_$stem.wav');
+
+    Future<void> fetch(MinistryAudioDownloadManager m) =>
+        m.download(ministryId: 'min_1', recordingId: recordingId);
+
+    test('a raw stream error is NETWORK_ERROR and the next run only fetches '
+        'the missing stems', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.guitar));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      await expectNothingPromoted(m);
+      expect(partialStem('vocals').existsSync(), isTrue);
+      expect(partialStem('guitar').existsSync(), isFalse);
+
+      await fetch(m);
+      expect(await ready(m), isNotNull);
+      expect(transport.opens, {
+        MinistryStemId.vocals: 1,
+        MinistryStemId.drums: 1,
+        MinistryStemId.bass: 1,
+        MinistryStemId.guitar: 2,
+        MinistryStemId.piano: 1,
+        MinistryStemId.other: 1,
+      });
+      expect(listing(Directory('${rootOf().path}/partial')), isEmpty);
+    });
+
+    test('a short drop is retried inside the same run', () async {
+      final transport =
+          FakeTransport(behavior: dropOn(MinistryStemId.bass, times: 2));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]),
+          transport: transport,
+          retryDelays: const [Duration.zero, Duration.zero]);
+      await fetch(m);
+      expect(transport.opens[MinistryStemId.bass], 3);
+      expect(transport.opens[MinistryStemId.vocals], 1);
+      expect(await ready(m), isNotNull);
+    });
+
+    test('automatic retries are bounded', () async {
+      final transport =
+          FakeTransport(behavior: dropOn(MinistryStemId.vocals, times: 99));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]),
+          transport: transport,
+          retryDelays: const [Duration.zero, Duration.zero]);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      expect(transport.opens[MinistryStemId.vocals], 3);
+    });
+
+    test('cancel interrupts the wait between retries', () async {
+      final transport =
+          FakeTransport(behavior: dropOn(MinistryStemId.vocals, times: 99));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]),
+          transport: transport,
+          retryDelays: const [Duration(minutes: 5)]);
+      final result = expectLater(fetch(m),
+          throwsA(_code(HttpMinistryAudioRepository.contextChangedCode)));
+      while (transport.opens.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      m.cancel();
+      await result;
+      expect(transport.opens[MinistryStemId.vocals], 1);
+    });
+
+    test('a kept stem that no longer matches is fetched again', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.piano));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      partialStem('drums').writeAsBytesSync(payloadOf('drums', salt: 3));
+
+      await fetch(m);
+      expect(transport.opens[MinistryStemId.drums], 2);
+      expect(transport.opens[MinistryStemId.vocals], 1);
+      expect(await ready(m), isNotNull);
+    });
+
+    test('stems of a previous version of the recording are not reused',
+        () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.other));
+      final repo = FakeRepository([playbackOf()]);
+      final m = manager(repo: repo, transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+
+      repo.queue
+        ..clear()
+        ..add(playbackOf(version: 'v2', salt: 9));
+      transport.behavior = (s, a, t) => Stream.value(payloadOf(s.name, salt: 9));
+      await fetch(m);
+      expect(transport.opens[MinistryStemId.vocals], 2);
+      expect((await ready(m))!.recordingVersion, 'v2');
+    });
+
+    test('kept stems do not count again as needed space', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.other));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      storage.available = _size; // only the sixth stem still has to be written
+      await fetch(m);
+      expect(await ready(m), isNotNull);
+    });
+
+    test('a renewal that fails offline is asked again', () async {
+      final transport = FakeTransport(behavior: (s, a, t) {
+        if (s == MinistryStemId.bass && a == 1) {
+          throw const AppFailure(
+              message: 'x', code: MinistryAudioTransferCodes.expired);
+        }
+        return Stream.value(payloadOf(s.name));
+      });
+      final repo = _FailingRepository([playbackOf()], failOnCalls: {2});
+      final m = manager(
+          repo: repo,
+          transport: transport,
+          retryDelays: const [Duration.zero]);
+      await fetch(m);
+      expect(repo.calls, 3); // initial, offline renewal, renewal
+      expect(await ready(m), isNotNull);
+    });
+
+    const unavailable = AppFailure(message: 'x', statusCode: 503);
+    const twoRetries = [Duration.zero, Duration.zero];
+
+    test('a playback request that answers 503 or times out is asked again',
+        () async {
+      for (final failure in [
+        unavailable,
+        AppFailure.network(),
+        const AppFailure(message: 'x', statusCode: 504, code: 'HTTP_ERROR'),
+        const AppFailure(message: 'x', statusCode: 429),
+      ]) {
+        final repo = _FailingRepository([playbackOf()],
+            failOnCalls: {1, 2}, failure: failure);
+        final m = manager(
+            repo: repo, transport: FakeTransport(), retryDelays: twoRetries);
+        await fetch(m);
+        expect(repo.calls, 3, reason: '$failure');
+        expect(await ready(m), isNotNull);
+        Directory('${rootOf().path}/recordings')
+            .listSync()
+            .forEach((e) => e.deleteSync(recursive: true));
+      }
+    });
+
+    test('playback retries are bounded and keep the original failure',
+        () async {
+      final repo = _FailingRepository([playbackOf()],
+          failOnCalls: {1, 2, 3, 4}, failure: unavailable);
+      final m = manager(
+          repo: repo, transport: FakeTransport(), retryDelays: twoRetries);
+      await expectLater(fetch(m), throwsA(same(unavailable)));
+      expect(repo.calls, 3);
+    });
+
+    test('a refused or invalid playback answer is not asked again', () async {
+      for (final failure in const [
+        AppFailure(message: 'x', statusCode: 401),
+        AppFailure(message: 'x', statusCode: 403),
+        AppFailure(message: 'x', statusCode: 404),
+        AppFailure(
+            message: 'x',
+            statusCode: 500,
+            code: MinistryAudioContract.invalidCode),
+      ]) {
+        final repo = _FailingRepository([playbackOf()],
+            failOnCalls: {1}, failure: failure);
+        final m = manager(
+            repo: repo, transport: FakeTransport(), retryDelays: twoRetries);
+        await expectLater(fetch(m), throwsA(same(failure)));
+        expect(repo.calls, 1, reason: '$failure');
+      }
+    });
+
+    test('a renewal that answers 503 is asked again, then given up', () async {
+      FakeTransport expiring() => FakeTransport(behavior: (s, a, t) {
+            if (s == MinistryStemId.bass && a == 1) {
+              throw const AppFailure(
+                  message: 'x', code: MinistryAudioTransferCodes.expired);
+            }
+            return Stream.value(payloadOf(s.name));
+          });
+      final broken = _FailingRepository([playbackOf()],
+          failOnCalls: {2, 3, 4, 5}, failure: unavailable);
+      await expectLater(
+          fetch(manager(
+              repo: broken, transport: expiring(), retryDelays: twoRetries)),
+          throwsA(same(unavailable)));
+      expect(broken.calls, 4); // initial + three renewal requests, not nine
+
+      final repo = _FailingRepository([playbackOf()],
+          failOnCalls: {2}, failure: unavailable);
+      final m = manager(
+          repo: repo, transport: expiring(), retryDelays: twoRetries);
+      await fetch(m);
+      expect(repo.calls, 3);
+      expect(await ready(m), isNotNull);
+    });
+
+    test('cancel or context change ends the wait for a new playback request',
+        () async {
+      for (final cancel in [true, false]) {
+        contextFn = () => ctx;
+        final repo = _FailingRepository([playbackOf()],
+            failOnCalls: {1}, failure: unavailable);
+        final m = manager(
+            repo: repo,
+            transport: FakeTransport(),
+            retryDelays: [
+              cancel
+                  ? const Duration(minutes: 5)
+                  : const Duration(milliseconds: 200)
+            ]);
+        final result = expectLater(fetch(m),
+            throwsA(_code(HttpMinistryAudioRepository.contextChangedCode)));
+        while (repo.calls == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        if (cancel) {
+          m.cancel();
+        } else {
+          contextFn = () => null;
+        }
+        await result;
+        expect(repo.calls, 1, reason: 'cancel=$cancel');
+      }
+    });
+
+    test('5xx and 429 are retried, other 4xx are not', () async {
+      for (final (status, attempts) in [(503, 2), (429, 2), (404, 1)]) {
+        final transport = FakeTransport(behavior: (s, a, t) {
+          if (a == 1) {
+            throw AppFailure(
+                message: 'x',
+                statusCode: status,
+                code: MinistryAudioTransferCodes.failed);
+          }
+          return Stream.value(payloadOf(s.name));
+        });
+        final m = manager(
+            repo: FakeRepository([playbackOf()]),
+            transport: transport,
+            retryDelays: const [Duration.zero]);
+        if (attempts == 2) {
+          // Every stem fails once and succeeds on its retry.
+          await fetch(m);
+        } else {
+          await expectLater(
+              fetch(m), throwsA(_code(MinistryAudioTransferCodes.failed)));
+        }
+        expect(transport.opens[MinistryStemId.vocals], attempts,
+            reason: '$status');
+        Directory('${rootOf().path}/recordings')
+            .listSync()
+            .forEach((e) => e.deleteSync(recursive: true));
+      }
+    });
+
+    test('another user never reuses a kept stem', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.other));
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      ctx = const MinistryAudioDownloadContext(
+          userId: 'user_2', sessionGeneration: 2, ministryId: 'min_1', epoch: 'e1');
+      await fetch(m);
+      expect(transport.opens[MinistryStemId.vocals], 2);
+    });
+
+    test('revoked access promotes nothing and transfers nothing', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.other));
+      final repo = _FailingRepository([playbackOf()],
+          failOnCalls: {2},
+          failure: const AppFailure(
+              message: 'x', statusCode: 403, code: 'FORBIDDEN'));
+      final m = manager(repo: repo, transport: transport);
+      await expectLater(fetch(m), throwsA(_code('NETWORK_ERROR')));
+      await expectLater(fetch(m), throwsA(_code('FORBIDDEN')));
+      expect(transport.opens[MinistryStemId.vocals], 1);
+      expect(hasPromoted(), isFalse);
+    });
+
+    test('after a killed process, complete stems are reused and .part is dropped',
+        () async {
+      final dir = Directory('${rootOf().path}/partial/$recordingId')
+        ..createSync(recursive: true);
+      for (final s in stemIds.take(5)) {
+        File('${dir.path}/stem_$s.wav').writeAsBytesSync(payloadOf(s));
+      }
+      File('${dir.path}/stem_${stemIds.last}.wav.part').writeAsBytesSync([1, 2]);
+      final transport = FakeTransport();
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: transport);
+      await fetch(m);
+      expect(transport.opens.keys.map((k) => k.name), [stemIds.last]);
+      expect(await ready(m), isNotNull);
+    });
+
+    test('the cache path resumes too, within its quota', () async {
+      final transport = FakeTransport(behavior: dropOn(MinistryStemId.other));
+      final cache = MinistryAudioCache(
+        manager: manager(
+            repo: FakeRepository([playbackOf()]), transport: transport),
+        quotaBytes: 6 * _size,
+      );
+      Future<MinistryAudioCachedRecording> ensure() =>
+          cache.ensureCached(ministryId: 'min_1', recordingId: recordingId);
+      await expectLater(ensure(), throwsA(_code('NETWORK_ERROR')));
+      storage.available = _size;
+      final cached = await ensure();
+      expect(transport.opens[MinistryStemId.vocals], 1);
+      cached.release();
+      cache.dispose();
+    });
+
+    test('only one partial set is kept per scope', () async {
+      final foreign = Directory('${rootOf().path}/partial/${'b' * 64}')
+        ..createSync(recursive: true);
+      final m = manager(
+          repo: FakeRepository([playbackOf()]), transport: FakeTransport());
+      await fetch(m);
+      expect(foreign.existsSync(), isFalse);
+    });
+  });
+
   group('expiry and renewal', () {
     test('expired signature renews playback and restarts only that stem',
         () async {
@@ -567,7 +917,7 @@ void main() {
   });
 
   group('context isolation', () {
-    test('logout during the transfer discards everything', () async {
+    test('logout during the transfer promotes nothing', () async {
       final m = manager(
         repo: FakeRepository([playbackOf()]),
         transport: FakeTransport(
@@ -777,6 +1127,28 @@ void main() {
       expect(await ready(m), isNull); // no manifest.json
     });
   });
+}
+
+class _FailingRepository extends FakeRepository {
+  _FailingRepository(
+    super.queue, {
+    required this.failOnCalls,
+    this.failure,
+  });
+  final Set<int> failOnCalls; // 1-based getPlayback calls that fail
+  final AppFailure? failure;
+
+  @override
+  Future<MinistryAudioPlayback> getPlayback({
+    required String ministryId,
+    required String recordingId,
+    CancelToken? cancelToken,
+  }) async {
+    final result = await super.getPlayback(
+        ministryId: ministryId, recordingId: recordingId);
+    if (failOnCalls.contains(calls)) throw failure ?? AppFailure.network();
+    return result;
+  }
 }
 
 class _HookOps extends MinistryAudioFileOps {

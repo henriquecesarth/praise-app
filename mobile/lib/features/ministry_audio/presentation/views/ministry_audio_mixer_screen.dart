@@ -38,7 +38,8 @@ String ministryAudioErrorText(String? code) {
     case MinistryAudioPlayerCodes.unavailable:
       return 'O player de áudio não está disponível neste aparelho.';
     case 'NETWORK_ERROR':
-      return 'Sem conexão. É preciso estar online para abrir a gravação.';
+      return 'Sem conexão. É preciso estar online para abrir a gravação. '
+          'As faixas já baixadas são mantidas.';
     case 'AUDIO_NATIVE_FOCUS_DENIED':
       return 'Outro app está usando o áudio. Tente novamente.';
     case 'AUDIO_NATIVE_OUTPUT_FAILED':

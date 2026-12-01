@@ -5,6 +5,12 @@ Atualizado em 2026-11-30. Atualize ao fim de cada marco.
 ## Branch
 `fix/louvaio-audit-remediation-20261113`. Enviada ao remoto em 2026-11-26, incluindo as correções `be675ab` (WAV) e `d8417de` (MP3 incremental).
 
+## CI em `41ab5d4`
+Commit `41ab5d4` (correção dos testes que montavam datas inexistentes) enviado ao remoto. Verificado em 2026-11-30: Web CI PASS (run 46487424015) e CI de staging com APK PASS (run 46487423817). O Backend CI não dispara nesse commit (nenhum arquivo em `backend/` ou `shared/`). **Sem deploy**.
+
+## Em andamento: viabilidade do áudio da Biblioteca Ministerial para o piloto, 2026-11-30
+Retomada do download por faixa e repetição automática da abertura (503, timeout) no Android implementadas e testadas (`flutter test test/features/ministry_audio`: 298 PASS; `feature-reviewer` sem bloqueios), **sem deploy**. No tablet (2026-12-01): retomada com queda de rede PASS, antes da repetição da abertura (essa, não testada no aparelho); causa dos 503 intermitentes em aberto. MP3 com música real (495,9 s): 524,8 → 95,2 MB; **aprovado** na escuta pelo responsável, que pretende usar somente MP3 (ainda não é o padrão no código). Selagem de faixas de 600 s no R2 de desenvolvimento: PASS na segunda execução (até 30,2 s de 38 s); ~8 min aceitos como duração suficiente. Plano: `docs/exec-plans/active/2026-11-30-audio-piloto-download-mp3-600s.md`.
+
 ## Em andamento: áudio de 600 s e modelo ONNX automático (M22-L1), 2026-11-30
 Implementado sobre `c1e7978`, commit `98c7ace` enviado em 2026-11-30, **sem deploy**. Web e Backend CI PASS nesse commit; o CI de staging falhou em um teste do Dashboard que montava data somando dias sem virar o mês, corrigido em seguida. Limite de 300 para 600 s (web, backend, Android/Flutter, cache de 2 GiB) e download automático do modelo. `feature-reviewer` sem bloqueios no código. Música real de 430,5 s: separação (~47 min), publicação no R2 de desenvolvimento e reprodução no tablet com sincronismo confirmado pelo responsável.
 Abertos: falha no primeiro download no tablet (causa Unknown / Not yet verified), ~455 MB por gravação WAV, qualidade do violão, música de 8 a 10 min real e separação completa de 600 s não executadas, produção não validada. Evidências: `docs/exec-plans/active/2026-11-30-audio-10min-onnx-auto.md`.

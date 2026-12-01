@@ -142,16 +142,19 @@ abstract final class MinistryAudioDownloadCodes {
 /// promotes them transactionally.
 ///
 /// Layout under the ministry root (see [MinistryAudioStorageStatus]):
-/// `staging/<tx>.part/` (work area), `recordings/<recordingId>/` (promoted,
-/// verified), `trash/<tx>/` (replaced copy, deleted after promotion).
+/// `partial/<recordingId>/` (work area, kept when a run fails),
+/// `recordings/<recordingId>/` (promoted, verified), `trash/<tx>/` (replaced
+/// copy, deleted after promotion). `staging/` is only a leftover of older builds.
 /// Only `recordings/<recordingId>/` is ever "ready", and it only appears via a
 /// single directory rename after all six stems are complete and verified, so an
 /// interrupted run can never look ready. Nothing outside the ministry root is
 /// touched, and no server value is used as a local path.
 ///
 /// Stems are streamed to `*.part` files with a hard byte cap and incremental
-/// SHA-256 (O(1) RAM per chunk). Partial stems are never resumed: they are
-/// discarded and restarted. No HTTP Range is used.
+/// SHA-256 (O(1) RAM per chunk). Resume is per stem: a later run reuses a
+/// completed stem only after its size and SHA-256 match the online manifest.
+/// A partially received stem is discarded and restarted; no HTTP Range is used.
+/// At most one partial set exists per scope.
 final class MinistryAudioDownloadManager {
   MinistryAudioDownloadManager({
     required MinistryAudioRepository repository,
@@ -166,7 +169,12 @@ final class MinistryAudioDownloadManager {
     int maxRenewals = 6,
     int flushThresholdBytes = 1024 * 1024,
     String Function()? transactionId,
-  })  : _repository = repository,
+    List<Duration> retryDelays = const [
+      Duration(seconds: 2),
+      Duration(seconds: 8),
+    ],
+  })  : _retryDelays = retryDelays,
+        _repository = repository,
         _transport = transport,
         _storage = storage,
         _context = context,
@@ -189,6 +197,10 @@ final class MinistryAudioDownloadManager {
   final int _maxRenewals;
   final int _flushThreshold;
   final String Function()? _txId;
+
+  /// Waits before re-trying a playback request or a stem after a transient
+  /// failure.
+  final List<Duration> _retryDelays;
 
   static final RegExp _txPattern = RegExp(r'^[A-Za-z0-9_-]{4,64}$');
   int _txCounter = 0;
@@ -265,8 +277,6 @@ final class MinistryAudioDownloadManager {
     Future<int> Function(Directory root, int neededBytes, int availableBytes)?
         makeRoom,
   }) async {
-    String? stagingPath;
-    var promoted = false;
     try {
       _assertCurrent(captured, token); // may have waited in the gate queue
       final status = knownStatus ?? await _storage.query();
@@ -278,9 +288,11 @@ final class MinistryAudioDownloadManager {
       _assertCurrent(captured, token);
 
       var playback = knownPlayback ??
-          await _repository.getPlayback(
-            ministryId: ministryId,
-            recordingId: recordingId,
+          await _requestPlayback(
+            ministryId,
+            recordingId,
+            token,
+            () => _assertCurrent(captured, token),
           );
       _assertCurrent(captured, token);
       final baseline = playback.manifest;
@@ -288,6 +300,25 @@ final class MinistryAudioDownloadManager {
       final needed =
           baseline.stems.fold<int>(0, (sum, s) => sum + s.sizeBytes);
       var available = status.availableBytes;
+      final hadPartial = await Directory('${root.path}/partial').exists();
+      await _discardOtherPartials(root, recordingId);
+      _assertCurrent(captured, token);
+      final staging = Directory('${root.path}/partial/$recordingId');
+      final kept = await _reusableStems(
+        staging,
+        baseline,
+        () => _assertCurrent(captured, token),
+      );
+      _assertCurrent(captured, token);
+      if (hadPartial) {
+        // Cleaning up above may have freed space.
+        available = (await _storage.query()).availableBytes;
+        _assertCurrent(captured, token);
+      }
+      // Bytes already on disk belong to this set: they are not needed again.
+      for (final stem in baseline.stems) {
+        if (kept.contains(stem.id)) available += stem.sizeBytes;
+      }
       if (makeRoom != null) {
         // Cache hook: enforce quota / evict LRU sets; returns bytes freed.
         available += await makeRoom(root, needed, available);
@@ -301,8 +332,6 @@ final class MinistryAudioDownloadManager {
       }
 
       final tx = _newTx();
-      final staging = Directory('${root.path}/staging/$tx.part');
-      stagingPath = staging.path;
       await staging.create(recursive: true);
 
       var renewals = 0;
@@ -313,12 +342,14 @@ final class MinistryAudioDownloadManager {
             code: MinistryAudioDownloadCodes.renewalLimit,
           );
         }
-        renewals++;
         _assertCurrent(captured, token);
-        final fresh = await _repository.getPlayback(
-          ministryId: ministryId,
-          recordingId: recordingId,
+        final fresh = await _requestPlayback(
+          ministryId,
+          recordingId,
+          token,
+          () => _assertCurrent(captured, token),
         );
+        renewals++; // a failed request is bounded by the retry budget instead
         _assertCurrent(captured, token);
         if (!_sameManifest(baseline, fresh.manifest)) {
           throw const AppFailure(
@@ -330,12 +361,18 @@ final class MinistryAudioDownloadManager {
       }
 
       for (final stem in baseline.stems) {
-        var done = false;
+        var done = kept.contains(stem.id);
+        var retries = 0;
+        var rejected = false;
         while (!done) {
-          if (playback.isExpired(_now() + _expirySkewMillis)) await renew();
-          final target =
-              playback.tracks.firstWhere((t) => t.id == stem.id);
+          // Outside the try: the renewal request has its own bounded retries.
+          if (rejected || playback.isExpired(_now() + _expirySkewMillis)) {
+            await renew();
+            rejected = false;
+          }
           try {
+            final target =
+                playback.tracks.firstWhere((t) => t.id == stem.id);
             await _downloadStem(
               stem: stem,
               target: target,
@@ -346,8 +383,15 @@ final class MinistryAudioDownloadManager {
             );
             done = true;
           } on AppFailure catch (e) {
-            if (e.code != MinistryAudioTransferCodes.expired) rethrow;
-            await renew(); // partial stem already discarded; restart it
+            // The partial stem is already discarded; it restarts from zero.
+            if (e.code == MinistryAudioTransferCodes.expired) {
+              rejected = true;
+              continue;
+            }
+            _assertCurrent(captured, token);
+            if (!_isTransient(e) || retries >= _retryDelays.length) rethrow;
+            await _backoff(_retryDelays[retries++], token);
+            _assertCurrent(captured, token);
           }
         }
       }
@@ -355,7 +399,7 @@ final class MinistryAudioDownloadManager {
       _assertCurrent(captured, token);
       await _writeLocalManifest(staging, baseline);
       _assertCurrent(captured, token);
-      final result = await _promote(
+      return await _promote(
         root: root,
         staging: staging,
         tx: tx,
@@ -363,8 +407,6 @@ final class MinistryAudioDownloadManager {
         captured: captured,
         token: token,
       );
-      promoted = true;
-      return result;
     } on AppFailure {
       rethrow;
     } on FileSystemException {
@@ -372,11 +414,105 @@ final class MinistryAudioDownloadManager {
         message: 'Falha ao gravar o áudio no armazenamento do aparelho.',
         code: MinistryAudioDownloadCodes.writeFailed,
       );
-    } finally {
-      if (!promoted && stagingPath != null) {
-        await _deleteQuietly(Directory(stagingPath));
+    }
+  }
+
+  /// Ends early when [token] is cancelled; the caller then re-checks.
+  static Future<void> _backoff(Duration delay, CancelToken token) =>
+      Future.any<void>([Future<void>.delayed(delay), token.whenCancel]);
+
+  /// Playback authorization, asked again after a transient API failure with the
+  /// same bounded waits as a stem. [checkpoint] throws once the caller's context
+  /// is gone, so nothing is requested for a context that no longer exists.
+  Future<MinistryAudioPlayback> _requestPlayback(
+    String ministryId,
+    String recordingId,
+    CancelToken token,
+    void Function() checkpoint,
+  ) async {
+    for (var retries = 0;; retries++) {
+      try {
+        return await _repository.getPlayback(
+          ministryId: ministryId,
+          recordingId: recordingId,
+        );
+      } on AppFailure catch (e) {
+        if (!_isTransientRequest(e) || retries >= _retryDelays.length) rethrow;
+        checkpoint();
+        await _backoff(_retryDelays[retries], token);
+        checkpoint();
       }
     }
+  }
+
+  /// Timeout/no connection (`NETWORK_ERROR`), 429 or 5xx. An invalid response is
+  /// deterministic and is not asked again; 401/403/404 fail closed at once.
+  static bool _isTransientRequest(AppFailure e) {
+    if (e.code == 'NETWORK_ERROR') return true;
+    final status = e.statusCode;
+    return e.code != MinistryAudioContract.invalidCode &&
+        status != null &&
+        (status >= 500 || status == 429);
+  }
+
+  static bool _isTransient(AppFailure e) {
+    if (e.code == 'NETWORK_ERROR') return true;
+    final status = e.statusCode;
+    return e.code == MinistryAudioTransferCodes.failed &&
+        status != null &&
+        (status >= 500 || status == 429);
+  }
+
+  /// Keeps a single partial set per scope.
+  Future<void> _discardOtherPartials(Directory root, String recordingId) async {
+    final partial = Directory('${root.path}/partial');
+    if (!await partial.exists()) return;
+    for (final e in await partial.list(followLinks: false).toList()) {
+      if (e.uri.pathSegments.lastWhere((s) => s.isNotEmpty) == recordingId) {
+        continue;
+      }
+      if (e is Directory) {
+        await _deleteQuietly(e);
+      } else if (e is File) {
+        await _deleteFileQuietly(e);
+      }
+    }
+  }
+
+  /// Stems of an earlier run that match [manifest] by size and SHA-256. Every
+  /// other fixed name in [dir] is deleted.
+  Future<Set<MinistryStemId>> _reusableStems(
+    Directory dir,
+    MinistryAudioManifest manifest,
+    void Function() checkpoint,
+  ) async {
+    final kept = <MinistryStemId>{};
+    if (!await dir.exists()) return kept;
+    await _deleteFileQuietly(File('${dir.path}/manifest.json'));
+    for (final stem in manifest.stems) {
+      checkpoint(); // hashing large files must not outlive its context
+      for (final codec in MinistryAudioCodec.values) {
+        final path = '${dir.path}/${_stemFileName(stem.id, codec)}';
+        await _deleteFileQuietly(File('$path.part'));
+        final file = File(path);
+        if (!await file.exists()) continue;
+        var intact = false;
+        if (codec == stem.codec) {
+          try {
+            intact = await _ops.length(file) == stem.sizeBytes &&
+                await _sha256Of(file) == stem.sha256;
+          } on FileSystemException {
+            intact = false; // a partial copy: simply fetched again
+          }
+        }
+        if (intact) {
+          kept.add(stem.id);
+        } else {
+          await _deleteFileQuietly(file);
+        }
+      }
+    }
+    return kept;
   }
 
   /// Returns the local copy only if it is complete AND intact: manifest, six
@@ -520,7 +656,15 @@ final class MinistryAudioDownloadManager {
       final sha = IncrementalSha256();
       var received = 0;
       var pending = 0;
-      await for (final chunk in response.body) {
+      // A dropped or stalled connection surfaces here as a raw Dio/IO error.
+      final body = response.body.handleError((Object error) {
+        _assertCurrent(captured, token);
+        if (error is AppFailure) throw error;
+        throw AppFailure.network(
+          message: 'A transferência do áudio foi interrompida.',
+        );
+      });
+      await for (final chunk in body) {
         _assertCurrent(captured, token);
         received += chunk.length;
         if (received > stem.sizeBytes) throw _sizeMismatch();

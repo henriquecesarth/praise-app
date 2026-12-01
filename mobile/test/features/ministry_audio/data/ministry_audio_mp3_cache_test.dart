@@ -113,7 +113,7 @@ void main() {
     final ready = await m.inspectReady(ministryId: 'min_1', recordingId: idA);
     expect(ready?.codec, MinistryAudioCodec.mp3);
     expect(ready?.mp3Alignment, local.mp3Alignment);
-    expect(Directory('${rootOf()}/staging').listSync(), isEmpty);
+    expect(Directory('${rootOf()}/partial').listSync(), isEmpty);
   });
 
   test('a wrong SHA-256 is refused and nothing is promoted', () async {
@@ -181,7 +181,7 @@ void main() {
     expect(transport.opens, isEmpty);
   });
 
-  test('a disk failure while writing leaves no staging and no promoted set', () async {
+  test('a disk failure while writing leaves no promoted set', () async {
     final m = manager(_Repo([mp3Playback(id: idA)]), serve(), ops: FlakyOps(failSinkOnOpen: 3));
     await expectLater(m.download(ministryId: 'min_1', recordingId: idA), throwsA(_code(MinistryAudioDownloadCodes.writeFailed)));
     expect(await m.inspectReady(ministryId: 'min_1', recordingId: idA), isNull);

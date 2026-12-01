@@ -199,6 +199,7 @@ void main() {
   MinistryAudioPlaybackController build({int closeAttempts = 2, bool incrementalMp3 = false}) {
     final storage = FakeStorage(temp.path.replaceAll('\\', '/'));
     final manager = MinistryAudioDownloadManager(
+      retryDelays: const [], // no real waits; retries are covered by data tests
       repository: repo,
       transport: transport,
       storage: storage,

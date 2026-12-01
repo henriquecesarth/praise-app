@@ -51,6 +51,7 @@ MinistryAudioPlayback playbackFor(String id, {String version = 'v1', int extra =
 class _Repo implements MinistryAudioRepository {
   final Map<String, MinistryAudioPlayback> byId = {};
   Object? error;
+  final List<Object> failures = []; // thrown once each, before anything else
   Future<void>? gate;
   int calls = 0;
 
@@ -62,6 +63,7 @@ class _Repo implements MinistryAudioRepository {
   }) async {
     calls++;
     if (gate != null) await gate;
+    if (failures.isNotEmpty) throw failures.removeAt(0);
     if (error != null) throw error!;
     final p = byId[recordingId];
     if (p == null) {
@@ -137,9 +139,11 @@ void main() {
     MinistryAudioFileOps ops = const MinistryAudioFileOps(),
     int available = 1 << 30,
     int reserve = 0,
+    List<Duration> retryDelays = const [],
   }) {
     final storage = FakeStorage(filesDir, available: available);
     final manager = MinistryAudioDownloadManager(
+      retryDelays: retryDelays,
       repository: repo,
       transport: transport,
       storage: storage,
@@ -190,6 +194,59 @@ void main() {
 
   Future<List<String>> ids(MinistryAudioCache c) async =>
       [for (final e in await c.entries(ministryId: 'min_1')) e.recordingId];
+
+  group('transient playback failures when opening', () {
+    const unavailable = AppFailure(message: 'x', statusCode: 503);
+    const twoRetries = [Duration.zero, Duration.zero];
+
+    test('opening and later revalidation ask again', () async {
+      final r = build(retryDelays: twoRetries);
+      repo.failures.addAll([unavailable, AppFailure.network()]);
+      final cached = await get(r.cache, 0, release: false);
+      expect(repo.calls, 3);
+
+      repo.failures.add(unavailable);
+      await r.cache.revalidate(ministryId: 'min_1', cached: cached);
+      expect(repo.calls, 5);
+      cached.release();
+    });
+
+    test('a cached copy opens after a 503 and is kept when retries run out',
+        () async {
+      final r = build(retryDelays: twoRetries);
+      await get(r.cache, 0);
+      repo.failures.add(unavailable);
+      await get(r.cache, 0);
+      expect(transport.opens[MinistryStemId.vocals], 1); // nothing re-fetched
+
+      repo.error = unavailable;
+      repo.calls = 0;
+      await expectLater(get(r.cache, 0), throwsA(same(unavailable)));
+      expect(repo.calls, 3);
+      expect(exists('recordings/${idN(0)}'), isTrue);
+    });
+
+    test('a refusal is not asked again', () async {
+      final r = build(retryDelays: twoRetries);
+      repo.error = const AppFailure(message: 'x', statusCode: 403);
+      await expectLater(get(r.cache, 0), throwsA(same(repo.error)));
+      expect(repo.calls, 1);
+    });
+
+    test('disposing during the wait ends it without another request', () async {
+      final r = build(retryDelays: const [Duration(minutes: 5)]);
+      repo.error = unavailable;
+      final result = expectLater(get(r.cache, 0),
+          throwsA(_code(HttpMinistryAudioRepository.contextChangedCode)));
+      while (repo.calls == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      r.cache.dispose();
+      await result;
+      expect(repo.calls, 1);
+    });
+  });
 
   group('basics', () {
     test('empty cache downloads, verifies and writes a clean index', () async {

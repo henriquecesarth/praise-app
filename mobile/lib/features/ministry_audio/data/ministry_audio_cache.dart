@@ -221,11 +221,22 @@ final class MinistryAudioCache {
         captured.ministryId != ministryId) {
       throw _m._contextChanged();
     }
-    final playback =
-        await _revalidate(ministryId, cached.recording.recordingId);
-    if (_disposed || _m._disposed || _m._context() != captured) {
-      throw _m._contextChanged();
+    final token = CancelToken();
+    _tokens.add(token);
+    void check() {
+      if (_disposed || _m._disposed || _m._context() != captured) {
+        throw _m._contextChanged();
+      }
     }
+
+    final MinistryAudioPlayback playback;
+    try {
+      playback = await _revalidate(
+          ministryId, cached.recording.recordingId, token, check);
+    } finally {
+      _tokens.remove(token);
+    }
+    check();
     final manifest = playback.manifest;
     if (manifest.recordingId != cached.recording.recordingId ||
         MinistryAudioDownloadManager._digestOfManifest(manifest) !=
@@ -289,7 +300,7 @@ final class MinistryAudioCache {
     check();
 
     // Online revalidation: session, ministry access and publication.
-    final playback = await _revalidate(ministryId, recordingId);
+    final playback = await _revalidate(ministryId, recordingId, token, check);
     check();
     final manifest = playback.manifest;
     if (manifest.recordingId != recordingId) {
@@ -356,12 +367,12 @@ final class MinistryAudioCache {
   Future<MinistryAudioPlayback> _revalidate(
     String ministryId,
     String recordingId,
+    CancelToken token,
+    void Function() checkpoint,
   ) async {
     try {
-      return await _m._repository.getPlayback(
-        ministryId: ministryId,
-        recordingId: recordingId,
-      );
+      return await _m._requestPlayback(
+          ministryId, recordingId, token, checkpoint);
     } on AppFailure {
       rethrow; // 401/403/404/network/context: fail closed, nothing deleted
     } catch (_) {
