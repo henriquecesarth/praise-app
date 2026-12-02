@@ -1,5 +1,5 @@
-// Streaming validator for mp3_cbr256 stems (M22-C.5C). ISOLATED: not called by any upload, publish or storage path,
-// and `serverByteValidation` stays false for mp3_cbr256 (audio-codec.ts), so MP3 publication is still blocked.
+// Streaming validator for mp3_cbr256 stems (M22-C.5C). Storage runs it on the uploaded bytes (stem-codec.ts) before an
+// MP3 v2 recording can be published. Imported tracks (codec `mp3`) are checked by track-validators.ts instead.
 //
 // It validates the real bytes without decoding audio and without holding the object in memory: chunks of ANY size are
 // fed to `Mp3StemStreamValidator.write`, memory is O(1) (one Info frame of <= 836 bytes plus a few counters).

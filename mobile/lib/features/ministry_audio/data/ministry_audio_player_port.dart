@@ -65,9 +65,11 @@ final class MinistryAudioNativeSnapshot {
 abstract interface class MinistryAudioPlayerPort {
   Stream<MinistryAudioNativeEvent> get events;
 
-  /// Opens the six verified stems of [recordingId] (replacing any previous
+  /// Opens the verified stems of [recordingId] (replacing any previous
   /// session, which native closes first). Returns the validated format.
-  /// [incrementalStems] (MP3 only) asks for playback while decoding; native
+  /// [imported] describes the tracks of an imported multitrack; without it the
+  /// recording has the six separated stems.
+  /// [incrementalStems] (v2 MP3 only) asks for playback while decoding; native
   /// then verifies each file against it before any audio.
   Future<({int sampleRate, int frames})> prepare({
     required String sessionId,
@@ -78,6 +80,7 @@ abstract interface class MinistryAudioPlayerPort {
     required int frames,
     MinistryAudioMp3Alignment? mp3Alignment,
     Map<MinistryStemId, MinistryAudioStemIntegrity>? incrementalStems,
+    MinistryAudioImportedSet? imported,
   });
 
   Future<void> play(String sessionId);
@@ -184,6 +187,7 @@ final class MethodChannelMinistryAudioPlayerPort
     required int frames,
     MinistryAudioMp3Alignment? mp3Alignment,
     Map<MinistryStemId, MinistryAudioStemIntegrity>? incrementalStems,
+    MinistryAudioImportedSet? imported,
   }) async {
     final r = await _call('prepare', {
       'sessionId': sessionId,
@@ -192,6 +196,19 @@ final class MethodChannelMinistryAudioPlayerPort
       'recordingId': recordingId,
       'sampleRate': sampleRate,
       'frames': frames,
+      if (imported != null) ...{
+        'codec': imported.codec == MinistryAudioCodec.mp3
+            ? MinistryAudioContract.codecImportedMp3
+            : MinistryAudioContract.codecPcm,
+        'tracks': [
+          for (final t in imported.tracks)
+            {
+              'id': t.id.name,
+              'frames': t.frames,
+              if (t.dataOffset != null) 'dataOffset': t.dataOffset,
+            },
+        ],
+      },
       if (mp3Alignment != null) ...{
         'codec': MinistryAudioCodec.mp3.wireName,
         'encoderDelayFrames': mp3Alignment.encoderDelayFrames,

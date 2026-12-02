@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CODEC_PROFILES } from './audio-codec';
 import { assertPublishableMp3Set, buildManifest, isVisibleManifest, requestHashOf } from './audio-manifest';
 import type { Mp3Facts } from './direct-storage';
 import { STEM_IDS, uploadV2Schema, type StemManifest, type StemV2 } from './ministry-audio.schema';
@@ -76,9 +77,17 @@ describe('requestHash', () => {
 });
 
 describe('manifest visibility', () => {
-  it('hides MP3 manifests while the codec is not enabled, and never hides PCM', () => {
+  it('shows MP3 manifests while the codec is enabled; a closed gate hides them again, and PCM is never hidden', () => {
+    const profile = CODEC_PROFILES.mp3_cbr256 as { serverByteValidation: boolean };
     expect(isVisibleManifest(buildManifest('r'.repeat(64), 'Live', model, STEM_IDS.map(pcm)))).toBe(true);
-    expect(isVisibleManifest(buildManifest('r'.repeat(64), 'Live', model, mp3Stems()))).toBe(false);
+    expect(isVisibleManifest(buildManifest('r'.repeat(64), 'Live', model, mp3Stems()))).toBe(true);
+    profile.serverByteValidation = false;
+    try {
+      expect(isVisibleManifest(buildManifest('r'.repeat(64), 'Live', model, mp3Stems()))).toBe(false);
+      expect(isVisibleManifest(buildManifest('r'.repeat(64), 'Live', model, STEM_IDS.map(pcm)))).toBe(true);
+    } finally {
+      profile.serverByteValidation = true;
+    }
   });
 });
 

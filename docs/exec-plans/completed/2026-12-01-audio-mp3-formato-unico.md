@@ -1,5 +1,7 @@
 # MP3 como único formato de publicação da Biblioteca Ministerial
 
+> **Arquivado em 2026-12-02: tarefa cancelada pelo responsável.** A conversão para MP3 no navegador foi abandonada; a biblioteca passa a aceitar só multitracks importadas, publicadas como foram enviadas (`docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`). O que já estava commitado fica. O atendimento da LGPL do LAME continua implementado, e o código dele só aparece com a separação ligada por flag; a remoção da separação e do LAME é tarefa futura. As alterações locais revertidas estão em `docs/exec-plans/evidence/2026-12-01-mp3-unico-cancelado.patch`.
+
 Estado: **passos 2 a 5 não implementados**; do passo 1, o atendimento técnico da LGPL na web foi implementado em 2026-12-01. Aberto no mesmo dia a pedido do responsável, que aprovou o MP3 na escuta (computador e tablet).
 
 ## Objetivo

@@ -190,6 +190,12 @@ class MinistryAudioEngine internal constructor(
         allowedRoot: File,
         expectedSampleRate: Int? = null,
         expectedFrames: Long? = null,
+        /** The channels to open, in mix order: the six stems, or the tracks of an imported multitrack. */
+        keys: List<StemKey> = StemId.values().toList(),
+        /** Extra frames accepted beyond 600 s (imported MP3 only). */
+        extraFrames: Long = 0,
+        /** Presents the file of one channel as a canonical WAV; by default the file already is one. */
+        view: (StemKey, StemSource) -> StemSource = { _, source -> source },
     ): WavHeader = lock.withLock {
         when (state) {
             EngineState.DISPOSED, EngineState.PLAYING, EngineState.BUFFERING, EngineState.PAUSED -> invalidState()
@@ -201,12 +207,14 @@ class MinistryAudioEngine internal constructor(
         setStateLocked(EngineState.LOADING)
         val opened = ArrayList<StemSource>()
         try {
-            val files = MinistryAudioPaths.resolve(directory, allowedRoot)
+            val files = MinistryAudioPaths.resolve(directory, allowedRoot, "wav", keys)
             var first: WavHeader? = null
-            for (id in StemId.values()) {
-                val src = sourceFactory(files.getValue(id))
-                opened.add(src)
-                val h = WavV1.parse(src)
+            for (id in keys) {
+                val file = sourceFactory(files.getValue(id))
+                opened.add(file)
+                val src = view(id, file) // closing the view closes the file
+                opened[opened.lastIndex] = src
+                val h = WavV1.parse(src, extraFrames)
                 if (first == null) {
                     first = h
                 } else {
@@ -263,9 +271,9 @@ class MinistryAudioEngine internal constructor(
 
     // -------------------------------------------------------------- controls
 
-    fun setTrackGain(stem: StemId, gain: Float) = requireCore().setGain(stem.ordinal, gain)
-    fun setTrackMuted(stem: StemId, muted: Boolean) = requireCore().setMuted(stem.ordinal, muted)
-    fun setTrackSolo(stem: StemId, solo: Boolean) = requireCore().setSolo(stem.ordinal, solo)
+    fun setTrackGain(stem: StemKey, gain: Float) = requireCore().setGain(stem.index, gain)
+    fun setTrackMuted(stem: StemKey, muted: Boolean) = requireCore().setMuted(stem.index, muted)
+    fun setTrackSolo(stem: StemKey, solo: Boolean) = requireCore().setSolo(stem.index, solo)
     fun setMasterVolume(volume: Float) = requireCore().setMaster(volume)
 
     private fun requireCore(): MixerCore = lock.withLock {

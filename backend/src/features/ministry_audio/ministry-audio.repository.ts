@@ -2,7 +2,7 @@ import { FieldPath, FieldValue, type Transaction } from 'firebase-admin/firestor
 import { db } from '../../lib/firebase';
 import { AppError } from '../../middleware/error-handler';
 import { MinistryRepository } from '../../repositories/MinistryRepository';
-import type { AudioManifest, RecordingMetadata, StemId } from './ministry-audio.schema';
+import type { AnyStemId as StemId, AudioManifest, RecordingMetadata } from './ministry-audio.schema';
 import type { ObjectReceipt, VerifiedStaging } from './direct-storage';
 
 export interface AudioScope {

@@ -3,41 +3,15 @@ import type { SeparationDraft } from '../audio/local-separation-draft';
 import { api, getFriendlyErrorMessage } from '../api';
 import type { MinistryAudioMetadata, MinistryAudioModel, MinistryAudioReservation } from '../audio/ministry-audio-contract';
 import { describeMinistryStemFiles, type MinistryStemFiles } from '../audio/ministry-audio-files';
-import { CANONICAL_STEM_IDS, STEM_DISPLAY_LABELS_PT_BR, computeSha256Hex } from '../audio/separation/demucs-onnx-separator';
-import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_FIELD, AUDIO_FORM_GRID, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+import { CANONICAL_STEM_IDS, STEM_DISPLAY_LABELS_PT_BR } from '../audio/separation/demucs-onnx-separator';
+import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_FIELD, AUDIO_FORM_GRID, AUDIO_FORM_INPUT, AudioMetadataFields, clearPublicationKey, getPublicationKey, publicationStorageKey, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
 
 interface PublicationAttempt {
   input: MinistryAudioReservation;
   uploadId?: string;
 }
 
-async function getPublicationKey(
-  storageKey: string,
-  input: Omit<MinistryAudioReservation, 'idempotencyKey' | 'confirmed'>,
-  signal: AbortSignal,
-) {
-  const fingerprint = await computeSha256Hex(new TextEncoder().encode(JSON.stringify(input)));
-  signal.throwIfAborted();
-  const nextKey = crypto.randomUUID();
-  try {
-    const saved = sessionStorage.getItem(storageKey);
-    const [savedFingerprint, savedKey] = saved?.split(':') ?? [];
-    if (savedFingerprint === fingerprint && /^[A-Za-z0-9_-]{16,128}$/.test(savedKey)) return savedKey;
-    sessionStorage.setItem(storageKey, `${fingerprint}:${nextKey}`);
-  } catch {
-    // Browsers can disable sessionStorage. The open form still retains its attempt.
-  }
-  return nextKey;
-}
-
-function clearPublicationKey(storageKey: string, idempotencyKey: string) {
-  try {
-    if (sessionStorage.getItem(storageKey)?.split(':')[1] === idempotencyKey) sessionStorage.removeItem(storageKey);
-  } catch {
-    // sessionStorage is optional.
-  }
-}
-
+/** Publication of the six WAV stems of the browser separation, which is behind a flag that is off by default. */
 export function MinistryAudioPublicationForm({ ministryId, userId, draft, onCancel, onPublished }: {
   ministryId: string;
   userId: string;
@@ -46,7 +20,7 @@ export function MinistryAudioPublicationForm({ ministryId, userId, draft, onCanc
   onCancel: () => void;
   onPublished: () => void;
 }) {
-  const storageKey = `louvaio:ministry-audio:${encodeURIComponent(userId)}:${encodeURIComponent(ministryId)}`;
+  const storageKey = publicationStorageKey(userId, ministryId);
   const [metadata, setMetadata] = useState<MinistryAudioMetadata>({ title: '', artist: '', version: '' });
   const [model, setModel] = useState<MinistryAudioModel>(() => draft?.model ?? { id: '', version: '' });
   const [files, setFiles] = useState<MinistryStemFiles>(() => (draft && !draft.disposed ? draft.files() : {}));

@@ -47,12 +47,12 @@ export interface DirectStemStorage {
 
 // Keys are bound to the codec of the validated manifest through their extension; `.wav` keys are the v1 keys.
 const STAGING_KEYS: Record<StemExtension, RegExp> = {
-  wav: /^staging\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z]+)\/[1-3]\.wav$/,
-  mp3: /^staging\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z]+)\/[1-3]\.mp3$/,
+  wav: /^staging\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z][a-z0-9]*)\/[1-3]\.wav$/,
+  mp3: /^staging\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z][a-z0-9]*)\/[1-3]\.mp3$/,
 };
 const FINAL_KEYS: Record<StemExtension, RegExp> = {
-  wav: /^objects\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z]+)\.wav$/,
-  mp3: /^objects\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z]+)\.mp3$/,
+  wav: /^objects\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z][a-z0-9]*)\.wav$/,
+  mp3: /^objects\/ministry-audio\/[A-Za-z0-9_-]{1,128}\/[a-f0-9]{64}\/([a-z][a-z0-9]*)\.mp3$/,
 };
 
 function validKey(key: string, format: RegExp, expectedId?: StoredStem['id']): boolean {

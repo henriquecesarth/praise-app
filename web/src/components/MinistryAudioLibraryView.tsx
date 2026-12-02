@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError, getFriendlyErrorMessage } from '../api';
 import {
   type MinistryAudioMetadata,
@@ -11,9 +11,16 @@ import type { SeparatedMixerMetadata, SeparatedStemMixerInput } from '../audio/s
 import { createLibraryMixer } from './ministry-audio-mixer';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
-import { MinistryAudioLocalSeparation } from './MinistryAudioLocalSeparation';
+import { MinistryAudioMultitrackForm } from './MinistryAudioMultitrackForm';
 import type { SeparationDraft } from '../audio/local-separation-draft';
+import { Mp3StemDecoder } from '../audio/mp3-stem-decoder';
 import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+
+// Browser separation is discontinued and kept behind a flag that is off by default (see vite.config.ts). With the flag
+// off the screen is never loaded, so neither its code nor the ONNX model is requested.
+const LocalSeparation = import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION === 'false'
+  ? null
+  : lazy(() => import('./MinistryAudioLocalSeparation').then((module) => ({ default: module.MinistryAudioLocalSeparation })));
 
 interface LibraryPage extends MinistryAudioPage {
   query: string;
@@ -96,6 +103,17 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
 
   useEffect(() => { void loadRecordings(''); }, [loadRecordings]);
 
+  function closePublisher() {
+    closeDraft();
+    setShowPublisher(false);
+  }
+
+  function finishPublication() {
+    closePublisher();
+    setNotice('Gravação publicada.');
+    void loadRecordings(listedQuery.current);
+  }
+
   function closePlayback() {
     cancelPlayback();
     playbackId.current = null;
@@ -115,7 +133,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
       let renewals = 0;
       async function renewPlayback() {
         // One per stem: a 600 s WAV stem (~115 MB) can outlive the grant on a slow link.
-        if (renewals >= 6) throw new Error('Autorização de reprodução inválida.');
+        if (renewals >= maxRenewals) throw new Error('Autorização de reprodução inválida.');
         renewals += 1;
         const next = await api.ministryAudio.getPlayback(ministryId, recording.id, signal);
         signal.throwIfAborted();
@@ -125,14 +143,20 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
         }
         activeGrant = next;
       }
+      // Recordings published before MP3 stay in WAV and use the unchanged path.
+      const mp3 = response.manifest?.stems?.some((stem) => stem.codec === 'mp3_cbr256') ?? false;
+      // One renewal per stem: imported multitracks may have more than six.
+      const maxRenewals = Math.max(6, response.manifest?.stems?.length ?? 0);
       const prepared = prepareMinistryMixerTracks(recording.id, response, async (stem, track) => {
         if (response.transfer !== 'direct') {
+          if (stem.codec !== 'pcm_s16le') throw new Error('Dados de reprodução inválidos.'); // MP3 is direct only
           return api.ministryAudio.downloadStem(ministryId, recording.id, stem.id, track.url, stem.sizeBytes, signal);
         }
         const download = () => {
           const signed = activeGrant.tracks.find(({ id }) => id === stem.id);
           if (!signed) throw new Error('Autorização de reprodução inválida.');
-          return api.ministryAudio.downloadDirectStem(signed.url, signed.headers, stem.sizeBytes, signal);
+          return api.ministryAudio.downloadDirectStem(signed.url, signed.headers, stem.sizeBytes, signal,
+            stem.codec === 'pcm_s16le' ? 'audio/wav' : 'audio/mpeg');
         };
         if (!Number.isSafeInteger(activeGrant.expiresAt)) throw new Error('Autorização de reprodução inválida.');
         // The device clock is not trusted for expiry; an expired GET is renewed on 401/403.
@@ -143,7 +167,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
           await renewPlayback();
           return download();
         }
-      });
+      }, mp3 ? { mp3Decoder: new Mp3StemDecoder() } : undefined);
       // Direct playback fetches and decodes each WAV before moving on to the next.
       const stems = response.transfer === 'direct' ? prepared : await Promise.all(prepared.map(async (stem) => ({
         ...stem, wavBytes: await stem.wavBytes(),
@@ -216,25 +240,26 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
         {isAdmin && !showPublisher && !showSeparation && (
           <>
             <button className="btn btn-primary min-h-[44px]" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowPublisher(true); }}>Nova gravação</button>
-            <button className="btn btn-secondary min-h-[44px]" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowSeparation(true); }}>Separar uma música localmente</button>
+            {import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION === 'true' && (
+              <button className="btn btn-secondary min-h-[44px]" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowSeparation(true); }}>Separar uma música localmente</button>
+            )}
           </>
         )}
       </div>
 
-      {isAdmin && flowLive && showSeparation && (
-        <MinistryAudioLocalSeparation key={scope}
-          onClose={() => setShowSeparation(false)}
-          onPrepare={(prepared) => { draftRef.current?.dispose(); draftRef.current = prepared; setDraft(prepared); setShowSeparation(false); setShowPublisher(true); }}
-        />
+      {isAdmin && flowLive && showSeparation && LocalSeparation && (
+        <Suspense fallback={<p role="status">Carregando a separação local…</p>}>
+          <LocalSeparation key={scope}
+            onClose={() => setShowSeparation(false)}
+            onPrepare={(prepared) => { draftRef.current?.dispose(); draftRef.current = prepared; setDraft(prepared); setShowSeparation(false); setShowPublisher(true); }}
+          />
+        </Suspense>
       )}
-      {isAdmin && flowLive && showPublisher && (
-        <MinistryAudioPublicationForm key={scope} ministryId={ministryId} userId={userId} draft={flowLive ? draft : null} onCancel={() => { closeDraft(); setShowPublisher(false); }} onPublished={() => {
-          closeDraft();
-          setShowPublisher(false);
-          setNotice('Gravação publicada.');
-          void loadRecordings(listedQuery.current);
-        }} />
-      )}
+      {isAdmin && flowLive && showPublisher && (draft ? (
+        <MinistryAudioPublicationForm key={scope} ministryId={ministryId} userId={userId} draft={draft} onCancel={closePublisher} onPublished={finishPublication} />
+      ) : (
+        <MinistryAudioMultitrackForm key={scope} ministryId={ministryId} userId={userId} onCancel={closePublisher} onPublished={finishPublication} />
+      ))}
       {notice && <p role="status">{notice}</p>}
       {mutationError && <p role="alert">{mutationError}</p>}
 
@@ -244,7 +269,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
             <h3 className="font-semibold">{playback.recording.title} · {playback.recording.version}</h3>
             <button type="button" className="btn btn-secondary min-h-[44px]" onClick={closePlayback}>Fechar mixer</button>
           </div>
-          {playback.state === 'loading' && <p role="status">Carregando as seis faixas…</p>}
+          {playback.state === 'loading' && <p role="status">Carregando as faixas…</p>}
           {playback.state === 'error' && (
             <div className={AUDIO_ACTIONS} role="alert">
               <span>{playback.error}</span>

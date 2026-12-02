@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -70,7 +71,7 @@ final class MinistryAudioLocalRecording {
   final String directoryPath;
   final Map<MinistryStemId, String> stemPaths;
 
-  /// Codec of the six stored files (`stem_<id>.wav` or `stem_<id>.mp3`).
+  /// Codec of the stored files (`stem_<id>.wav` or `stem_<id>.mp3`).
   final MinistryAudioCodec codec;
 
   /// Timeline of the LOCAL manifest (set for sets this manager wrote or
@@ -78,7 +79,7 @@ final class MinistryAudioLocalRecording {
   final int? sampleRate;
   final int? frames;
 
-  /// Only for [MinistryAudioCodec.mp3]; identical for the six stems.
+  /// Only for a v2 MP3 set; identical for the six stems.
   final MinistryAudioMp3Alignment? mp3Alignment;
 }
 
@@ -123,7 +124,7 @@ final class _Check {
   /// Identity of the LOCAL manifest (see [_digestOfParts]); only for `valid`.
   final String? manifestDigest;
 
-  /// Sum of the six stem sizes declared by the local manifest.
+  /// Sum of the stem sizes declared by the local manifest.
   final int totalBytes;
 }
 
@@ -165,8 +166,9 @@ final class MinistryAudioDownloadManager {
     int Function()? nowMillis,
     int reserveBytes = 256 * 1024 * 1024,
     int expirySkewMillis = 20 * 1000,
-    // One per stem: a 600 s WAV stem (~115 MB) can outlive its own grant on a slow link.
-    int maxRenewals = 6,
+    // Default: one per stem (at least six). A 600 s WAV stem (~115 MB) can
+    // outlive its own grant on a slow link.
+    int? maxRenewals,
     int flushThresholdBytes = 1024 * 1024,
     String Function()? transactionId,
     List<Duration> retryDelays = const [
@@ -194,7 +196,7 @@ final class MinistryAudioDownloadManager {
   final int Function() _now;
   final int _reserveBytes;
   final int _expirySkewMillis;
-  final int _maxRenewals;
+  final int? _maxRenewals;
   final int _flushThreshold;
   final String Function()? _txId;
 
@@ -335,8 +337,9 @@ final class MinistryAudioDownloadManager {
       await staging.create(recursive: true);
 
       var renewals = 0;
+      final renewalLimit = _maxRenewals ?? math.max(6, baseline.stems.length);
       Future<void> renew() async {
-        if (renewals >= _maxRenewals) {
+        if (renewals >= renewalLimit) {
           throw const AppFailure(
             message: 'Limite de renovações da autorização de download atingido.',
             code: MinistryAudioDownloadCodes.renewalLimit,
@@ -491,15 +494,17 @@ final class MinistryAudioDownloadManager {
     final kept = <MinistryStemId>{};
     if (!await dir.exists()) return kept;
     await _deleteFileQuietly(File('${dir.path}/manifest.json'));
-    for (final stem in manifest.stems) {
+    final wanted = {for (final s in manifest.stems) s.id: s};
+    for (final id in MinistryStemId.all) {
       checkpoint(); // hashing large files must not outlive its context
+      final stem = wanted[id];
       for (final codec in MinistryAudioCodec.values) {
-        final path = '${dir.path}/${_stemFileName(stem.id, codec)}';
+        final path = '${dir.path}/${_stemFileName(id, codec)}';
         await _deleteFileQuietly(File('$path.part'));
         final file = File(path);
         if (!await file.exists()) continue;
         var intact = false;
-        if (codec == stem.codec) {
+        if (stem != null && codec == stem.codec) {
           try {
             intact = await _ops.length(file) == stem.sizeBytes &&
                 await _sha256Of(file) == stem.sha256;
@@ -508,7 +513,7 @@ final class MinistryAudioDownloadManager {
           }
         }
         if (intact) {
-          kept.add(stem.id);
+          kept.add(id);
         } else {
           await _deleteFileQuietly(file);
         }
@@ -517,8 +522,8 @@ final class MinistryAudioDownloadManager {
     return kept;
   }
 
-  /// Returns the local copy only if it is complete AND intact: manifest, six
-  /// files with the exact sizes and (by default) the SHA-256 of every file,
+  /// Returns the local copy only if it is complete AND intact: manifest, every
+  /// file with the exact size and (by default) its SHA-256,
   /// streamed in bounded blocks. A same-size file with altered content is not
   /// ready. Also runs crash recovery first (under the process-wide gate), so a
   /// recording interrupted mid-replacement is restored before it is judged.
@@ -574,6 +579,25 @@ final class MinistryAudioDownloadManager {
   /// WAV sets, and existing WAV caches keep their schema and file names.
   static const String _localSchemaMp3 = 'louvaio-ministry-audio-local-mp3-v1';
 
+  /// Imported multitracks (manifest schema 3), WAV or MP3.
+  static const String _localSchemaTracks =
+      'louvaio-ministry-audio-local-multitrack-v1';
+
+  /// What identifies one imported track besides its id, rate, frames, size and
+  /// SHA-256. The name is JSON-encoded: it may contain the separators.
+  static String _trackPart(
+    String id,
+    Object? sampleRate,
+    Object? frames,
+    Object? size,
+    Object? sha,
+    Object? channels,
+    Object? dataOffset,
+    Object? name,
+  ) =>
+      '$id:$sampleRate:$frames:$size:$sha:$channels:${dataOffset ?? ''}:'
+      '${jsonEncode(name)}';
+
   static String _stemFileName(
     MinistryStemId id, [
     MinistryAudioCodec codec = MinistryAudioCodec.pcm,
@@ -622,7 +646,10 @@ final class MinistryAudioDownloadManager {
           x.frames != y.frames ||
           x.sizeBytes != y.sizeBytes ||
           x.sha256 != y.sha256 ||
-          x.mp3Alignment != y.mp3Alignment) {
+          x.mp3Alignment != y.mp3Alignment ||
+          x.name != y.name ||
+          x.channels != y.channels ||
+          x.dataOffset != y.dataOffset) {
         return false;
       }
     }
@@ -716,9 +743,13 @@ final class MinistryAudioDownloadManager {
     MinistryAudioManifest manifest,
   ) async {
     final file = File('${staging.path}/manifest.json');
-    final mp3 = manifest.codec == MinistryAudioCodec.mp3;
+    final imported = manifest.isImported;
+    final mp3 = !imported && manifest.codec == MinistryAudioCodec.mp3;
     final json = jsonEncode({
-      'schema': mp3 ? _localSchemaMp3 : _localSchema,
+      'schema': imported
+          ? _localSchemaTracks
+          : (mp3 ? _localSchemaMp3 : _localSchema),
+      if (imported) 'codec': manifest.codec.name,
       'recordingId': manifest.recordingId,
       'recordingVersion': manifest.recordingVersion,
       'model': {'id': manifest.model.id, 'version': manifest.model.version},
@@ -730,6 +761,11 @@ final class MinistryAudioDownloadManager {
             'frames': s.frames,
             'sizeBytes': s.sizeBytes,
             'sha256': s.sha256,
+            if (imported) ...{
+              'name': s.name,
+              'channels': s.channels,
+              if (s.dataOffset != null) 'dataOffset': s.dataOffset,
+            },
             if (mp3)
               'alignment': {
                 'encoderDelayFrames': s.mp3Alignment!.encoderDelayFrames,
@@ -756,8 +792,9 @@ final class MinistryAudioDownloadManager {
     required MinistryAudioDownloadContext captured,
     required CancelToken token,
   }) async {
-    // All six verified files + manifest must be present before promotion.
-    for (final id in MinistryStemId.values) {
+    // Every verified file + manifest must be present before promotion.
+    final ids = [for (final s in manifest.stems) s.id];
+    for (final id in ids) {
       if (!await File('${staging.path}/${_stemFileName(id, manifest.codec)}')
           .exists()) {
         throw _promotionFailed();
@@ -795,7 +832,7 @@ final class MinistryAudioDownloadManager {
       recordingVersion: manifest.recordingVersion,
       directoryPath: finalDir.path,
       stemPaths: {
-        for (final id in MinistryStemId.values)
+        for (final id in ids)
           id: '${finalDir.path}/${_stemFileName(id, manifest.codec)}',
       },
       codec: manifest.codec,
@@ -895,8 +932,8 @@ final class MinistryAudioDownloadManager {
           .recording;
 
   /// Validates a recording directory against its own `manifest.json`: schema,
-  /// exactly six known stems, exact sizes and (when [deep]) the SHA-256 of each
-  /// file, read in bounded blocks.
+  /// exactly the six known stems (or the 2 to 8 imported tracks), exact sizes
+  /// and (when [deep]) the SHA-256 of each file, read in bounded blocks.
   Future<_Check> _check(
     Directory dir, {
     String? expectedRecordingId,
@@ -912,11 +949,25 @@ final class MinistryAudioDownloadManager {
       }
       final json = jsonDecode(raw); // other I/O errors -> unreadable below
       if (json is! Map ||
-          (json['schema'] != _localSchema && json['schema'] != _localSchemaMp3)) {
+          (json['schema'] != _localSchema &&
+              json['schema'] != _localSchemaMp3 &&
+              json['schema'] != _localSchemaTracks)) {
         return const _Check(_CheckStatus.invalid);
       }
+      final imported = json['schema'] == _localSchemaTracks;
       final isMp3 = json['schema'] == _localSchemaMp3;
-      final codec = isMp3 ? MinistryAudioCodec.mp3 : MinistryAudioCodec.pcm;
+      final MinistryAudioCodec codec;
+      if (imported) {
+        if (json['codec'] == MinistryAudioCodec.mp3.name) {
+          codec = MinistryAudioCodec.mp3;
+        } else if (json['codec'] == MinistryAudioCodec.pcm.name) {
+          codec = MinistryAudioCodec.pcm;
+        } else {
+          return const _Check(_CheckStatus.invalid);
+        }
+      } else {
+        codec = isMp3 ? MinistryAudioCodec.mp3 : MinistryAudioCodec.pcm;
+      }
       final recordingId = json['recordingId'];
       final version = json['recordingVersion'];
       final stems = json['stems'];
@@ -925,9 +976,15 @@ final class MinistryAudioDownloadManager {
           (expectedRecordingId != null && recordingId != expectedRecordingId) ||
           version is! String ||
           stems is! List ||
-          stems.length != MinistryStemId.values.length) {
+          (imported
+              ? stems.length < MinistryAudioContract.minTracks ||
+                  stems.length > MinistryAudioContract.maxTracks
+              : stems.length != MinistryStemId.values.length)) {
         return const _Check(_CheckStatus.invalid);
       }
+      final ids = imported
+          ? MinistryStemId.tracks.sublist(0, stems.length)
+          : MinistryStemId.values;
       final byId = <String, Map>{};
       for (final s in stems) {
         if (s is! Map || s['id'] is! String || byId.containsKey(s['id'])) {
@@ -938,8 +995,10 @@ final class MinistryAudioDownloadManager {
       final paths = <MinistryStemId, String>{};
       final stemParts = <String>[];
       (int, int, MinistryAudioMp3Alignment)? mp3Timeline;
+      int? trackRate;
+      var trackFrames = 0;
       var total = 0;
-      for (final id in MinistryStemId.values) {
+      for (final id in ids) {
         final entry = byId[id.name];
         final size = entry?['sizeBytes'];
         final sha = entry?['sha256'];
@@ -978,10 +1037,26 @@ final class MinistryAudioDownloadManager {
         }
         paths[id] = file.path;
         total += size;
-        stemParts.add(
-          '${id.name}:${entry?['sampleRate']}:${entry?['frames']}:$size:$sha'
-          '${alignment == null ? '' : ':${alignment.encoderDelayFrames}:${alignment.paddingFrames}:${alignment.mpegAudioFrames}'}',
-        );
+        if (imported) {
+          final rate = entry?['sampleRate'];
+          final frames = entry?['frames'];
+          if (rate is! int ||
+              frames is! int ||
+              frames <= 0 ||
+              entry?['name'] is! String ||
+              (trackRate != null && trackRate != rate)) {
+            return const _Check(_CheckStatus.invalid);
+          }
+          trackRate = rate;
+          if (frames > trackFrames) trackFrames = frames;
+          stemParts.add(_trackPart(id.name, rate, frames, size, sha,
+              entry?['channels'], entry?['dataOffset'], entry?['name']));
+        } else {
+          stemParts.add(
+            '${id.name}:${entry?['sampleRate']}:${entry?['frames']}:$size:$sha'
+            '${alignment == null ? '' : ':${alignment.encoderDelayFrames}:${alignment.paddingFrames}:${alignment.mpegAudioFrames}'}',
+          );
+        }
       }
       final model = json['model'];
       return _Check(
@@ -992,8 +1067,8 @@ final class MinistryAudioDownloadManager {
           directoryPath: dir.path,
           stemPaths: paths,
           codec: codec,
-          sampleRate: mp3Timeline?.$1,
-          frames: mp3Timeline?.$2,
+          sampleRate: imported ? trackRate : mp3Timeline?.$1,
+          frames: imported ? trackFrames : mp3Timeline?.$2,
           mp3Alignment: mp3Timeline?.$3,
         ),
         _digestOfParts(
@@ -1003,6 +1078,7 @@ final class MinistryAudioDownloadManager {
           modelVersion: model is Map ? '${model['version']}' : '',
           stemParts: stemParts,
           codec: codec,
+          imported: imported,
         ),
         total,
       );
@@ -1023,20 +1099,31 @@ final class MinistryAudioDownloadManager {
     required String modelVersion,
     required List<String> stemParts,
     MinistryAudioCodec codec = MinistryAudioCodec.pcm,
-  }) =>
-      IncrementalSha256.computeHex(utf8.encode(
-        // The WAV prefix is unchanged: existing WAV caches keep their identity.
-        '${codec == MinistryAudioCodec.mp3 ? 'louvaio-ministry-audio-manifest-mp3-v1' : 'louvaio-ministry-audio-manifest-v1'}'
-        '|$recordingId|$version|$modelId|'
-        '$modelVersion|${stemParts.join(';')}',
-      ));
+    bool imported = false,
+  }) {
+    // The v1 and v2 prefixes are unchanged: existing caches keep their identity.
+    final prefix = imported
+        ? 'louvaio-ministry-audio-manifest-multitrack-v1-${codec.name}'
+        : codec == MinistryAudioCodec.mp3
+            ? 'louvaio-ministry-audio-manifest-mp3-v1'
+            : 'louvaio-ministry-audio-manifest-v1';
+    return IncrementalSha256.computeHex(utf8.encode(
+      '$prefix|$recordingId|$version|$modelId|'
+      '$modelVersion|${stemParts.join(';')}',
+    ));
+  }
 
   static String _digestOfManifest(MinistryAudioManifest m) {
     final parts = <String>[];
-    for (final id in MinistryStemId.values) {
-      final s = m.stems.firstWhere((x) => x.id == id);
+    for (final s in m.stems) {
+      // Already in canonical (or track) order.
+      if (m.isImported) {
+        parts.add(_trackPart(s.id.name, s.sampleRate, s.frames, s.sizeBytes,
+            s.sha256, s.channels, s.dataOffset, s.name));
+        continue;
+      }
       final a = s.mp3Alignment;
-      parts.add('${id.name}:${s.sampleRate}:${s.frames}:${s.sizeBytes}:${s.sha256}'
+      parts.add('${s.id.name}:${s.sampleRate}:${s.frames}:${s.sizeBytes}:${s.sha256}'
           '${a == null ? '' : ':${a.encoderDelayFrames}:${a.paddingFrames}:${a.mpegAudioFrames}'}');
     }
     return _digestOfParts(
@@ -1046,6 +1133,7 @@ final class MinistryAudioDownloadManager {
       modelVersion: m.model.version,
       stemParts: parts,
       codec: m.codec,
+      imported: m.isImported,
     );
   }
 

@@ -4,11 +4,10 @@ import { AppError } from '../../middleware/error-handler';
 import {
   MinistryAudioRepository, type AudioCursor, type AudioRecording, type AudioScope,
 } from './ministry-audio.repository';
-import { MAX_DIRECT_ATTEMPTS, recordingIdSchema, requirePublishableStems, STEM_IDS, type ListInput, type RecordingMetadata, type StemId, type UploadInput, type UploadInputV2 } from './ministry-audio.schema';
-import { assertEnabledCodecs, assertPublishableMp3Set, buildManifest, hash, isVisibleManifest, requestHashOf } from './audio-manifest';
-import { mp3FactsMatch } from './stem-codec';
+import { MAX_DIRECT_ATTEMPTS, recordingIdSchema, requirePublishableStems, type AnyUploadInput, type ListInput, type ManifestStem, type RecordingMetadata, type AnyStemId as StemId, type StemManifest } from './ministry-audio.schema';
+import { assertEnabledCodecs, assertPublishableMp3Set, buildManifest, buildTrackManifest, hash, isVisibleManifest, requestHashOf } from './audio-manifest';
+import { isImportedTrack, mp3FactsMatch, stemExtension } from './stem-codec';
 import type { StemStorage } from './storage';
-import { stemExtension } from './stem-codec';
 import type { DirectStemStorage, ObjectReceipt, VerifiedStaging } from './direct-storage';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -35,6 +34,13 @@ const finalKey = (record: AudioRecording, stem: StemId) =>
 const stagingKey = (record: AudioRecording, stem: StemId, attempt: number) =>
   `staging/ministry-audio/${record.ministryId}/${record.id}/${stem}/${attempt}.${extensionOf(record, stem)}`;
 
+/** The ids of a recording, in the order of its manifest (the canonical order for the six fixed stems). */
+const stemIdsOf = (record: AudioRecording): StemId[] => record.manifest.stems.map((stem) => stem.id);
+const withUploaded = (record: AudioRecording, stemId: StemId) =>
+  stemIdsOf(record).filter((id) => id === stemId || record.uploadedStemIds.includes(id));
+/** Only the 44-byte WAV stems of the browser separation can go through the server-proxied storage. */
+const isProxiedStem = (stem: ManifestStem): stem is StemManifest => !isImportedTrack(stem) && stem.codec === 'pcm_s16le';
+
 function summary(record: AudioRecording) {
   const { id, title, artist, version, status, updatedAt } = record;
   return { id, title, artist, version, status, updatedAt };
@@ -60,7 +66,9 @@ export class MinistryAudioService {
     private readonly storage: StemStorage,
     private readonly now: () => number = Date.now,
     private readonly ticketSecret: Buffer = randomBytes(32),
-    private readonly directStorage?: DirectStemStorage
+    private readonly directStorage?: DirectStemStorage,
+    /** Only to create legacy six-stem recordings in local scenarios and tests; reading them never depends on it. */
+    private readonly legacyPublication = false
   ) {}
 
   private uploadView(record: AudioRecording) {
@@ -79,8 +87,8 @@ export class MinistryAudioService {
 
   private assertReadyToPublish(record: AudioRecording) {
     this.assertUploading(record);
-    if (!STEM_IDS.every((stem) => record.uploadedStemIds.includes(stem))) {
-      throw new AppError(409, 'O envio das seis faixas precisa ser confirmado antes da publicação.');
+    if (!stemIdsOf(record).every((stem) => record.uploadedStemIds.includes(stem))) {
+      throw new AppError(409, 'O envio de todas as faixas precisa ser confirmado antes da publicação.');
     }
   }
 
@@ -109,15 +117,19 @@ export class MinistryAudioService {
     return record;
   }
 
-  async reserve(scope: AudioScope, input: UploadInput | UploadInputV2) {
-    const { idempotencyKey, title, artist, version, model } = input;
+  async reserve(scope: AudioScope, input: AnyUploadInput) {
+    const { idempotencyKey, title, artist, version } = input;
     await this.repository.authorize(scope, true); // authorization first; read-only, no writes
-    const stems = requirePublishableStems(input.stems);
+    if ('model' in input && !this.legacyPublication) {
+      throw new AppError(409, 'A publicação no formato antigo de 6 faixas foi encerrada. Envie uma multitrack com faixas nomeadas.');
+    }
     const id = hash([scope.ministryId, scope.userId, idempotencyKey]);
-    const manifest = buildManifest(id, version, model, stems);
+    const manifest = 'model' in input
+      ? buildManifest(id, version, input.model, requirePublishableStems(input.stems))
+      : buildTrackManifest(id, version, requirePublishableStems(input.stems));
     const direct = this.directStorage !== undefined;
-    if (!direct && stems.some((stem) => stem.codec !== 'pcm_s16le')) {
-      throw new AppError(409, 'Este codec exige armazenamento de envio direto.');
+    if (!direct && !manifest.stems.every(isProxiedStem)) {
+      throw new AppError(409, 'Este formato exige armazenamento de envio direto.');
     }
     const now = this.now();
     const record = await this.repository.reserve(scope, {
@@ -141,14 +153,14 @@ export class MinistryAudioService {
     if (length !== undefined && Number(length) !== expected.sizeBytes) {
       throw new AppError(422, 'O tamanho da faixa difere do manifesto.');
     }
-    if (expected.codec !== 'pcm_s16le') throw new AppError(409, 'Este codec exige URL de envio direto.');
+    if (!isProxiedStem(expected)) throw new AppError(409, 'Este formato exige URL de envio direto.');
     await this.storage.put(objectKey(record, stemId), bytes, expected);
     return this.uploadView(await this.repository.update(scope, id, (current) => {
       if (current.status === 'published') return;
       this.assertUploading(current);
       if (current.uploadedStemIds.includes(stemId)) return;
       return {
-        uploadedStemIds: STEM_IDS.filter((stem) => stem === stemId || current.uploadedStemIds.includes(stem)),
+        uploadedStemIds: withUploaded(current, stemId),
         updatedAt: this.now(),
       };
     }));
@@ -158,6 +170,7 @@ export class MinistryAudioService {
     const record = await this.repository.update(scope, id, (current) => {
       this.getDirect(current);
       this.assertUploading(current);
+      this.getStem(current, stemId); // an id the manifest does not list must not leave an attempt behind
       const attempt = current.directAttempts?.[stemId];
       if (attempt?.receipt) throw new AppError(409, 'A faixa já foi confirmada.');
       if (attempt && !attempt.invalid) return;
@@ -215,7 +228,7 @@ export class MinistryAudioService {
       }
       return {
         directAttempts: { ...current.directAttempts, [stemId]: { number: attempt, receipt } },
-        uploadedStemIds: STEM_IDS.filter((stem) => stem === stemId || current.uploadedStemIds.includes(stem)),
+        uploadedStemIds: withUploaded(current, stemId),
         updatedAt: this.now(),
       };
     });
@@ -248,7 +261,7 @@ export class MinistryAudioService {
       await this.assertDirectObjects(record, this.getDirect(record));
     } else {
       for (const stem of record.manifest.stems) {
-        if (stem.codec !== 'pcm_s16le') throw new AppError(409, 'Este codec exige envio direto.');
+        if (!isProxiedStem(stem)) throw new AppError(409, 'Este formato exige envio direto.');
         await this.storage.verify(objectKey(record, stem.id), stem);
       }
     }
@@ -259,7 +272,7 @@ export class MinistryAudioService {
       assertPublishableMp3Set(current); // re-checked inside the transaction: a concurrent change cannot slip past
       const now = this.now();
       return {
-        status: 'published', publishedAt: now, updatedAt: now, uploadedStemIds: [...STEM_IDS],
+        status: 'published', publishedAt: now, updatedAt: now, uploadedStemIds: stemIdsOf(current),
         uploadDeadline: undefined, cleanupAfter: current.transfer === 'direct' ? current.cleanupAfter : undefined,
       };
     });
@@ -383,7 +396,7 @@ export class MinistryAudioService {
     const record = await this.published(scope, id);
     if (record.transfer === 'direct') throw new AppError(404, 'Faixa não encontrada.');
     const stem = this.getStem(record, stemId);
-    if (stem.codec !== 'pcm_s16le') throw new AppError(404, 'Faixa não encontrada.');
+    if (!isProxiedStem(stem)) throw new AppError(404, 'Faixa não encontrada.');
     const stream = await this.storage.open(objectKey(record, stemId), stem);
     try {
       await this.published(scope, id);
@@ -414,7 +427,7 @@ export class MinistryAudioService {
       // A failed removal leaves the lease eligible for retry after the timeout.
       if (record.transfer === 'direct') {
         const storage = this.getDirect(record);
-        const keys = STEM_IDS.flatMap((stem) => {
+        const keys = stemIdsOf(record).flatMap((stem) => {
           const attempts = record.directAttempts?.[stem]?.number ?? 0;
           const candidates = Array.from({ length: attempts }, (_, index) => stagingKey(record, stem, index + 1));
           if (record.status === 'expired' && attempts > 0) candidates.push(finalKey(record, stem));
@@ -424,7 +437,7 @@ export class MinistryAudioService {
         const failure = removed.find((result) => result.status === 'rejected');
         if (failure?.status === 'rejected') throw failure.reason;
       } else {
-        for (const stem of STEM_IDS) await this.storage.remove(objectKey(record, stem));
+        for (const stem of stemIdsOf(record)) await this.storage.remove(objectKey(record, stem));
       }
       await this.repository.update(scope, id, (current) => {
         if (current.cleanupAfter !== record.cleanupAfter) return;

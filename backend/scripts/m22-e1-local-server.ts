@@ -63,6 +63,7 @@ async function main() {
   const port = Number(process.env.E1_PORT ?? 3107);
   const origin = `http://127.0.0.1:${port}`;
   process.env.MINISTRY_AUDIO_DIRECT_SIMULATOR = '1';
+  process.env.MINISTRY_AUDIO_LEGACY_PUBLICATION = '1'; // this scenario seeds six-stem recordings
   process.env.MINISTRY_AUDIO_DIRECT_SIMULATOR_ORIGIN = origin;
   const stateFile = process.env.E1_STATE_FILE;
   if (!stateFile) throw new Error('E1_STATE_FILE is required.');

@@ -16,8 +16,9 @@ Map<String, dynamic> _withStem(String id, Map<String, dynamic> Function(Map<Stri
     );
 
 void main() {
-  test('the experimental flag is off by default and MP3 stays unsupported without opt-in', () {
-    expect(MinistryAudioFeatureFlags.experimentalMp3, isFalse);
+  test('MP3 is on by default, incremental playback is not, and a parser without opt-in still refuses it', () {
+    expect(MinistryAudioFeatureFlags.experimentalMp3, isTrue);
+    expect(MinistryAudioFeatureFlags.experimentalMp3Incremental, isFalse);
     expect(() => MinistryAudioManifest.fromJson(mp3ManifestJson()), throwsA(_code(MinistryAudioContract.unsupportedSchemaCode)));
     expect(() => MinistryAudioPlayback.fromJson(mp3PlaybackJson()), throwsA(_code(MinistryAudioContract.unsupportedSchemaCode)));
     // A stem alone, without opt-in, is the unsupported-codec failure it always was.
@@ -102,7 +103,9 @@ void main() {
 
   test('a v2 manifest of WAV stems stays unsupported and an unknown schema is refused', () {
     expect(() => _parse(manifestJson(override: {'schemaVersion': 2})), throwsA(_code(MinistryAudioContract.unsupportedSchemaCode)));
-    expect(() => _parse(manifestJson(override: {'schemaVersion': 3})), throwsA(_code(MinistryAudioContract.unsupportedSchemaCode)));
+    expect(() => _parse(manifestJson(override: {'schemaVersion': 4})), throwsA(_code(MinistryAudioContract.unsupportedSchemaCode)));
+    // Schema 3 is the imported multitrack: six unnamed stems are not one.
+    expect(() => _parse(manifestJson(override: {'schemaVersion': 3})), throwsA(_invalid));
   });
 
   test('WAV v1 still parses as before, with the opt-in on and off', () {

@@ -83,6 +83,7 @@ class _Port implements MinistryAudioPlayerPort {
     required int frames,
     MinistryAudioMp3Alignment? mp3Alignment,
     Map<MinistryStemId, MinistryAudioStemIntegrity>? incrementalStems,
+    MinistryAudioImportedSet? imported,
   }) async {
     calls.add('prepare:$sessionId');
     prepareArgs.add({
@@ -94,6 +95,7 @@ class _Port implements MinistryAudioPlayerPort {
       'frames': frames,
       if (mp3Alignment != null) 'mp3Alignment': mp3Alignment,
       if (incrementalStems != null) 'incrementalStems': incrementalStems,
+      if (imported != null) 'imported': imported,
     });
     if (prepareGate != null) await prepareGate!.future;
     if (prepareError != null) throw prepareError!;

@@ -8,10 +8,14 @@ import {
   computeSha256Hex,
   decodeWavIntoChannels,
   parseStrictWavDescriptor,
-  type CanonicalStemId,
   type SeparatedStemOutput,
 } from './demucs-onnx-separator';
 import { clampFrame, framesToSeconds } from '../local-audio-transport';
+
+/** A canonical stem id of the browser separation, or the positional id (t1…t8) of an imported track. */
+export type MixerTrackId = string;
+const IMPORTED_TRACK_ID = /^t[1-8]$/;
+const canonicalLabel = (id: MixerTrackId): string => (STEM_DISPLAY_LABELS_PT_BR as Record<string, string>)[id] ?? id;
 
 export type TargetAudioLibraryKind = 'ministry_library' | 'louvaio_library';
 
@@ -25,7 +29,7 @@ export type SixStemMixerState =
   | 'disposed';
 
 export interface SeparatedStemMixerInput {
-  id: CanonicalStemId;
+  id: MixerTrackId;
   labelPtBr?: string;
   sampleRate: number;
   totalFrames?: number;
@@ -53,9 +57,9 @@ export interface SeparatedLibraryPublishDraft {
   totalFrames: number;
   durationSeconds: number;
   stems: Record<
-    CanonicalStemId,
+    MixerTrackId,
     {
-      id: CanonicalStemId;
+      id: MixerTrackId;
       labelPtBr: string;
       byteLength: number;
       sha256: string;
@@ -67,7 +71,7 @@ export interface SeparatedLibraryPublishDraft {
 }
 
 export interface MixerStemChannelSnapshot {
-  id: CanonicalStemId;
+  id: MixerTrackId;
   labelPtBr: string;
   volume: number;
   muted: boolean;
@@ -91,7 +95,7 @@ export interface SixStemMixerSnapshot {
   masterVolume: number;
   anySoloActive: boolean;
   targetLibrary: TargetAudioLibraryKind;
-  stems: Record<CanonicalStemId, MixerStemChannelSnapshot>;
+  stems: Record<MixerTrackId, MixerStemChannelSnapshot>;
   orderedStems: readonly MixerStemChannelSnapshot[];
   maxInterStemStartDriftSeconds: number;
   scheduleDeadlineMissed: boolean;
@@ -199,7 +203,7 @@ function clampUnitVolume(value: number): number {
 }
 
 interface InternalStemState {
-  id: CanonicalStemId;
+  id: MixerTrackId;
   labelPtBr: string;
   volume: number;
   muted: boolean;
@@ -243,7 +247,7 @@ export class SixStemWebAudioMixerController {
 
   private audioContext: MixerAudioContextLike | null = null;
   private masterGainNode: MixerGainNodeLike | null = null;
-  private activeSources = new Map<CanonicalStemId, MixerBufferSourceNodeLike>();
+  private activeSources = new Map<MixerTrackId, MixerBufferSourceNodeLike>();
   private playbackStartedContextTime: number | null = null;
   private generation = 0;
   private playbackToken = 0;
@@ -254,14 +258,16 @@ export class SixStemWebAudioMixerController {
   private scheduleDeadlineMissed = false;
   private scheduleSpanSeconds = 0;
   private lastScheduledStarts: Record<
-    CanonicalStemId,
+    MixerTrackId,
     { when: number; offsetSeconds: number }
   > | null = null;
   private playScheduleCount = 0;
   private createdObjectUrlCount = 0;
   private revokedObjectUrlCount = 0;
 
-  private readonly stemStates: Record<CanonicalStemId, InternalStemState>;
+  /** The loaded tracks in display order: the six canonical stems until an imported multitrack replaces them. */
+  private trackOrder: readonly MixerTrackId[] = CANONICAL_STEM_IDS;
+  private stemStates: Record<MixerTrackId, InternalStemState> = {};
 
   constructor(deps: SixStemMixerDependencies = {}) {
     this.limits = { wavBytes: MAX_AUDIO_WAV_BYTES, frames: MAX_SEPARATION_TOTAL_FRAMES, seconds: DEFAULT_MAX_AUDIO_SECONDS, ...deps.limits };
@@ -283,11 +289,17 @@ export class SixStemWebAudioMixerController {
     this.yieldToMainThreadFn =
       deps.yieldToMainThread ?? defaultYieldToMainThread;
 
-    const initial = {} as Record<CanonicalStemId, InternalStemState>;
-    for (const id of CANONICAL_STEM_IDS) {
-      initial[id] = {
+    this.useTracks(CANONICAL_STEM_IDS);
+  }
+
+  /** Replaces the channel list, keeping the settings of the ids that stay. Callers release audio nodes first. */
+  private useTracks(order: readonly MixerTrackId[]): void {
+    const previous = this.stemStates;
+    this.stemStates = {};
+    for (const id of order) {
+      this.stemStates[id] = previous[id] ?? {
         id,
-        labelPtBr: STEM_DISPLAY_LABELS_PT_BR[id],
+        labelPtBr: canonicalLabel(id),
         volume: 1,
         muted: false,
         solo: false,
@@ -300,7 +312,7 @@ export class SixStemWebAudioMixerController {
         gainNode: null,
       };
     }
-    this.stemStates = initial;
+    this.trackOrder = order;
   }
 
   private computeCurrentFrame(): number {
@@ -322,7 +334,7 @@ export class SixStemWebAudioMixerController {
   }
 
   private computeAnySolo(): boolean {
-    return CANONICAL_STEM_IDS.some((id) => this.stemStates[id].solo);
+    return this.trackOrder.some((id) => this.stemStates[id]!.solo);
   }
 
   private applyGainsToNodes(): void {
@@ -330,7 +342,7 @@ export class SixStemWebAudioMixerController {
       this.masterGainNode.gain.value = this.masterVolume;
     }
     const anySolo = this.computeAnySolo();
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const stem = this.stemStates[id];
       const routingActive = !stem.muted && (!anySolo || stem.solo);
       const effectiveGain = routingActive ? stem.volume : 0;
@@ -343,10 +355,10 @@ export class SixStemWebAudioMixerController {
   getSnapshot(): SixStemMixerSnapshot {
     const anySoloActive = this.computeAnySolo();
     const currentFrame = this.computeCurrentFrame();
-    const stems = {} as Record<CanonicalStemId, MixerStemChannelSnapshot>;
+    const stems = {} as Record<MixerTrackId, MixerStemChannelSnapshot>;
     const orderedStems: MixerStemChannelSnapshot[] = [];
 
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const s = this.stemStates[id];
       const routingActive = !s.muted && (!anySoloActive || s.solo);
       const effectiveGain = routingActive ? s.volume : 0;
@@ -395,7 +407,7 @@ export class SixStemWebAudioMixerController {
     audioContextState: AudioContextState | null;
     playScheduleCount: number;
     lastScheduledStarts: Record<
-      CanonicalStemId,
+      MixerTrackId,
       { when: number; offsetSeconds: number }
     > | null;
     maxInterStemStartDriftSeconds: number;
@@ -406,7 +418,7 @@ export class SixStemWebAudioMixerController {
     activeObjectUrlCount: number;
   } {
     let activeUrls = 0;
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       if (this.stemStates[id].downloadUrl !== null) {
         activeUrls += 1;
       }
@@ -463,7 +475,7 @@ export class SixStemWebAudioMixerController {
   }
 
   private revokeStemDownloadUrls(): void {
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const url = this.stemStates[id].downloadUrl;
       if (url !== null) {
         this.stemStates[id].downloadUrl = null;
@@ -478,7 +490,7 @@ export class SixStemWebAudioMixerController {
   }
 
   private disconnectGraphNodes(): void {
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const gainNode = this.stemStates[id].gainNode;
       if (gainNode) {
         try {
@@ -518,7 +530,7 @@ export class SixStemWebAudioMixerController {
       this.masterGainNode = master;
     }
 
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       if (!this.stemStates[id].gainNode) {
         const stemGain = this.audioContext.createGain();
         stemGain.connect(this.masterGainNode);
@@ -531,9 +543,9 @@ export class SixStemWebAudioMixerController {
   }
 
   private resetTrackData(): void {
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const st = this.stemStates[id];
-      st.labelPtBr = STEM_DISPLAY_LABELS_PT_BR[id];
+      st.labelPtBr = canonicalLabel(id);
       st.rms = 0;
       st.peak = 0;
       st.byteLength = 0;
@@ -593,19 +605,22 @@ export class SixStemWebAudioMixerController {
     const pendingUrls: string[] = [];
 
     try {
-      if (!Array.isArray(stems) || stems.length !== CANONICAL_STEM_IDS.length) {
+      // Either the six canonical stems or the 2 to 8 positional tracks (t1…tN) of an imported multitrack.
+      const imported = Array.isArray(stems) && stems.some((item) => IMPORTED_TRACK_ID.test(String(item?.id)));
+      if (imported ? stems.length < 2 || stems.length > 8 : !Array.isArray(stems) || stems.length !== CANONICAL_STEM_IDS.length) {
         throw new AudioSeparationError(
           'INVALID_AUDIO',
-          `Mixer requires exactly ${CANONICAL_STEM_IDS.length} canonical stems.`
+          imported ? 'Mixer requires 2 to 8 imported tracks.' : `Mixer requires exactly ${CANONICAL_STEM_IDS.length} canonical stems.`
         );
       }
+      const order: readonly MixerTrackId[] = imported ? stems.map((_, index) => `t${index + 1}`) : CANONICAL_STEM_IDS;
 
       const byId = new Map<
-        CanonicalStemId,
+        MixerTrackId,
         SeparatedStemOutput | SeparatedStemMixerInput
       >();
       for (const item of stems) {
-        if (!item || !CANONICAL_STEM_IDS.includes(item.id)) {
+        if (!item || !order.includes(item.id)) {
           throw new AudioSeparationError(
             'INVALID_AUDIO',
             `Invalid stem id "${String((item as { id?: unknown })?.id)}".`
@@ -620,14 +635,15 @@ export class SixStemWebAudioMixerController {
         byId.set(item.id, item);
       }
 
-      for (const requiredId of CANONICAL_STEM_IDS) {
+      for (const requiredId of order) {
         if (!byId.has(requiredId)) {
           throw new AudioSeparationError(
             'INVALID_AUDIO',
-            `Missing stem "${requiredId}" for 6-track mixer.`
+            `Missing stem "${requiredId}" for ${order.length}-track mixer.`
           );
         }
       }
+      this.useTracks(order);
 
       let resolvedSampleRate: number | null = null;
       let resolvedTotalFrames: number | null = null;
@@ -709,7 +725,7 @@ export class SixStemWebAudioMixerController {
 
         return {
           id,
-          labelPtBr: labelPtBr ?? STEM_DISPLAY_LABELS_PT_BR[id],
+          labelPtBr: labelPtBr ?? canonicalLabel(id),
           wavBytes,
           wavMaxFrames,
           expectedSha256: sha256,
@@ -717,7 +733,7 @@ export class SixStemWebAudioMixerController {
       };
 
       // Capture metadata and eager WAVs before yielding so callers can release their inputs.
-      const capturedInputs = CANONICAL_STEM_IDS.map((id) => {
+      const capturedInputs = order.map((id) => {
         const { labelPtBr, sampleRate, totalFrames, byteLength, sha256, wavBytes } = byId.get(id)!;
         const input = { id, labelPtBr, sampleRate, totalFrames, byteLength, sha256 };
         return typeof wavBytes === 'function'
@@ -727,7 +743,7 @@ export class SixStemWebAudioMixerController {
 
       byId.clear();
       stems = [];
-      const checksums = new Map<CanonicalStemId, string>();
+      const checksums = new Map<MixerTrackId, string>();
 
       const verify = async (cap: ReturnType<typeof capture>) => {
         const sha256 = await computeSha256Hex(cap.wavBytes);
@@ -753,7 +769,7 @@ export class SixStemWebAudioMixerController {
 
       let ctx: MixerAudioContextLike | undefined;
       const stagedEntries: Array<{
-        id: CanonicalStemId;
+        id: MixerTrackId;
         labelPtBr: string;
         audioBuffer: MixerAudioBufferLike;
         byteLength: number;
@@ -873,12 +889,12 @@ export class SixStemWebAudioMixerController {
     this.lastScheduledStarts = null;
 
     const scheduledStarts = {} as Record<
-      CanonicalStemId,
+      MixerTrackId,
       { when: number; offsetSeconds: number }
     >;
 
     try {
-      for (const id of CANONICAL_STEM_IDS) {
+      for (const id of this.trackOrder) {
         const stem = this.stemStates[id];
         if (!stem.audioBuffer || !stem.gainNode) {
           throw new AudioSeparationError(
@@ -1057,7 +1073,7 @@ export class SixStemWebAudioMixerController {
     return this.seekFrame(Math.round(safeSec * this.sampleRate));
   }
 
-  setStemVolume(stemId: CanonicalStemId, volume: number): SixStemMixerSnapshot {
+  setStemVolume(stemId: MixerTrackId, volume: number): SixStemMixerSnapshot {
     if (this.disposed) {
       return this.getSnapshot();
     }
@@ -1067,7 +1083,7 @@ export class SixStemWebAudioMixerController {
     return this.getSnapshot();
   }
 
-  setStemMuted(stemId: CanonicalStemId, muted: boolean): SixStemMixerSnapshot {
+  setStemMuted(stemId: MixerTrackId, muted: boolean): SixStemMixerSnapshot {
     if (this.disposed) {
       return this.getSnapshot();
     }
@@ -1077,11 +1093,11 @@ export class SixStemWebAudioMixerController {
     return this.getSnapshot();
   }
 
-  toggleStemMute(stemId: CanonicalStemId): SixStemMixerSnapshot {
+  toggleStemMute(stemId: MixerTrackId): SixStemMixerSnapshot {
     return this.setStemMuted(stemId, !this.stemStates[stemId].muted);
   }
 
-  setStemSolo(stemId: CanonicalStemId, solo: boolean): SixStemMixerSnapshot {
+  setStemSolo(stemId: MixerTrackId, solo: boolean): SixStemMixerSnapshot {
     if (this.disposed) {
       return this.getSnapshot();
     }
@@ -1091,7 +1107,7 @@ export class SixStemWebAudioMixerController {
     return this.getSnapshot();
   }
 
-  toggleStemSolo(stemId: CanonicalStemId): SixStemMixerSnapshot {
+  toggleStemSolo(stemId: MixerTrackId): SixStemMixerSnapshot {
     return this.setStemSolo(stemId, !this.stemStates[stemId].solo);
   }
 
@@ -1132,7 +1148,7 @@ export class SixStemWebAudioMixerController {
       );
     }
     const stems = {} as SeparatedLibraryPublishDraft['stems'];
-    for (const id of CANONICAL_STEM_IDS) {
+    for (const id of this.trackOrder) {
       const s = this.stemStates[id];
       stems[id] = {
         id: s.id,

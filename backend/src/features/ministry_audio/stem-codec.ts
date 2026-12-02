@@ -4,16 +4,20 @@ import { CODEC_PROFILES } from './audio-codec';
 import { MP3_PUBLICATION_VALIDATION, selectMp3EncoderProfile } from './mp3-encoder-profile';
 import type { Mp3Facts } from './direct-storage';
 import { verifyMp3Stem, type Mp3StemManifest, type Mp3ValidationResult } from './mp3-stream-validator';
-import { stemV2Schema, type StemManifest } from './ministry-audio.schema';
+import { stemV2Schema, trackSchema, type StemManifest, type Track } from './ministry-audio.schema';
 import { verifyWav, type VerifyStats } from './storage';
+import { verifyTrack } from './track-validators';
 
 /** A stem whose bytes a storage adapter can verify. The codec comes from the validated manifest, never from a key. */
-export type StoredStem = StemManifest | Mp3StemManifest;
+export type StoredStem = StemManifest | Mp3StemManifest | Track;
 export type StemExtension = 'wav' | 'mp3';
 
 export const stemExtension = (stem: Pick<StoredStem, 'codec'>): StemExtension => CODEC_PROFILES[stem.codec].extension;
 export const stemMime = (stem: Pick<StoredStem, 'codec'>): 'audio/wav' | 'audio/mpeg' => CODEC_PROFILES[stem.codec].mime;
-export const isValidStoredStem = (stem: unknown): stem is StoredStem => stemV2Schema.safeParse(stem).success;
+export const isValidStoredStem = (stem: unknown): stem is StoredStem =>
+  stemV2Schema.safeParse(stem).success || trackSchema.safeParse(stem).success;
+/** A track of an imported multitrack (schemaVersion 3), as opposed to a stem of the browser separation. */
+export const isImportedTrack = (stem: object): stem is Track => 'name' in stem;
 
 /**
  * Explicit verifier contract: the verifier is chosen by `expected.codec` (schema-validated), so a client-controlled
@@ -26,6 +30,10 @@ export async function verifyStemBytes(
   destination?: FileHandle,
   stats?: VerifyStats,
 ): Promise<Mp3ValidationResult | undefined> {
+  if (isImportedTrack(expected)) {
+    await verifyTrack(source, expected, status, destination, stats);
+    return undefined;
+  }
   if (expected.codec === 'pcm_s16le') {
     await verifyWav(source, expected, status, destination, stats);
     return undefined;

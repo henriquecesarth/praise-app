@@ -126,6 +126,7 @@ async function main(): Promise<number> {
         open: async () => { throw new Error('proxy read is not used'); }, remove: async () => { throw new Error('proxy delete is not used'); },
       },
       directStorage: new R2StemStorage({ ...config, promotion: MODES[mode].promotion, reader: MODES[mode].read, rangePartBytes: RANGE_PART_BYTES, rangeConcurrency: 3 }),
+      legacyPublication: true, // the scenarios publish six-stem recordings
     }));
     app.use(errorHandler);
 

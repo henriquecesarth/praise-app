@@ -1,34 +1,36 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MinistryAudioLibraryView from './MinistryAudioLibraryView';
-import { CANONICAL_STEM_IDS, encodeStereoPcm16Wav } from '../audio/separation/demucs-onnx-separator';
+import { encodeStereoPcm16Wav } from '../audio/separation/demucs-onnx-separator';
 
 const audio = vi.hoisted(() => ({
-  list: vi.fn(), reserve: vi.fn(), getUpload: vi.fn(), uploadStem: vi.fn(), finalize: vi.fn(), getPlayback: vi.fn(),
+  list: vi.fn(), reserve: vi.fn(), getUpload: vi.fn(), uploadDirectStem: vi.fn(), finalize: vi.fn(), getPlayback: vi.fn(),
 }));
 vi.mock('../api', () => ({ api: { ministryAudio: audio }, getFriendlyErrorMessage: (error: Error) => error.message }));
 
 const recording = { id: 'take-one', title: 'Gravação A', artist: 'Coral', version: 'Ao vivo', status: 'published', updatedAt: 100 };
-const reserved = { id: recording.id, status: 'uploading', expiresAt: 100, uploadedStemIds: [] };
+const reserved = { id: recording.id, status: 'uploading', expiresAt: 100, uploadedStemIds: [], transfer: 'direct' };
 const renderAdmin = () => render(<MinistryAudioLibraryView ministryId="min-a" ministryName="Ministério A" userId="user" isAdmin onBack={() => {}} />);
 
-function completePublicationForm() {
-  const wav = encodeStereoPcm16Wav({ sampleRate: 8000, left: new Float32Array(10), right: new Float32Array(10) });
+function wavFile(name: string, frames = 10, sampleRate = 8000) {
+  const wav = encodeStereoPcm16Wav({ sampleRate, left: new Float32Array(frames), right: new Float32Array(frames) });
+  const file = new File([wav as Uint8Array<ArrayBuffer>], name);
+  Object.defineProperty(file, 'arrayBuffer', { value: async () => wav.slice().buffer });
+  return file;
+}
+
+function completePublicationForm(files = [wavFile('Hino-vocals-G-120bpm.wav'), wavFile('Hino-drums-G-120bpm.wav'), wavFile('Hino-metronome-G-120bpm.wav')]) {
   fireEvent.click(screen.getByRole('button', { name: 'Nova gravação' }));
-  for (const [name, value] of [['Título', 'Gravação A'], ['Artista', 'Coral'], ['Versão', 'Ao vivo'], ['Modelo', 'Modelo local'], ['Versão do modelo', 'v1']]) {
+  for (const [name, value] of [['Título', 'Gravação A'], ['Artista', 'Coral'], ['Versão', 'Ao vivo']]) {
     fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
   }
-  for (const id of CANONICAL_STEM_IDS) {
-    const file = new File([wav as Uint8Array<ArrayBuffer>], `${id}.wav`);
-    Object.defineProperty(file, 'arrayBuffer', { value: async () => wav.slice().buffer });
-    fireEvent.change(screen.getByTestId(`audio-stem-${id}`), { target: { files: [file] } });
-  }
+  fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files } });
   const publish = screen.getByRole('button', { name: 'Publicar gravação' });
   expect(publish).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }));
   expect(publish).toBeEnabled();
   // JSDOM has no native file picker, so the injected files do not satisfy its native validation.
-  fireEvent.submit(screen.getByRole('form', { name: 'Publicar gravação de seis faixas' }));
+  fireEvent.submit(screen.getByRole('form', { name: 'Publicar multitrack' }));
 }
 
 describe('Biblioteca Ministerial', () => {
@@ -74,9 +76,9 @@ describe('Biblioteca Ministerial', () => {
 
   it('requires confirmation and resumes only missing tracks after an interrupted upload', async () => {
     audio.reserve.mockResolvedValueOnce(reserved);
-    audio.uploadStem.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['vocals'] }).mockRejectedValueOnce(new Error('Conexão interrompida'));
-    audio.getUpload.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['vocals', 'drums'] });
-    audio.uploadStem.mockResolvedValue({ ...reserved, uploadedStemIds: ['vocals', 'drums'] });
+    audio.uploadDirectStem.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1'] }).mockRejectedValueOnce(new Error('Conexão interrompida'));
+    audio.getUpload.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1', 't2'] });
+    audio.uploadDirectStem.mockResolvedValue({ ...reserved, uploadedStemIds: ['t1', 't2', 't3'] });
     audio.finalize.mockResolvedValueOnce(recording);
     renderAdmin();
     completePublicationForm();
@@ -85,34 +87,61 @@ describe('Biblioteca Ministerial', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retomar publicação' }));
     await waitFor(() => expect(audio.finalize).toHaveBeenCalledTimes(1));
     expect(audio.reserve).toHaveBeenCalledTimes(1);
-    expect(audio.reserve.mock.calls[0][1]).toMatchObject({ confirmed: true, stems: expect.arrayContaining([expect.objectContaining({ id: 'vocals', sampleRate: 8000, frames: 10, sizeBytes: 84 })]) });
-    expect(audio.uploadStem.mock.calls.map((call) => call[2])).toEqual(CANONICAL_STEM_IDS);
+    expect(audio.reserve.mock.calls[0][1]).toMatchObject({
+      schemaVersion: 3, confirmed: true,
+      // Sorted by file name, with the names suggested from the exported files.
+      stems: [
+        { id: 't1', name: 'Bateria', codec: 'pcm_s16le', sampleRate: 8000, frames: 10, sizeBytes: 84, dataOffset: 44 },
+        { id: 't2', name: 'Click' },
+        { id: 't3', name: 'Voz' },
+      ],
+    });
+    expect(audio.reserve.mock.calls[0][1]).not.toHaveProperty('model');
+    expect(audio.uploadDirectStem.mock.calls.map((call) => call[2])).toEqual(['t1', 't2', 't3']);
+  });
+
+  it('refuses tracks that would not play together before anything is written', async () => {
+    renderAdmin();
+    completePublicationForm([wavFile('a-vocals.wav', 8000), wavFile('b-drums.wav', 8000 + 1601)]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('As durações não batem: “Voz” tem 1,00 s e “Bateria” tem 1,20 s');
+    expect(audio.reserve).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover faixa 2' }));
+    fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files: [wavFile('b-drums.wav', 8000, 16000)] } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Publicar multitrack' }));
+    expect(await screen.findByText(/a taxa de amostragem é 16000 Hz/)).toBeInTheDocument();
+    expect(audio.reserve).not.toHaveBeenCalled();
+  });
+
+  it('does not offer the discontinued browser separation', async () => {
+    renderAdmin();
+    await screen.findByRole('search');
+    expect(screen.queryByRole('button', { name: 'Separar uma música localmente' })).not.toBeInTheDocument();
   });
 
   it('preserves only the recovery key across reload and cancels the old transfer', async () => {
-    audio.reserve.mockResolvedValueOnce(reserved).mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['vocals'] });
+    audio.reserve.mockResolvedValueOnce(reserved).mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1'] });
     let resolveOldUpload!: (value: unknown) => void;
-    audio.uploadStem.mockImplementationOnce(() => new Promise((resolve) => { resolveOldUpload = resolve; }));
-    audio.uploadStem.mockResolvedValue({ ...reserved, uploadedStemIds: ['vocals'] });
+    audio.uploadDirectStem.mockImplementationOnce(() => new Promise((resolve) => { resolveOldUpload = resolve; }));
+    audio.uploadDirectStem.mockResolvedValue({ ...reserved, uploadedStemIds: ['t1'] });
     audio.finalize.mockResolvedValueOnce(recording);
     const initial = renderAdmin();
     completePublicationForm();
-    await waitFor(() => expect(audio.uploadStem).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(audio.uploadDirectStem).toHaveBeenCalledTimes(1));
 
-    const uploadSignal = audio.uploadStem.mock.calls[0][4] as AbortSignal;
+    const uploadSignal = audio.uploadDirectStem.mock.calls[0][4] as AbortSignal;
     const initialKey = audio.reserve.mock.calls[0][1].idempotencyKey;
     expect(sessionStorage.getItem('louvaio:ministry-audio:user:min-a')).toMatch(new RegExp(`^[a-f0-9]{64}:${initialKey}$`));
     initial.unmount();
     expect(uploadSignal.aborted).toBe(true);
-    await act(async () => resolveOldUpload({ ...reserved, uploadedStemIds: ['vocals'] }));
-    expect(audio.uploadStem).toHaveBeenCalledTimes(1);
+    await act(async () => resolveOldUpload({ ...reserved, uploadedStemIds: ['t1'] }));
+    expect(audio.uploadDirectStem).toHaveBeenCalledTimes(1);
     expect(audio.finalize).not.toHaveBeenCalled();
 
     renderAdmin();
     completePublicationForm();
     await waitFor(() => expect(screen.getByText('Gravação publicada.')).toBeInTheDocument());
     expect(audio.reserve.mock.calls[1][1].idempotencyKey).toBe(initialKey);
-    expect(audio.uploadStem.mock.calls.map((call) => call[2])).toEqual(CANONICAL_STEM_IDS);
+    expect(audio.uploadDirectStem.mock.calls.map((call) => call[2])).toEqual(['t1', 't2', 't3']);
     expect(sessionStorage.getItem('louvaio:ministry-audio:user:min-a')).toBeNull();
   });
 });

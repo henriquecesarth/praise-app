@@ -62,17 +62,17 @@ import type {
 import { COMPLIANCE_CONFIG } from './config/compliance.config';
 import type { VocalExercise } from './vocal-exercises';
 import {
-  MAX_MINISTRY_STEM_BYTES,
+  MAX_MINISTRY_WAV_TRACK_BYTES,
   type MinistryAudioMetadata,
   type MinistryAudioPage,
   type MinistryAudioPlayback,
   type MinistryAudioRecord,
   type MinistryAudioMp3Reservation,
+  type MinistryAudioTrackReservation,
   type MinistryAudioReservation,
   type MinistryAudioUpload,
   type MinistryAudioUploadGrant,
 } from './audio/ministry-audio-contract';
-import type { CanonicalStemId } from './audio/separation/demucs-onnx-separator';
 
 export type {
   SmartChord,
@@ -517,10 +517,11 @@ function ministryAudioDirectHeaders(method: 'PUT' | 'GET', headers: Record<strin
   }
 
   const cacheControl = values.get('cache-control');
+  const contentType = values.get('content-type');
   if (method === 'PUT' && Object.keys(headers ?? {}).length === (cacheControl === undefined ? 2 : 3) &&
-      values.get('if-none-match') === '*' && values.get('content-type') === 'audio/wav' &&
+      values.get('if-none-match') === '*' && (contentType === 'audio/wav' || contentType === 'audio/mpeg') &&
       (cacheControl === undefined || cacheControl === 'private, no-store')) {
-    return { 'if-none-match': '*', 'content-type': 'audio/wav', ...(cacheControl ? { 'cache-control': cacheControl } : {}) };
+    return { 'if-none-match': '*', 'content-type': contentType, ...(cacheControl ? { 'cache-control': cacheControl } : {}) };
   }
   throw new Error('Cabeçalhos de transferência inválidos.');
 }
@@ -533,11 +534,11 @@ function fetchMinistryAudioObject(url: string, method: 'PUT' | 'GET', headers: H
 }
 
 function assertMinistryStemSize(size: number) {
-  if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_MINISTRY_STEM_BYTES) throw new Error('Tamanho de faixa inválido.');
+  if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_MINISTRY_WAV_TRACK_BYTES) throw new Error('Tamanho de faixa inválido.');
 }
 
-async function readMinistryWav(response: Response, sizeBytes: number, signal: AbortSignal) {
-  if (response.headers.get('content-type')?.split(';')[0] !== 'audio/wav') {
+async function readMinistryAudio(response: Response, sizeBytes: number, signal: AbortSignal, mime: 'audio/wav' | 'audio/mpeg' = 'audio/wav') {
+  if (response.headers.get('content-type')?.split(';')[0] !== mime) {
     await response.body?.cancel();
     throw new Error('Formato de faixa inválido.');
   }
@@ -606,18 +607,18 @@ const ministryAudio = {
     const query = params.toString();
     return requestMinistryAudio<MinistryAudioPage>(ministryId, query ? `?${query}` : '', signal);
   },
-  reserve(ministryId: string, payload: MinistryAudioReservation | MinistryAudioMp3Reservation, signal: AbortSignal) {
+  reserve(ministryId: string, payload: MinistryAudioReservation | MinistryAudioMp3Reservation | MinistryAudioTrackReservation, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioUpload>(ministryId, '/uploads', signal, { method: 'POST', body: JSON.stringify(payload) });
   },
   getUpload(ministryId: string, id: string, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioUpload>(ministryId, `/uploads/${encodeURIComponent(id)}`, signal);
   },
-  uploadStem(ministryId: string, id: string, stemId: CanonicalStemId, file: Blob, signal: AbortSignal) {
+  uploadStem(ministryId: string, id: string, stemId: string, file: Blob, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioUpload>(ministryId, `/uploads/${encodeURIComponent(id)}/stems/${stemId}`, signal, {
       method: 'PUT', headers: { 'Content-Type': 'audio/wav' }, body: file,
     });
   },
-  async uploadDirectStem(ministryId: string, id: string, stemId: CanonicalStemId, file: Blob, signal: AbortSignal) {
+  async uploadDirectStem(ministryId: string, id: string, stemId: string, file: Blob, signal: AbortSignal) {
     assertMinistryStemSize(file.size);
     const path = `/uploads/${encodeURIComponent(id)}/stems/${stemId}`;
     // One additional grant covers expiry or an attempt marked invalid by the API.
@@ -668,7 +669,7 @@ const ministryAudio = {
   getPlayback(ministryId: string, id: string, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioPlayback>(ministryId, `/${encodeURIComponent(id)}/playback`, signal);
   },
-  async downloadStem(ministryId: string, id: string, stemId: CanonicalStemId, url: string, sizeBytes: number, signal: AbortSignal) {
+  async downloadStem(ministryId: string, id: string, stemId: string, url: string, sizeBytes: number, signal: AbortSignal) {
     const path = `/${encodeURIComponent(id)}/stems/${stemId}`;
     const prefix = `${path}?`;
     if (!url.startsWith(prefix) || url.includes('#')) throw new Error('Endereço de faixa inválido.');
@@ -686,9 +687,9 @@ const ministryAudio = {
     });
     signal.throwIfAborted();
     if (!response.ok) await handleResponse<never>(response, { signal });
-    return readMinistryWav(response, sizeBytes, signal);
+    return readMinistryAudio(response, sizeBytes, signal);
   },
-  async downloadDirectStem(url: string, headers: Record<string, string> | undefined, sizeBytes: number, signal: AbortSignal) {
+  async downloadDirectStem(url: string, headers: Record<string, string> | undefined, sizeBytes: number, signal: AbortSignal, mime: 'audio/wav' | 'audio/mpeg' = 'audio/wav') {
     assertMinistryStemSize(sizeBytes);
     const target = ministryAudioDirectUrl(url);
     const requestHeaders = ministryAudioDirectHeaders('GET', headers);
@@ -706,7 +707,7 @@ const ministryAudio = {
       await response.body?.cancel();
       throw new ApiError('A faixa não está disponível para reprodução.', response.status);
     }
-    return readMinistryWav(response, sizeBytes, signal);
+    return readMinistryAudio(response, sizeBytes, signal, mime);
   },
 };
 

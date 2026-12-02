@@ -122,7 +122,7 @@ void main() {
       );
       expectInvalid(
         () => MinistryAudioManifest.fromJson(
-            manifestJson(override: {'schemaVersion': 3})),
+            manifestJson(override: {'schemaVersion': 4})),
         code: MinistryAudioContract.unsupportedSchemaCode,
       );
       final noVersion = manifestJson()..remove('schemaVersion');

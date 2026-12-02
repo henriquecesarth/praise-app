@@ -1,13 +1,16 @@
-// Audio codec contract for the ministry audio library (manifest schemaVersion 1 and 2).
+// Audio codec contract for the ministry audio library (manifest schemaVersion 1, 2 and 3).
+// `mp3_cbr256` is the strict LAME profile of schemaVersion 2; `mp3` is any MPEG-1 Layer III file of an imported
+// multitrack (schemaVersion 3), published as sent.
 //
 // FIELD SEMANTICS (see docs/architecture/m22c5a-audio-contract-v2.md)
 //   DECLARATIVE  = client-supplied, only schema-checked here; the server MUST re-derive it from bytes
 //                  before the codec may be published (sha256, sizeBytes, mpegAudioFrames, alignment.*).
 //   CANONICAL    = identical for the six stems of a recording (sampleRate, frames, alignment.*).
-// A codec is publishable only when `serverByteValidation` is true. mp3_cbr256 stays false until a
-// streaming MPEG validator exists in storage.ts / r2-storage.ts; flipping it is a deliberate code change.
+// A codec is publishable only when `serverByteValidation` is true: the backend then validates the full byte stream
+// (mp3-stream-validator.ts for MP3). mp3_cbr256 is open since the MP3-only publication decision; closing it again is a
+// deliberate code change. The validator cannot tell which encoder produced an MP3: that rule lives in the web client.
 
-export const AUDIO_CODECS = ['pcm_s16le', 'mp3_cbr256'] as const;
+export const AUDIO_CODECS = ['pcm_s16le', 'mp3_cbr256', 'mp3'] as const;
 export type AudioCodec = (typeof AUDIO_CODECS)[number];
 
 export const PCM_MAX_SECONDS = 600;
@@ -44,6 +47,13 @@ export function mp3SizeBounds(sampleRate: number, mpegAudioFrames: number): { mi
   return { min: (mpegAudioFrames + 1) * bytes.min, max: (mpegAudioFrames + 1) * bytes.max };
 }
 
+/** A WAV track may carry extra RIFF chunks around its audio, up to this many bytes on each side. */
+export const MAX_WAV_EXTRA_BYTES = 1024 * 1024;
+/** Smallest MPEG-1 Layer III frame (32 kbps) at a sample rate. */
+export const mp3MinFrameBytes = (sampleRate: number): number => Math.floor((144 * 32_000) / sampleRate);
+/** 600 s at 320 kbps is 24 MB; the rest is room for ID3 tags with cover art. */
+export const MP3_TRACK_MAX_BYTES = 32 * 1024 * 1024;
+
 const MP3_MAX_FRAMES = 48_000 * MP3_MAX_SECONDS;
 const MP3_MAX_MPEG_FRAMES = Math.ceil((MP3_MAX_FRAMES + 2 * MAX_MP3_ALIGNMENT_FRAMES) / MPEG_L3_SAMPLES_PER_FRAME);
 
@@ -58,7 +68,13 @@ export const CODEC_PROFILES: Readonly<Record<AudioCodec, CodecProfile>> = {
     codec: 'mp3_cbr256', extension: 'mp3', mime: 'audio/mpeg',
     minSampleRate: MP3_SAMPLE_RATES[0], maxSampleRate: MP3_SAMPLE_RATES[1], maxSeconds: MP3_MAX_SECONDS,
     maxFrames: MP3_MAX_FRAMES, maxBytes: mp3SizeBounds(44_100, MP3_MAX_MPEG_FRAMES).max,
-    serverByteValidation: false,
+    serverByteValidation: true,
+  },
+  mp3: {
+    codec: 'mp3', extension: 'mp3', mime: 'audio/mpeg',
+    minSampleRate: MP3_SAMPLE_RATES[0], maxSampleRate: MP3_SAMPLE_RATES[1], maxSeconds: MP3_MAX_SECONDS,
+    maxFrames: MP3_MAX_FRAMES + MAX_MP3_ALIGNMENT_FRAMES, maxBytes: MP3_TRACK_MAX_BYTES,
+    serverByteValidation: true,
   },
 };
 

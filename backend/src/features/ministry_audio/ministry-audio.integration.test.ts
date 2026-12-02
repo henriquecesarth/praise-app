@@ -111,11 +111,10 @@ describe('Ministry audio HTTP integration with Firestore Emulator and simulated 
     storage = new SimulatedStemStorage(storageRoot);
     const app = express();
     app.use(express.json());
-    app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({
-      storage,
-      now: () => clock,
-      ticketSecret: Buffer.alloc(32, 17),
-    }));
+    const options = { storage, now: () => clock, ticketSecret: Buffer.alloc(32, 17) };
+    // The suite creates legacy six-stem recordings; `current-audio-library` is the product configuration.
+    app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({ ...options, legacyPublication: true }));
+    app.use('/api/v1/ministries/:ministryId/current-audio-library', createMinistryAudioRouter(options));
     app.use(errorHandler);
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -219,6 +218,29 @@ describe('Ministry audio HTTP integration with Firestore Emulator and simulated 
     return { ...uploadInput(), idempotencyKey: key, schemaVersion: 2, stems: stemIds.map((id) => ({ id, ...stem })) };
   }
 
+  it('refuses new six-stem publications and keeps reading the ones already published', async () => {
+    const published = await publish();
+    const current = (path: string, init: RequestInit = {}, token = adminToken) => fetch(
+      `${baseUrl}/${ministryId}/current-audio-library${path}`,
+      { ...init, headers: { ...init.headers as Record<string, string>, authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+    const before = (await recordingDocs(ministryId)).length;
+
+    for (const input of [uploadInput(), { ...uploadInput(), schemaVersion: 2 }, mp3V2Input()]) {
+      const refused = await readJson<{ error: { message: string } }>(await current('/uploads', jsonRequest('POST', input)), 409);
+      expect(refused.error.message).toContain('formato antigo');
+    }
+    await expectStatus(await current('/uploads', jsonRequest('POST', uploadInput()), memberToken), 403);
+    expect(await recordingDocs(ministryId)).toHaveLength(before);
+
+    const catalog = await readJson<Catalog>(await current('', {}, memberToken));
+    expect(catalog.items.map((item) => item.id)).toContain(published.id);
+    const play = await readJson<Playback>(await current(`/${published.id}/playback`, {}, memberToken));
+    expect(play.manifest.stems.map((stem) => stem.id)).toEqual([...stemIds]);
+    const file = await current(play.tracks[0]!.url, {}, memberToken);
+    expect(file.status).toBe(200);
+    expect(Buffer.from(await file.arrayBuffer())).toEqual(stems[0]!.bytes);
+  });
+
   it('persists v1 manifests as v1 and normalizes a PCM v2 request to the same v1 reservation', async () => {
     const v1 = uploadInput();
     const upload = await readJson<Upload>(await reserve(v1));
@@ -241,14 +263,14 @@ describe('Ministry audio HTTP integration with Firestore Emulator and simulated 
     expect((await playback(fresh.id)).manifest.schemaVersion).toBe(1);
   });
 
-  it('rejects MP3 v2 reservations with AUDIO_CODEC_NOT_ENABLED and creates no writes in any ministry', async () => {
+  it('rejects MP3 v2 reservations on server-proxied storage and creates no writes in any ministry', async () => {
     const before = [(await recordingDocs(ministryId)).length, (await recordingDocs(otherMinistryId)).length];
     const key = randomUUID();
     for (const tenant of [ministryId, otherMinistryId]) {
       const response = await request('/uploads', jsonRequest('POST', mp3V2Input(key)), adminToken, tenant);
       const body = await response.text();
-      expect(response.status, body).toBe(422);
-      expect(body).toContain('AUDIO_CODEC_NOT_ENABLED');
+      expect(response.status, body).toBe(409);
+      expect(body).toContain('envio direto');
     }
     expect([(await recordingDocs(ministryId)).length, (await recordingDocs(otherMinistryId)).length]).toEqual(before);
     // The rejected key leaves no residue: the same key is still usable for a valid PCM reservation.
@@ -259,7 +281,7 @@ describe('Ministry audio HTTP integration with Firestore Emulator and simulated 
     await expectStatus(await reserve(broken as unknown as UploadInput), 400);
     // Members cannot reserve at all, so MP3 declarations are unreachable for them.
     await expectStatus(await request('/uploads', jsonRequest('POST', mp3V2Input()), memberToken), 403);
-    // None of the rejected attempts (422/400/403) wrote anything beyond the single valid PCM reservation above.
+    // None of the rejected attempts (409/400/403) wrote anything beyond the single valid PCM reservation above.
     expect([(await recordingDocs(ministryId)).length, (await recordingDocs(otherMinistryId)).length]).toEqual([before[0] + 1, before[1]]);
   });
 

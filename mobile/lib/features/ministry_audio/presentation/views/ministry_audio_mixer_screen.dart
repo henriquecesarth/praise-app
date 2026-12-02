@@ -27,6 +27,18 @@ const _stemColors = <MinistryStemId, Color>{
   MinistryStemId.other: Color(0xFF6D4C41),
 };
 
+/// Colors of imported tracks, by position.
+const _trackColors = <Color>[
+  Color(0xFFD81B60),
+  Color(0xFFF4511E),
+  Color(0xFF3949AB),
+  Color(0xFF00897B),
+  Color(0xFF8E24AA),
+  Color(0xFF6D4C41),
+  Color(0xFF1E88E5),
+  Color(0xFF7CB342),
+];
+
 /// User-facing text for a failure code (never raw native/exception text).
 String ministryAudioErrorText(String? code) {
   switch (code) {
@@ -212,14 +224,18 @@ class _MinistryAudioMixerScreenState
                 onRetry: _open,
               );
             }
+            final tracks = ref.watch(
+              ministryAudioPlaybackControllerProvider.select((s) => s.channels),
+            );
             return LayoutBuilder(
               builder: (context, box) {
                 final wide = box.maxWidth >= 720;
                 final channels = [
-                  for (final stem in MinistryStemId.values)
+                  for (final track in tracks)
                     _ChannelStrip(
-                      key: ValueKey('channel_${stem.name}'),
-                      stem: stem,
+                      key: ValueKey('channel_${track.id.name}'),
+                      stem: track.id,
+                      name: track.name,
                       onError: _run,
                     ),
                 ];
@@ -481,11 +497,19 @@ class _Progress extends ConsumerWidget {
 }
 
 /// One channel. Watches ONLY its own gain/mute/solo, so moving one slider does
-/// not rebuild the other five.
+/// not rebuild the others.
 class _ChannelStrip extends ConsumerWidget {
-  const _ChannelStrip({super.key, required this.stem, required this.onError});
+  const _ChannelStrip({
+    super.key,
+    required this.stem,
+    required this.name,
+    required this.onError,
+  });
 
   final MinistryStemId stem;
+
+  /// Only for an imported track.
+  final String? name;
   final Future<void> Function(Future<void> Function()) onError;
 
   @override
@@ -503,8 +527,8 @@ class _ChannelStrip extends ConsumerWidget {
       ),
     ));
     final c = ref.read(ministryAudioPlaybackControllerProvider.notifier);
-    final label = _stemLabels[stem]!;
-    final color = _stemColors[stem]!;
+    final label = name ?? _stemLabels[stem] ?? stem.name;
+    final color = _stemColors[stem] ?? _trackColors[i % _trackColors.length];
     final enabled = v.$4;
 
     return Card(
@@ -524,7 +548,12 @@ class _ChannelStrip extends ConsumerWidget {
             const SizedBox(width: 10),
             SizedBox(
               width: 72,
-              child: Text(label, style: Theme.of(context).textTheme.titleSmall),
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
             Expanded(
               child: Slider(

@@ -26,9 +26,11 @@ final class MinistryAudioCacheEntry {
     required this.integrity,
     required this.state,
     this.codec = MinistryAudioCodec.pcm,
+    this.stemIds = MinistryStemId.values,
   });
 
   final MinistryAudioCodec codec;
+  final List<MinistryStemId> stemIds;
   final String recordingId;
   final String recordingVersion;
   final String manifestDigest;
@@ -46,6 +48,7 @@ final class MinistryAudioCacheEntry {
         integrity: MinistryAudioCacheIntegrity.verified,
         state: MinistryAudioCacheEntryState.intact,
         codec: codec,
+        stemIds: stemIds,
       );
 
   Map<String, Object?> toJson() => {
@@ -57,7 +60,7 @@ final class MinistryAudioCacheEntry {
         'integrity': integrity.name,
         // Internal references only (fixed names); never URLs or tokens.
         'files': [
-          for (final id in MinistryStemId.values)
+          for (final id in stemIds)
             MinistryAudioDownloadManager._stemFileName(id, codec),
         ],
       };
@@ -76,12 +79,16 @@ final class MinistryAudioCachedRecording {
     this.sampleRate,
     this.frames,
     this._manifestDigest,
+    this.stems,
     this.stemIntegrity,
     this._onRelease,
     this._onDetach,
   );
 
   final String _manifestDigest;
+
+  /// The stems of the online manifest that was just verified.
+  final List<MinistryAudioStem> stems;
 
   /// Size and SHA-256 of each stem as declared by that manifest.
   final Map<MinistryStemId, MinistryAudioStemIntegrity> stemIntegrity;
@@ -494,6 +501,7 @@ final class MinistryAudioCache {
       manifest.sampleRate,
       manifest.frames,
       MinistryAudioDownloadManager._digestOfManifest(manifest),
+      manifest.stems,
       Map.unmodifiable({
         for (final s in manifest.stems)
           s.id: (sizeBytes: s.sizeBytes, sha256: s.sha256),
@@ -560,6 +568,7 @@ final class MinistryAudioCache {
                 : MinistryAudioCacheIntegrity.unverified,
             state: MinistryAudioCacheEntryState.intact,
             codec: c.recording!.codec,
+            stemIds: List.unmodifiable(c.recording!.stemPaths.keys),
           ));
         case _CheckStatus.invalid:
         case _CheckStatus.unreadable:

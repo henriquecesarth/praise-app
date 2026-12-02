@@ -3,12 +3,12 @@ package com.louvaio.louvaio_mobile.ministryaudio
 import java.io.IOException
 
 /**
- * Pure mixing core (no Android APIs): six PCM16 stereo stems -> one stereo
+ * Pure mixing core (no Android APIs): 2 to 8 PCM16 stereo stems -> one stereo
  * stream, on a single frame-based timeline.
  *
- * * Alignment: every block reads the six stems at the SAME frame position
+ * * Alignment: every block reads all the stems at the SAME frame position
  *   (`44 + position * 4`), so tracks cannot drift; a seek just moves that one
- *   position, which is atomic for all six by construction and leaves no stale
+ *   position, which is atomic for all of them by construction and leaves no stale
  *   frames inside the core (only the output device's queue, flushed by the
  *   engine).
  * * Memory: one `chunkFrames * 4` byte buffer per stem plus the caller's output
@@ -29,24 +29,25 @@ class MixerCore(
     private val fadeIn: Boolean = true,
 ) {
     init {
-        require(sources.size == STEM_COUNT) { "six sources required" }
+        require(sources.size in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS) { "two to eight sources required" }
         require(chunkFrames in 16..65_536)
     }
 
-    private val buffers = Array(STEM_COUNT) { ByteArray(chunkFrames * WavV1.BYTES_PER_FRAME) }
+    private val count = sources.size
+    private val buffers = Array(count) { ByteArray(chunkFrames * WavV1.BYTES_PER_FRAME) }
     private val rampStep = 1f / maxOf(1, sampleRate * rampMillis / 1000)
 
     private val controlLock = Any()
-    private val gain = FloatArray(STEM_COUNT) { 1f }
-    private val muted = BooleanArray(STEM_COUNT)
-    private val solo = BooleanArray(STEM_COUNT)
+    private val gain = FloatArray(count) { 1f }
+    private val muted = BooleanArray(count)
+    private val solo = BooleanArray(count)
     private var master = 1f
     private var duck = 1f
 
     // Render-thread state.
-    private val target = FloatArray(STEM_COUNT)
-    private val current = FloatArray(STEM_COUNT)
-    private val active = BooleanArray(STEM_COUNT)
+    private val target = FloatArray(count)
+    private val current = FloatArray(count)
+    private val active = BooleanArray(count)
     private var masterTarget = 1f
     private var masterCurrent = 0f // starts silent: micro fade-in on start/seek
     private var snapMaster = !fadeIn
@@ -97,7 +98,7 @@ class MixerCore(
 
         snapshotControls()
         val byteCount = n * WavV1.BYTES_PER_FRAME
-        for (i in 0 until STEM_COUNT) {
+        for (i in 0 until count) {
             active[i] = target[i] > 0f || current[i] > 0f
             if (active[i]) {
                 sources[i].readFully(
@@ -114,7 +115,7 @@ class MixerCore(
             var l = 0f
             var r = 0f
             val idx = f * WavV1.BYTES_PER_FRAME
-            for (i in 0 until STEM_COUNT) {
+            for (i in 0 until count) {
                 if (!active[i]) continue
                 current[i] = approach(current[i], target[i])
                 val g = current[i]
@@ -142,8 +143,8 @@ class MixerCore(
     private fun snapshotControls() {
         synchronized(controlLock) {
             var anySolo = false
-            for (i in 0 until STEM_COUNT) if (solo[i]) anySolo = true
-            for (i in 0 until STEM_COUNT) {
+            for (i in 0 until count) if (solo[i]) anySolo = true
+            for (i in 0 until count) {
                 val audible = !muted[i] && (!anySolo || solo[i])
                 target[i] = if (audible) gain[i] else 0f
             }
@@ -156,7 +157,7 @@ class MixerCore(
         if (!initialized) {
             // First block: audible tracks start at their level (the master
             // ramp already provides the fade-in).
-            for (i in 0 until STEM_COUNT) current[i] = target[i]
+            for (i in 0 until count) current[i] = target[i]
             initialized = true
         }
     }
@@ -176,7 +177,7 @@ class MixerCore(
     }
 
     private fun checkIndex(i: Int): Int {
-        if (i !in 0 until STEM_COUNT) {
+        if (i !in 0 until count) {
             throw MinistryAudioException(MinistryAudioException.INVALID_ARGUMENT, "Faixa inválida.")
         }
         return i
@@ -190,6 +191,7 @@ class MixerCore(
     }
 
     companion object {
+        /** Stems of a separated recording (and of the incremental MP3 feed); imported multitracks have 2 to 8. */
         const val STEM_COUNT = 6
         const val DEFAULT_CHUNK_FRAMES = 1024
         const val DEFAULT_RAMP_MILLIS = 5

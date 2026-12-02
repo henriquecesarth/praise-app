@@ -87,7 +87,7 @@ describe('Ministry audio direct HTTP with Firestore Emulator and signed object s
     app.use(objectRoute, storage.router);
     app.use(express.json());
     app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({
-      storage: legacyStorage, directStorage: storage, now: () => clock,
+      storage: legacyStorage, directStorage: storage, now: () => clock, legacyPublication: true,
     }));
     app.use(errorHandler);
   });

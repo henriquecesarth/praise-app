@@ -5,11 +5,14 @@ import { tmpdir } from 'node:os';
 const apiOrigin = 'http://127.0.0.1:4315';
 const webOrigin = 'http://127.0.0.1:4176';
 const browserChannel = process.env.M22C_E2E_BROWSER_CHANNEL === 'chrome' ? 'chrome' : undefined;
-const directSimulator = process.env.MINISTRY_AUDIO_DIRECT_SIMULATOR === '1';
+// The browser separation is discontinued: its spec runs only on request (M22C_LOCAL_SEPARATION=1), with the flag on.
+const localSeparation = process.env.M22C_LOCAL_SEPARATION === '1';
+// Imported multitracks require the direct transfer; the separation spec keeps the opt-in it always had.
+const directSimulator = !localSeparation || process.env.MINISTRY_AUDIO_DIRECT_SIMULATOR === '1';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['m22c-ministry-audio.spec.ts', 'm22c-local-separation.spec.ts'],
+  testMatch: [localSeparation ? 'm22c-local-separation.spec.ts' : 'm22c-ministry-audio.spec.ts'],
   outputDir: './test-results/m22c-playwright-output',
   workers: 1,
   timeout: 90_000,
@@ -38,6 +41,7 @@ export default defineConfig({
         FIRESTORE_EMULATOR_HOST: '127.0.0.1:8186',
         METADATA_SERVER_DETECTION: 'none',
         MINISTRY_AUDIO_EMULATOR: '1',
+        MINISTRY_AUDIO_LEGACY_PUBLICATION: localSeparation ? '1' : '0',
         MINISTRY_AUDIO_DIRECT_SIMULATOR: directSimulator ? '1' : '0',
         MINISTRY_AUDIO_DIRECT_SIMULATOR_ORIGIN: apiOrigin,
         MINISTRY_AUDIO_SIMULATOR_DIR: join(tmpdir(), 'louvaio-m22c-e2e', directSimulator ? 'direct' : 'proxy'),
@@ -55,6 +59,7 @@ export default defineConfig({
         VITE_API_URL: `${apiOrigin}/api/v1`,
         VITE_MINISTRY_AUDIO_EMULATOR: '1',
         VITE_MINISTRY_AUDIO_DIRECT_SIMULATOR: directSimulator ? '1' : '0',
+        VITE_MINISTRY_AUDIO_LOCAL_SEPARATION: localSeparation ? 'true' : 'false',
       },
     },
   ],

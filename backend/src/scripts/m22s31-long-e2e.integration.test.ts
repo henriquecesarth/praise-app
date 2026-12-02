@@ -98,7 +98,7 @@ describe.skipIf(!longDir || !existsSync(longDir))('long R2 homologation scenario
     app.use(express.json());
     const refuse = () => { throw new Error('proxy path is not used'); };
     app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({
-      storage: { put: refuse, verify: refuse, open: refuse, remove: refuse } as never,
+      storage: { put: refuse, verify: refuse, open: refuse, remove: refuse } as never, legacyPublication: true,
       directStorage: new R2StemStorage({ accountId: 'a'.repeat(32), bucket: BUCKET, accessKeyId: 'offline-key', secretAccessKey: 'offline-secret', promotion: 'upload', reader: 'stream' }),
     }));
     app.use(errorHandler);

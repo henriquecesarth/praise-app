@@ -2,12 +2,12 @@ import '../../../core/errors/app_failure.dart';
 
 /// Build-time switches of the ministry audio library.
 abstract final class MinistryAudioFeatureFlags {
-  /// EXPERIMENTAL (M22-S4): reading, caching and playing `mp3_cbr256` v2
-  /// manifests. Off by default and never enabled by a normal build: pass
-  /// `--dart-define=LOUVAIO_EXPERIMENTAL_MP3_AUDIO=true` to opt in. The backend
-  /// still refuses to publish MP3, so this only matters for isolated harnesses.
-  static const bool experimentalMp3 =
-      bool.fromEnvironment('LOUVAIO_EXPERIMENTAL_MP3_AUDIO');
+  /// Reading, caching and playing MP3: imported multitracks (schema v3) and
+  /// `mp3_cbr256` v2 manifests. On by default (the flag keeps its original
+  /// name): `--dart-define=LOUVAIO_EXPERIMENTAL_MP3_AUDIO=false` turns it off.
+  static const bool experimentalMp3 = bool.fromEnvironment(
+      'LOUVAIO_EXPERIMENTAL_MP3_AUDIO',
+      defaultValue: true);
 
   /// EXPERIMENTAL (M22-S4.2): play MP3 while it is being decoded instead of
   /// decoding it whole first. Off by default and independent of the flag above:
@@ -25,17 +25,33 @@ enum MinistryAudioCodec {
   pcm,
   mp3;
 
+  /// Name in a separated recording (v1 / v2); an imported MP3 track says
+  /// [MinistryAudioContract.codecImportedMp3] instead.
   String get wireName => this == pcm ? 'pcm_s16le' : 'mp3_cbr256';
   String get extension => this == pcm ? 'wav' : 'mp3';
 }
+
+/// What the native side needs to open one track of an imported multitrack.
+typedef MinistryAudioImportedTrack = ({
+  MinistryStemId id,
+  int frames,
+  int? dataOffset,
+});
+
+/// An imported multitrack as handed to the native engine.
+typedef MinistryAudioImportedSet = ({
+  MinistryAudioCodec codec,
+  List<MinistryAudioImportedTrack> tracks,
+});
 
 /// Read-only contract models for the ministry audio library.
 ///
 /// Mirrors `backend/src/features/ministry_audio/ministry-audio.schema.ts` and
 /// `web/src/audio/ministry-audio-contract.ts`. Parsing is strict and fails
-/// closed: WAV v1 is always accepted; MP3 (`schemaVersion` 2, `mp3_cbr256`) is
-/// accepted only when the caller opts in (see [MinistryAudioFeatureFlags]);
-/// anything else, including mixed codecs, is rejected.
+/// closed: six separated WAV stems (v1) and imported WAV multitracks (v3) are
+/// always accepted; MP3 (v2 `mp3_cbr256`, v3 `mp3`) only when the caller allows
+/// it (see [MinistryAudioFeatureFlags]); anything else, including mixed codecs,
+/// is rejected.
 class MinistryAudioContract {
   MinistryAudioContract._();
 
@@ -61,6 +77,23 @@ class MinistryAudioContract {
   static const int bytesPerFrame = 4; // 2 channels x 16-bit PCM
   static const String codecPcm = 'pcm_s16le';
   static const String codecMp3 = 'mp3_cbr256';
+
+  // Imported multitracks (schema v3).
+  static const String codecImportedMp3 = 'mp3';
+  static const int minTracks = 2;
+  static const int maxTracks = 8;
+  static const int maxTrackNameLength = 40;
+
+  /// Largest difference allowed between track lengths, in milliseconds.
+  static const int maxTrackSkewMillis = 200;
+  static const int maxImportedMp3Bytes = 32 * 1024 * 1024;
+
+  /// Whole MPEG frames may declare this much more than the real audio.
+  static const int importedMp3ExtraFrames = 4 * 1152;
+
+  /// Bytes of a WAV allowed before and after the audio data.
+  static const int maxWavExtraBytes = 1024 * 1024;
+
   static const int maxTextLength = 160;
   static const int maxVersionLength = 120;
 
@@ -115,25 +148,60 @@ String _asString(
   return value;
 }
 
-/// The six canonical stems, in canonical order.
-enum MinistryStemId {
-  vocals,
-  drums,
-  bass,
-  guitar,
-  piano,
-  other;
+/// Identity of one track: a canonical stem of a separated recording, or a
+/// position (`t1`..`t8`) of an imported multitrack. Only the constants below
+/// exist, so identity is equality.
+final class MinistryStemId {
+  const MinistryStemId._(this.name, this.index);
+
+  final String name;
+
+  /// Position in the recording's track list.
+  final int index;
+
+  static const vocals = MinistryStemId._('vocals', 0);
+  static const drums = MinistryStemId._('drums', 1);
+  static const bass = MinistryStemId._('bass', 2);
+  static const guitar = MinistryStemId._('guitar', 3);
+  static const piano = MinistryStemId._('piano', 4);
+  static const other = MinistryStemId._('other', 5);
+
+  static const t1 = MinistryStemId._('t1', 0);
+  static const t2 = MinistryStemId._('t2', 1);
+  static const t3 = MinistryStemId._('t3', 2);
+  static const t4 = MinistryStemId._('t4', 3);
+  static const t5 = MinistryStemId._('t5', 4);
+  static const t6 = MinistryStemId._('t6', 5);
+  static const t7 = MinistryStemId._('t7', 6);
+  static const t8 = MinistryStemId._('t8', 7);
+
+  /// The six canonical stems of a separated recording, in canonical order.
+  static const List<MinistryStemId> values = [
+    vocals, drums, bass, guitar, piano, other, //
+  ];
+
+  /// The positions of an imported multitrack, in order.
+  static const List<MinistryStemId> tracks = [t1, t2, t3, t4, t5, t6, t7, t8];
+
+  static const List<MinistryStemId> all = [...values, ...tracks];
 
   String get wireName => name;
 
-  static MinistryStemId parse(Object? value, String what) {
+  static MinistryStemId parse(
+    Object? value,
+    String what, [
+    List<MinistryStemId> from = values,
+  ]) {
     if (value is String) {
-      for (final id in MinistryStemId.values) {
+      for (final id in from) {
         if (id.name == value) return id;
       }
     }
     _invalid(what);
   }
+
+  @override
+  String toString() => 'MinistryStemId.$name';
 }
 
 /// Gapless alignment of an MP3 stem, as declared by the manifest:
@@ -192,8 +260,9 @@ class MinistryAudioMp3Alignment {
   }
 }
 
-/// Stem metadata: a WAV v1 stem (`pcm_s16le`, stereo) or, behind the
-/// experimental flag, an MP3 v2 stem (`mp3_cbr256`, stereo, CBR 256 kbps).
+/// Stem metadata: a WAV v1 stem (`pcm_s16le`, stereo), an MP3 v2 stem
+/// (`mp3_cbr256`, stereo, CBR 256 kbps) or a named track of an imported
+/// multitrack (v3), stored as the admin sent it.
 class MinistryAudioStem {
   final MinistryStemId id;
   final MinistryAudioCodec codec;
@@ -205,8 +274,17 @@ class MinistryAudioStem {
   final int sizeBytes;
   final String sha256;
 
-  /// Only for [MinistryAudioCodec.mp3].
+  /// Only for a v2 [MinistryAudioCodec.mp3] stem.
   final MinistryAudioMp3Alignment? mp3Alignment;
+
+  /// Name given by the admin; only for an imported track.
+  final String? name;
+
+  /// 2, except for a mono imported MP3 track.
+  final int channels;
+
+  /// First audio byte; only for an imported WAV track.
+  final int? dataOffset;
 
   const MinistryAudioStem({
     required this.id,
@@ -217,7 +295,114 @@ class MinistryAudioStem {
     required this.sha256,
     this.codec = MinistryAudioCodec.pcm,
     this.mp3Alignment,
+    this.name,
+    this.channels = 2,
+    this.dataOffset,
   });
+
+  static const _importedMp3Keys = {
+    'id',
+    'name',
+    'codec',
+    'sampleRate',
+    'channels',
+    'durationSeconds',
+    'frames',
+    'sizeBytes',
+    'sha256',
+  };
+  static const _importedWavKeys = {..._importedMp3Keys, 'dataOffset'};
+  static final RegExp _controlChars = RegExp(r'[\x00-\x1F\x7F-\x9F]');
+
+  /// One track of a v3 manifest.
+  factory MinistryAudioStem.imported(Object? json, {bool allowMp3 = false}) {
+    final map = _asMap(json, 'faixa');
+    final rawCodec = map['codec'];
+    final MinistryAudioCodec codec;
+    if (rawCodec == MinistryAudioContract.codecPcm) {
+      codec = MinistryAudioCodec.pcm;
+    } else if (rawCodec == MinistryAudioContract.codecImportedMp3) {
+      if (!allowMp3) {
+        throw const AppFailure(
+          message: 'Este formato de áudio (MP3) ainda não é suportado no app.',
+          statusCode: 422,
+          code: MinistryAudioContract.unsupportedCodecCode,
+        );
+      }
+      codec = MinistryAudioCodec.mp3;
+    } else {
+      _invalid('codec da faixa');
+    }
+    final mp3 = codec == MinistryAudioCodec.mp3;
+    _exactKeys(map, mp3 ? _importedMp3Keys : _importedWavKeys, 'faixa');
+    final id = MinistryStemId.parse(
+        map['id'], 'id da faixa', MinistryStemId.tracks);
+    final name = _asString(map['name'], 'nome da faixa',
+        maxLength: MinistryAudioContract.maxTrackNameLength);
+    if (name.trim() != name || _controlChars.hasMatch(name)) {
+      _invalid('nome da faixa');
+    }
+    final sampleRate = _asInt(map['sampleRate'], 'taxa de amostragem');
+    if (mp3
+        ? !MinistryAudioContract.mp3SampleRates.contains(sampleRate)
+        : sampleRate < MinistryAudioContract.minSampleRate ||
+            sampleRate > MinistryAudioContract.maxSampleRate) {
+      _invalid('taxa de amostragem');
+    }
+    final channels = _asInt(map['channels'], 'canais');
+    if (channels != 2 && !(mp3 && channels == 1)) _invalid('canais');
+    final frames = _asInt(map['frames'], 'frames');
+    final maxFrames = sampleRate * MinistryAudioContract.maxSeconds +
+        (mp3 ? MinistryAudioContract.importedMp3ExtraFrames : 0);
+    if (frames <= 0 ||
+        frames > maxFrames ||
+        (mp3 && frames % MinistryAudioContract.mp3SamplesPerFrame != 0)) {
+      _invalid('frames');
+    }
+    final rawDuration = map['durationSeconds'];
+    if (rawDuration is! num ||
+        !rawDuration.isFinite ||
+        (rawDuration - frames / sampleRate).abs() > 1e-8) {
+      _invalid('duração');
+    }
+    final sizeBytes = _asInt(map['sizeBytes'], 'tamanho');
+    int? dataOffset;
+    if (mp3) {
+      if (sizeBytes <= 0 ||
+          sizeBytes > MinistryAudioContract.maxImportedMp3Bytes) {
+        _invalid('tamanho');
+      }
+    } else {
+      dataOffset = _asInt(map['dataOffset'], 'início do áudio');
+      if (dataOffset < MinistryAudioContract.wavHeaderBytes ||
+          dataOffset > MinistryAudioContract.maxWavExtraBytes ||
+          dataOffset.isOdd) {
+        _invalid('início do áudio');
+      }
+      final trailing = sizeBytes -
+          dataOffset -
+          frames * MinistryAudioContract.bytesPerFrame;
+      if (trailing < 0 || trailing > MinistryAudioContract.maxWavExtraBytes) {
+        _invalid('tamanho incompatível com os frames');
+      }
+    }
+    final sha = map['sha256'];
+    if (sha is! String || !MinistryAudioContract.sha256Pattern.hasMatch(sha)) {
+      _invalid('sha256');
+    }
+    return MinistryAudioStem(
+      id: id,
+      codec: codec,
+      name: name,
+      channels: channels,
+      sampleRate: sampleRate,
+      durationSeconds: rawDuration.toDouble(),
+      frames: frames,
+      sizeBytes: sizeBytes,
+      sha256: sha,
+      dataOffset: dataOffset,
+    );
+  }
 
   static const _keys = {
     'id',
@@ -364,15 +549,18 @@ class MinistryAudioModel {
   }
 }
 
-/// Manifest: WAV v1 or (opt-in) MP3 v2 with exactly six unique stems sharing
-/// codec, sample rate, frames and (for MP3) alignment.
+/// Manifest. WAV v1 and MP3 v2: exactly six unique stems sharing codec, sample
+/// rate, frames and (for MP3) alignment. Imported v3: 2 to 8 named tracks
+/// `t1`..`tN` sharing codec and sample rate, with lengths at most
+/// [MinistryAudioContract.maxTrackSkewMillis] apart.
 class MinistryAudioManifest {
   final int schemaVersion;
   final String recordingId;
   final String recordingVersion;
   final MinistryAudioModel model;
 
-  /// Stems in canonical order (vocals, drums, bass, guitar, piano, other).
+  /// Stems in canonical order (vocals, drums, bass, guitar, piano, other), or
+  /// the imported tracks in order.
   final List<MinistryAudioStem> stems;
 
   MinistryAudioManifest._({
@@ -383,10 +571,15 @@ class MinistryAudioManifest {
     required List<MinistryAudioStem> stems,
   }) : stems = List.unmodifiable(stems);
 
+  bool get isImported => schemaVersion == 3;
   MinistryAudioCodec get codec => stems.first.codec;
   int get sampleRate => stems.first.sampleRate;
-  int get frames => stems.first.frames;
-  double get durationSeconds => stems.first.durationSeconds;
+
+  /// Length of the recording: of the longest track when they differ.
+  int get frames => stems.fold(0, (m, s) => s.frames > m ? s.frames : m);
+  double get durationSeconds => isImported
+      ? frames / sampleRate
+      : stems.first.durationSeconds;
 
   static const _keys = {
     'schemaVersion',
@@ -399,7 +592,7 @@ class MinistryAudioManifest {
   factory MinistryAudioManifest.fromJson(Object? json, {bool allowMp3 = false}) {
     final map = _asMap(json, 'manifesto');
     final schema = map['schemaVersion'];
-    if (schema != 1 && !(schema == 2 && allowMp3)) {
+    if (schema != 1 && schema != 3 && !(schema == 2 && allowMp3)) {
       throw AppFailure(
         message: schema == 2
             ? 'Este formato de áudio (schema v2) ainda não é suportado no app.'
@@ -420,6 +613,15 @@ class MinistryAudioManifest {
     final model = MinistryAudioModel.fromJson(map['model']);
 
     final rawStems = map['stems'];
+    if (schema == 3) {
+      return MinistryAudioManifest._(
+        schemaVersion: 3,
+        recordingId: recordingId,
+        recordingVersion: version,
+        model: model,
+        stems: _importedTracks(rawStems, allowMp3),
+      );
+    }
     if (rawStems is! List || rawStems.length != MinistryStemId.values.length) {
       _invalid('seis faixas são obrigatórias');
     }
@@ -454,6 +656,38 @@ class MinistryAudioManifest {
       model: model,
       stems: ordered,
     );
+  }
+
+  static List<MinistryAudioStem> _importedTracks(Object? raw, bool allowMp3) {
+    if (raw is! List ||
+        raw.length < MinistryAudioContract.minTracks ||
+        raw.length > MinistryAudioContract.maxTracks) {
+      _invalid('a multitrack exige de 2 a 8 faixas');
+    }
+    final tracks = [
+      for (final item in raw)
+        MinistryAudioStem.imported(item, allowMp3: allowMp3),
+    ];
+    final first = tracks.first;
+    final names = <String>{};
+    var shortest = first.frames;
+    var longest = first.frames;
+    for (var i = 0; i < tracks.length; i++) {
+      final t = tracks[i];
+      if (t.id != MinistryStemId.tracks[i]) _invalid('ordem das faixas');
+      if (!names.add(t.name!.toLowerCase())) _invalid('nome de faixa repetido');
+      if (t.codec != first.codec) _invalid('codecs misturados');
+      if (t.sampleRate != first.sampleRate) {
+        _invalid('faixas com taxa diferente');
+      }
+      if (t.frames < shortest) shortest = t.frames;
+      if (t.frames > longest) longest = t.frames;
+    }
+    if (longest - shortest >
+        first.sampleRate * MinistryAudioContract.maxTrackSkewMillis ~/ 1000) {
+      _invalid('faixas com durações diferentes');
+    }
+    return tracks;
   }
 }
 
@@ -573,7 +807,7 @@ class MinistryAudioPlayback {
   /// Epoch milliseconds after which the temporary targets stop working.
   final int expiresAt;
 
-  /// Targets in canonical stem order.
+  /// Targets in the order of the manifest's stems.
   final List<MinistryAudioTransferTarget> tracks;
 
   MinistryAudioPlayback._({
@@ -610,16 +844,20 @@ class MinistryAudioPlayback {
         transfer != MinistryAudioTransfer.direct) {
       _invalid('MP3 exige transferência direta');
     }
+    if (manifest.isImported && transfer != MinistryAudioTransfer.direct) {
+      _invalid('multitrack importada exige transferência direta');
+    }
     final expiresAt = _asInt(map['expiresAt'], 'expiração');
     if (expiresAt <= 0) _invalid('expiração');
 
     final rawTracks = map['tracks'];
-    if (rawTracks is! List || rawTracks.length != MinistryStemId.values.length) {
-      _invalid('seis URLs de faixa são obrigatórias');
+    final ids = [for (final s in manifest.stems) s.id];
+    if (rawTracks is! List || rawTracks.length != ids.length) {
+      _invalid('uma URL por faixa é obrigatória');
     }
     final byId = <MinistryStemId, MinistryAudioTransferTarget>{};
     for (final raw in rawTracks) {
-      final target = _parseTrack(raw, transfer, manifest.recordingId);
+      final target = _parseTrack(raw, transfer, manifest.recordingId, ids);
       if (byId.containsKey(target.id)) _invalid('URL de faixa duplicada');
       byId[target.id] = target;
     }
@@ -627,7 +865,7 @@ class MinistryAudioPlayback {
       manifest: manifest,
       transfer: transfer,
       expiresAt: expiresAt,
-      tracks: [for (final id in MinistryStemId.values) byId[id]!],
+      tracks: [for (final id in ids) byId[id]!],
     );
   }
 
@@ -635,10 +873,11 @@ class MinistryAudioPlayback {
     Object? raw,
     MinistryAudioTransfer transfer,
     String recordingId,
+    List<MinistryStemId> ids,
   ) {
     final map = _asMap(raw, 'URL de faixa');
     _exactKeys(map, const {'id', 'url', 'headers'}, 'URL de faixa');
-    final id = MinistryStemId.parse(map['id'], 'id da URL de faixa');
+    final id = MinistryStemId.parse(map['id'], 'id da URL de faixa', ids);
     final url = map['url'];
     if (url is! String || url.isEmpty || url.length > 4096) _invalid('URL');
 

@@ -132,7 +132,7 @@ describe('M22-C.4 scenario 7 sequence: ranged + copy with persisted verification
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     app.use(express.json());
     app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({
-      storage: legacy,
+      storage: legacy, legacyPublication: true,
       directStorage: new R2StemStorage({
         accountId: 'a'.repeat(32), bucket: 'louvaio-ministry-audio-dev', accessKeyId: 'test-key', secretAccessKey: 'test-secret',
         promotion: 'copy', reader: 'ranged', rangePartBytes: PART, rangeConcurrency: 3,

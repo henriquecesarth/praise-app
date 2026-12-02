@@ -145,6 +145,18 @@ describe('ministry audio transport', () => {
     await expect(api.ministryAudio.downloadDirectStem(signedUrl, headers, 2, aborted.signal)).rejects.not.toMatchObject({ statusCode: 0 });
   });
 
+  it('reads an MP3 stem only when MP3 is what was asked for, and a WAV only when WAV was', async () => {
+    vi.stubEnv('VITE_MINISTRY_AUDIO_R2_ORIGIN', r2Origin);
+    localStorage.setItem('praise_auth_token', 'test-session');
+    const respond = (type: string) => vi.fn().mockImplementation(async () => new Response(new Uint8Array([1, 2]), { headers: { 'Content-Type': type } }));
+    const { signal } = new AbortController();
+    const headers = { 'if-match': '"fixture"' };
+    vi.stubGlobal('fetch', respond('audio/mpeg'));
+    await expect(api.ministryAudio.downloadDirectStem(signedUrl, headers, 2, signal, 'audio/mpeg')).resolves.toEqual(new Uint8Array([1, 2]));
+    await expect(api.ministryAudio.downloadDirectStem(signedUrl, headers, 2, signal)).rejects.toThrow('Formato de faixa inválido.');
+    vi.stubGlobal('fetch', respond('audio/wav'));
+    await expect(api.ministryAudio.downloadDirectStem(signedUrl, headers, 2, signal, 'audio/mpeg')).rejects.toThrow('Formato de faixa inválido.');
+  });
   it('requires the configured direct GET origin and forwards only its conditional header', async () => {
     vi.stubEnv('VITE_MINISTRY_AUDIO_R2_ORIGIN', r2Origin);
     localStorage.setItem('praise_auth_token', 'test-session');

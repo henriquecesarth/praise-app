@@ -17,12 +17,24 @@ enum MinistryAudioPlaybackPhase {
   loading,
   ready,
   playing,
-  /// Playing, but waiting for decoded audio of all six stems.
+  /// Playing, but waiting for decoded audio of every stem.
   buffering,
   paused,
   completed,
   error,
 }
+
+/// One channel of the open recording; [name] only for an imported track.
+typedef MinistryAudioChannelInfo = ({MinistryStemId id, String? name});
+
+const List<MinistryAudioChannelInfo> _separatedChannels = [
+  (id: MinistryStemId.vocals, name: null),
+  (id: MinistryStemId.drums, name: null),
+  (id: MinistryStemId.bass, name: null),
+  (id: MinistryStemId.guitar, name: null),
+  (id: MinistryStemId.piano, name: null),
+  (id: MinistryStemId.other, name: null),
+];
 
 /// What the (future) UI observes. Always describes the CURRENT session only.
 final class MinistryAudioPlaybackState {
@@ -33,6 +45,7 @@ final class MinistryAudioPlaybackState {
     this.positionFrames = 0,
     this.durationFrames = 0,
     this.sampleRate = 0,
+    this.channels = _separatedChannels,
     this.gains = const [1, 1, 1, 1, 1, 1],
     this.muted = const [false, false, false, false, false, false],
     this.solo = const [false, false, false, false, false, false],
@@ -47,7 +60,10 @@ final class MinistryAudioPlaybackState {
   final int durationFrames;
   final int sampleRate;
 
-  /// Indexed by [MinistryStemId.index].
+  /// The recording's tracks, in order.
+  final List<MinistryAudioChannelInfo> channels;
+
+  /// Indexed by [MinistryStemId.index], one per channel.
   final List<double> gains;
   final List<bool> muted;
   final List<bool> solo;
@@ -61,6 +77,7 @@ final class MinistryAudioPlaybackState {
     int? positionFrames,
     int? durationFrames,
     int? sampleRate,
+    List<MinistryAudioChannelInfo>? channels,
     List<double>? gains,
     List<bool>? muted,
     List<bool>? solo,
@@ -75,6 +92,7 @@ final class MinistryAudioPlaybackState {
         positionFrames: positionFrames ?? this.positionFrames,
         durationFrames: durationFrames ?? this.durationFrames,
         sampleRate: sampleRate ?? this.sampleRate,
+        channels: channels ?? this.channels,
         gains: gains ?? this.gains,
         muted: muted ?? this.muted,
         solo: solo ?? this.solo,
@@ -214,6 +232,18 @@ class MinistryAudioPlaybackController
       final sid = _newSessionId();
       _session = sid;
       _prepared = false;
+      final channels = <MinistryAudioChannelInfo>[
+        for (final s in cached.stems) (id: s.id, name: s.name),
+      ];
+      final imported = cached.stems.first.name == null
+          ? null
+          : (
+              codec: cached.recording.codec,
+              tracks: <MinistryAudioImportedTrack>[
+                for (final s in cached.stems)
+                  (id: s.id, frames: s.frames, dataOffset: s.dataOffset),
+              ],
+            );
       await _port.prepare(
         sessionId: sid,
         userId: captured.userId,
@@ -226,9 +256,10 @@ class MinistryAudioPlaybackController
             incrementalMp3 && cached.recording.mp3Alignment != null
                 ? cached.stemIntegrity
                 : null,
+        imported: imported,
       );
       if (_stale(epoch, captured)) throw _contextFailure();
-      if (cached.recording.mp3Alignment != null) {
+      if (cached.recording.codec == MinistryAudioCodec.mp3) {
         // Preparing may take long: access may have been revoked meanwhile.
         await _cache.revalidate(
             ministryId: captured.ministryId, cached: cached, cancel: cancel);
@@ -241,6 +272,10 @@ class MinistryAudioPlaybackController
         durationFrames: cached.frames,
         sampleRate: cached.sampleRate,
         positionFrames: 0,
+        channels: List.unmodifiable(channels),
+        gains: List.unmodifiable(List<double>.filled(channels.length, 1)),
+        muted: List.unmodifiable(List<bool>.filled(channels.length, false)),
+        solo: List.unmodifiable(List<bool>.filled(channels.length, false)),
         clearError: true,
       ));
     } catch (e) {

@@ -1,9 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  CANONICAL_STEM_IDS,
-  type CanonicalStemId,
-} from './demucs-onnx-separator';
-import {
   SixStemWebAudioMixerController,
   type SeparatedMixerMetadata,
   type SeparatedStemMixerInput,
@@ -186,7 +182,7 @@ export function SixStemMixerPanel({
   return (
     <section
       data-testid="m22b-six-stem-mixer"
-      aria-label="Mixer Experimental de 6 Faixas (Web Audio API)"
+      aria-label={`Mixer Experimental de ${snapshot.orderedStems.length} Faixas (Web Audio API)`}
       style={{
         padding: '16px',
         border: '1px solid var(--border-color, #d4d4d8)',
@@ -207,11 +203,11 @@ export function SixStemMixerPanel({
       >
         <div>
           <h2 style={{ fontSize: '1.1rem', margin: 0 }}>
-            Mixer Experimental de 6 Faixas (Web Audio Sincronizado)
+            Mixer Experimental de {snapshot.orderedStems.length} Faixas (Web Audio Sincronizado)
           </h2>
           <p style={{ margin: '4px 0 0', fontSize: '0.85rem', opacity: 0.85 }}>
             Base de tempo única compartilhada via AudioContext (zero drift entre
-            os 6 stems).
+            os {snapshot.orderedStems.length} stems).
           </p>
         </div>
 
@@ -241,7 +237,7 @@ export function SixStemMixerPanel({
           >
             Drift agendado:{' '}
             {(snapshot.maxInterStemStartDriftSeconds * 1000).toFixed(3)} ms (
-            {snapshot.activeSourceCount}/6 ativas)
+            {snapshot.activeSourceCount}/{snapshot.orderedStems.length} ativas)
           </span>
         </div>
       </header>
@@ -278,7 +274,7 @@ export function SixStemMixerPanel({
           disabled={!hasLoadedAudio || snapshot.state === 'playing' || isDisposed}
           style={{ minHeight: '44px', padding: '0 16px', fontWeight: 600 }}
         >
-          Reproduzir (6 faixas)
+          Reproduzir ({snapshot.orderedStems.length} faixas)
         </button>
 
         <button
@@ -374,8 +370,8 @@ export function SixStemMixerPanel({
           gap: '10px',
         }}
       >
-        {CANONICAL_STEM_IDS.map((stemId: CanonicalStemId) => {
-          const ch = snapshot.stems[stemId];
+        {snapshot.orderedStems.map((ch) => {
+          const stemId = ch.id;
           return (
             <article
               key={stemId}
@@ -398,7 +394,7 @@ export function SixStemMixerPanel({
                 }}
               >
                 <strong>
-                  {ch.labelPtBr} ({ch.id})
+                  {ch.labelPtBr}{/^t[1-8]$/.test(ch.id) ? '' : ` (${ch.id})`}
                 </strong>
                 <span
                   data-testid={`m22b-stem-audible-${stemId}`}

@@ -1,5 +1,7 @@
 # MVP de áudio da Biblioteca Ministerial: 600 s e ONNX automático
 
+> **Arquivado em 2026-12-02: separação no navegador descontinuada.** O LouvAIO não separa mais faixas. A tela fica atrás de `VITE_MINISTRY_AUDIO_LOCAL_SEPARATION`, desligada por padrão (o modelo ONNX não é baixado), sem apagar código. O limite de 600 s continua valendo. As pendências sobre separação deixam de ser acompanhadas. Sucessor: `docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`.
+
 Base: `c1e7978` (igual ao remoto em 2026-11-30).
 
 ## Escopo

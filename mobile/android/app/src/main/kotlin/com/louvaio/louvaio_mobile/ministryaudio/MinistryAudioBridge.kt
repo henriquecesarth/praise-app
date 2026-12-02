@@ -64,10 +64,10 @@ class MinistryAudioBridge(
         val isOk: Boolean get() = errorCode == null
     }
 
-    private class BridgeSession(val id: String, val engine: MinistryAudioEngine) {
-        val gains = DoubleArray(StemId.values().size) { 1.0 }
-        val muted = BooleanArray(StemId.values().size)
-        val solo = BooleanArray(StemId.values().size)
+    private class BridgeSession(val id: String, val engine: MinistryAudioEngine, val keys: List<StemKey>) {
+        val gains = DoubleArray(keys.size) { 1.0 }
+        val muted = BooleanArray(keys.size)
+        val solo = BooleanArray(keys.size)
         @Volatile var master = 1.0
         @Volatile var sampleRate = 0
         @Volatile var frames = 0L
@@ -165,22 +165,22 @@ class MinistryAudioBridge(
             }
             M_SEEK -> with(a, setOf(K_SESSION, K_FRAME)) { it.engine.seekToFrame(longArg(a, K_FRAME)) }
             M_SET_GAIN -> with(a, setOf(K_SESSION, K_STEM, K_VALUE)) {
-                val stem = stemArg(a)
+                val stem = stemArg(a, it)
                 val v = unitArg(a, K_VALUE)
                 it.engine.setTrackGain(stem, v.toFloat())
-                it.gains[stem.ordinal] = v
+                it.gains[stem.index] = v
             }
             M_SET_MUTED -> with(a, setOf(K_SESSION, K_STEM, K_ENABLED)) {
-                val stem = stemArg(a)
+                val stem = stemArg(a, it)
                 val v = boolArg(a, K_ENABLED)
                 it.engine.setTrackMuted(stem, v)
-                it.muted[stem.ordinal] = v
+                it.muted[stem.index] = v
             }
             M_SET_SOLO -> with(a, setOf(K_SESSION, K_STEM, K_ENABLED)) {
-                val stem = stemArg(a)
+                val stem = stemArg(a, it)
                 val v = boolArg(a, K_ENABLED)
                 it.engine.setTrackSolo(stem, v)
-                it.solo[stem.ordinal] = v
+                it.solo[stem.index] = v
             }
             M_SET_MASTER -> with(a, setOf(K_SESSION, K_VALUE)) {
                 val v = unitArg(a, K_VALUE)
@@ -195,13 +195,16 @@ class MinistryAudioBridge(
     // --------------------------------------------------------------- commands
 
     private fun prepare(a: Map<*, *>, pending: PrepareToken?): Map<String, Any?> {
-        val isMp3 = a.containsKey(K_CODEC)
+        // Imported multitracks list their tracks; without that list a codec means the separated MP3 (v2) profile.
+        val isImported = a.containsKey(K_TRACKS)
+        val isMp3 = !isImported && a.containsKey(K_CODEC)
         val wantsStreaming = isMp3 && a.containsKey(K_STRATEGY)
         val base = setOf(K_SESSION, K_USER, K_MINISTRY, K_RECORDING, K_RATE, K_FRAMES)
         val mp3Keys = base + setOf(K_CODEC, K_DELAY, K_PADDING, K_MPEG)
         exactKeys(
             a,
             when {
+                isImported -> base + setOf(K_CODEC, K_TRACKS)
                 wantsStreaming -> mp3Keys + setOf(K_STRATEGY, K_STEMS)
                 isMp3 -> mp3Keys
                 else -> base
@@ -228,6 +231,8 @@ class MinistryAudioBridge(
             if (!al.isConsistent(frames)) arg("Alinhamento MP3 inválido.")
             alignment = al
         }
+        val imported = if (isImported) importedArg(a, rate, frames) else null
+        val keys: List<StemKey> = imported?.tracks?.map { it.id } ?: StemId.values().toList()
 
         // A prepare cancelled while it was still queued must not replace (and so close) the current session.
         if (pending?.cancelled == true) throw MinistryAudioException(MinistryAudioException.CANCELLED, "Preparação cancelada.")
@@ -288,6 +293,18 @@ class MinistryAudioBridge(
                 throw e
             }
         }
+        if (imported != null && imported.mp3) {
+            val support = mp3 ?: throw MinistryAudioException(MinistryAudioException.MP3_UNSUPPORTED, "MP3 indisponível.")
+            val dir = File(File(ministryRoot, TEMP_DIR), id)
+            tempDir = dir
+            try {
+                decodeImported(support, directory, ministryRoot, dir, rate.toInt(), frames, imported.tracks, pending ?: PrepareToken(id))
+                loadDir = dir
+            } catch (e: Throwable) {
+                deleteTree(dir)
+                throw e
+            }
+        }
 
         var ref: BridgeSession? = null
         val engine = try {
@@ -313,7 +330,7 @@ class MinistryAudioBridge(
             tempDir?.let { deleteTree(it) }
             throw e
         }
-        val session = BridgeSession(id, engine)
+        val session = BridgeSession(id, engine, keys)
         session.tempDir = tempDir
         synchronized(lock) { current = session }
         ref = session
@@ -323,7 +340,13 @@ class MinistryAudioBridge(
                 session.sampleRate = rate.toInt()
                 session.frames = frames
             } else {
-                val h = engine.load(loadDir, ministryRoot, rate.toInt(), frames)
+                val h = when {
+                    imported == null -> engine.load(loadDir, ministryRoot, rate.toInt(), frames)
+                    imported.mp3 -> engine.load(loadDir, ministryRoot, rate.toInt(), frames, keys, ImportedTracks.MP3_SLACK_FRAMES)
+                    else -> engine.load(loadDir, ministryRoot, rate.toInt(), frames, keys) { key, file ->
+                        ImportedTracks.openWav(file, imported.tracks[key.index], rate.toInt(), frames)
+                    }
+                }
                 session.sampleRate = h.sampleRate
                 session.frames = h.frames
             }
@@ -525,16 +548,45 @@ class MinistryAudioBridge(
         verified: Map<File, Mp3StreamIndex>?,
     ) {
         val files = MinistryAudioPaths.resolve(source, allowedRoot, "mp3")
-        val perStem = WavV1.HEADER_BYTES + frames * WavV1.BYTES_PER_FRAME
-        val needed = perStem * StemId.values().size + SPACE_RESERVE_BYTES
+        reserveDecodedSpace(support, dir, frames, StemId.values().size)
+        decodeWithRetry(support, dir, token, StemId.values().size) { parallel ->
+            decodeAttempt(support, files, dir, rate, frames, alignment, decoderName, token, parallel, verified)
+        }
+    }
+
+    /** Decodes the MP3 tracks of an imported multitrack, with the same limits and guarantees as [decodeStems]. */
+    private fun decodeImported(
+        support: Mp3Support,
+        source: File,
+        allowedRoot: File,
+        dir: File,
+        rate: Int,
+        frames: Long,
+        tracks: List<ImportedTrack>,
+        token: PrepareToken,
+    ) {
+        val files = MinistryAudioPaths.resolve(source, allowedRoot, "mp3", tracks.map { it.id })
+        reserveDecodedSpace(support, dir, frames, tracks.size)
+        decodeWithRetry(support, dir, token, tracks.size) { parallel ->
+            inParallel(tracks, parallel, token) { track, stop ->
+                val part = File(dir, "${track.id.fileName}.part")
+                ImportedTracks.decodeMp3ToWav(files.getValue(track.id), part, track, rate, frames, support.decoder, stop)
+                promote(part, File(dir, track.id.fileName))
+            }
+        }
+    }
+
+    private fun reserveDecodedSpace(support: Mp3Support, dir: File, frames: Long, count: Int) {
+        val needed = (WavV1.HEADER_BYTES + frames * WavV1.BYTES_PER_FRAME) * count + SPACE_RESERVE_BYTES
         dir.mkdirs()
         if (!dir.isDirectory) throw MinistryAudioException(MinistryAudioException.WRITE_FAILED, "Pasta temporária indisponível.")
         if (support.usableSpace(dir) < needed) {
             throw MinistryAudioException(MinistryAudioException.INSUFFICIENT_SPACE, "Espaço insuficiente para preparar o áudio.")
         }
-        fun attempt(parallel: Int) =
-            decodeAttempt(support, files, dir, rate, frames, alignment, decoderName, token, parallel, verified)
-        val parallel = support.parallelStems.coerceIn(1, StemId.values().size)
+    }
+
+    private fun decodeWithRetry(support: Mp3Support, dir: File, token: PrepareToken, count: Int, attempt: (Int) -> Unit) {
+        val parallel = support.parallelStems.coerceIn(1, count)
         try {
             attempt(parallel)
         } catch (e: MinistryAudioException) {
@@ -557,34 +609,42 @@ class MinistryAudioBridge(
         token: PrepareToken,
         parallel: Int,
         verified: Map<File, Mp3StreamIndex>?,
-    ) {
-        val queue = java.util.concurrent.ConcurrentLinkedQueue(StemId.values().toList())
+    ) = inParallel(StemId.values().toList(), parallel, token) { stem, stop ->
+        val part = File(dir, "${stem.fileName}.part")
+        val file = files.getValue(stem)
+        val decoder = if (verified == null) {
+            support.decoder
+        } else {
+            // A path that no longer resolves to a validated file is refused, never decoded unchecked.
+            checking(
+                support.decoder,
+                verified[file] ?: throw MinistryAudioException(
+                    MinistryAudioException.MP3_INVALID,
+                    "Arquivo alterado durante a preparação.",
+                ),
+            )
+        }
+        Mp3StemDecoder.decodeToWav(file, part, rate, frames, alignment, decoder, decoderName, stop)
+        promote(part, File(dir, stem.fileName))
+    }
+
+    private fun promote(part: File, final: File) {
+        if (!part.renameTo(final)) {
+            part.delete()
+            throw MinistryAudioException(MinistryAudioException.WRITE_FAILED, "Falha ao gravar o áudio temporário.")
+        }
+    }
+
+    /** Runs [each] over [items] on [parallel] threads. Returns or throws only after every thread has finished. */
+    private fun <T> inParallel(items: List<T>, parallel: Int, token: PrepareToken, each: (T, () -> Boolean) -> Unit) {
+        val queue = java.util.concurrent.ConcurrentLinkedQueue(items)
         // The first real failure wins and stops the other workers; their CANCELLED is a consequence, not the cause.
         val failure = java.util.concurrent.atomic.AtomicReference<Throwable>()
         val stop = { token.cancelled || failure.get() != null }
         val work = Runnable {
             try {
                 while (!stop()) {
-                    val stem = queue.poll() ?: break
-                    val part = File(dir, "${stem.fileName}.part")
-                    val file = files.getValue(stem)
-                    val decoder = if (verified == null) {
-                        support.decoder
-                    } else {
-                        // A path that no longer resolves to a validated file is refused, never decoded unchecked.
-                        checking(
-                            support.decoder,
-                            verified[file] ?: throw MinistryAudioException(
-                                MinistryAudioException.MP3_INVALID,
-                                "Arquivo alterado durante a preparação.",
-                            ),
-                        )
-                    }
-                    Mp3StemDecoder.decodeToWav(file, part, rate, frames, alignment, decoder, decoderName, stop)
-                    if (!part.renameTo(File(dir, stem.fileName))) {
-                        part.delete()
-                        throw MinistryAudioException(MinistryAudioException.WRITE_FAILED, "Falha ao gravar o áudio temporário.")
-                    }
+                    each(queue.poll() ?: break, stop)
                 }
             } catch (e: Throwable) {
                 failure.compareAndSet(null, e)
@@ -749,9 +809,36 @@ class MinistryAudioBridge(
     private fun boolArg(a: Map<*, *>, key: String): Boolean =
         a[key] as? Boolean ?: arg("Booleano esperado.")
 
-    private fun stemArg(a: Map<*, *>): StemId {
+    private fun stemArg(a: Map<*, *>, session: BridgeSession): StemKey {
         val v = a[K_STEM] as? String
-        return StemId.values().firstOrNull { it.wireName == v } ?: arg("Faixa inválida.")
+        return session.keys.firstOrNull { it.wireName == v } ?: arg("Faixa inválida.")
+    }
+
+    private class Imported(val mp3: Boolean, val tracks: List<ImportedTrack>)
+
+    /** The track list of an imported multitrack; [frames] must be the length of the longest track. */
+    private fun importedArg(a: Map<*, *>, rate: Long, frames: Long): Imported {
+        val codec = a[K_CODEC]
+        if (codec != ImportedTracks.CODEC_WAV && codec != ImportedTracks.CODEC_MP3) arg("Codec não suportado.")
+        val isMp3 = codec == ImportedTracks.CODEC_MP3
+        val limit = rate * WavV1.MAX_SECONDS + if (isMp3) ImportedTracks.MP3_SLACK_FRAMES else 0
+        val list = a[K_TRACKS] as? List<*> ?: arg("Faixas ausentes.")
+        if (list.size !in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS) arg("Faixas inválidas.")
+        val tracks = list.mapIndexed { index, raw ->
+            val entry = raw as? Map<*, *> ?: arg("Faixa inválida.")
+            exactKeys(entry, if (isMp3) setOf(K_ID, K_FRAMES) else setOf(K_ID, K_FRAMES, K_DATA_OFFSET))
+            val id = TrackId.values()[index]
+            if (entry[K_ID] != id.wireName) arg("Faixa fora de ordem.")
+            val own = longArg(entry, K_FRAMES)
+            if (own <= 0 || own > limit) arg("Faixa inválida.")
+            val offset = if (isMp3) 0L else longArg(entry, K_DATA_OFFSET)
+            if (!isMp3 && (offset < WavV1.HEADER_BYTES || offset > ImportedTracks.MAX_WAV_EXTRA_BYTES || offset % 2 != 0L)) {
+                arg("Faixa inválida.")
+            }
+            ImportedTrack(id, own, offset)
+        }
+        if (tracks.maxOf { it.frames } != frames) arg("Manifesto de áudio inválido.")
+        return Imported(isMp3, tracks)
     }
 
     private fun arg(message: String): Nothing =
@@ -795,6 +882,9 @@ class MinistryAudioBridge(
         private const val K_MPEG = "mpegAudioFrames"
         private const val K_STRATEGY = "strategy"
         private const val K_STEMS = "stems"
+        private const val K_TRACKS = "tracks"
+        private const val K_ID = "id"
+        private const val K_DATA_OFFSET = "dataOffset"
         private const val K_SIZE = "sizeBytes"
         private const val K_SHA = "sha256"
         const val STRATEGY_INCREMENTAL = "incremental"

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../middleware/error-handler';
 import {
   AUDIO_CODECS, CODEC_PROFILES, MAX_MP3_ALIGNMENT_FRAMES, isPublishableCodec, mp3SizeBounds,
@@ -38,7 +38,8 @@ describe('codec profiles', () => {
     expect(CODEC_PROFILES.pcm_s16le.maxSeconds).toBe(600);
     expect(CODEC_PROFILES.mp3_cbr256.maxSeconds).toBe(600);
     expect(CODEC_PROFILES.mp3_cbr256).toMatchObject({ extension: 'mp3', mime: 'audio/mpeg' });
-    expect(AUDIO_CODECS).toEqual(['pcm_s16le', 'mp3_cbr256']);
+    expect(CODEC_PROFILES.mp3).toMatchObject({ extension: 'mp3', mime: 'audio/mpeg', maxSeconds: 600 });
+    expect(AUDIO_CODECS).toEqual(['pcm_s16le', 'mp3_cbr256', 'mp3']);
   });
 
   it('has independent limits per codec', () => {
@@ -46,9 +47,10 @@ describe('codec profiles', () => {
     expect(CODEC_PROFILES.mp3_cbr256.minSampleRate).toBe(44_100);
   });
 
-  it('keeps mp3 unpublishable until byte validation exists', () => {
+  it('publishes both codecs, each only because the backend validates its bytes', () => {
     expect(isPublishableCodec('pcm_s16le')).toBe(true);
-    expect(isPublishableCodec('mp3_cbr256')).toBe(false);
+    expect(isPublishableCodec('mp3_cbr256')).toBe(true);
+    expect(CODEC_PROFILES.mp3_cbr256.serverByteValidation).toBe(true);
   });
 
   it('computes CBR size bounds without encoder-specific constants', () => {
@@ -162,8 +164,17 @@ describe('upload request versions', () => {
 
 describe('publication gate (fail-closed)', () => {
   const parsedMp3 = () => uploadV2Schema.parse(v2Body(sixStems(fixture.base.mp3)));
+  // The gate is open by default; these cases close it on purpose to prove that a closed gate still fails closed.
+  const profile = CODEC_PROFILES.mp3_cbr256 as { serverByteValidation: boolean };
+  beforeEach(() => { profile.serverByteValidation = false; });
+  afterEach(() => { profile.serverByteValidation = true; });
 
-  it('requirePublishableStems rejects a contract-valid mp3 declaration', () => {
+  it('accepts a contract-valid mp3 declaration while the gate is open', () => {
+    profile.serverByteValidation = true;
+    expect(requirePublishableStems(parsedMp3().stems)).toHaveLength(6);
+  });
+
+  it('requirePublishableStems rejects a contract-valid mp3 declaration when the gate is closed', () => {
     expect(() => requirePublishableStems(parsedMp3().stems)).toThrowError(AppError);
     try { requirePublishableStems(parsedMp3().stems); } catch (error) {
       expect((error as AppError).statusCode).toBe(422);
@@ -177,7 +188,8 @@ describe('publication gate (fail-closed)', () => {
   });
 
   it('service.reserve authorizes first, then rejects mp3 without any repository write', async () => {
-    const service = new MinistryAudioService({} as StemStorage);
+    // Legacy publication enabled, so that this still reaches the codec gate behind the six-stem refusal.
+    const service = new MinistryAudioService({} as StemStorage, undefined, undefined, undefined, true);
     const repository = (service as unknown as { repository: { authorize: () => Promise<void>; reserve: () => Promise<unknown> } }).repository;
     const authorize = vi.spyOn(repository, 'authorize').mockResolvedValue();
     const reserve = vi.spyOn(repository, 'reserve');

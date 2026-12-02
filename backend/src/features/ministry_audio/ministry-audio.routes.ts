@@ -10,10 +10,12 @@ export function createMinistryAudioRouter(options: {
   now?: () => number;
   ticketSecret?: Buffer;
   directStorage?: DirectStemStorage;
+  /** Accepts new six-stem reservations (manifest v1/v2). Off: only imported multitracks can be published. */
+  legacyPublication?: boolean;
 }): Router {
   const router = Router({ mergeParams: true });
   const controller = new MinistryAudioController(
-    new MinistryAudioService(options.storage, options.now, options.ticketSecret, options.directStorage)
+    new MinistryAudioService(options.storage, options.now, options.ticketSecret, options.directStorage, options.legacyPublication)
   );
 
   router.use((_req, res, next) => {

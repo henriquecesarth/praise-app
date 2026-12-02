@@ -44,7 +44,7 @@ describe('ministry audio catalog pagination with hidden codecs (Firestore Emulat
     await once(server, 'listening');
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     app.use(express.json());
-    app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({ storage: legacy, now: () => T0 }));
+    app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({ storage: legacy, now: () => T0, legacyPublication: true }));
     app.use(errorHandler);
   });
   afterAll(async () => {

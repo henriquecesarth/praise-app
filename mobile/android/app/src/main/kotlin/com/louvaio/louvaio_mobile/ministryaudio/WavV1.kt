@@ -41,8 +41,17 @@ open class MinistryAudioException(val code: String, message: String) : Exception
     }
 }
 
-/** The six stems of a ministry recording, in their fixed canonical order. */
-enum class StemId(val wireName: String) {
+/** One mixer channel: its name on the wire and its position in the mix. */
+interface StemKey {
+    val wireName: String
+    val index: Int
+
+    /** Fixed internal file name used by the Dart download manager. */
+    val fileName: String get() = "stem_$wireName.wav"
+}
+
+/** The six stems of a separated recording, in their fixed canonical order. */
+enum class StemId(override val wireName: String) : StemKey {
     VOCALS("vocals"),
     DRUMS("drums"),
     BASS("bass"),
@@ -50,8 +59,15 @@ enum class StemId(val wireName: String) {
     PIANO("piano"),
     OTHER("other");
 
-    /** Fixed internal file name used by the Dart download manager. */
-    val fileName: String get() = "stem_$wireName.wav"
+    override val index: Int get() = ordinal
+}
+
+/** Positional ids of an imported multitrack (2 to 8 named tracks): `t1` is the first one listed. */
+enum class TrackId : StemKey {
+    T1, T2, T3, T4, T5, T6, T7, T8;
+
+    override val wireName: String get() = "t${ordinal + 1}"
+    override val index: Int get() = ordinal
 }
 
 /** Random-access, bounded-read view of one stem file. */
@@ -144,7 +160,8 @@ object WavV1 {
     const val MAX_SAMPLE_RATE = 48_000
     const val MAX_SECONDS = 600L
 
-    fun parse(source: StemSource): WavHeader {
+    /** [extraFrames] is only for imported MP3 tracks, whose whole MPEG frames may pass 600 s by a few of them. */
+    fun parse(source: StemSource, extraFrames: Long = 0): WavHeader {
         val size = source.sizeBytes
         if (size < HEADER_BYTES) {
             throw MinistryAudioException(MinistryAudioException.WAV_TRUNCATED, "Arquivo de áudio truncado.")
@@ -193,7 +210,7 @@ object WavV1 {
             )
         }
         val frames = dataSize / BYTES_PER_FRAME
-        if (frames > rate * MAX_SECONDS) {
+        if (frames > rate * MAX_SECONDS + extraFrames) {
             throw MinistryAudioException(MinistryAudioException.WAV_TOO_LONG, "Áudio excede a duração máxima.")
         }
         return WavHeader(rate.toInt(), frames)
@@ -218,15 +235,18 @@ object WavV1 {
  * playback.
  */
 object MinistryAudioPaths {
-    fun resolve(directory: File, allowedRoot: File, extension: String = "wav"): Map<StemId, File> {
+    fun resolve(directory: File, allowedRoot: File, extension: String = "wav"): Map<StemId, File> =
+        resolve(directory, allowedRoot, extension, StemId.values().toList())
+
+    fun <K : StemKey> resolve(directory: File, allowedRoot: File, extension: String, keys: List<K>): Map<K, File> {
         val root = canonical(allowedRoot)
         val dir = canonical(directory)
         val inside = dir.path == root.path || dir.path.startsWith(root.path + File.separator)
         if (!inside || !dir.isDirectory) {
             throw MinistryAudioException(MinistryAudioException.PATH_REJECTED, "Diretório de áudio não permitido.")
         }
-        val out = LinkedHashMap<StemId, File>()
-        for (id in StemId.values()) {
+        val out = LinkedHashMap<K, File>()
+        for (id in keys) {
             val fileName = "stem_${id.wireName}.$extension"
             val candidate = File(dir, fileName)
             val real = canonical(candidate)

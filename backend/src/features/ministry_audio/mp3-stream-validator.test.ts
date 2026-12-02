@@ -95,9 +95,9 @@ function code(fn: () => unknown): Mp3ValidationCode | 'NO_ERROR' {
 }
 
 describe('MP3 streaming validator (M22-C.5C, isolated)', () => {
-  it('does NOT change the publication gate', () => {
-    expect(isPublishableCodec('mp3_cbr256')).toBe(false);
-    expect(CODEC_PROFILES.mp3_cbr256.serverByteValidation).toBe(false);
+  it('is the validation that backs the open publication gate of both codecs', () => {
+    expect(isPublishableCodec('mp3_cbr256')).toBe(true);
+    expect(CODEC_PROFILES.mp3_cbr256.serverByteValidation).toBe(true);
     expect(CODEC_PROFILES.pcm_s16le.serverByteValidation).toBe(true);
   });
 

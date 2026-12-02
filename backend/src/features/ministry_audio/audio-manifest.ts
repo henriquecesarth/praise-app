@@ -3,8 +3,8 @@ import { AppError } from '../../middleware/error-handler';
 import { isPublishableCodec } from './audio-codec';
 import type { ObjectReceipt } from './direct-storage';
 import { assertConsistentMp3Stems, Mp3ValidationError } from './mp3-stream-validator';
-import { STEM_IDS, type AudioManifest, type StemId, type StemV2, type UploadInput, type UploadInputV2 } from './ministry-audio.schema';
-import { mp3FactsMatch } from './stem-codec';
+import { STEM_IDS, type AnyUploadInput, type AnyStemId as StemId, type AudioManifest, type StemV2, type Track, type UploadInput } from './ministry-audio.schema';
+import { isImportedTrack, mp3FactsMatch } from './stem-codec';
 
 export const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
@@ -28,7 +28,8 @@ function canonicalStem(stem: StemV2): StemV2 {
  * the upload schema requires one codec for the six stems.
  */
 export function buildManifest(recordingId: string, version: string, model: UploadInput['model'], stems: StemV2[]): AudioManifest {
-  const ordered = [...stems].sort((a, b) => STEM_IDS.indexOf(a.id) - STEM_IDS.indexOf(b.id));
+  const position = (stem: StemV2) => (STEM_IDS as readonly string[]).indexOf(stem.id);
+  const ordered = [...stems].sort((a, b) => position(a) - position(b));
   const mp3 = ordered.some((stem) => stem.codec === 'mp3_cbr256');
   return {
     schemaVersion: mp3 ? 2 : 1, recordingId, recordingVersion: version, model,
@@ -36,12 +37,27 @@ export function buildManifest(recordingId: string, version: string, model: Uploa
   };
 }
 
+/** An imported multitrack has no separation model; readers of every version expect the field, so it is a constant. */
+export const IMPORTED_MODEL = { id: 'imported', version: '1' } as const;
+
+/** schemaVersion 3: the tracks keep the admin's order (the upload schema ties it to the ids t1…tN). */
+export function buildTrackManifest(recordingId: string, version: string, tracks: Track[]): AudioManifest {
+  const stems = tracks.map((track): Track => {
+    // Explicit key order, as for the MP3 stems of v2: the request hash must not depend on the client's ordering.
+    const { id, name, sampleRate, frames, durationSeconds, sizeBytes, sha256 } = track;
+    return track.codec === 'mp3'
+      ? { id, name, codec: track.codec, sampleRate: track.sampleRate, channels: track.channels, frames, durationSeconds, sizeBytes, sha256 }
+      : { id, name, codec: track.codec, sampleRate, channels: track.channels, frames, durationSeconds, sizeBytes, sha256, dataOffset: track.dataOffset };
+  });
+  return { schemaVersion: 3, recordingId, recordingVersion: version, model: { ...IMPORTED_MODEL }, stems };
+}
+
 /**
  * v1: hash({ title, artist, version, manifest }) exactly as before. v2 uses the same envelope and key order; the
  * manifest then carries schemaVersion 2 and the canonical stems, so any change in codec, size, SHA-256, rate, frames or
  * alignment — and the v1/v2 difference itself — yields a different hash (a 409 on reuse of an idempotency key).
  */
-export function requestHashOf(input: Pick<UploadInput | UploadInputV2, 'title' | 'artist' | 'version'>, manifest: AudioManifest): string {
+export function requestHashOf(input: Pick<AnyUploadInput, 'title' | 'artist' | 'version'>, manifest: AudioManifest): string {
   const { title, artist, version } = input;
   return hash({ title, artist, version, manifest });
 }
@@ -71,7 +87,7 @@ export function assertPublishableMp3Set(record: SetSubject): void {
   const facts = STEM_IDS.map((id) => {
     const stem = record.manifest.stems.find((candidate) => candidate.id === id);
     const found = record.directAttempts?.[id]?.receipt?.mp3;
-    if (!stem || !mp3FactsMatch(stem, found)) throw refuse();
+    if (!stem || isImportedTrack(stem) || !mp3FactsMatch(stem, found)) throw refuse();
     return found!;
   });
   try {

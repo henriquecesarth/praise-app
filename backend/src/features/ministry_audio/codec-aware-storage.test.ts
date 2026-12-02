@@ -101,7 +101,7 @@ describe('codec-aware keys and metadata', () => {
     expect([stemExtension(expected), stemMime(expected)]).toEqual(['mp3', 'audio/mpeg']);
     const { manifest } = wavFor(1);
     expect([stemExtension(manifest), stemMime(manifest)]).toEqual(['wav', 'audio/wav']);
-    expect(CODEC_PROFILES.mp3_cbr256.serverByteValidation).toBe(false); // the publication gate is untouched
+    expect(CODEC_PROFILES.mp3_cbr256.serverByteValidation).toBe(true); // MP3 is the publication format
   });
 
   it('keeps WAV keys exactly as in v1 and binds each key to one extension', () => {

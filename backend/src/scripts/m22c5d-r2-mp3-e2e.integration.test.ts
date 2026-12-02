@@ -57,7 +57,7 @@ async function startHarness(mode: ModeTag) {
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   app.use(express.json());
   app.use('/api/v1/ministries/:ministryId/audio-library', createMinistryAudioRouter({
-    storage: legacy,
+    storage: legacy, legacyPublication: true,
     directStorage: new R2StemStorage({
       accountId: 'a'.repeat(32), bucket: BUCKET, accessKeyId: 'offline-key', secretAccessKey: 'offline-secret',
       promotion: MODES[mode].promotion, reader: MODES[mode].read, rangePartBytes: RANGE_PART_BYTES, rangeConcurrency: 3,

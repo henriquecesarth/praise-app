@@ -29,7 +29,8 @@ import 'package:louvaio_mobile/features/ministry_context/presentation/controller
 
 import '../data/ministry_audio_cache_test.dart' show idN, playbackFor;
 import '../data/ministry_audio_download_manager_test.dart'
-    show FakeStorage, FakeTransport, payloadOf;
+    show FakeStorage, FakeTransport, payloadOf, shaOf;
+import '../ministry_audio_fixtures.dart' show manifestJson, stemJson;
 
 // ------------------------------------------------------------------- fakes
 
@@ -122,8 +123,10 @@ class _Repo implements MinistryAudioRepository {
     CancelToken? cancelToken,
   }) async {
     if (playbackError != null) throw playbackError!;
-    return playbackFor(recordingId);
+    return playback ?? playbackFor(recordingId);
   }
+
+  MinistryAudioPlayback? playback;
 }
 
 class _Port implements MinistryAudioPlayerPort {
@@ -151,6 +154,7 @@ class _Port implements MinistryAudioPlayerPort {
     required int frames,
     MinistryAudioMp3Alignment? mp3Alignment,
     Map<MinistryStemId, MinistryAudioStemIntegrity>? incrementalStems,
+    MinistryAudioImportedSet? imported,
   }) async {
     calls.add('prepare:$ministryId');
     if (prepareGate != null) await prepareGate!.future;
@@ -511,6 +515,44 @@ void main() {
   // --------------------------------------------------------------- mixer
 
   group('mixer', () {
+    testWidgets('an imported multitrack shows its 8 named channels and controls them',
+        (tester) async {
+      const names = ['Voz', 'Click', 'Guia', 'Baixo', 'Teclado', 'Violão', 'Pad', 'Back vocal com nome bem comprido'];
+      // payloadOf ignores ids it does not know, so every track has these bytes.
+      final sha = shaOf('t1');
+      repo.playback = MinistryAudioPlayback.fromJson({
+        'manifest': manifestJson(
+          id: idN(0),
+          stems: [
+            for (var n = 1; n <= 8; n++)
+              stemJson('t$n', sampleRate: 8000, frames: 10, override: {
+                'name': names[n - 1],
+                'sha256': sha,
+                'dataOffset': 44,
+              }),
+          ],
+          override: {'schemaVersion': 3},
+        ),
+        'expiresAt': 4000000000000,
+        'transfer': 'direct',
+        'tracks': [
+          for (var n = 1; n <= 8; n++)
+            {'id': 't$n', 'url': 'https://acct.r2.cloudflarestorage.com/o/0/t$n'},
+        ],
+      });
+      await openMixer(tester, size: const Size(400, 1600));
+      expect(ps().phase, MinistryAudioPlaybackPhase.ready);
+      for (final name in names) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('channel_vocals')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('mute_t8')));
+      await tester.tap(find.byKey(const ValueKey('mute_t8')));
+      await tester.pumpAndSettle();
+      expect(port.calls, contains('mute:t8:true'));
+      expect(ps().muted, [false, false, false, false, false, false, false, true]);
+    });
+
     testWidgets('opens from the library, prepares and shows six channels in order',
         (tester) async {
       await openMixer(tester);
@@ -928,6 +970,7 @@ class _SlowClosePort implements MinistryAudioPlayerPort {
     required int frames,
     MinistryAudioMp3Alignment? mp3Alignment,
     Map<MinistryStemId, MinistryAudioStemIntegrity>? incrementalStems,
+    MinistryAudioImportedSet? imported,
   }) =>
       _inner.prepare(
         sessionId: sessionId,

@@ -11,8 +11,11 @@ validatePublishEnvironment(process.env, command, mode);
 // Experimental local MP3 compression (M22-S3): a literal 'true' | 'false' so that a build without the flag folds the guarded
 // dynamic import away and ships no encoder Worker, no LAME WebAssembly file and no embedded copy of it.
 const experimentalMp3 = (process.env.VITE_EXPERIMENTAL_MP3_COMPRESSION ?? loadEnv(mode, process.cwd(), 'VITE_').VITE_EXPERIMENTAL_MP3_COMPRESSION) === 'true' ? 'true' : 'false';
+// Browser stem separation is discontinued: off unless asked for. Also a literal, so a build without the flag ships neither
+// the separation screen nor its Worker. Vitest has its own config and sets the variable per test.
+const localSeparation = (process.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION ?? loadEnv(mode, process.cwd(), 'VITE_').VITE_MINISTRY_AUDIO_LOCAL_SEPARATION) === 'true' ? 'true' : 'false';
 return {
-define: { 'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(experimentalMp3), 'globalThis.__LOUVAIO_VERIFIED_API__': JSON.stringify(['preview','production'].includes(process.env.VERCEL_ENV || '') ? process.env.VITE_API_URL : ''), 'globalThis.__LOUVAIO_BUILD_ENV__': JSON.stringify(process.env.VERCEL_ENV || 'local') },
+define: { 'import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION': JSON.stringify(localSeparation),'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(experimentalMp3),'globalThis.__LOUVAIO_VERIFIED_API__': JSON.stringify(['preview','production'].includes(process.env.VERCEL_ENV || '') ? process.env.VITE_API_URL : ''), 'globalThis.__LOUVAIO_BUILD_ENV__': JSON.stringify(process.env.VERCEL_ENV || 'local') },
   plugins: [
     react(),
     tailwindcss(),

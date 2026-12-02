@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import MinistryAudioLibraryView from './MinistryAudioLibraryView';
 import { fakeResult, polyfillBlobArrayBuffer } from '../audio/local-separation-fixtures';
 import { AudioSeparationError, CANONICAL_STEM_IDS, HTDEMUCS_6S_ONNX_DESCRIPTOR } from '../audio/separation/demucs-onnx-separator';
@@ -66,6 +66,7 @@ function wavFile() {
 }
 async function openSeparation() {
   fireEvent.click(await screen.findByRole('button', { name: 'Separar uma música localmente' }));
+  await screen.findByTestId('separation-audio'); // the screen is loaded on demand
   pick('separation-audio', wavFile());
 }
 async function separateToReady() {
@@ -82,6 +83,10 @@ async function prepareAndFill() {
 }
 const submit = () => fireEvent.submit(screen.getByRole('form', { name: 'Publicar gravação de seis faixas' }));
 const confirm = () => fireEvent.click(screen.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }));
+
+// The browser separation is discontinued; these tests keep the flagged flow working until the code is removed.
+beforeEach(() => { vi.stubEnv('VITE_MINISTRY_AUDIO_LOCAL_SEPARATION', 'true'); });
+afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('Separação local na biblioteca', () => {
   beforeAll(polyfillBlobArrayBuffer);
@@ -393,7 +398,7 @@ describe('Isolamento imediato do rascunho na troca de contexto', () => {
     rerender(<Harness ministryId="min-b" userId="user" seen={seen} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Nova gravação' }));
     expect(screen.getByRole('textbox', { name: 'Título' })).toHaveValue('');
-    expect(screen.getByTestId('audio-stem-vocals')).toBeInTheDocument(); // manual selection, no generated files
+    expect(screen.getByTestId('audio-multitrack-files')).toBeInTheDocument(); // file selection, no generated files
     expect(screen.queryByTestId('generated-stem-vocals')).not.toBeInTheDocument();
   });
 });

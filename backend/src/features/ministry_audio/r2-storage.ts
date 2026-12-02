@@ -1,4 +1,7 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createReadStream } from 'node:fs';
+import type { ClientRequest } from 'node:http';
+import { Agent as HttpsAgent } from 'node:https';
 import { mkdtemp, open, rmdir, unlink, type FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,6 +49,21 @@ export interface SealDiagnosticEvent {
   during?: string;
 }
 
+// One event per call that reached the network, with timing and facts only: never keys, URLs, headers, messages or content.
+export interface R2CallEvent {
+  operation: string;
+  place: 'staging' | 'final' | 'other';
+  ms: number;
+  outcome: 'ok' | 'error';
+  /** Whether the HTTPS socket was already open (kept alive) when the request started. Unknown when no socket was reached. */
+  connection: 'reused' | 'new' | 'unknown';
+  /** Time since the previous call finished in this process; long gaps are where an idle connection may have died. */
+  sinceLastCallMs?: number;
+  status?: number;
+  name?: string;
+  code?: string;
+}
+
 // 'upload' verifies a snapshot of the staging bytes and uploads it as the final object (default, validated live).
 // 'copy' verifies the staging bytes in a single read and promotes them with a source-conditional CopyObject.
 export type R2Promotion = 'upload' | 'copy';
@@ -65,6 +83,8 @@ interface R2StemStorageOptions {
   rangePartBytes?: number;
   rangeConcurrency?: number;
   diagnostics?: (event: SealDiagnosticEvent) => void;
+  /** Duration and connection reuse of every call to R2 (see R2CallEvent). */
+  onCall?: (event: R2CallEvent) => void;
 }
 
 interface SealProgress {
@@ -128,7 +148,7 @@ function matchesManifest(
 ): boolean {
   // The MIME follows the manifest codec. A compressed MP3 would change the hashed bytes, so it is never accepted;
   // the WAV rule is unchanged (its encoding is checked by the callers that promote an object).
-  if (expected.codec === 'mp3_cbr256' && object.ContentEncoding && object.ContentEncoding.toLowerCase() !== 'identity') return false;
+  if (expected.codec !== 'pcm_s16le' && object.ContentEncoding && object.ContentEncoding.toLowerCase() !== 'identity') return false;
   return object.ContentLength === expected.sizeBytes && object.ContentType === stemMime(expected) &&
     object.CacheControl === PRIVATE_CACHE;
 }
@@ -142,11 +162,62 @@ async function deleteSnapshot(path: string, directory: string): Promise<void> {
   await rmdir(directory);
 }
 
+interface CallContext { sockets: boolean[] }
+const callContext = new AsyncLocalStorage<CallContext>();
+
+// Same keep-alive pool the SDK uses by default (Node's `https.Agent` with keepAlive and 50 sockets); the only addition is
+// noting, for the call that opened the request, whether Node handed it an already open socket (`req.reusedSocket`).
+// `addRequest` is how Node hands a request to an agent; it is not in the public typings.
+interface AgentInternals { addRequest(req: ClientRequest, options: unknown): void }
+
+/** Notes, for the observed call that opened the request, whether Node gave it an already open socket (`req.reusedSocket`). */
+export function trackSocketReuse(agent: object): void {
+  const internals = agent as AgentInternals;
+  const original = internals.addRequest.bind(agent);
+  internals.addRequest = (req, options) => {
+    const context = callContext.getStore();
+    if (context) req.once('socket', () => context.sockets.push(Boolean(req.reusedSocket)));
+    original(req, options);
+  };
+}
+
+/** Runs `work` and returns, per socket request it made, whether the socket was reused. */
+export async function observeSockets<T>(work: () => Promise<T>): Promise<{ value: T; sockets: boolean[] }> {
+  const context: CallContext = { sockets: [] };
+  const value = await callContext.run(context, work);
+  return { value, sockets: context.sockets };
+}
+
+// Same keep-alive pool the SDK uses by default (Node's `https.Agent` with keepAlive and 50 sockets).
+class TrackingAgent extends HttpsAgent {
+  constructor() {
+    super({ keepAlive: true, maxSockets: 50 });
+    trackSocketReuse(this);
+  }
+}
+function placeOf(key: unknown): R2CallEvent['place'] {
+  return typeof key !== 'string' ? 'other' : key.startsWith('staging/') ? 'staging' : key.startsWith('objects/') ? 'final' : 'other';
+}
+
+function failureFacts(error: unknown): Pick<R2CallEvent, 'status' | 'name' | 'code'> {
+  const e = error as { name?: unknown; code?: unknown; cause?: { code?: unknown }; $metadata?: { httpStatusCode?: unknown } } | undefined;
+  const facts: Pick<R2CallEvent, 'status' | 'name' | 'code'> = {};
+  if (typeof e?.$metadata?.httpStatusCode === 'number') facts.status = e.$metadata.httpStatusCode;
+  if (typeof e?.name === 'string') facts.name = e.name.slice(0, 60);
+  const code = typeof e?.code === 'string' ? e.code : typeof e?.cause?.code === 'string' ? e.cause.code : undefined;
+  if (code) facts.code = code.slice(0, 60);
+  return facts;
+}
+
+let lastCallEnded: number | undefined;
+
 // The one client configuration shared by the adapter and the development probes, so probes exercise the same transport.
 export function createR2Client(
   { accountId, accessKeyId, secretAccessKey }: Pick<R2StemStorageOptions, 'accountId' | 'accessKeyId' | 'secretAccessKey'>,
+  onCall?: (event: R2CallEvent) => void,
 ): S3Client {
-  return new S3Client({
+  const client = new S3Client({
+    requestHandler: { httpsAgent: new TrackingAgent() },
     region: 'auto',
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
     forcePathStyle: true,
@@ -156,6 +227,40 @@ export function createR2Client(
     maxAttempts: 1,
     followRegionRedirects: false,
   });
+  if (onCall) {
+    // Signing a URL runs this stack too but touches no socket, so only calls that reached the network (or failed) are reported.
+    client.middlewareStack.add(
+      (next, context) => async (args) => {
+        const input = (args as { input?: { Key?: unknown } }).input;
+        const operation = String(context.commandName ?? 'Unknown').replace(/Command$/, '');
+        const state: CallContext = { sockets: [] };
+        const started = performance.now();
+        const since = lastCallEnded === undefined ? undefined : Math.round(started - lastCallEnded);
+        const report = (outcome: R2CallEvent['outcome'], error?: unknown) => {
+          const ended = performance.now();
+          lastCallEnded = ended;
+          if (outcome === 'ok' && state.sockets.length === 0) return;
+          const event: R2CallEvent = {
+            operation, place: placeOf(input?.Key), ms: Math.round(ended - started), outcome,
+            connection: state.sockets.length === 0 ? 'unknown' : state.sockets[0] ? 'reused' : 'new',
+            ...(since === undefined ? {} : { sinceLastCallMs: since }),
+            ...(outcome === 'error' ? failureFacts(error) : {}),
+          };
+          try { onCall(event); } catch { /* observing must never change the outcome */ }
+        };
+        try {
+          const result = await callContext.run(state, () => next(args));
+          report('ok');
+          return result;
+        } catch (error) {
+          report('error', error);
+          throw error;
+        }
+      },
+      { step: 'initialize', name: 'r2CallObserver' },
+    );
+  }
+  return client;
 }
 
 // The exact promotion request used by 'copy' mode: source bound to one ETag, fixed metadata, create-only destination.
@@ -201,7 +306,7 @@ export class R2StemStorage implements DirectStemStorage {
 
   constructor({
     accountId, bucket, accessKeyId, secretAccessKey, promotion = 'upload', reader = 'stream',
-    rangePartBytes = DEFAULT_RANGE_PART_BYTES, rangeConcurrency = DEFAULT_RANGE_CONCURRENCY, diagnostics,
+    rangePartBytes = DEFAULT_RANGE_PART_BYTES, rangeConcurrency = DEFAULT_RANGE_CONCURRENCY, diagnostics, onCall,
   }: R2StemStorageOptions) {
     if ((promotion !== 'upload' && promotion !== 'copy') || (reader !== 'stream' && reader !== 'ranged') ||
         !Number.isInteger(rangePartBytes) || rangePartBytes < 1 || rangePartBytes > 16 * MIB ||
@@ -219,7 +324,7 @@ export class R2StemStorage implements DirectStemStorage {
       throw new Error('Configuração do armazenamento de áudio inválida.');
     }
     this.bucket = bucket;
-    this.client = createR2Client({ accountId, accessKeyId, secretAccessKey });
+    this.client = createR2Client({ accountId, accessKeyId, secretAccessKey }, onCall);
   }
 
   async signUpload(key: string, expected: StoredStem, expiresInSeconds: number): Promise<SignedObjectRequest> {

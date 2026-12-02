@@ -8,7 +8,7 @@ import {
   type DirectStemStorage, type ObjectReceipt, type SealOptions, type SignedObjectRequest,
 } from './direct-storage';
 import { CODEC_PROFILES } from './audio-codec';
-import { MAX_STEM_BYTES } from './ministry-audio.schema';
+import { MAX_WAV_TRACK_BYTES } from './ministry-audio.schema';
 import { isValidStoredStem, mp3FactsOf, stemExtension, verifyStemBytes, type StoredStem } from './stem-codec';
 
 export const simulatedDirectObjectPath = '/api/local/ministry-audio-objects';
@@ -39,7 +39,7 @@ function parseGrant(method: string, query: URLSearchParams): Grant | undefined {
   if (method === 'PUT') {
     const rawSize = query.get('size');
     const size = Number(rawSize);
-    if (Number.isSafeInteger(size) && size >= 48 && size <= MAX_STEM_BYTES && String(size) === rawSize) {
+    if (Number.isSafeInteger(size) && size >= 48 && size <= MAX_WAV_TRACK_BYTES &&String(size) === rawSize) {
       return { method, expires, size };
     }
   }

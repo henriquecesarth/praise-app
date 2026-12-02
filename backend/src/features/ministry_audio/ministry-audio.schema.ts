@@ -1,14 +1,27 @@
 import { z } from 'zod';
 import { AppError } from '../../middleware/error-handler';
 import {
-  CODEC_PROFILES, MAX_MP3_ALIGNMENT_FRAMES, MP3_CBR256_BITRATE_KBPS, MP3_SAMPLE_RATES, MPEG_L3_SAMPLES_PER_FRAME,
-  PCM_MAX_SECONDS, isPublishableCodec, mp3SizeBounds,
+  CODEC_PROFILES, MAX_MP3_ALIGNMENT_FRAMES, MAX_WAV_EXTRA_BYTES, MP3_CBR256_BITRATE_KBPS, MP3_SAMPLE_RATES,
+  MPEG_L3_SAMPLES_PER_FRAME, PCM_MAX_SECONDS, isPublishableCodec, mp3MinFrameBytes, mp3SizeBounds,
 } from './audio-codec';
 
+/** The six fixed ids of manifest schemaVersion 1 and 2. */
 export const STEM_IDS = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] as const;
+export const MIN_TRACKS = 2;
+export const MAX_TRACKS = 8;
+/** Largest difference between the longest and the shortest track of an imported multitrack. */
+export const MAX_TRACK_SKEW_SECONDS = 0.2;
+export const MAX_TRACK_NAME_LENGTH = 40;
 export const MAX_UPLOAD_SECONDS = PCM_MAX_SECONDS;
 export const MAX_STEM_BYTES = 44 + 48_000 * MAX_UPLOAD_SECONDS * 4;
-export const stemIdSchema = z.enum(STEM_IDS);
+export { MAX_WAV_EXTRA_BYTES };
+/** An imported WAV keeps its own chunks, so its file may exceed the canonical size by the allowed extras. */
+export const MAX_WAV_TRACK_BYTES = 48_000 * MAX_UPLOAD_SECONDS * 4 + 2 * MAX_WAV_EXTRA_BYTES;
+/** Positional ids of imported tracks (manifest schemaVersion 3): t1 is the first track the admin listed. */
+export const TRACK_IDS = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] as const;
+const canonicalStemIdSchema = z.enum(STEM_IDS);
+/** Any id a route or a storage key may carry; the manifest of the recording decides which ones actually exist. */
+export const stemIdSchema = z.union([canonicalStemIdSchema, z.enum(TRACK_IDS)]);
 export const ministryIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 export const recordingIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const MAX_DIRECT_ATTEMPTS = 3;
@@ -23,7 +36,7 @@ const metadata = {
 };
 export const metadataSchema = z.object(metadata).strict();
 export const stemSchema = z.object({
-  id: stemIdSchema,
+  id: canonicalStemIdSchema,
   codec: z.literal('pcm_s16le'),
   sampleRate: z.number().int().min(8000).max(48_000),
   channels: z.literal(2),
@@ -69,7 +82,7 @@ export const mp3AlignmentSchema = z.object({
 }).strict();
 
 export const mp3StemSchema = z.object({
-  id: stemIdSchema,
+  id: canonicalStemIdSchema,
   codec: z.literal('mp3_cbr256'),
   sampleRate: z.union(MP3_SAMPLE_RATES.map((rate) => z.literal(rate)) as [z.ZodLiteral<44_100>, z.ZodLiteral<48_000>]),
   channels: z.literal(2),
@@ -130,17 +143,97 @@ export const uploadV2Schema = z.object({
   ),
 }).strict();
 
-/** v1 body has no schemaVersion; v2 declares it. Any other value falls to v1 and is rejected (strict). */
-export function selectUploadSchema(body: unknown): z.ZodType<UploadInput | UploadInputV2> {
+// ---- Manifest schemaVersion 3: imported multitracks, 2 to 8 named tracks, published exactly as sent ----
+
+const trackName = z.string().trim().min(1).max(MAX_TRACK_NAME_LENGTH)
+  .refine((name) => !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name), 'O nome da faixa tem caracteres inválidos.');
+const trackBase = {
+  id: z.enum(TRACK_IDS),
+  name: trackName,
+  /** Length of the track's own timeline; shorter tracks are completed with silence by the players. */
+  frames: z.number().int().positive(),
+  durationSeconds: z.number().positive(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+};
+
+export const wavTrackSchema = z.object({
+  ...trackBase,
+  codec: z.literal('pcm_s16le'),
+  sampleRate: z.number().int().min(8000).max(48_000),
+  channels: z.literal(2),
+  /** Byte offset of the first PCM frame; the server confirms it by walking the RIFF chunks. */
+  dataOffset: z.number().int().min(44).max(MAX_WAV_EXTRA_BYTES).refine((offset) => offset % 2 === 0, 'Início do áudio inválido.'),
+  sizeBytes: z.number().int().min(48).max(MAX_WAV_TRACK_BYTES),
+}).strict().superRefine((track, ctx) => {
+  const issue = (message: string) => ctx.addIssue({ code: 'custom', message });
+  if (track.frames > track.sampleRate * MAX_UPLOAD_SECONDS ||
+      Math.abs(track.durationSeconds - track.frames / track.sampleRate) > 1e-8) {
+    issue('Duração ou frames incompatíveis com a taxa de amostragem.');
+  }
+  const trailing = track.sizeBytes - track.dataOffset - track.frames * 4;
+  if (trailing < 0 || trailing > MAX_WAV_EXTRA_BYTES) issue('Tamanho incompatível com o áudio do WAV.');
+});
+
+export const mp3TrackSchema = z.object({
+  ...trackBase,
+  codec: z.literal('mp3'),
+  sampleRate: z.union(MP3_SAMPLE_RATES.map((rate) => z.literal(rate)) as [z.ZodLiteral<44_100>, z.ZodLiteral<48_000>]),
+  channels: z.union([z.literal(1), z.literal(2)]),
+  sizeBytes: z.number().int().positive().max(CODEC_PROFILES.mp3.maxBytes),
+}).strict().superRefine((track, ctx) => {
+  const issue = (message: string) => ctx.addIssue({ code: 'custom', message });
+  // MPEG audio frames excluding an Info/Xing/VBRI frame, times 1152. Priming and padding are not trimmed here.
+  if (track.frames % MPEG_L3_SAMPLES_PER_FRAME !== 0 ||
+      track.frames > track.sampleRate * MAX_UPLOAD_SECONDS + MAX_MP3_ALIGNMENT_FRAMES ||
+      Math.abs(track.durationSeconds - track.frames / track.sampleRate) > 1e-8) {
+    issue('Duração ou frames incompatíveis com o MP3.');
+  }
+  if (track.sizeBytes < (track.frames / MPEG_L3_SAMPLES_PER_FRAME) * mp3MinFrameBytes(track.sampleRate)) {
+    issue('Tamanho incompatível com a quantidade de frames MPEG.');
+  }
+});
+
+export const trackSchema = z.union([wavTrackSchema, mp3TrackSchema]);
+
+export type WavTrack = z.infer<typeof wavTrackSchema>;
+export type Mp3Track = z.infer<typeof mp3TrackSchema>;
+export type Track = z.infer<typeof trackSchema>;
+
+const trackNameKey = (name: string) => name.normalize('NFC').toLocaleLowerCase('pt-BR');
+
+export const uploadV3Schema = z.object({
+  ...metadata,
+  schemaVersion: z.literal(3),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+  confirmed: z.literal(true),
+  stems: z.array(trackSchema).min(MIN_TRACKS).max(MAX_TRACKS).superRefine((tracks, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (tracks.some((track, index) => track.id !== TRACK_IDS[index])) issue('Os identificadores das faixas devem seguir a ordem t1, t2, …');
+    if (new Set(tracks.map(({ name }) => trackNameKey(name))).size !== tracks.length) issue('Cada faixa precisa de um nome diferente.');
+    if (new Set(tracks.map(({ codec }) => codec)).size !== 1) issue('Todas as faixas precisam ter o mesmo formato.');
+    if (new Set(tracks.map(({ sampleRate }) => sampleRate)).size !== 1) issue('Todas as faixas precisam ter a mesma taxa de amostragem.');
+    const lengths = tracks.map(({ frames }) => frames);
+    if (Math.max(...lengths) - Math.min(...lengths) > Math.floor(MAX_TRACK_SKEW_SECONDS * tracks[0].sampleRate)) {
+      issue('A duração das faixas difere mais do que o permitido.');
+    }
+  }),
+}).strict();
+
+export type UploadInputV3 = z.infer<typeof uploadV3Schema>;
+export type AnyUploadInput = UploadInput | UploadInputV2 | UploadInputV3;
+
+/** v1 body has no schemaVersion; v2 and v3 declare it. Any other value falls to v2 and is rejected (strict). */
+export function selectUploadSchema(body: unknown): z.ZodType<AnyUploadInput> {
   const version = typeof body === 'object' && body !== null ? (body as { schemaVersion?: unknown }).schemaVersion : undefined;
-  return version === undefined ? uploadSchema : uploadV2Schema;
+  if (version === undefined) return uploadSchema;
+  return version === 3 ? uploadV3Schema : uploadV2Schema;
 }
 
 /**
  * Fail-closed gate: a codec can be reserved only if the backend validates its bytes.
  * Returns the stems narrowed to the byte-validated v1 PCM shape.
  */
-export function requirePublishableStems(stems: StemV2[]): StemV2[] {
+export function requirePublishableStems<T extends ManifestStem>(stems: T[]): T[] {
   for (const stem of stems) {
     if (!isPublishableCodec(stem.codec)) {
       throw new AppError(422, 'Este codec de áudio ainda não está habilitado para publicação.', { code: 'AUDIO_CODEC_NOT_ENABLED' });
@@ -156,21 +249,26 @@ export const listSchema = z.object({
 }).strict();
 
 export type StemManifest = z.infer<typeof stemSchema>;
-export type StemId = z.infer<typeof stemIdSchema>;
+export type StemId = z.infer<typeof canonicalStemIdSchema>;
+/** A canonical stem id (v1/v2) or a positional track id (v3). */
+export type AnyStemId = z.infer<typeof stemIdSchema>;
 export type RecordingMetadata = z.infer<typeof metadataSchema>;
 export type UploadInput = z.infer<typeof uploadSchema>;
 export type ListInput = z.infer<typeof listSchema>;
 
 export type UploadInputV2 = z.infer<typeof uploadV2Schema>;
 
+export type ManifestStem = StemV2 | Track;
+
 /**
  * Persisted manifests only ever hold byte-validated stems (see requirePublishableStems).
- * v1 holds PCM stems and is the only shape written today; v2 holds MP3 stems and is written only once a codec is enabled.
+ * v1 holds six PCM stems and v2 six MP3 CBR 256 stems (both from the browser separation); v3 holds the 2 to 8 named
+ * tracks of an imported multitrack, in the order the admin listed them.
  */
 export interface AudioManifest {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   recordingId: string;
   recordingVersion: string;
   model: UploadInput['model'];
-  stems: StemV2[];
+  stems: ManifestStem[];
 }
