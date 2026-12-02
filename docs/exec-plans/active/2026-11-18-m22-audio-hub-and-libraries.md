@@ -1,6 +1,6 @@
 # M22 — Central de Áudio e Bibliotecas (Demucs ONNX 6 Faixas + R2 + Bibliotecas Ministerial e LouvAIO)
 
-> **Decisão do responsável (2026-12-02): o LouvAIO não separa mais faixas.** A Biblioteca Ministerial aceita só multitracks importadas (MP3 ou WAV, 2 a 8 faixas nomeadas). O que este plano diz sobre separação no navegador deixa de valer como objetivo; R2 e bibliotecas continuam. Ver `docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`.
+> **Decisão do responsável (2026-12-02): o LouvAIO não separa mais faixas.** A Biblioteca Ministerial aceita só multitracks importadas (MP3 ou WAV, 2 a 10 faixas nomeadas). O que este plano diz sobre separação no navegador deixa de valer como objetivo; R2 e bibliotecas continuam. Ver `docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`.
 
 ## Objective
 

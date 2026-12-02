@@ -932,7 +932,7 @@ final class MinistryAudioDownloadManager {
           .recording;
 
   /// Validates a recording directory against its own `manifest.json`: schema,
-  /// exactly the six known stems (or the 2 to 8 imported tracks), exact sizes
+  /// exactly the six known stems (or the 2 to 10 imported tracks), exact sizes
   /// and (when [deep]) the SHA-256 of each file, read in bounded blocks.
   Future<_Check> _check(
     Directory dir, {

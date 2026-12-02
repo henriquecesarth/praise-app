@@ -125,7 +125,7 @@ describe('Ministry audio imported multitracks (schemaVersion 3) with the Firesto
     for (const unlisted of ['t3', 'vocals']) {
       await readJson(await api(`/uploads/${id}/stems/${unlisted}/upload-url`, 'POST'), 404);
     }
-    await readJson(await api(`/uploads/${id}/stems/t9/upload-url`, 'POST'), 400);
+    await readJson(await api(`/uploads/${id}/stems/t11/upload-url`, 'POST'), 400);
     const stored = (await db.collection('ministries').doc(ministryId).collection('audio_recordings').doc(id).get()).data()!;
     expect(stored.directAttempts).toBeUndefined();
   });

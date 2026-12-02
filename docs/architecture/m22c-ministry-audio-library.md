@@ -1,6 +1,6 @@
 # M22-C — Biblioteca Ministerial experimental
 
-> **Desde 2026-12-02** a publicação normal é de multitracks importadas (manifesto `schemaVersion` 3: 2 a 8 faixas nomeadas, WAV 16 bits estéreo ou MP3, até 600 s, transferência direta). A separação no navegador fica atrás de `VITE_MINISTRY_AUDIO_LOCAL_SEPARATION`, desligada por padrão; o Playwright `m22c` cobre a multitrack, e `M22C_LOCAL_SEPARATION=1` roda o fluxo anterior. O texto abaixo descreve a base v1. Contrato v3: `docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`.
+> **Desde 2026-12-02** a publicação normal é de multitracks importadas (manifesto `schemaVersion` 3: 2 a 10 faixas nomeadas, WAV 16 bits estéreo ou MP3, até 600 s, transferência direta). A separação no navegador fica atrás de `VITE_MINISTRY_AUDIO_LOCAL_SEPARATION`, desligada por padrão; o Playwright `m22c` cobre a multitrack, e `M22C_LOCAL_SEPARATION=1` roda o fluxo anterior. O texto abaixo descreve a base v1. Contrato v3: `docs/exec-plans/active/2026-12-02-audio-multitrack-importada.md`.
 
 O [M22-C.1](./m22c1-r2-development.md) descreve a extensão opcional por URLs assinadas e o procedimento de homologação do R2 privado.
 

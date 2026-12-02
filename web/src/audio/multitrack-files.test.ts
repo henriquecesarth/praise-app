@@ -50,7 +50,7 @@ describe('imported multitrack files', () => {
   });
 
   it('refuses bad names, mixed formats, other rates, long gaps and unsupported files with a clear message', async () => {
-    expect(() => validateTrackNames(['a'])).toThrow('de 2 a 8');
+    expect(() => validateTrackNames(['a'])).toThrow('de 2 a 10');
     expect(() => validateTrackNames(['a', ' '])).toThrow('faixa 2');
     expect(() => validateTrackNames(['Voz', 'voz'])).toThrow('duas faixas');
     const mp3 = fixtures[0]!.bytes;
@@ -102,7 +102,7 @@ describe('imported multitrack files', () => {
     await expect(prepared[1]!.wavBytes()).rejects.toThrow('não corresponde ao arquivo publicado');
   });
 
-  it('loads 2 to 8 named tracks into the mixer, in order', async () => {
+  it('loads 2 to 10 named tracks into the mixer, in order', async () => {
     polyfillBlobArrayBuffer();
     const mixer = new SixStemWebAudioMixerController({
       createAudioContext: () => ({
@@ -116,11 +116,11 @@ describe('imported multitrack files', () => {
       yieldToMainThread: async () => {},
       enableWavDownloads: false,
     });
-    const inputs = Array.from({ length: 8 }, (_, index) => ({ id: `t${index + 1}`, labelPtBr: `Faixa ${index + 1}`, sampleRate: 8000, wavBytes: wav(100) }));
+    const inputs = Array.from({ length: 10 }, (_, index) => ({ id: `t${index + 1}`, labelPtBr: `Faixa ${index + 1}`, sampleRate: 8000, wavBytes: wav(100) }));
     const snapshot = await mixer.loadStems(inputs);
     expect(snapshot.error).toBeNull();
     expect(snapshot.orderedStems.map((stem) => stem.labelPtBr)).toEqual(inputs.map((input) => input.labelPtBr));
-    expect(mixer.setStemSolo('t8', true).orderedStems.filter((stem) => stem.isAudible).map((stem) => stem.id)).toEqual(['t8']);
+    expect(mixer.setStemSolo('t10', true).orderedStems.filter((stem) => stem.isAudible).map((stem) => stem.id)).toEqual(['t10']);
     expect((await mixer.loadStems(inputs.slice(0, 2))).orderedStems).toHaveLength(2);
     expect((await mixer.loadStems(inputs.slice(0, 1))).state).toBe('error');
   });

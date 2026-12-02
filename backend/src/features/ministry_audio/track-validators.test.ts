@@ -82,8 +82,8 @@ const sized = (index: number, mpeg: number, sampleRate: 44_100 | 48_000 = 44_100
 describe('upload schema v3', () => {
   const accepts = (stems: unknown[]) => uploadV3Schema.safeParse(body(stems)).success;
 
-  it('takes 2 to 8 tracks', () => {
-    expect([1, 2, 8, 9].map((count) => accepts(tracks(count)))).toEqual([false, true, true, false]);
+  it('takes 2 to 10 tracks', () => {
+    expect([1, 2, 10, 11].map((count) => accepts(tracks(count)))).toEqual([false, true, true, false]);
     expect(selectUploadSchema(body(tracks(2)))).toBe(uploadV3Schema);
   });
 
@@ -132,6 +132,6 @@ describe('upload schema v3', () => {
   it('binds storage keys to the track id', () => {
     const base = `ministry-audio/min/${'a'.repeat(64)}/t8`;
     expect(() => assertSealKeys(`staging/${base}/1.mp3`, `objects/${base}.mp3`, 't8', 'mp3')).not.toThrow();
-    expect(() => assertFinalKey(`objects/ministry-audio/min/${'a'.repeat(64)}/t9.mp3`, undefined, 'mp3')).toThrow();
+    expect(() => assertFinalKey(`objects/ministry-audio/min/${'a'.repeat(64)}/t11.mp3`, undefined, 'mp3')).toThrow();
   });
 });

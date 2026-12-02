@@ -118,8 +118,8 @@ void main() {
       final playback =
           MinistryAudioPlayback.fromJson(_playback(_eight()), allowMp3: true);
       final m = playback.manifest;
-      expect(m.stems.map((s) => s.id), MinistryStemId.tracks);
-      expect(playback.tracks.map((t) => t.id), MinistryStemId.tracks);
+      expect(m.stems.map((s) => s.id), MinistryStemId.tracks.take(8));
+      expect(playback.tracks.map((t) => t.id), MinistryStemId.tracks.take(8));
       expect(m.frames, 1152 * 41);
       expect(m.stems[1].channels, 1);
       expect(m.codec, MinistryAudioCodec.mp3);
@@ -135,10 +135,18 @@ void main() {
           throwsA(_code(MinistryAudioContract.unsupportedCodecCode)));
     });
 
+    test('accepts ten tracks, the most a recording may carry', () {
+      final playback = MinistryAudioPlayback.fromJson(
+          _playback([for (var n = 1; n <= 10; n++) _track(n)]),
+          allowMp3: true);
+      expect(playback.manifest.stems.map((s) => s.id), MinistryStemId.tracks);
+      expect(playback.tracks.last.id, MinistryStemId.t10);
+    });
+
     test('rejects what the publication rules forbid', () {
       final bad = <String, List<Map<String, dynamic>>>{
         'one track': [_track(1)],
-        'nine tracks': [for (var n = 1; n <= 9; n++) _track(n)],
+        'eleven tracks': [for (var n = 1; n <= 11; n++) _track(n)],
         'ids out of order': [_track(2), _track(1)],
         'repeated name': [
           _track(1),
@@ -212,7 +220,7 @@ void main() {
         final first = await cache.ensureCached(
             ministryId: 'min_1', recordingId: recordingId);
         expect(first.fromCache, isFalse);
-        expect(first.recording.stemPaths.keys, MinistryStemId.tracks);
+        expect(first.recording.stemPaths.keys, MinistryStemId.tracks.take(8));
         expect(first.recording.stemPaths[MinistryStemId.t8],
             endsWith('/stem_t8.${mp3 ? 'mp3' : 'wav'}'));
         expect(first.stems.map((s) => s.name).first, 'Faixa 1');

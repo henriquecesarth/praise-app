@@ -3,7 +3,7 @@ package com.louvaio.louvaio_mobile.ministryaudio
 import java.io.IOException
 
 /**
- * Pure mixing core (no Android APIs): 2 to 8 PCM16 stereo stems -> one stereo
+ * Pure mixing core (no Android APIs): 2 to 10 PCM16 stereo stems -> one stereo
  * stream, on a single frame-based timeline.
  *
  * * Alignment: every block reads all the stems at the SAME frame position
@@ -29,7 +29,7 @@ class MixerCore(
     private val fadeIn: Boolean = true,
 ) {
     init {
-        require(sources.size in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS) { "two to eight sources required" }
+        require(sources.size in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS) { "two to ten sources required" }
         require(chunkFrames in 16..65_536)
     }
 
@@ -191,7 +191,7 @@ class MixerCore(
     }
 
     companion object {
-        /** Stems of a separated recording (and of the incremental MP3 feed); imported multitracks have 2 to 8. */
+        /** Stems of a separated recording (and of the incremental MP3 feed); imported multitracks have 2 to 10. */
         const val STEM_COUNT = 6
         const val DEFAULT_CHUNK_FRAMES = 1024
         const val DEFAULT_RAMP_MILLIS = 5

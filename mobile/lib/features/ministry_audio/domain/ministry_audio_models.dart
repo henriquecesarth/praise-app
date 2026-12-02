@@ -81,7 +81,7 @@ class MinistryAudioContract {
   // Imported multitracks (schema v3).
   static const String codecImportedMp3 = 'mp3';
   static const int minTracks = 2;
-  static const int maxTracks = 8;
+  static const int maxTracks = 10;
   static const int maxTrackNameLength = 40;
 
   /// Largest difference allowed between track lengths, in milliseconds.
@@ -149,7 +149,7 @@ String _asString(
 }
 
 /// Identity of one track: a canonical stem of a separated recording, or a
-/// position (`t1`..`t8`) of an imported multitrack. Only the constants below
+/// position (`t1`..`t10`) of an imported multitrack. Only the constants below
 /// exist, so identity is equality.
 final class MinistryStemId {
   const MinistryStemId._(this.name, this.index);
@@ -174,6 +174,8 @@ final class MinistryStemId {
   static const t6 = MinistryStemId._('t6', 5);
   static const t7 = MinistryStemId._('t7', 6);
   static const t8 = MinistryStemId._('t8', 7);
+  static const t9 = MinistryStemId._('t9', 8);
+  static const t10 = MinistryStemId._('t10', 9);
 
   /// The six canonical stems of a separated recording, in canonical order.
   static const List<MinistryStemId> values = [
@@ -181,7 +183,9 @@ final class MinistryStemId {
   ];
 
   /// The positions of an imported multitrack, in order.
-  static const List<MinistryStemId> tracks = [t1, t2, t3, t4, t5, t6, t7, t8];
+  static const List<MinistryStemId> tracks = [
+    t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, //
+  ];
 
   static const List<MinistryStemId> all = [...values, ...tracks];
 
@@ -550,7 +554,7 @@ class MinistryAudioModel {
 }
 
 /// Manifest. WAV v1 and MP3 v2: exactly six unique stems sharing codec, sample
-/// rate, frames and (for MP3) alignment. Imported v3: 2 to 8 named tracks
+/// rate, frames and (for MP3) alignment. Imported v3: 2 to 10 named tracks
 /// `t1`..`tN` sharing codec and sample rate, with lengths at most
 /// [MinistryAudioContract.maxTrackSkewMillis] apart.
 class MinistryAudioManifest {
@@ -662,7 +666,7 @@ class MinistryAudioManifest {
     if (raw is! List ||
         raw.length < MinistryAudioContract.minTracks ||
         raw.length > MinistryAudioContract.maxTracks) {
-      _invalid('a multitrack exige de 2 a 8 faixas');
+      _invalid('a multitrack exige de 2 a 10 faixas');
     }
     final tracks = [
       for (final item in raw)

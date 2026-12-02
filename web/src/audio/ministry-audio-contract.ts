@@ -45,9 +45,9 @@ export interface MinistryAudioMp3Stem {
   alignment: { encoderDelayFrames: number; paddingFrames: number; mpegAudioFrames: number; infoFrame: true };
 }
 
-/** Imported multitracks (manifest schemaVersion 3): 2 to 8 named tracks, published as sent. */
+/** Imported multitracks (manifest schemaVersion 3): 2 to 10 named tracks, published as sent. */
 export const MIN_MINISTRY_TRACKS = 2;
-export const MAX_MINISTRY_TRACKS = 8;
+export const MAX_MINISTRY_TRACKS = 10;
 export const MAX_MINISTRY_TRACK_NAME_LENGTH = 40;
 export const MAX_MINISTRY_TRACK_SKEW_SECONDS = 0.2;
 export const MAX_MINISTRY_MP3_TRACK_BYTES = 32 * 1024 * 1024;

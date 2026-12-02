@@ -22,7 +22,7 @@ object ImportedTracks {
     const val CODEC_WAV = "pcm_s16le"
     const val CODEC_MP3 = "mp3"
     const val MIN_TRACKS = 2
-    const val MAX_TRACKS = 8
+    const val MAX_TRACKS = 10
 
     /** Whole MPEG frames may declare this much more than the real audio, and a gapless decoder deliver this much less. */
     const val MP3_SLACK_FRAMES = Mp3Alignment.MAX_ALIGNMENT.toLong()

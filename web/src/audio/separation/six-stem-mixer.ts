@@ -12,9 +12,9 @@ import {
 } from './demucs-onnx-separator';
 import { clampFrame, framesToSeconds } from '../local-audio-transport';
 
-/** A canonical stem id of the browser separation, or the positional id (t1…t8) of an imported track. */
+/** A canonical stem id of the browser separation, or the positional id (t1…t10) of an imported track. */
 export type MixerTrackId = string;
-const IMPORTED_TRACK_ID = /^t[1-8]$/;
+const IMPORTED_TRACK_ID = /^t([1-9]|10)$/;
 const canonicalLabel = (id: MixerTrackId): string => (STEM_DISPLAY_LABELS_PT_BR as Record<string, string>)[id] ?? id;
 
 export type TargetAudioLibraryKind = 'ministry_library' | 'louvaio_library';
@@ -605,12 +605,12 @@ export class SixStemWebAudioMixerController {
     const pendingUrls: string[] = [];
 
     try {
-      // Either the six canonical stems or the 2 to 8 positional tracks (t1…tN) of an imported multitrack.
+      // Either the six canonical stems or the 2 to 10 positional tracks (t1…tN) of an imported multitrack.
       const imported = Array.isArray(stems) && stems.some((item) => IMPORTED_TRACK_ID.test(String(item?.id)));
-      if (imported ? stems.length < 2 || stems.length > 8 : !Array.isArray(stems) || stems.length !== CANONICAL_STEM_IDS.length) {
+      if (imported ? stems.length < 2 || stems.length > 10 : !Array.isArray(stems) || stems.length !== CANONICAL_STEM_IDS.length) {
         throw new AudioSeparationError(
           'INVALID_AUDIO',
-          imported ? 'Mixer requires 2 to 8 imported tracks.' : `Mixer requires exactly ${CANONICAL_STEM_IDS.length} canonical stems.`
+          imported ? 'Mixer requires 2 to 10 imported tracks.' : `Mixer requires exactly ${CANONICAL_STEM_IDS.length} canonical stems.`
         );
       }
       const order: readonly MixerTrackId[] = imported ? stems.map((_, index) => `t${index + 1}`) : CANONICAL_STEM_IDS;

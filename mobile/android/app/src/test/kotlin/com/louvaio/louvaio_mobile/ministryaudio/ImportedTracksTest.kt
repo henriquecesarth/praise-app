@@ -123,10 +123,10 @@ class ImportedTracksTest {
     )
 
     @Test
-    fun `prepares 8 WAV tracks, controls each one and refuses ids outside the recording`() {
+    fun `prepares 10 WAV tracks, controls each one and refuses ids outside the recording`() {
         val filesDir = tmp.newFolder("files")
         val dir = File(ministryRoot(filesDir), "recordings/$recording").apply { mkdirs() }
-        val tracks = (1..8).map { n ->
+        val tracks = (1..10).map { n ->
             val frames = 2000 - n
             File(dir, "stem_t$n.wav").writeBytes(wavWithList(frames, n * 10))
             mapOf("id" to "t$n", "frames" to frames, "dataOffset" to 56)
@@ -137,13 +137,13 @@ class ImportedTracksTest {
             assertTrue(prepared.errorCode, prepared.isOk)
             assertEquals(1999L, prepared.value!!["frames"])
             val session = mapOf("sessionId" to "session-0001")
-            assertTrue(bridge.callBlocking("setTrackSolo", session + mapOf("stem" to "t8", "enabled" to true)).isOk)
-            for (unknown in listOf("t9", "vocals")) {
+            assertTrue(bridge.callBlocking("setTrackSolo", session + mapOf("stem" to "t10", "enabled" to true)).isOk)
+            for (unknown in listOf("t11", "vocals")) {
                 val reply = bridge.callBlocking("setTrackGain", session + mapOf("stem" to unknown, "value" to 0.5))
                 assertEquals(MinistryAudioException.INVALID_ARGUMENT, reply.errorCode)
             }
             val snapshot = bridge.callBlocking("snapshot", session).value!!
-            assertEquals(List(7) { false } + true, snapshot["solo"])
+            assertEquals(List(9) { false } + true, snapshot["solo"])
             assertTrue(bridge.callBlocking("close", session).value!!["closed"] as Boolean)
         } finally {
             bridge.dispose()

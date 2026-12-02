@@ -1,10 +1,10 @@
-# Biblioteca Ministerial com multitracks importadas (2 a 8 faixas nomeadas)
+# Biblioteca Ministerial com multitracks importadas (2 a 10 faixas nomeadas)
 
 Base: `256a26d`. Estado em 2026-12-02: implementado, testado localmente, revisado e medido no tablet, **sem commit, push ou deploy**; falta o teste de escuta com export real do Moises.
 
 ## Decisões do responsável (2026-12-02)
 - A tarefa do MP3 único codificado no navegador foi cancelada.
-- **O LouvAIO não separa mais faixas.** A Biblioteca Ministerial aceita só multitracks importadas (Moises, estúdio, compradas), MP3 ou WAV, de 2 a 8 faixas nomeadas, publicadas como foram enviadas.
+- **O LouvAIO não separa mais faixas.** A Biblioteca Ministerial aceita só multitracks importadas (Moises, estúdio, compradas), MP3 ou WAV, de 2 a 10 faixas nomeadas, publicadas como foram enviadas.
 - A separação no navegador fica atrás de `VITE_MINISTRY_AUDIO_LOCAL_SEPARATION`, desligada por padrão, sem apagar código; com ela desligada o modelo ONNX não é baixado. Remover a separação e o LAME é tarefa própria, futura.
 - Gravações já publicadas (6 faixas, WAV v1 e MP3 v2) continuam tocando, sem migração.
 - WAV: só 16 bits estéreo. Diferença de duração entre faixas: até 0,2 s.
@@ -13,7 +13,7 @@ Base: `256a26d`. Estado em 2026-12-02: implementado, testado localmente, revisad
 - A memória da web é medida durante o teste de escuta.
 
 ## Contrato (manifesto `schemaVersion` 3)
-- 2 a 8 faixas `t1`…`tN`, na ordem escolhida; nome de 1 a 40 caracteres, único sem diferenciar maiúsculas; um só codec e uma só taxa.
+- 2 a 10 faixas `t1`…`tN`, na ordem escolhida; nome de 1 a 40 caracteres, único sem diferenciar maiúsculas; um só codec e uma só taxa.
 - `pcm_s16le`: 8 a 48 kHz, estéreo, blocos RIFF extras aceitos (até 1 MiB antes e depois), `dataOffset`.
 - `mp3`: MPEG-1 Layer III, 44,1 ou 48 kHz, mono ou estéreo, CBR ou VBR, até 32 MiB; `frames` = quadros MPEG de áudio × 1152.
 - Até 600 s; faixas começam no quadro 0 e as curtas são completadas com silêncio. Exige transferência direta.
@@ -22,8 +22,8 @@ Base: `256a26d`. Estado em 2026-12-02: implementado, testado localmente, revisad
 
 ## Implementado
 - Backend: schema v3, validador permissivo de MP3 e de WAV (`track-validators.ts`), manifesto, serviço e armazenamentos.
-- Web: formulário de multitrack com nomes sugeridos (inclusive a partir do nome do arquivo), validações com mensagens, publicação sem conversão, reprodução v3, mixer de 2 a 8 faixas.
-- Android: leitura de MP3 ligada por padrão (`LOUVAIO_EXPERIMENTAL_MP3_AUDIO=false` desliga; o incremental continua desligado); parser v3, cache próprio (v1/v2 inalterados), mixer, motor e ponte para 2 a 8 faixas. MP3 importado é decodificado inteiro para arquivo temporário antes de tocar; WAV é lido direto do cache.
+- Web: formulário de multitrack com nomes sugeridos (inclusive a partir do nome do arquivo), validações com mensagens, publicação sem conversão, reprodução v3, mixer de 2 a 10 faixas.
+- Android: leitura de MP3 ligada por padrão (`LOUVAIO_EXPERIMENTAL_MP3_AUDIO=false` desliga; o incremental continua desligado); parser v3, cache próprio (v1/v2 inalterados), mixer, motor e ponte para 2 a 10 faixas. MP3 importado é decodificado inteiro para arquivo temporário antes de tocar; WAV é lido direto do cache.
 
 ## Validação (2026-12-02)
 - Backend: build PASS; unitários 2966/2968, com 2 falhas de permissão de arquivo específicas do Windows em script não alterado (`m22c5d-r2-mp3-e2e-core`); integração `ministry_audio` no emulador 58 PASS, 1 ignorado.
@@ -47,9 +47,10 @@ Lenovo TB-J616F, APK **debug** (flavor `vocal`), 8 faixas MP3 sintéticas de 600
 - Corrigido depois, achado na correção: o mixer da web limitava em 600 s cravados e recusaria um MP3 de 600 s aceito na publicação (quadros MPEG inteiros).
 - Revalidação: backend build PASS, `ministry_audio` unitários 301/301 e integração 58 PASS, 1 ignorado; web `tsc` PASS, testes `ministry|multitrack` 97/97. As correções não passaram por nova revisão.
 - M1 (a API aceitava reservas v1/v2 de 6 faixas): resolvido por decisão do responsável, com recusa e teste.
-- Nomes do Moises confirmados com um export real (`<música>-<instrumento>-<tom> major|minor-<n>bpm-<n>hz`): o export tem **9 faixas** (Lead Vocals, Background Vocals, Drums, Bass, Guitars, Piano, Keys, Strings, Other), acima do limite de 8; publicação depende de decisão do responsável.
+- Nomes do Moises confirmados com um export real (`<música>-<instrumento>-<tom> major|minor-<n>bpm-<n>hz`): o export tem **9 faixas** (Lead Vocals, Background Vocals, Drums, Bass, Guitars, Piano, Keys, Strings, Other), acima do limite inicial de 8.
+- **Decisão do responsável (2026-12-02): o limite subiu para 10 faixas** (`t1`…`t10`), em backend, web e Android. Os registros de validação e de medição acima desta linha foram feitos com o limite de 8. Revalidação com 10: web `tsc` e testes ministeriais e multitrack 105/105; backend build, unitários 301/301 e integração 59 PASS, 1 ignorado; `flutter analyze` limpo e testes de áudio 312/312. O disco do computador encheu durante a primeira rodada; com autorização, `mobile/build` e temporários foram apagados.
 - Revalidação dessas mudanças: web `tsc`, vitest 1802/1802 e `vite build --mode test` PASS; backend build PASS, unitários `ministry_audio` e bancada de selagem 314/314, integração (áudio, `m22c5d`, `m22s31`) 81 PASS, 3 ignorados; Playwright `m22c` 1/1 e, com separação, 3/3 PASS. Na suíte unitária completa seguem as 2 falhas de permissão do Windows; a da bancada de selagem passou isolada.
-- Abertos: M2 (memória do mixer web com 8 faixas de 600 s, estimada em até 1,8 GB, não medida); L2 (pré-validação web mais branda que o servidor em CRC e sobra de 1 MiB); L3 (reserva com tentativas esgotadas fica presa até expirar); L4 (MP3 de outros codificadores no aparelho: verificar com o export real); L5 (E2E do R2 e comentários desatualizados); L7 (lacunas de teste).
+- Abertos: M2 (memória do mixer web: estimativa só do áudio decodificado de até 2,3 GB com 10 faixas de 600 s e cerca de 950 MB para 9 faixas de 5 min; a medir na escuta); L2 (pré-validação web mais branda que o servidor em CRC e sobra de 1 MiB); L3 (reserva com tentativas esgotadas fica presa até expirar); L4 (MP3 de outros codificadores no aparelho: verificar com o export real); L5 (E2E do R2 e comentários desatualizados); L7 (lacunas de teste).
 
 ## Pendente
 - Próxima tarefa (fora deste plano): reprodução MP3 incremental do S4.2 com multitracks, meta de abertura abaixo de 5 s.

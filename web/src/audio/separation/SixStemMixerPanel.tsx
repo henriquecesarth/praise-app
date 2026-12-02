@@ -394,7 +394,7 @@ export function SixStemMixerPanel({
                 }}
               >
                 <strong>
-                  {ch.labelPtBr}{/^t[1-8]$/.test(ch.id) ? '' : ` (${ch.id})`}
+                  {ch.labelPtBr}{/^t([1-9]|10)$/.test(ch.id) ? '' : ` (${ch.id})`}
                 </strong>
                 <span
                   data-testid={`m22b-stem-audible-${stemId}`}

@@ -8,7 +8,7 @@ import {
 /** The six fixed ids of manifest schemaVersion 1 and 2. */
 export const STEM_IDS = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'] as const;
 export const MIN_TRACKS = 2;
-export const MAX_TRACKS = 8;
+export const MAX_TRACKS = 10;
 /** Largest difference between the longest and the shortest track of an imported multitrack. */
 export const MAX_TRACK_SKEW_SECONDS = 0.2;
 export const MAX_TRACK_NAME_LENGTH = 40;
@@ -18,7 +18,7 @@ export { MAX_WAV_EXTRA_BYTES };
 /** An imported WAV keeps its own chunks, so its file may exceed the canonical size by the allowed extras. */
 export const MAX_WAV_TRACK_BYTES = 48_000 * MAX_UPLOAD_SECONDS * 4 + 2 * MAX_WAV_EXTRA_BYTES;
 /** Positional ids of imported tracks (manifest schemaVersion 3): t1 is the first track the admin listed. */
-export const TRACK_IDS = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] as const;
+export const TRACK_IDS = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10'] as const;
 const canonicalStemIdSchema = z.enum(STEM_IDS);
 /** Any id a route or a storage key may carry; the manifest of the recording decides which ones actually exist. */
 export const stemIdSchema = z.union([canonicalStemIdSchema, z.enum(TRACK_IDS)]);
@@ -143,7 +143,7 @@ export const uploadV2Schema = z.object({
   ),
 }).strict();
 
-// ---- Manifest schemaVersion 3: imported multitracks, 2 to 8 named tracks, published exactly as sent ----
+// ---- Manifest schemaVersion 3: imported multitracks, 2 to 10 named tracks, published exactly as sent ----
 
 const trackName = z.string().trim().min(1).max(MAX_TRACK_NAME_LENGTH)
   .refine((name) => !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name), 'O nome da faixa tem caracteres inválidos.');
@@ -262,7 +262,7 @@ export type ManifestStem = StemV2 | Track;
 
 /**
  * Persisted manifests only ever hold byte-validated stems (see requirePublishableStems).
- * v1 holds six PCM stems and v2 six MP3 CBR 256 stems (both from the browser separation); v3 holds the 2 to 8 named
+ * v1 holds six PCM stems and v2 six MP3 CBR 256 stems (both from the browser separation); v3 holds the 2 to 10 named
  * tracks of an imported multitrack, in the order the admin listed them.
  */
 export interface AudioManifest {

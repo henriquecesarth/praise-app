@@ -62,9 +62,9 @@ enum class StemId(override val wireName: String) : StemKey {
     override val index: Int get() = ordinal
 }
 
-/** Positional ids of an imported multitrack (2 to 8 named tracks): `t1` is the first one listed. */
+/** Positional ids of an imported multitrack (2 to 10 named tracks): `t1` is the first one listed. */
 enum class TrackId : StemKey {
-    T1, T2, T3, T4, T5, T6, T7, T8;
+    T1, T2, T3, T4, T5, T6, T7, T8, T9, T10;
 
     override val wireName: String get() = "t${ordinal + 1}"
     override val index: Int get() = ordinal

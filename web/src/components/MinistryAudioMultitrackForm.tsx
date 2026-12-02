@@ -23,7 +23,7 @@ interface PublicationAttempt {
   uploadId?: string;
 }
 
-/** Publication of a multitrack that is already separated: 2 to 8 files, sent exactly as chosen. */
+/** Publication of a multitrack that is already separated: 2 to 10 files, sent exactly as chosen. */
 export function MinistryAudioMultitrackForm({ ministryId, userId, onCancel, onPublished }: {
   ministryId: string;
   userId: string;

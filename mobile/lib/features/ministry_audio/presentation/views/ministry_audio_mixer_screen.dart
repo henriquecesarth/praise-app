@@ -37,6 +37,8 @@ const _trackColors = <Color>[
   Color(0xFF6D4C41),
   Color(0xFF1E88E5),
   Color(0xFF7CB342),
+  Color(0xFFFFB300),
+  Color(0xFF546E7A),
 ];
 
 /// User-facing text for a failure code (never raw native/exception text).
