@@ -60,6 +60,10 @@ Lenovo TB-J616F, APK **debug** (flavor `vocal`), 8 faixas MP3 sintéticas de 600
 - Versões antigas do app diante de uma gravação v3: recusa esperada; no aparelho, **Unknown / Not yet verified**.
 - Publicação em produção: não validada. Termos de uso e revisão jurídica continuam pendentes para o lançamento pago.
 
+## Commit e CI (2026-12-02)
+- `630afd3` enviado (push normal): Backend CI e Web CI PASS; o CI de staging falhou no `flutter analyze` porque o commit levou a variante R2 antiga (M22-D-E2) de `m22_e1_ministry_audio_test.dart`, que importa `integration_test/support/`, não rastreado.
+- Correção: o arquivo volta ao conteúdo de `256a26d` no repositório; a variante R2 continua como alteração local, não commitada. `flutter analyze` numa cópia limpa (só arquivos rastreados) sem problemas.
+
 ## Comandos
 - E2E (em `backend/`, com Java 21): `npx --no-install firebase emulators:exec --only firestore,auth --project demo-louvaio-unit --config d2b-emulator.config.json "cd ..\web && npx --no-install playwright test -c playwright.m22c.config.ts"`.
 - Integração de áudio: `npx firebase-tools emulators:exec --only firestore --project demo-louvaio --config ..\firebase.json "npx vitest run --config vitest.integration.config.ts src/features/ministry_audio"`.
