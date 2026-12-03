@@ -52,12 +52,24 @@ Lenovo TB-J616F, APK **debug** (flavor `vocal`), 8 faixas MP3 sintéticas de 600
 - Revalidação dessas mudanças: web `tsc`, vitest 1802/1802 e `vite build --mode test` PASS; backend build PASS, unitários `ministry_audio` e bancada de selagem 314/314, integração (áudio, `m22c5d`, `m22s31`) 81 PASS, 3 ignorados; Playwright `m22c` 1/1 e, com separação, 3/3 PASS. Na suíte unitária completa seguem as 2 falhas de permissão do Windows; a da bancada de selagem passou isolada.
 - Abertos: M2 (memória do mixer web: estimativa só do áudio decodificado de até 2,3 GB com 10 faixas de 600 s e cerca de 950 MB para 9 faixas de 5 min; a medir na escuta); L2 (pré-validação web mais branda que o servidor em CRC e sobra de 1 MiB); L3 (reserva com tentativas esgotadas fica presa até expirar); L4 (MP3 de outros codificadores no aparelho: verificar com o export real); L5 (E2E do R2 e comentários desatualizados); L7 (lacunas de teste).
 
+## Publicação pela web e preparo da escuta (2026-12-03)
+Backend, emuladores, simulador direto e Vite locais; navegador Chromium do Playwright, sem janela; Windows com 8 GB. APK debug `vocal` de `mobile/integration_test/m22f_multitrack_manual_test.dart` (sessão manual).
+- Publicação pela interface: sintética de 8 faixas × 600 s em 12,6 s e export do Moises (9 faixas, 4:18,8, 48 kHz) em 11,4 s, PASS. Os 9 nomes do Moises vieram sugeridos: Backing vocal, Baixo, Bateria, Guitarra, Teclado, Voz, Outros, Piano, Cordas.
+- Abertura e memória na web (processo da aba, memória privada; pico / durante a reprodução de 60 s / 5 s após fechar o mixer):
+  - sintética 8 × 600 s: abre em 35,3 s; 2358 / ~1750 / 1748 MB (não liberou nos 5 s observados);
+  - Moises 9 × 4:18,8: abre em 20,4 s; 1378 / ~1090 / 205 MB;
+  - antiga WAV v1: abre em 1,5 s; pico 236 MB; antiga MP3 v2: abre em 2,3 s; pico 284 MB (30 s cada, tocadas até o fim).
+  - Nenhuma requisição `.onnx` ou `.wasm`.
+- Tablet, aberturas sem reprodução, gravações v1, v2, 8 e 9 faixas todas `ready`: antiga WAV 2,2 s; antiga MP3 4,4 s; sintética 57,6 s com download e 61,1 s em cache; Moises 31,3 s com download e 33,1 s em cache. **Não comparável à medição de 2026-12-02** (24,6 s): o aparelho tinha um vídeo em janela flutuante, carga média 26 e troca quase cheia (142 MB livres de 2,1 GB). A causa da diferença é **Unknown / Not yet verified**; repetir com o aparelho livre.
+- Login por senha na web local retorna 500; a escuta na web usa token do emulador. Causa **Unknown / Not yet verified**.
+- Escuta humana no tablet (2026-12-03): o responsável informou que testou e está tudo ok. O log do aparelho nesse intervalo mostra o Portas Abertas aberto do cache em 32 s, tocado por 3 min 42 s, pausado e fechado, sem erro; não registra reprodução das outras gravações no aparelho. Depois de reiniciar o app, o mesmo cache abriu em 17,6 s.
+- Limpeza a pedido do responsável: a sintética e as duas antigas foram arquivadas na biblioteca local e apagadas do cache do tablet; ficou o Portas Abertas.
+
 ## Pendente
 - Próxima tarefa (fora deste plano): reprodução MP3 incremental do S4.2 com multitracks, meta de abertura abaixo de 5 s.
-- Export real do Moises (fornecido pelo responsável): publicação, nomes sugeridos e escuta. O padrão de nome do Moises é **Unknown / Not yet verified**.
-- Gravações antigas v1 WAV e v2 MP3 abertas no aparelho e na web depois da mudança: no aparelho NOT_EXECUTED.
+- Repetição dos tempos de abertura no tablet com o aparelho livre (entra na tarefa do MP3 incremental).
 - `web/e2e/m22c-r2-ministry-audio.spec.ts` (R2 real) ainda usa o formulário removido de 6 WAVs; precisa ser portado.
-- Commit, push, CI e deploy (dependem de autorização).
+- Commit das ferramentas de 2026-12-03, push e deploy (dependem de autorização).
 - Versões antigas do app diante de uma gravação v3: recusa esperada; no aparelho, **Unknown / Not yet verified**.
 - Publicação em produção: não validada. Termos de uso e revisão jurídica continuam pendentes para o lançamento pago.
 
