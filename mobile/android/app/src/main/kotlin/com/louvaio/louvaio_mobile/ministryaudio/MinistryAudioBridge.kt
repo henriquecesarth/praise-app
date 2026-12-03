@@ -199,11 +199,13 @@ class MinistryAudioBridge(
         val isImported = a.containsKey(K_TRACKS)
         val isMp3 = !isImported && a.containsKey(K_CODEC)
         val wantsStreaming = isMp3 && a.containsKey(K_STRATEGY)
+        val wantsImportedStreaming = isImported && a.containsKey(K_STRATEGY)
         val base = setOf(K_SESSION, K_USER, K_MINISTRY, K_RECORDING, K_RATE, K_FRAMES)
         val mp3Keys = base + setOf(K_CODEC, K_DELAY, K_PADDING, K_MPEG)
         exactKeys(
             a,
             when {
+                wantsImportedStreaming -> base + setOf(K_CODEC, K_TRACKS, K_STRATEGY)
                 isImported -> base + setOf(K_CODEC, K_TRACKS)
                 wantsStreaming -> mp3Keys + setOf(K_STRATEGY, K_STEMS)
                 isMp3 -> mp3Keys
@@ -231,7 +233,7 @@ class MinistryAudioBridge(
             if (!al.isConsistent(frames)) arg("Alinhamento MP3 inválido.")
             alignment = al
         }
-        val imported = if (isImported) importedArg(a, rate, frames) else null
+        val imported = if (isImported) importedArg(a, rate, frames, wantsImportedStreaming) else null
         val keys: List<StemKey> = imported?.tracks?.map { it.id } ?: StemId.values().toList()
 
         // A prepare cancelled while it was still queued must not replace (and so close) the current session.
@@ -274,7 +276,13 @@ class MinistryAudioBridge(
             val token = pending ?: PrepareToken(id)
             streaming = openStreaming(directory, ministryRoot, rate.toInt(), frames, alignment, expectations, token, report, verified)
         }
-        if (expectations != null) report["strategy"] = if (streaming != null) STRATEGY_INCREMENTAL else STRATEGY_FULL
+        if (imported != null && wantsImportedStreaming) {
+            val token = pending ?: PrepareToken(id)
+            streaming = openImportedStreaming(directory, ministryRoot, rate.toInt(), frames, imported.tracks, token, report)
+        }
+        if (expectations != null || wantsImportedStreaming) {
+            report["strategy"] = if (streaming != null) STRATEGY_INCREMENTAL else STRATEGY_FULL
+        }
         if (alignment != null && streaming == null) {
             val support = mp3 ?: throw MinistryAudioException(MinistryAudioException.MP3_UNSUPPORTED, "MP3 indisponível.")
             val token = pending ?: PrepareToken(id)
@@ -293,12 +301,18 @@ class MinistryAudioBridge(
                 throw e
             }
         }
-        if (imported != null && imported.mp3) {
+        if (imported != null && imported.mp3 && streaming == null) {
             val support = mp3 ?: throw MinistryAudioException(MinistryAudioException.MP3_UNSUPPORTED, "MP3 indisponível.")
             val dir = File(File(ministryRoot, TEMP_DIR), id)
             tempDir = dir
             try {
-                decodeImported(support, directory, ministryRoot, dir, rate.toInt(), frames, imported.tracks, pending ?: PrepareToken(id))
+                val token = pending ?: PrepareToken(id)
+                decodeImported(support, directory, ministryRoot, dir, rate.toInt(), frames, imported.tracks, token)
+                // Falling back from streaming: the full decode reopened the files by path.
+                if (wantsImportedStreaming) {
+                    val files = MinistryAudioPaths.resolve(directory, ministryRoot, "mp3", imported.tracks.map { it.id })
+                    imported.tracks.forEach { requireUnchanged(files.getValue(it.id), it.expected!!, token) }
+                }
                 loadDir = dir
             } catch (e: Throwable) {
                 deleteTree(dir)
@@ -400,6 +414,57 @@ class MinistryAudioBridge(
         }
         report["indexMs"] = millisSince(started)
         stems.forEach { verified[it.file] = it.index }
+        return startStreaming(stems, rate, frames, alignment, token, report)
+    }
+
+    /**
+     * [openStreaming] for an imported multitrack: every MP3 track is validated and indexed (a few at a time) while this
+     * device is calibrated for the first time, then all of them start decoding. Same fallback rule.
+     */
+    private fun openImportedStreaming(
+        directory: File,
+        allowedRoot: File,
+        rate: Int,
+        frames: Long,
+        tracks: List<ImportedTrack>,
+        token: PrepareToken,
+        report: MutableMap<String, Any?>,
+    ): StreamingFeed? {
+        val started = System.nanoTime()
+        val files = MinistryAudioPaths.resolve(directory, allowedRoot, "mp3", tracks.map { it.id })
+        val indexed = arrayOfNulls<ImportedMp3>(tracks.size)
+        // Only warms the calibration up while the files are read; its outcome is asked for again below.
+        val warmUp = mp3?.incremental?.let { support ->
+            Thread({ runCatching { support.calibration.requireVerified { token.cancelled } } }, "$DECODE_THREAD-calibration")
+                .apply { isDaemon = true; start() }
+        }
+        try {
+            inParallel(tracks, minOf(INDEX_THREADS, tracks.size), token) { track, stop ->
+                indexed[track.id.ordinal] =
+                    ImportedMp3Indexer.index(files.getValue(track.id), rate, track.frames, track.expected!!, stop)
+            }
+            report["indexMs"] = (System.nanoTime() - started) / 1_000_000
+        } finally {
+            warmUp?.let { joinAll(listOf(it)) }
+        }
+        val stems = tracks.map { track ->
+            val own = indexed[track.id.ordinal]!!
+            IncrementalStem(files.getValue(track.id), own.index, own.layout)
+        }
+        return startStreaming(stems, rate, frames, null, token, report)
+    }
+
+    /** Calibrates the device and buffers one second of every stem. Null only when the device cannot stream. */
+    private fun startStreaming(
+        stems: List<IncrementalStem>,
+        rate: Int,
+        frames: Long,
+        alignment: Mp3Alignment?,
+        token: PrepareToken,
+        report: MutableMap<String, Any?>,
+    ): StreamingFeed? {
+        fun cancelled() = MinistryAudioException(MinistryAudioException.CANCELLED, "Preparação cancelada.")
+        fun millisSince(t: Long) = (System.nanoTime() - t) / 1_000_000
 
         // Only after the bytes were verified: a device that cannot stream still never plays unverified files.
         val support = mp3?.incremental
@@ -408,7 +473,7 @@ class MinistryAudioBridge(
             return null
         }
 
-        started = System.nanoTime()
+        var started = System.nanoTime()
         val decoderName = try {
             support.calibration.requireVerified { token.cancelled }
         } catch (e: MinistryAudioException) {
@@ -461,26 +526,27 @@ class MinistryAudioBridge(
         token: PrepareToken,
     ) {
         val files = MinistryAudioPaths.resolve(directory, allowedRoot, "mp3")
-        for (stem in StemId.values()) {
-            val expected = expectations.getValue(stem)
-            val digest = MessageDigest.getInstance("SHA-256")
-            var size = 0L
-            files.getValue(stem).inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    if (token.cancelled) {
-                        throw MinistryAudioException(MinistryAudioException.CANCELLED, "Preparação cancelada.")
-                    }
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                    size += n
+        for (stem in StemId.values()) requireUnchanged(files.getValue(stem), expectations.getValue(stem), token)
+    }
+
+    private fun requireUnchanged(file: File, expected: Mp3StemExpectation, token: PrepareToken) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var size = 0L
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                if (token.cancelled) {
+                    throw MinistryAudioException(MinistryAudioException.CANCELLED, "Preparação cancelada.")
                 }
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+                size += n
             }
-            val sha = digest.digest().joinToString("") { "%02x".format(it) }
-            if (size != expected.sizeBytes || sha != expected.sha256) {
-                throw MinistryAudioException(MinistryAudioException.MP3_INVALID, "Arquivo alterado durante a preparação.")
-            }
+        }
+        val sha = digest.digest().joinToString("") { "%02x".format(it) }
+        if (size != expected.sizeBytes || sha != expected.sha256) {
+            throw MinistryAudioException(MinistryAudioException.MP3_INVALID, "Arquivo alterado durante a preparação.")
         }
     }
 
@@ -498,11 +564,15 @@ class MinistryAudioBridge(
         return StemId.values().associateWith { id ->
             val entry = stems[id.wireName] as? Map<*, *> ?: arg("Faixa ausente.")
             exactKeys(entry, setOf(K_SIZE, K_SHA))
-            val size = longArg(entry, K_SIZE)
-            val sha = entry[K_SHA] as? String
-            if (size <= 0 || sha == null || !SHA256.matches(sha)) arg("Faixa inválida.")
-            Mp3StemExpectation(size, sha)
+            expectationArg(entry)
         }
+    }
+
+    private fun expectationArg(entry: Map<*, *>): Mp3StemExpectation {
+        val size = longArg(entry, K_SIZE)
+        val sha = entry[K_SHA] as? String
+        if (size <= 0 || sha == null || !SHA256.matches(sha)) arg("Faixa inválida.")
+        return Mp3StemExpectation(size, sha)
     }
 
     private fun close(a: Map<*, *>): Map<String, Any?> {
@@ -817,16 +887,22 @@ class MinistryAudioBridge(
     private class Imported(val mp3: Boolean, val tracks: List<ImportedTrack>)
 
     /** The track list of an imported multitrack; [frames] must be the length of the longest track. */
-    private fun importedArg(a: Map<*, *>, rate: Long, frames: Long): Imported {
+    private fun importedArg(a: Map<*, *>, rate: Long, frames: Long, streaming: Boolean): Imported {
         val codec = a[K_CODEC]
         if (codec != ImportedTracks.CODEC_WAV && codec != ImportedTracks.CODEC_MP3) arg("Codec não suportado.")
         val isMp3 = codec == ImportedTracks.CODEC_MP3
+        if (streaming && (!isMp3 || a[K_STRATEGY] != STRATEGY_INCREMENTAL)) arg("Estratégia inválida.")
+        val entryKeys = when {
+            streaming -> setOf(K_ID, K_FRAMES, K_SIZE, K_SHA)
+            isMp3 -> setOf(K_ID, K_FRAMES)
+            else -> setOf(K_ID, K_FRAMES, K_DATA_OFFSET)
+        }
         val limit = rate * WavV1.MAX_SECONDS + if (isMp3) ImportedTracks.MP3_SLACK_FRAMES else 0
         val list = a[K_TRACKS] as? List<*> ?: arg("Faixas ausentes.")
         if (list.size !in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS) arg("Faixas inválidas.")
         val tracks = list.mapIndexed { index, raw ->
             val entry = raw as? Map<*, *> ?: arg("Faixa inválida.")
-            exactKeys(entry, if (isMp3) setOf(K_ID, K_FRAMES) else setOf(K_ID, K_FRAMES, K_DATA_OFFSET))
+            exactKeys(entry, entryKeys)
             val id = TrackId.values()[index]
             if (entry[K_ID] != id.wireName) arg("Faixa fora de ordem.")
             val own = longArg(entry, K_FRAMES)
@@ -835,7 +911,7 @@ class MinistryAudioBridge(
             if (!isMp3 && (offset < WavV1.HEADER_BYTES || offset > ImportedTracks.MAX_WAV_EXTRA_BYTES || offset % 2 != 0L)) {
                 arg("Faixa inválida.")
             }
-            ImportedTrack(id, own, offset)
+            ImportedTrack(id, own, offset, if (streaming) expectationArg(entry) else null)
         }
         if (tracks.maxOf { it.frames } != frames) arg("Manifesto de áudio inválido.")
         return Imported(isMp3, tracks)
@@ -893,6 +969,9 @@ class MinistryAudioBridge(
         const val MP3_CODEC = "mp3_cbr256"
         const val TEMP_DIR = "pcm_tmp"
         private const val SPACE_RESERVE_BYTES = 64L * 1024 * 1024
+
+        /** Imported tracks validated at the same time before streaming. */
+        private const val INDEX_THREADS = 4
         private const val K_FRAME = "frame"
         private const val K_STEM = "stem"
         private const val K_VALUE = "value"

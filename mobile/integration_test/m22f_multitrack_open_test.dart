@@ -1,14 +1,13 @@
 // ignore_for_file: deprecated_member_use
 // Plan 2026-12-02: an imported multitrack on a real device. Opening time with the files cached, memory, CPU while
-// playing and the alignment between tracks in the decoded audio. Local only: Auth/Firestore EMULATORS and the
+// playing, pause, seek and end of song. Local only: Auth/Firestore EMULATORS and the
 // signed-object simulator of `backend/scripts/m22f-multitrack-open-server.ts` through `adb reverse`, so the
 // authorizations measured here do NOT include object-storage latency. Real providers, repository, Dio transport,
 // cache, channel and native engine. Prints `E5 ...` lines only.
 //
-//   flutter test integration_test/m22f_multitrack_open_test.dart --flavor qa -d <device>
+//   flutter test integration_test/m22f_multitrack_open_test.dart --flavor <flavor with google-services> -d <device>
 //     --dart-define=MINISTRY_AUDIO_LIBRARY=true [--dart-define=E5_OPENINGS=5] [--dart-define=E5_PLAY_SECONDS=60]
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -53,23 +52,6 @@ int _cpuTicks() {
   final stat = File('/proc/self/stat').readAsStringSync();
   final fields = stat.substring(stat.lastIndexOf(')') + 2).split(' ');
   return int.parse(fields[11]) + int.parse(fields[12]);
-}
-
-/// First frame of the click expected at [second] in a canonical WAV, or -1.
-int _clickFrame(File wav, int rate, int second) {
-  final file = wav.openSync();
-  try {
-    final from = second * rate - rate ~/ 2;
-    file.setPositionSync(44 + from * 4);
-    final bytes = file.readSync(rate * 4);
-    final data = ByteData.sublistView(Uint8List.fromList(bytes));
-    for (var i = 0; i * 4 + 1 < bytes.length; i++) {
-      if (data.getInt16(i * 4, Endian.little).abs() > 1966) return from + i; // 6 % of full scale
-    }
-    return -1;
-  } finally {
-    file.closeSync();
-  }
 }
 
 void main() {
@@ -185,22 +167,14 @@ void main() {
 
     await open('measure');
     final rate = controller.debugState.sampleRate;
-    final session = controller.debugState.sessionId!;
-    final decoded = <String, File>{};
+    // Playing while decoding writes no PCM: no WAV may exist for this MP3 set. (Alignment between tracks is checked
+    // sample by sample by the instrumented ImportedMp3DeviceTest.)
+    var wavFiles = 0;
     await for (final e in Directory('$filesDir/ministry_audio_library').list(recursive: true, followLinks: false)) {
-      final name = e.uri.pathSegments.last;
-      if (e is File && e.path.contains(session) && name.startsWith('stem_t') && name.endsWith('.wav')) {
-        decoded[name.substring(5, name.length - 4)] = e;
-      }
+      if (e is File && e.path.endsWith('.wav')) wavFiles++;
     }
-    _log('DECODED files=${decoded.length}/${controller.debugState.channels.length}'); // not fatal: keep measuring
-    for (final second in decoded.isEmpty ? <int>[] : [1, 300, 599]) {
-      final frames = {for (final id in decoded.keys.toList()..sort()) id: _clickFrame(decoded[id]!, rate, second)};
-      final found = frames.values.where((f) => f >= 0).toList()..sort();
-      _log('CLICK second=$second found=${found.length}/${frames.length} '
-          'spreadSamples=${found.isEmpty ? -1 : found.last - found.first} '
-          'offsets=${frames.entries.map((e) => '${e.key}:${e.value < 0 ? '-' : e.value - second * rate}').join(',')}');
-    }
+    _log('TEMPPCM wavFiles=$wavFiles');
+    expect(wavFiles, 0);
 
     Future<void> measure(String label, int seconds) async {
       await controller.refresh();
@@ -226,6 +200,41 @@ void main() {
     await measure('idle-ready', 20);
     await playUntilAdvance('measure');
     await measure('playing-8-tracks', _playSeconds);
+
+    Future<int> position() async {
+      await controller.refresh();
+      return controller.debugState.positionFrames;
+    }
+
+    Future<void> wait(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
+
+    await controller.pause();
+    await wait(300);
+    final paused = await position();
+    await wait(1000);
+    final stillPaused = await position();
+    _log('PAUSE pos=$paused after1s=$stillPaused phase=${controller.debugState.phase.name}');
+    expect(stillPaused, paused);
+
+    // A seek while paused (forward) and one while playing (backward): both resume from the target.
+    for (final (label, second, playing) in [('paused-forward', 400, false), ('playing-backward', 90, true)]) {
+      final target = second * rate;
+      final clock = Stopwatch()..start();
+      await controller.seek(target);
+      if (!playing) await controller.play();
+      var at = await position();
+      while ((at <= target || at > target + 6 * rate) && clock.elapsedMilliseconds < 15000) {
+        await wait(20);
+        at = await position();
+      }
+      final firstMs = clock.elapsedMilliseconds;
+      await wait(2000);
+      final later = await position();
+      _log('SEEK $label target=$target firstAdvanceMs=$firstMs pos=$at after2s=$later '
+          'phase=${controller.debugState.phase.name}');
+      expect(later, greaterThan(target + rate));
+      expect(later, lessThan(target + 8 * rate));
+    }
 
     await controller.seek(controller.debugState.durationFrames - 8 * rate);
     final clock = Stopwatch()..start();

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -81,6 +83,26 @@ final class MinistryAudioLocalRecording {
 
   /// Only for a v2 MP3 set; identical for the six stems.
   final MinistryAudioMp3Alignment? mp3Alignment;
+}
+
+/// SHA-256 of the file at [path], computed off the UI isolate.
+Future<String> _hashInBackground(String path) =>
+    Isolate.run(() => _hashFileSync(path));
+
+String _hashFileSync(String path) {
+  final input = File(path).openSync();
+  try {
+    final sha = IncrementalSha256();
+    final buffer = Uint8List(1 << 18);
+    for (var n = input.readIntoSync(buffer);
+        n > 0;
+        n = input.readIntoSync(buffer)) {
+      sha.update(Uint8List.sublistView(buffer, 0, n));
+    }
+    return sha.digestHex();
+  } finally {
+    input.closeSync();
+  }
 }
 
 /// File-system operations, injectable so tests can force failures.
@@ -986,6 +1008,7 @@ final class MinistryAudioDownloadManager {
           ? MinistryStemId.tracks.sublist(0, stems.length)
           : MinistryStemId.values;
       final byId = <String, Map>{};
+      final hashes = <(File, String)>[];
       for (final s in stems) {
         if (s is! Map || s['id'] is! String || byId.containsKey(s['id'])) {
           return const _Check(_CheckStatus.invalid);
@@ -1032,9 +1055,7 @@ final class MinistryAudioDownloadManager {
           return const _Check(_CheckStatus.invalid); // proven absent
         }
         if (actual != size) return const _Check(_CheckStatus.invalid);
-        if (deep && await _sha256Of(file) != sha) {
-          return const _Check(_CheckStatus.invalid);
-        }
+        if (deep) hashes.add((file, sha));
         paths[id] = file.path;
         total += size;
         if (imported) {
@@ -1057,6 +1078,9 @@ final class MinistryAudioDownloadManager {
             '${alignment == null ? '' : ':${alignment.encoderDelayFrames}:${alignment.paddingFrames}:${alignment.mpegAudioFrames}'}',
           );
         }
+      }
+      if (!await _hashesMatch(hashes)) {
+        return const _Check(_CheckStatus.invalid);
       }
       final model = json['model'];
       return _Check(
@@ -1179,6 +1203,31 @@ final class MinistryAudioDownloadManager {
       mpegAudioFrames: m,
     );
   }
+
+  /// True when every file has its expected SHA-256. On the real file system the
+  /// files are hashed in background isolates, one per core up to
+  /// [_maxHashWorkers] (a deep check of ten long tracks would otherwise take
+  /// seconds on one core); a replaced [MinistryAudioFileOps] keeps reading
+  /// through it, one by one.
+  Future<bool> _hashesMatch(List<(File, String)> files) async {
+    final background = _ops.runtimeType == MinistryAudioFileOps;
+    final width = background
+        ? math.max(1, math.min(_maxHashWorkers, Platform.numberOfProcessors))
+        : 1;
+    for (var from = 0; from < files.length; from += width) {
+      final batch = files.skip(from).take(width).toList();
+      final actual = await Future.wait([
+        for (final f in batch)
+          background ? _hashInBackground(f.$1.path) : _sha256Of(f.$1),
+      ]);
+      for (var i = 0; i < batch.length; i++) {
+        if (actual[i] != batch[i].$2) return false;
+      }
+    }
+    return true;
+  }
+
+  static const int _maxHashWorkers = 8;
 
   Future<String> _sha256Of(File file) async {
     final sha = IncrementalSha256();

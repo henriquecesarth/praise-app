@@ -53,12 +53,14 @@ interface StreamingFeed {
     fun close(): Boolean
 }
 
-class IncrementalStem(val file: File, val index: Mp3StreamIndex)
+/** [layout] is null for the separated v2 stems, which all share the alignment of the manifest. */
+class IncrementalStem(val file: File, val index: Mp3StreamIndex, val layout: Mp3StemLayout? = null)
 
 /**
- * M22-S4.2: six producers, one per stem, each decoding from its validated MPEG frame index into a bounded [PcmRing].
- * No temporary PCM. A seek stops all six, waits for their codecs to be released and only then starts the next
- * generation, so a result of an older seek can never reach the mixer and no more than six codecs ever exist.
+ * M22-S4.2: one producer per stem (the six separated stems, or the 2 to 10 tracks of an imported multitrack), each
+ * decoding from its validated MPEG frame index into a bounded [PcmRing]. No temporary PCM. A seek stops them all, waits
+ * for their codecs to be released and only then starts the next generation, so a result of an older seek can never reach
+ * the mixer and there is never more than one codec per stem. A stem shorter than the mix is completed with silence.
  *
  * Integrity is progressive and ends at EOS. The codec INPUT is checked frame by frame against the validated index. The
  * OUTPUT can only be counted: a producer fails as soon as it delivers MORE samples than its window allows, and at the end
@@ -69,7 +71,8 @@ class IncrementalPcmFeed(
     private val stems: List<IncrementalStem>,
     override val sampleRate: Int,
     override val totalFrames: Long,
-    private val alignment: Mp3Alignment,
+    /** Alignment of the separated v2 stems; null when every stem carries its own [IncrementalStem.layout]. */
+    alignment: Mp3Alignment?,
     private val decoder: Mp3WindowDecoder,
     /** When set, a producer running on any other codec fails (it was not calibrated). */
     private val expectedDecoder: String?,
@@ -77,7 +80,13 @@ class IncrementalPcmFeed(
     private val joinMs: Long = JOIN_MS,
 ) : StreamingFeed {
     init {
-        require(stems.size == MixerCore.STEM_COUNT)
+        require(stems.size in ImportedTracks.MIN_TRACKS..ImportedTracks.MAX_TRACKS)
+    }
+
+    private val layouts: List<Mp3StemLayout> = stems.map {
+        it.layout ?: requireNotNull(alignment).let { shared ->
+            Mp3StemLayout(shared.mpegAudioFrames, Mp3StemDecoder.tagDelay(shared), totalFrames, 2, 0L)
+        }
     }
 
     private val rings = List(stems.size) { PcmRing(ringFrames) }
@@ -103,7 +112,7 @@ class IncrementalPcmFeed(
     @Volatile
     private var generationStartNanos = 0L
 
-    /** Milliseconds from the start of the current generation until the sixth codec reported its format; -1 before. */
+    /** Milliseconds from the start of the current generation until the last codec reported its format; -1 before. */
     @Volatile
     var codecOpenMillis = -1L
         private set
@@ -154,23 +163,27 @@ class IncrementalPcmFeed(
         try {
             if (stop()) return
             val stem = stems[i]
-            val raw = from + Mp3StemDecoder.tagDelay(alignment)
+            val layout = layouts[i]
+            // Past the end of a shorter stem the window is still decoded to its end, so its count is still checked.
+            val at = minOf(from, layout.audioFrames)
+            val raw = at + layout.skipFrames
             val startFrame = maxOf(0, (raw / SAMPLES).toInt() - PREROLL_FRAMES)
-            val expectedBytes = (alignment.mpegAudioFrames - startFrame).toLong() * SAMPLES * WavV1.BYTES_PER_FRAME
-            val keep = (totalFrames - from) * WavV1.BYTES_PER_FRAME
+            val expectedBytes = (layout.mpegFrames - startFrame).toLong() * SAMPLES * layout.channels * 2
+            val keep = (minOf(layout.audioFrames, totalFrames) - minOf(at, totalFrames)) * WavV1.BYTES_PER_FRAME
             val trimmer = PcmTrimmer((raw - startFrame.toLong() * SAMPLES) * WavV1.BYTES_PER_FRAME, keep) { b, o, l ->
                 rings[i].write(b, o, l)
             }
+            val stereo: PcmSink = if (layout.channels == 1) MonoToStereoSink(trimmer) else trimmer
             var delivered = 0L
             var detached = false // the ring was aborted: the audio is dropped, the count goes on
-            // Window 0 starts at the file start so the Info frame is handled as in the linear decode.
-            val offset = if (startFrame == 0) 0L else stem.index.offsets[startFrame].toLong()
+            // For the v2 stems window 0 starts at the file start, so the Info frame is handled as in the linear decode.
+            val offset = if (startFrame == 0) layout.headOffset else stem.index.offsets[startFrame].toLong()
             decoder.decodeFrom(
                 stem.file,
                 offset,
                 input = stem.index.inputCheck(startFrame),
                 onInfo = { info ->
-                    if (info.sampleRate != sampleRate || info.channels != 2 || info.platformGapless) {
+                    if (info.sampleRate != sampleRate || info.channels != layout.channels || info.platformGapless) {
                         throw MinistryAudioException(MinistryAudioException.MP3_UNSUPPORTED, "Formato MP3 diverge do manifesto.")
                     }
                     if (expectedDecoder != null && info.decoderName != expectedDecoder) {
@@ -188,7 +201,7 @@ class IncrementalPcmFeed(
                         // An abort during the LAST buffer must not hide a short stream: the decoder still reaches EOS
                         // and the count below is still checked. Otherwise it stops at its next cancellation check.
                         try {
-                            trimmer.write(b, o, l)
+                            stereo.write(b, o, l)
                         } catch (e: MinistryAudioException) {
                             if (e.code != MinistryAudioException.CANCELLED) throw e
                             detached = true
@@ -198,7 +211,10 @@ class IncrementalPcmFeed(
                 cancelled = stop,
             )
             if (delivered != expectedBytes || (!detached && trimmer.keptBytes != keep)) throw lengthMismatch()
-            if (!detached) finished.incrementAndGet()
+            if (!detached) {
+                silence(i, (totalFrames - from) * WavV1.BYTES_PER_FRAME - keep, stop)
+                finished.incrementAndGet()
+            }
         } catch (e: MinistryAudioException) {
             // A stop request surfaces as CANCELLED: a consequence, never the cause. A refused input frame or a wrong
             // length at EOS is a fact about the audio, kept even if a stop or a seek arrived in the meantime.
@@ -206,6 +222,19 @@ class IncrementalPcmFeed(
         } catch (e: Throwable) {
             if (!stop()) fail(MinistryAudioException(MinistryAudioException.MP3_DECODE_FAILED, "Falha ao decodificar o MP3."))
         }
+    }
+
+    /** The end of a stem shorter than the mix. An aborted ring surfaces as CANCELLED, like any other write. */
+    private fun silence(i: Int, bytes: Long, stop: () -> Boolean) {
+        var left = bytes
+        if (left <= 0) return
+        val zeros = ByteArray(minOf(left, SILENCE_BLOCK).toInt())
+        while (left > 0 && !stop()) {
+            val n = minOf(left, zeros.size.toLong()).toInt()
+            rings[i].write(zeros, 0, n)
+            left -= n
+        }
+        if (left > 0) throw MinistryAudioException(MinistryAudioException.CANCELLED, "Preparação cancelada.")
     }
 
     private fun lengthMismatch() = MinistryAudioException(
@@ -276,6 +305,7 @@ class IncrementalPcmFeed(
         const val RING_SECONDS = 3
         private const val SAMPLES = Mp3Alignment.SAMPLES_PER_FRAME
         private const val JOIN_MS = 3_000L
+        private const val SILENCE_BLOCK = 16L * 1024
         private val FACTS = setOf(MinistryAudioException.MP3_INVALID, MinistryAudioException.MP3_LENGTH_MISMATCH)
     }
 }

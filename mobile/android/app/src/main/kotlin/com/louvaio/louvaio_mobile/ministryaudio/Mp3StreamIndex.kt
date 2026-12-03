@@ -21,6 +21,8 @@ class Mp3StreamIndex(
     val sizeBytes: Long,
     /** [Mp3StreamIndexer.fingerprint] of each audio frame (header included), back to back. */
     private val fingerprints: ByteArray,
+    /** Byte after the last audio frame; what follows (a tag) is never handed to a codec. */
+    val audioEnd: Long = sizeBytes,
 ) {
     init {
         require(fingerprints.size == offsets.size * FINGERPRINT_BYTES)
@@ -34,8 +36,10 @@ class Mp3StreamIndex(
         private var next = startFrame
         private val digest = MessageDigest.getInstance("SHA-256") // one per producer: not thread safe
 
+        override val inputEnd: Long get() = audioEnd
+
         override fun frame(bytes: ByteArray, length: Int) {
-            val end = if (next + 1 < offsets.size) offsets[next + 1].toLong() else sizeBytes
+            val end = if (next + 1 < offsets.size) offsets[next + 1].toLong() else audioEnd
             if (next >= offsets.size || length.toLong() != end - offsets[next] ||
                 !matches(Mp3StreamIndexer.fingerprint(digest, bytes, length), next)
             ) {
@@ -63,6 +67,9 @@ internal const val FINGERPRINT_BYTES = 16
 
 /** Receives every compressed MPEG frame, in the order it is handed to the codec. */
 interface Mp3InputCheck {
+    /** Byte where the input of a window ends; negative = end of the file. */
+    val inputEnd: Long get() = -1L
+
     @Throws(MinistryAudioException::class)
     fun frame(bytes: ByteArray, length: Int)
 

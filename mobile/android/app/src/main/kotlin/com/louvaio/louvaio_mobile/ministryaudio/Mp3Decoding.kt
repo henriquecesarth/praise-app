@@ -90,6 +90,34 @@ class PcmTrimmer(private var skipBytes: Long, private val keepBytes: Long, priva
     }
 }
 
+/** Copies mono PCM16 to both sides, whatever way the buffers split a sample. */
+class MonoToStereoSink(private val out: PcmSink) : PcmSink {
+    private val stereo = ByteArray(8 * 1024)
+    private var half = -1 // first byte of a sample split between two writes
+
+    override fun write(buf: ByteArray, off: Int, len: Int) {
+        var used = 0
+        for (i in off until off + len) {
+            val value = buf[i].toInt() and 0xFF
+            if (half < 0) {
+                half = value
+                continue
+            }
+            stereo[used] = half.toByte()
+            stereo[used + 1] = value.toByte()
+            stereo[used + 2] = half.toByte()
+            stereo[used + 3] = value.toByte()
+            used += 4
+            half = -1
+            if (used == stereo.size) {
+                out.write(stereo, 0, used)
+                used = 0
+            }
+        }
+        if (used > 0) out.write(stereo, 0, used)
+    }
+}
+
 object Mp3StemDecoder {
     private const val BYTES_PER_FRAME = WavV1.BYTES_PER_FRAME
 

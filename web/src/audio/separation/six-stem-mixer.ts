@@ -37,6 +37,33 @@ export interface SeparatedStemMixerInput {
   wavBytes: Uint8Array | (() => Promise<Uint8Array>);
   byteLength?: number;
   sha256?: string;
+  /** The published MP3 of an imported track, for the mixer that plays while decoding; this mixer ignores it. */
+  mp3?: {
+    read: () => Promise<Uint8Array>;
+    frames: number;
+    sizeBytes: number;
+    sha256: string;
+    channels: 1 | 2;
+  };
+}
+
+/** What the mixer panel needs from a mixer. */
+export interface MixerController {
+  getSnapshot(): SixStemMixerSnapshot;
+  getDiagnostics(): { disposed: boolean };
+  subscribe(listener: (snapshot: SixStemMixerSnapshot) => void): () => void;
+  loadStems(stems: readonly SeparatedStemMixerInput[], metadata?: Partial<SeparatedMixerMetadata>): Promise<SixStemMixerSnapshot>;
+  clear(): SixStemMixerSnapshot;
+  play(): Promise<SixStemMixerSnapshot>;
+  pause(): SixStemMixerSnapshot;
+  stop(): SixStemMixerSnapshot;
+  seekFrame(frame: number): SixStemMixerSnapshot;
+  setStemVolume(stemId: MixerTrackId, volume: number): SixStemMixerSnapshot;
+  toggleStemMute(stemId: MixerTrackId): SixStemMixerSnapshot;
+  toggleStemSolo(stemId: MixerTrackId): SixStemMixerSnapshot;
+  setMasterVolume(volume: number): SixStemMixerSnapshot;
+  setTargetLibrary(target: TargetAudioLibraryKind): SixStemMixerSnapshot;
+  dispose(): void;
 }
 
 export interface SeparatedMixerMetadata {

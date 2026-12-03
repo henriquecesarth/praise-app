@@ -7,7 +7,7 @@
  *
  *   NODE_ENV=test LOUVAIO_LOCAL_EMULATORS=1 MINISTRY_AUDIO_EMULATOR=1 MINISTRY_AUDIO_DIRECT_SIMULATOR=1
  *   FIREBASE_PROJECT_ID=demo-louvaio FIRESTORE_EMULATOR_HOST=127.0.0.1:<p> FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:<p>
- *   [E5_TRACKS_DIR=<dir>] [E5_LEGACY_DIR=<dir>] [CORS_ORIGIN=<web>] [E1_PORT=3107]
+ *   [E5_TRACKS_DIR=<dir>] [E5_WAV_TRACKS_DIR=<dir>] [E5_LEGACY_DIR=<dir>] [CORS_ORIGIN=<web>] [E1_PORT=3107]
  *   npx --no-install tsx scripts/m22f-multitrack-open-server.ts
  */
 import { randomUUID } from 'node:crypto';
@@ -27,6 +27,7 @@ async function main() {
   }
   const tracksDir = process.env.E5_TRACKS_DIR; // absent: the multitracks are published by hand in the web app
   const legacyDir = process.env.E5_LEGACY_DIR; // optional: v1/ (WAV) and v2/ (MP3) six-stem folders with manifests.json
+  const wavTracksDir = process.env.E5_WAV_TRACKS_DIR; // optional: an imported WAV multitrack (t<n>.wav, manifests.json)
   const port = Number(process.env.E1_PORT ?? 3107);
   const origin = `http://127.0.0.1:${port}`;
   const read = (dir: string) => JSON.parse(readFileSync(path.join(dir, 'manifests.json'), 'utf8')) as Array<{ id: string; sizeBytes: number; frames: number }>;
@@ -40,7 +41,7 @@ async function main() {
   const prototype = SimulatedDirectStemStorage.prototype as unknown as { upload: Upload };
   const upload0 = prototype.upload;
   prototype.upload = function upload(this: { maxFixtureBytes: number }, ...args: unknown[]) {
-    this.maxFixtureBytes = 1024 * 1024 * 1024;
+    this.maxFixtureBytes = 2 * 1024 * 1024 * 1024;
     return upload0.apply(this, args);
   };
   const { default: app } = await import('../src/app');
@@ -91,6 +92,7 @@ async function main() {
   };
 
   if (tracksDir) await publish(tracksDir, 'mp3', { schemaVersion: 3, title: 'Multitrack Sintética', version: '8 faixas' });
+  if (wavTracksDir) await publish(wavTracksDir, 'wav', { schemaVersion: 3, title: 'Multitrack WAV', version: 'wav' });
   if (legacyDir) {
     const model = { id: 'htdemucs_6s', version: '1.0.0' };
     await publish(path.join(legacyDir, 'v1'), 'wav', { title: 'Gravação Antiga WAV', version: 'v1', model });

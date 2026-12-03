@@ -87,6 +87,22 @@ test('administrador publica uma multitrack de oito MP3 e outro membro a reproduz
         starts.push(when ?? 0);
         original.call(this, when, offset, duration);
       };
+      // The imported MP3 multitrack plays from one worklet node, which receives every track.
+      const mixers: number[] = [];
+      (window as Window & { mixerTracks?: number[] }).mixerTracks = mixers;
+      const Worklet = window.AudioWorkletNode;
+      window.AudioWorkletNode = class extends Worklet {
+        constructor(audioContext: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+          super(audioContext, name, options);
+          if (name !== 'louvaio-multitrack-mixer') return;
+          const index = mixers.push(0) - 1;
+          const post = this.port.postMessage.bind(this.port);
+          this.port.postMessage = ((message: { type?: string; lengths?: number[] }, transfer?: Transferable[]) => {
+            if (message.type === 'tracks') mixers[index] = message.lengths?.length ?? 0;
+            post(message, transfer ?? []);
+          }) as MessagePort['postMessage'];
+        }
+      };
     }, token);
     return { context, page: await context.newPage() };
   };
@@ -131,9 +147,10 @@ test('administrador publica uma multitrack de oito MP3 e outro membro a reproduz
     expect(objectRequests.every(({ authenticated, cookies, conditional, signed }) => !authenticated && !cookies && conditional && signed)).toBe(true);
     await page.getByTestId('m22b-mixer-play').click();
     await expect(page.getByTestId('m22b-mixer-status')).toHaveAttribute('data-state', 'playing');
-    const starts = await page.evaluate(() => (window as Window & { audioStarts?: number[] }).audioStarts ?? []);
-    expect(starts).toHaveLength(8);
-    expect(new Set(starts).size).toBe(1);
+    await expect(page.getByTestId('m22b-mixer-position')).not.toContainText('(frame 0/');
+    // One common start: a single mixer node holds the eight tracks and no per-track source is started.
+    expect(await page.evaluate(() => (window as Window & { mixerTracks?: number[] }).mixerTracks)).toEqual([8]);
+    expect(await page.evaluate(() => (window as Window & { audioStarts?: number[] }).audioStarts)).toEqual([]);
     expect(modelRequests).toEqual([]);
   } finally {
     await listener.context.close();

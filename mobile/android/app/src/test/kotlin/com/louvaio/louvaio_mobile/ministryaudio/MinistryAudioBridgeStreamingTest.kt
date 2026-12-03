@@ -174,6 +174,67 @@ class MinistryAudioBridgeStreamingTest {
 
     private fun close(b: MinistryAudioBridge) = b.callBlocking("close", mapOf("sessionId" to sid)).value!!["closed"]
 
+    // ------------------------------------------------------------- imported multitracks
+
+    private fun importedArgs(sha: String = hex(mp3), codec: String = "mp3", withSha: Boolean = true): Map<String, Any?> {
+        for (n in 1..3) File(recDir(), "stem_t$n.mp3").writeBytes(mp3)
+        val tracks = (1..3).map { n ->
+            val base = mapOf("id" to "t$n", "frames" to mpeg * 1152, "sizeBytes" to mp3.size)
+            if (withSha) base + ("sha256" to if (n == 3) sha else hex(mp3)) else base
+        }
+        return mapOf(
+            "sessionId" to sid, "userId" to user, "ministryId" to ministry, "recordingId" to rec,
+            "sampleRate" to rate, "frames" to mpeg * 1152, "codec" to codec, "tracks" to tracks, "strategy" to "incremental",
+        )
+    }
+
+    @Test
+    fun importedTracksPlayWhileTheyDecodeWithoutTemporaryPcm() {
+        val b = newBridge()
+        val r = b.callBlocking("prepare", importedArgs())
+        assertTrue(r.errorMessage, r.isOk)
+        assertEquals("incremental", r.value!!["strategy"])
+        assertEquals(mpeg * 1152L, r.value!!["frames"])
+        assertEquals(3, platform.streamed.get())
+        assertEquals(0, platform.fullDecoded.get())
+        assertFalse(tempRoot().exists())
+        assertTrue(b.callBlocking("play", mapOf("sessionId" to sid)).isOk)
+        assertTrue(waitUntil { events.any { it["state"] == "completed" } })
+        assertEquals(true, close(b))
+        assertEquals(0, platform.alive.get())
+    }
+
+    @Test
+    fun anImportedTrackThatDiffersFromTheManifestNeverReachesACodec() {
+        val reply = newBridge().callBlocking("prepare", importedArgs(sha = "0".repeat(64)))
+        assertEquals(MinistryAudioException.MP3_INVALID, reply.errorCode)
+        assertEquals(0, platform.streamed.get())
+        assertEquals(0, platform.fullDecoded.get())
+    }
+
+    @Test
+    fun importedTracksFallBackToTheFullDecodeOnlyWhenTheDeviceCannotStream() {
+        platform.unavailable = true
+        val b = newBridge()
+        val r = b.callBlocking("prepare", importedArgs())
+        assertTrue(r.errorMessage, r.isOk)
+        assertEquals("full", r.value!!["strategy"])
+        assertEquals("codec_unavailable", r.value!!["fallbackReason"])
+        assertEquals(3, platform.fullDecoded.get())
+        assertTrue(tempRoot().exists())
+        assertEquals(true, close(b))
+        assertFalse(File(tempRoot(), sid).exists())
+    }
+
+    @Test
+    fun onlyImportedMp3WithTheIntegrityOfEveryTrackMayAskToStream() {
+        val b = newBridge()
+        for (bad in listOf(importedArgs(codec = "pcm_s16le"), importedArgs(withSha = false), importedArgs() + ("strategy" to "full"))) {
+            assertEquals(MinistryAudioException.INVALID_ARGUMENT, b.callBlocking("prepare", bad).errorCode)
+        }
+        assertEquals(0, platform.streamed.get())
+    }
+
     @Test
     fun streamsWithoutAnyTemporaryPcmAndReleasesOnClose() {
         val b = newBridge()

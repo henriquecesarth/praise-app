@@ -305,5 +305,34 @@ void main() {
         'frames', 'codec', 'tracks',
       });
     });
+
+    test('playing while decoding sends the size and SHA-256 of every track',
+        () async {
+      final port = MethodChannelMinistryAudioPlayerPort(channel: channel);
+      addTearDown(port.dispose);
+      await port.prepare(
+        sessionId: 'session-1',
+        userId: 'u',
+        ministryId: 'm',
+        recordingId: recordingId,
+        sampleRate: _rate,
+        frames: 1152,
+        imported: (
+          codec: MinistryAudioCodec.mp3,
+          tracks: [
+            (id: MinistryStemId.t1, frames: 1152, dataOffset: null),
+            (id: MinistryStemId.t2, frames: 1152, dataOffset: null),
+          ],
+        ),
+        incrementalStems: {
+          MinistryStemId.t1: (sizeBytes: 10, sha256: 'a' * 64),
+          MinistryStemId.t2: (sizeBytes: 11, sha256: 'b' * 64),
+        },
+      );
+      expect(sent.single['strategy'], 'incremental');
+      expect((sent.single['tracks']! as List).last,
+          {'id': 't2', 'frames': 1152, 'sizeBytes': 11, 'sha256': 'b' * 64});
+      expect(sent.single.containsKey('stems'), isFalse);
+    });
   });
 }

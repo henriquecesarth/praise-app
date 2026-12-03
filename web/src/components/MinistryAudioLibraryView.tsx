@@ -8,7 +8,8 @@ import {
 import { prepareMinistryMixerTracks } from '../audio/ministry-audio-files';
 import { SixStemMixerPanel } from '../audio/separation/SixStemMixerPanel';
 import type { SeparatedMixerMetadata, SeparatedStemMixerInput } from '../audio/separation/six-stem-mixer';
-import { createLibraryMixer } from './ministry-audio-mixer';
+import { createLibraryMixer, createStreamingLibraryMixer } from './ministry-audio-mixer';
+import { supportsStreamingMp3 } from '../audio/streaming/support';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
 import { MinistryAudioMultitrackForm } from './MinistryAudioMultitrackForm';
@@ -30,7 +31,7 @@ interface LibraryPage extends MinistryAudioPage {
 
 type Playback = { recording: MinistryAudioRecord } & (
   { state: 'loading' } |
-  { state: 'ready'; stems: SeparatedStemMixerInput[] | null; metadata: SeparatedMixerMetadata } |
+  { state: 'ready'; stems: SeparatedStemMixerInput[] | null; metadata: SeparatedMixerMetadata; streaming: boolean } |
   { state: 'error'; error: string }
 );
 
@@ -82,6 +83,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   const { start: startMutation } = useAudioRequest();
   const mutatingRef = useRef(false);
   const playbackId = useRef<string | null>(null);
+  // Recordings whose streaming player failed here: they are decoded whole from then on, as before that player.
+  const fullDecodeOnly = useRef(new Set<string>());
   const listedQuery = useRef('');
 
   const loadRecordings = useCallback(async (query: string, cursor?: string) => {
@@ -172,9 +175,14 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
       const stems = response.transfer === 'direct' ? prepared : await Promise.all(prepared.map(async (stem) => ({
         ...stem, wavBytes: await stem.wavBytes(),
       })));
+      // Imported MP3 multitracks play while they decode where the browser can; everything else keeps the mixer above.
+      const compressed = response.transfer === 'direct' ? prepared.map((stem) => 'mp3' in stem ? stem.mp3 : undefined) : [];
+      const streaming = !fullDecodeOnly.current.has(recording.id)
+        && compressed.length > 0 && compressed.every((source) => source !== undefined)
+        && await supportsStreamingMp3(prepared[0]!.sampleRate, compressed.map((source) => source!.channels));
       signal.throwIfAborted();
       setPlayback({
-        state: 'ready', recording, stems,
+        state: 'ready', recording, stems, streaming,
         metadata: { modelId: response.manifest.model.id, modelVersion: response.manifest.model.version },
       });
     } catch (reason) {
@@ -278,11 +286,22 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
           )}
           {playback.state === 'ready' && (
             <SixStemMixerPanel
-              playbackOnly stems={playback.stems} metadata={playback.metadata} createController={createLibraryMixer}
+              playbackOnly stems={playback.stems} metadata={playback.metadata}
+              createController={playback.streaming
+                ? () => createStreamingLibraryMixer(() => fullDecodeOnly.current.add(playback.recording.id))
+                : createLibraryMixer}
               onInputsCaptured={(stems) => setPlayback((current) => current?.state === 'ready' && current.stems === stems
                 ? { ...current, stems: null } : current)}
-              onPlaybackError={(error) => setPlayback((current) => current?.state === 'ready' && current.metadata === playback.metadata
-                ? { state: 'error', recording: current.recording, error } : current)}
+              onPlaybackError={(error) => {
+                // The full-decode player checks the files again, so a corrupt one is still refused there.
+                if (playback.streaming && fullDecodeOnly.current.has(playback.recording.id)) {
+                  void openPlayback(playback.recording);
+                  return;
+                }
+                cancelPlayback(); // stops the downloads still in flight
+                setPlayback((current) => current?.state === 'ready' && current.metadata === playback.metadata
+                  ? { state: 'error', recording: current.recording, error } : current);
+              }}
               onDisposed={closePlayback}
             />
           )}

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   SixStemWebAudioMixerController,
+  type MixerController,
   type SeparatedMixerMetadata,
   type SeparatedStemMixerInput,
   type SixStemMixerSnapshot,
@@ -10,8 +11,8 @@ import {
 export interface SixStemMixerPanelProps {
   stems: readonly SeparatedStemMixerInput[] | null;
   metadata?: Partial<SeparatedMixerMetadata>;
-  controller?: SixStemWebAudioMixerController;
-  createController?: () => SixStemWebAudioMixerController;
+  controller?: MixerController;
+  createController?: () => MixerController;
   isSeparating?: boolean;
   playbackOnly?: boolean;
   onInputsCaptured?: (stems: readonly SeparatedStemMixerInput[]) => void;
@@ -55,7 +56,7 @@ export function SixStemMixerPanel({
   onPlaybackErrorRef.current = onPlaybackError;
 
   const [ownedController, setOwnedController] =
-    useState<SixStemWebAudioMixerController | null>(null);
+    useState<MixerController | null>(null);
   const activeController = externalController ?? ownedController;
 
   const [snapshot, setSnapshot] = useState<SixStemMixerSnapshot | null>(() =>
@@ -67,7 +68,7 @@ export function SixStemMixerPanel({
     if (externalController) {
       return undefined;
     }
-    const created = createControllerRef.current
+    const created: MixerController = createControllerRef.current
       ? createControllerRef.current()
       : new SixStemWebAudioMixerController();
     setOwnedController(created);

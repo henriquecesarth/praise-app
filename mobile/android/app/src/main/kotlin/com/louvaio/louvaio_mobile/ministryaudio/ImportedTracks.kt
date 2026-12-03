@@ -6,9 +6,10 @@ import java.io.RandomAccessFile
 
 /**
  * Imported multitracks (manifest schemaVersion 3). Tracks are published as the admin sent them and may differ in
- * length by a few milliseconds. The engine still sees one canonical WAV per track, all with the length of the longest:
- * a WAV track is viewed that way over the cached file, an MP3 track is decoded into such a file. Every track starts at
- * frame 0 and the missing end is silence.
+ * length by a few milliseconds. The engine mixes them on one timeline with the length of the longest: a WAV track is
+ * viewed as a canonical WAV over the cached file; MP3 tracks are played while they decode ([IncrementalPcmFeed]) or, on
+ * a device that cannot do that, decoded into such files first. Every track starts at frame 0 and the missing end is
+ * silence.
  */
 data class ImportedTrack(
     val id: TrackId,
@@ -16,6 +17,8 @@ data class ImportedTrack(
     val frames: Long,
     /** First audio byte of a WAV track; unused for MP3. */
     val dataOffset: Long = 0,
+    /** Size and SHA-256 of an MP3 track, sent when it is to be played while it decodes. */
+    val expected: Mp3StemExpectation? = null,
 )
 
 object ImportedTracks {
@@ -73,8 +76,6 @@ object ImportedTracks {
                 var channels = 0
                 var delivered = 0L
                 var written = 0L
-                val stereo = ByteArray(8 * 1024)
-                var half = -1 // first byte of a mono sample split between two writes
                 fun emit(b: ByteArray, off: Int, len: Int) {
                     val n = minOf(len.toLong(), capacity - written).toInt()
                     if (n <= 0) return
@@ -85,6 +86,7 @@ object ImportedTracks {
                     }
                     written += n
                 }
+                val upmix = MonoToStereoSink(::emit)
                 decoder.decode(
                     source,
                     onInfo = { info ->
@@ -95,29 +97,7 @@ object ImportedTracks {
                     },
                     sink = PcmSink { b, off, len ->
                         delivered += len
-                        if (channels == 2) {
-                            emit(b, off, len)
-                        } else {
-                            var used = 0
-                            for (i in off until off + len) {
-                                val value = b[i].toInt() and 0xFF
-                                if (half < 0) {
-                                    half = value
-                                    continue
-                                }
-                                stereo[used] = half.toByte()
-                                stereo[used + 1] = value.toByte()
-                                stereo[used + 2] = half.toByte()
-                                stereo[used + 3] = value.toByte()
-                                used += 4
-                                half = -1
-                                if (used == stereo.size) {
-                                    emit(stereo, 0, used)
-                                    used = 0
-                                }
-                            }
-                            emit(stereo, 0, used)
-                        }
+                        if (channels == 2) emit(b, off, len) else upmix.write(b, off, len)
                     },
                     cancelled = cancelled,
                 )

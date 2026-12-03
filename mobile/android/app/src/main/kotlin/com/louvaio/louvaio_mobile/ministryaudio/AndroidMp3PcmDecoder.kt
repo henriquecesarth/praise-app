@@ -64,7 +64,8 @@ class AndroidMp3PcmDecoder(
                     // Opened at the frame's byte offset: MediaExtractor.seekTo timestamps are only estimates.
                     val opened = java.io.FileInputStream(file)
                     stream = opened
-                    extractor.setDataSource(opened.fd, windowOffset, file.length() - windowOffset)
+                    val end = check?.inputEnd?.takeIf { it > windowOffset } ?: file.length()
+                    extractor.setDataSource(opened.fd, windowOffset, end - windowOffset)
                 }
             } catch (_: Exception) {
                 throw MinistryAudioException(MinistryAudioException.MP3_DECODE_FAILED, "MP3 ilegível.")

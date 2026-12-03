@@ -15,6 +15,13 @@ abstract final class MinistryAudioFeatureFlags {
   /// full length is then only confirmed during and at the end of playback.
   static const bool experimentalMp3Incremental =
       bool.fromEnvironment('LOUVAIO_EXPERIMENTAL_MP3_INCREMENTAL');
+
+  /// Imported MP3 multitracks are played while they decode (no temporary PCM):
+  /// `--dart-define=LOUVAIO_MP3_IMPORTED_INCREMENTAL=false` decodes them whole
+  /// first. The separated v2 stems stay under the flag above.
+  static const bool importedMp3Incremental = bool.fromEnvironment(
+      'LOUVAIO_MP3_IMPORTED_INCREMENTAL',
+      defaultValue: true);
 }
 
 /// What the native side needs to verify one stored stem byte by byte.

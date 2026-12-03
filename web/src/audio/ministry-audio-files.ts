@@ -7,6 +7,7 @@ import {
   type CanonicalStemId,
 } from './separation/demucs-onnx-separator';
 import { createBrowserMp3DecodeBackend, type Mp3DecodeBackend, type Mp3StemDecoder } from './mp3-stem-decoder';
+import type { SeparatedStemMixerInput } from './separation/six-stem-mixer';
 import {
   MAX_MINISTRY_AUDIO_SAMPLE_RATE,
   MAX_MINISTRY_AUDIO_SECONDS,
@@ -119,6 +120,8 @@ export interface MinistryMixerTrack {
   byteLength?: number;
   sha256?: string;
   wavBytes: () => Promise<Uint8Array>;
+  /** Imported MP3 only: the published file, for a mixer that plays while decoding. */
+  mp3?: SeparatedStemMixerInput['mp3'];
 }
 
 /** One PCM16 stereo WAV of exactly `frames` frames: the samples given, completed with silence or cut at the end. */
@@ -181,6 +184,12 @@ function prepareImportedTracks(
     labelPtBr: stem.name,
     sampleRate: stem.sampleRate,
     totalFrames: length,
+    ...(stem.codec === 'mp3' && (stem.channels === 1 || stem.channels === 2) ? {
+      mp3: {
+        read: () => download(stem, tracks.find((track) => track.id === stem.id)!),
+        frames: stem.frames, sizeBytes: stem.sizeBytes, sha256: stem.sha256, channels: stem.channels,
+      },
+    } : {}),
     wavBytes: async () => {
       const bytes = await download(stem, tracks.find((track) => track.id === stem.id)!);
       if (bytes.byteLength !== stem.sizeBytes || await computeSha256Hex(bytes) !== stem.sha256) {

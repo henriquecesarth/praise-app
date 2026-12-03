@@ -157,6 +157,8 @@ class MinistryAudioPlaybackController
     this.closeAttempts = 3,
     this.closeRetryDelay = const Duration(milliseconds: 500),
     this.incrementalMp3 = MinistryAudioFeatureFlags.experimentalMp3Incremental,
+    this.incrementalImportedMp3 =
+        MinistryAudioFeatureFlags.importedMp3Incremental,
   })  : _cache = cache,
         _port = port,
         _context = context,
@@ -172,6 +174,7 @@ class MinistryAudioPlaybackController
   final int closeAttempts;
   final Duration closeRetryDelay;
   final bool incrementalMp3;
+  final bool incrementalImportedMp3;
 
   late final StreamSubscription<MinistryAudioNativeEvent> _events;
   int _epoch = 0;
@@ -252,10 +255,12 @@ class MinistryAudioPlaybackController
         sampleRate: cached.sampleRate,
         frames: cached.frames,
         mp3Alignment: cached.recording.mp3Alignment,
-        incrementalStems:
-            incrementalMp3 && cached.recording.mp3Alignment != null
-                ? cached.stemIntegrity
-                : null,
+        incrementalStems: (imported == null
+                ? incrementalMp3 && cached.recording.mp3Alignment != null
+                : incrementalImportedMp3 &&
+                    imported.codec == MinistryAudioCodec.mp3)
+            ? cached.stemIntegrity
+            : null,
         imported: imported,
       );
       if (_stale(epoch, captured)) throw _contextFailure();

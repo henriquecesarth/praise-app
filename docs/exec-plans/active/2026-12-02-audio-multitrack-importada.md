@@ -66,7 +66,7 @@ Backend, emuladores, simulador direto e Vite locais; navegador Chromium do Playw
 - Limpeza a pedido do responsável: a sintética e as duas antigas foram arquivadas na biblioteca local e apagadas do cache do tablet; ficou o Portas Abertas.
 
 ## Pendente
-- Próxima tarefa (fora deste plano): reprodução MP3 incremental do S4.2 com multitracks, meta de abertura abaixo de 5 s.
+- Reprodução MP3 incremental do S4.2 com multitracks, meta de abertura abaixo de 5 s: em andamento no plano `2026-12-03-audio-mp3-incremental-multitrack.md`.
 - Repetição dos tempos de abertura no tablet com o aparelho livre (entra na tarefa do MP3 incremental).
 - `web/e2e/m22c-r2-ministry-audio.spec.ts` (R2 real) ainda usa o formulário removido de 6 WAVs; precisa ser portado.
 - Commit das ferramentas de 2026-12-03, push e deploy (dependem de autorização).

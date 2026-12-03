@@ -69,8 +69,8 @@ abstract interface class MinistryAudioPlayerPort {
   /// session, which native closes first). Returns the validated format.
   /// [imported] describes the tracks of an imported multitrack; without it the
   /// recording has the six separated stems.
-  /// [incrementalStems] (v2 MP3 only) asks for playback while decoding; native
-  /// then verifies each file against it before any audio.
+  /// [incrementalStems] (MP3 only, separated or imported) asks for playback
+  /// while decoding; native then verifies each file against it before any audio.
   Future<({int sampleRate, int frames})> prepare({
     required String sessionId,
     required String userId,
@@ -206,8 +206,13 @@ final class MethodChannelMinistryAudioPlayerPort
               'id': t.id.name,
               'frames': t.frames,
               if (t.dataOffset != null) 'dataOffset': t.dataOffset,
+              if (incrementalStems != null) ...{
+                'sizeBytes': incrementalStems[t.id]!.sizeBytes,
+                'sha256': incrementalStems[t.id]!.sha256,
+              },
             },
         ],
+        if (incrementalStems != null) 'strategy': 'incremental',
       },
       if (mp3Alignment != null) ...{
         'codec': MinistryAudioCodec.mp3.wireName,
