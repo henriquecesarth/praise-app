@@ -23,6 +23,7 @@
 - Não faça reset, clean, checkout destrutivo, reescrita de histórico ou force push. Commit somente quando autorizado; push, PR, merge, deploy e escritas externas/produção exigem autorização explícita separada.
 - Inspecione referências/contratos afetados e faça a menor mudança verificável. Um escritor por arquivo; worktree somente se necessário. Atualize/crie ExecPlan apenas para mudanças relevantes, sem planejamento extenso em ajustes pontuais; arquive quando realmente concluído.
 - Não acesse credenciais ativas, fabrique evidência de provedor ou escreva em Firestore de produção.
+- Ao encerrar uma tarefa, apague o áudio decodificado, os builds temporários e os perfis de navegador que você criou em pastas temporárias ou scratchpad, e relate o espaço liberado.
 
 ## Validação e entrega
 - Documentação/configuração apenas: valide configuração e diff; **não execute testes/builds de produto**.
