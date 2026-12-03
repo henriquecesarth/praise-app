@@ -34,6 +34,14 @@ async function main() {
   process.env.MINISTRY_AUDIO_DIRECT_SIMULATOR_ORIGIN = origin; // read when the app is imported
   if (legacyDir) process.env.MINISTRY_AUDIO_LEGACY_PUBLICATION = '1'; // seeds recordings of the former six-stem formats
 
+  // The web login form signs in by password through Google's endpoint. In this process that call goes to the Auth
+  // emulator instead, with a placeholder key: nothing leaves the machine.
+  process.env.FIREBASE_WEB_API_KEY = 'fake-local-key';
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => realFetch(typeof input === 'string'
+    ? input.replace('https://identitytoolkit.googleapis.com/', `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/`)
+    : input, init);
+
   // The simulator keeps at most 64 MiB by default; this scenario holds long multitracks (staged and sealed). Lifted
   // for this process only, before the app builds its instance.
   const { SimulatedDirectStemStorage } = await import('../src/features/ministry_audio/simulated-direct-storage');

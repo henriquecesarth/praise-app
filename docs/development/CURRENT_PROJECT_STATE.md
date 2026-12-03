@@ -2,8 +2,8 @@
 
 Atualizado em 2026-12-03. Atualize ao fim de cada marco.
 
-## Em andamento: multitracks MP3 sem decodificar tudo antes, 2026-12-03
-Implementado no Android e na web, **sem commit**. Plano, números e limitações: `docs/exec-plans/active/2026-12-03-audio-mp3-incremental-multitrack.md`. Com 8 faixas de 10 min em cache: tablet abre em 4,6–4,9 s (build debug, margem pequena); web abre em 1,9–4,1 s com pico de aba abaixo de 400 MB (Chromium). Sincronismo conferido no aparelho e no navegador; WAV v1, MP3 v2 e WAV v3 continuam tocando. Suítes web e Flutter, JVM de áudio e `m22c` PASS; `feature-reviewer` sem bloqueios. **Pendente:** escuta do responsável; commit, push e CI (dependem de autorização). Safari: Unknown / Not yet verified.
+## Concluído: multitracks MP3 sem decodificar tudo antes, 2026-12-03
+Android e web, commits `7d7933a` e `953d663` enviados com CI PASS. Plano, números e limitações: `docs/exec-plans/completed/2026-12-03-audio-mp3-incremental-multitrack.md`. Com 8 faixas de 10 min em cache: tablet abre em 4,6–4,9 s (build debug, margem pequena); web abre em 1,9–4,1 s com pico de aba abaixo de 400 MB (Chromium). Sincronismo conferido no aparelho e no navegador; WAV v1, MP3 v2 e WAV v3 continuam tocando; na web, a queda para o player antigo avisa e retoma a posição. Escuta do responsável aprovada com quatro músicas reais. **Sem deploy.** Safari: Unknown / Not yet verified. Pendência conhecida: 35 erros de `tsc` em testes do backend, anteriores, não detectados pelo CI.
 
 ## Branch
 `fix/louvaio-audit-remediation-20261113`. Enviada ao remoto em 2026-11-26, incluindo as correções `be675ab` (WAV) e `d8417de` (MP3 incremental).

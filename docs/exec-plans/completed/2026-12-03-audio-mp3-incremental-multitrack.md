@@ -20,7 +20,7 @@ Chromium 151 sem janela, build de teste, 8 faixas sintéticas de 600 s: abertura
 - Web: arquivos em `web/src/audio/streaming/` (índice de quadros, worker de decodificação, worklet mixer, controlador); pula o atraso da tag + 529 (529 sem tag); seek com 10 quadros de preroll.
 
 ## Resultados
-Nada commitado. Cenário local (emuladores, simulador de objetos assinados), sintética de 8 × 600 s, MP3, 44,1 kHz.
+**Concluído em 2026-12-03.** Cenário local (emuladores, simulador de objetos assinados), sintética de 8 × 600 s, MP3, 44,1 kHz.
 
 ### Android (tablet Lenovo TB-J616F, build debug)
 - A abertura em cache ficava em 8,6–9,2 s; o maior custo era o SHA-256 do cache no Dart (~5,7 s), agora calculado em isolates em paralelo (até 8).
@@ -48,12 +48,19 @@ Segunda passada do `feature-reviewer` só nos trechos corrigidos: nenhum bloquei
 - Web: `tsc` limpo; vitest 88 arquivos, 1823/1823 PASS; Playwright `m22c` 1/1 PASS (asserção de início comum adaptada: um nó de worklet com 8 faixas, nenhum `AudioBufferSourceNode`). O `m22c` não roda no CI.
 - Flutter: suíte completa em 6 lotes, 2338 testes PASS. JVM `testVocalDebugUnitTest --tests '*ministryaudio*'`: BUILD SUCCESSFUL.
 - Backend: `src/` sem alteração; suíte NOT_EXECUTED.
-- Escuta do responsável: NOT_EXECUTED. CI: NOT_EXECUTED (depende de commit e push autorizados).
+- Escuta e CI: registrados abaixo.
 
 ### Commit, CI e queda para o player antigo (2026-12-03)
 - Commit `7d7933a` enviado (push normal). Backend CI, Web CI e CI de staging com APK: PASS. No CI de staging a primeira tentativa falhou no build do APK porque o Gradle não baixou `kotlin-stdlib`; a reexecução do job passou.
-- Na queda para o player antigo, a web agora mostra um aviso discreto e retoma a posição, o estado (tocando ou pausado) e a mixagem. Conferido no Chromium: worker derrubado em 2:05 tocando; retomou em 2:05,2 tocando depois de 45 s. `tsc` limpo, vitest 1827/1827, `m22c` 1/1; `feature-reviewer` sem bloqueios (dois apontamentos baixos corrigidos depois: aviso anunciado a leitores de tela e posição mantida se o play falhar). Sem commit.
+- Na queda para o player antigo, a web agora mostra um aviso discreto e retoma a posição, o estado (tocando ou pausado) e a mixagem. Conferido no Chromium: worker derrubado em 2:05 tocando; retomou em 2:05,2 tocando depois de 45 s. `tsc` limpo, vitest 1827/1827, `m22c` 1/1; `feature-reviewer` sem bloqueios (dois apontamentos baixos corrigidos depois: aviso anunciado a leitores de tela e posição mantida se o play falhar). Commit `953d663`.
 - `tsc` completo do backend: 35 erros em 7 arquivos de teste, anteriores a esta tarefa; o Backend CI não os detecta (`npm run build` exclui testes e o Vitest não confere tipos). Não corrigidos.
+
+### Material real (export do Moises, 2026-12-03)
+Quatro músicas, 8 ou 9 faixas MP3 320 kb/s, 48 kHz estéreo, 2:40 a 5:42, publicadas pelo formulário da web no cenário local (o áudio não entra no repositório). Commit `953d663` (aviso e retomada) enviado; Web CI PASS.
+- Tablet (APK de sessão manual, 1 medição por música): em cache 4,7 s (Redenção), 3,3 s (Quão grande), 5,0 s (Coração, 5011 ms) e 2,1 s (Antífona); com download 5,5–12,5 s. As quatro tocam.
+- Web (Chromium): as quatro abrem em 0,9–2,6 s sem cair no player antigo; Redenção, 5 medições: 2,6 / 2,0 / 2,0 / 3,2 / 1,9 s e pico 404–434 MB (tocando 430–453 MB).
+- O script do cenário local passou a atender o login por senha pelo emulador de Auth.
+- Escuta do responsável (2026-12-03): aprovada — "Ficou ótimo". Aparelhos e passos do roteiro cobertos não foram detalhados.
 
 ## Limitações conhecidas
 - Web: sem vigia de decodificador parado durante a reprodução (o Android tem 20 s); downloads paralelos podem gastar mais de uma renovação da autorização numa mesma expiração; calibração só em mono.
