@@ -7,6 +7,7 @@ import {
   type SixStemMixerSnapshot,
   type TargetAudioLibraryKind,
 } from './six-stem-mixer';
+import { applyMixerResume, type MixerResume } from './mixer-resume';
 
 export interface SixStemMixerPanelProps {
   stems: readonly SeparatedStemMixerInput[] | null;
@@ -17,6 +18,9 @@ export interface SixStemMixerPanelProps {
   playbackOnly?: boolean;
   onInputsCaptured?: (stems: readonly SeparatedStemMixerInput[]) => void;
   onPlaybackError?: (message: string) => void;
+  /** Applied once the stems are loaded, when this player takes over from another one. */
+  resume?: MixerResume | null;
+  onResumed?: () => void;
   separationError?: string | null;
   onDisposed?: () => void;
   onLoadingChange?: (loading: boolean) => void;
@@ -40,6 +44,8 @@ export function SixStemMixerPanel({
   playbackOnly = false,
   onInputsCaptured,
   onPlaybackError,
+  resume = null,
+  onResumed,
   separationError = null,
   onDisposed,
   onLoadingChange,
@@ -54,6 +60,10 @@ export function SixStemMixerPanel({
   onInputsCapturedRef.current = onInputsCaptured;
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
+  const onResumedRef = useRef(onResumed);
+  onResumedRef.current = onResumed;
 
   const [ownedController, setOwnedController] =
     useState<MixerController | null>(null);
@@ -98,7 +108,13 @@ export function SixStemMixerPanel({
       if (!playbackOnly) activeController.clear();
       return;
     }
-    void activeController.loadStems(stems, metadata);
+    const pending = resumeRef.current;
+    void activeController.loadStems(stems, metadata).then(async (loaded) => {
+      if (!pending || loaded.state !== 'ready' || activeController.getDiagnostics().disposed) return;
+      await applyMixerResume(activeController, pending);
+      // Kept by the caller if playing failed here, so that a retry still starts from this position.
+      if (activeController.getSnapshot().state !== 'error') onResumedRef.current?.();
+    });
     // loadStems captures eager WAVs and deferred loaders before returning its promise.
     onInputsCapturedRef.current?.(stems);
   }, [activeController, stems, metadata, playbackOnly]);

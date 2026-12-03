@@ -5,6 +5,7 @@ import type { DecodedBlock, WorkletStatus } from './protocol';
 import { PREROLL_FRAMES, TrackDecoder, type DecodedAudioLike, type DecoderFactory } from './track-decoder';
 import { StreamingMultitrackMixerController, type StreamingEngine } from './streaming-mixer-controller';
 import { calibrateDecoder } from './support';
+import { applyMixerResume } from '../separation/mixer-resume';
 import { CLICK_FRAMES, CLICK_MP3_BASE64, CLICK_SAMPLE, CLICK_SAMPLE_RATE } from './calibration-fixture';
 
 // ---- synthetic MPEG-1 Layer III frames (headers only; a fake decoder supplies the samples) ----
@@ -366,6 +367,49 @@ describe('StreamingMultitrackMixerController', () => {
     const missing = new StreamingMultitrackMixerController(async () => { throw new Error('sem áudio'); }, 1000, count);
     await missing.loadStems(inputs());
     expect(failures).toBe(2);
+  });
+
+  it('hands over where the listener was when the player fails while playing', async () => {
+    const engine = fakeEngine();
+    const resumes: unknown[] = [];
+    const mixer = new StreamingMultitrackMixerController(async () => engine, 1000, (resume) => resumes.push(resume));
+    await mixer.loadStems(inputs());
+    mixer.toggleStemMute('t3');
+    mixer.setStemVolume('t2', 0.5);
+    mixer.setMasterVolume(0.8);
+    await mixer.play();
+    const epoch = (engine.sent.filter((m) => m.type === 'seek').at(-1) as { epoch: number }).epoch;
+    engine.report({ epoch, position: 44_100, playing: true });
+    engine.fail('A decodificação de áudio parou de responder.');
+    expect(resumes).toEqual([{
+      frame: 44_100, playing: true, master: 0.8,
+      tracks: [
+        { id: 't1', volume: 1, muted: false, solo: false },
+        { id: 't2', volume: 0.5, muted: false, solo: false },
+        { id: 't3', volume: 1, muted: true, solo: false },
+      ],
+    }]);
+  });
+
+  it('restores the mix and the position on the next player and stays paused if the listener was paused', async () => {
+    const engine = fakeEngine();
+    const mixer = new StreamingMultitrackMixerController(async () => engine);
+    await mixer.loadStems(inputs());
+    await applyMixerResume(mixer, {
+      frame: 30_000, playing: false, master: 0.6,
+      tracks: [
+        { id: 't1', volume: 0.25, muted: false, solo: true },
+        { id: 't2', volume: 1, muted: true, solo: false },
+        { id: 't3', volume: 1, muted: false, solo: false },
+      ],
+    });
+    const snapshot = mixer.getSnapshot();
+    expect(snapshot).toMatchObject({ state: 'ready', currentFrame: 30_000, masterVolume: 0.6 });
+    expect(snapshot.orderedStems.map((s) => [s.volume, s.muted, s.solo])).toEqual([
+      [0.25, false, true], [1, true, false], [1, false, false],
+    ]);
+    expect(engine.sent.some((m) => m.type === 'play')).toBe(false);
+    expect(engine.sent.filter((m) => m.type === 'gains').at(-1)).toEqual({ type: 'gains', tracks: [0.25, 0, 0], master: 0.6 });
   });
 
   it('ends a load that waits for the first samples as soon as the player fails', async () => {

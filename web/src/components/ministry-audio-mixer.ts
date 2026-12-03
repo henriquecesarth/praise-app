@@ -3,6 +3,7 @@ import {
   MAX_MINISTRY_AUDIO_SECONDS,
   MINISTRY_MP3_EXTRA_FRAMES,
 } from '../audio/ministry-audio-contract';
+import type { MixerResume } from '../audio/separation/mixer-resume';
 import { SixStemWebAudioMixerController } from '../audio/separation/six-stem-mixer';
 import { createBrowserStreamingEngine } from '../audio/streaming/browser-engine';
 import { StreamingMultitrackMixerController } from '../audio/streaming/streaming-mixer-controller';
@@ -17,7 +18,7 @@ export const LIBRARY_MIXER_LIMITS = {
 };
 
 /** Imported MP3 multitracks in a browser that can decode them in pieces: see `supportsStreamingMp3`. */
-export const createStreamingLibraryMixer = (onPlayerFailure: () => void) =>
+export const createStreamingLibraryMixer = (onPlayerFailure: (resume: MixerResume) => void) =>
   new StreamingMultitrackMixerController(createBrowserStreamingEngine, undefined, onPlayerFailure);
 
 /** The mixer of the ministry library (playback only, no WAV downloads), shared by the library and the local preview. */

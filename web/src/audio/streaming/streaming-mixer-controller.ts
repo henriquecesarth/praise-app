@@ -9,6 +9,7 @@ import type {
   SixStemMixerState,
   TargetAudioLibraryKind,
 } from '../separation/six-stem-mixer';
+import { captureMixerResume, type MixerResume } from '../separation/mixer-resume';
 import type { MainToWorklet, WorkletStatus } from './protocol';
 
 export interface StreamedTrackSpec {
@@ -66,7 +67,7 @@ export class StreamingMultitrackMixerController implements MixerController {
     private readonly createEngine: StreamingEngineFactory,
     private readonly primeTimeoutMs = PRIME_TIMEOUT_MS,
     /** Called before the error is published when this player, and not a download, failed: the caller may use another. */
-    private readonly onPlayerFailure: () => void = () => {},
+    private readonly onPlayerFailure: (resume: MixerResume) => void = () => {},
   ) {}
 
   private audible(channel: Channel): number {
@@ -132,11 +133,12 @@ export class StreamingMultitrackMixerController implements MixerController {
   }
 
   private failed(message: string, player = true): SixStemMixerSnapshot {
+    const resume = captureMixerResume(this.getSnapshot()); // before the position is released
     this.generation += 1;
     this.release();
     this.state = 'error';
     this.error = { code: 'INVALID_AUDIO', message };
-    if (player) this.onPlayerFailure();
+    if (player) this.onPlayerFailure(resume);
     this.emit();
     return this.getSnapshot();
   }

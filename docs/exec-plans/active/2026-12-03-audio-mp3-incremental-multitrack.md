@@ -50,6 +50,11 @@ Segunda passada do `feature-reviewer` só nos trechos corrigidos: nenhum bloquei
 - Backend: `src/` sem alteração; suíte NOT_EXECUTED.
 - Escuta do responsável: NOT_EXECUTED. CI: NOT_EXECUTED (depende de commit e push autorizados).
 
+### Commit, CI e queda para o player antigo (2026-12-03)
+- Commit `7d7933a` enviado (push normal). Backend CI, Web CI e CI de staging com APK: PASS. No CI de staging a primeira tentativa falhou no build do APK porque o Gradle não baixou `kotlin-stdlib`; a reexecução do job passou.
+- Na queda para o player antigo, a web agora mostra um aviso discreto e retoma a posição, o estado (tocando ou pausado) e a mixagem. Conferido no Chromium: worker derrubado em 2:05 tocando; retomou em 2:05,2 tocando depois de 45 s. `tsc` limpo, vitest 1827/1827, `m22c` 1/1; `feature-reviewer` sem bloqueios (dois apontamentos baixos corrigidos depois: aviso anunciado a leitores de tela e posição mantida se o play falhar). Sem commit.
+- `tsc` completo do backend: 35 erros em 7 arquivos de teste, anteriores a esta tarefa; o Backend CI não os detecta (`npm run build` exclui testes e o Vitest não confere tipos). Não corrigidos.
+
 ## Limitações conhecidas
 - Web: sem vigia de decodificador parado durante a reprodução (o Android tem 20 s); downloads paralelos podem gastar mais de uma renovação da autorização numa mesma expiração; calibração só em mono.
 - Android: no fallback de decodificação integral de faixas importadas não há conferência quadro a quadro; em arquivos gravados pelo programa LAME a plataforma não recorta o atraso, então no fallback essas faixas ficam alguns ms atrás de faixas Lavf/Lavc. No caminho incremental o atraso da tag é recortado.

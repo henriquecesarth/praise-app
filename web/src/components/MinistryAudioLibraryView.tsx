@@ -9,6 +9,7 @@ import { prepareMinistryMixerTracks } from '../audio/ministry-audio-files';
 import { SixStemMixerPanel } from '../audio/separation/SixStemMixerPanel';
 import type { SeparatedMixerMetadata, SeparatedStemMixerInput } from '../audio/separation/six-stem-mixer';
 import { createLibraryMixer, createStreamingLibraryMixer } from './ministry-audio-mixer';
+import type { MixerResume } from '../audio/separation/mixer-resume';
 import { supportsStreamingMp3 } from '../audio/streaming/support';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
@@ -31,7 +32,8 @@ interface LibraryPage extends MinistryAudioPage {
 
 type Playback = { recording: MinistryAudioRecord } & (
   { state: 'loading' } |
-  { state: 'ready'; stems: SeparatedStemMixerInput[] | null; metadata: SeparatedMixerMetadata; streaming: boolean } |
+  { state: 'ready'; stems: SeparatedStemMixerInput[] | null; metadata: SeparatedMixerMetadata; streaming: boolean;
+    resume: MixerResume | null } |
   { state: 'error'; error: string }
 );
 
@@ -85,6 +87,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   const playbackId = useRef<string | null>(null);
   // Recordings whose streaming player failed here: they are decoded whole from then on, as before that player.
   const fullDecodeOnly = useRef(new Set<string>());
+  // Where the listener was when it failed, until the other player takes over or the recording is closed.
+  const pendingResume = useRef<{ recordingId: string; resume: MixerResume } | null>(null);
   const listedQuery = useRef('');
 
   const loadRecordings = useCallback(async (query: string, cursor?: string) => {
@@ -118,6 +122,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   }
 
   function closePlayback() {
+    pendingResume.current = null;
     cancelPlayback();
     playbackId.current = null;
     setPlayback(null);
@@ -126,6 +131,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   async function openPlayback(recording: MinistryAudioRecord) {
     const request = startPlayback();
     const { signal } = request;
+    if (pendingResume.current?.recordingId !== recording.id) pendingResume.current = null;
     playbackId.current = recording.id;
     setPlayback({ state: 'loading', recording });
     try {
@@ -182,7 +188,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
         && await supportsStreamingMp3(prepared[0]!.sampleRate, compressed.map((source) => source!.channels));
       signal.throwIfAborted();
       setPlayback({
-        state: 'ready', recording, stems, streaming,
+        state: 'ready', recording, stems, streaming, resume: pendingResume.current?.resume ?? null,
         metadata: { modelId: response.manifest.model.id, modelVersion: response.manifest.model.version },
       });
     } catch (reason) {
@@ -277,6 +283,13 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
             <h3 className="font-semibold">{playback.recording.title} · {playback.recording.version}</h3>
             <button type="button" className="btn btn-secondary min-h-[44px]" onClick={closePlayback}>Fechar mixer</button>
           </div>
+          {fullDecodeOnly.current.has(playback.recording.id) && (
+            <p className="text-sm text-[var(--text-secondary)]" role="status" data-testid="ministry-audio-fallback-notice">
+              O player rápido falhou neste navegador. Usando o player compatível, que demora mais para abrir.
+              {playback.state === 'loading' && pendingResume.current && pendingResume.current.resume.frame > 0
+                && ' A música continua de onde parou.'}
+            </p>
+          )}
           {playback.state === 'loading' && <p role="status">Carregando as faixas…</p>}
           {playback.state === 'error' && (
             <div className={AUDIO_ACTIONS} role="alert">
@@ -288,8 +301,13 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
             <SixStemMixerPanel
               playbackOnly stems={playback.stems} metadata={playback.metadata}
               createController={playback.streaming
-                ? () => createStreamingLibraryMixer(() => fullDecodeOnly.current.add(playback.recording.id))
+                ? () => createStreamingLibraryMixer((resume) => {
+                  fullDecodeOnly.current.add(playback.recording.id);
+                  pendingResume.current = { recordingId: playback.recording.id, resume };
+                })
                 : createLibraryMixer}
+              resume={playback.streaming ? null : playback.resume}
+              onResumed={() => { pendingResume.current = null; }}
               onInputsCaptured={(stems) => setPlayback((current) => current?.state === 'ready' && current.stems === stems
                 ? { ...current, stems: null } : current)}
               onPlaybackError={(error) => {
@@ -325,7 +343,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
                 <p className="text-sm text-[var(--text-secondary)]">{[recording.artist, recording.version].filter(Boolean).join(' · ')}</p>
               </div>
               <div className={AUDIO_ACTIONS}>
-                <button className="btn btn-primary min-h-[44px]" type="button" onClick={() => void openPlayback(recording)}>Abrir mixer</button>
+                <button className="btn btn-primary min-h-[44px]" type="button" onClick={() => { pendingResume.current = null; void openPlayback(recording); }}>Abrir mixer</button>
                 {isAdmin && (
                   <>
                     <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setMutationError(null); setEdit({ recording, metadata: trimAudioMetadata(recording) }); }}>Editar metadados</button>
