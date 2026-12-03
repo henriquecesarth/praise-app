@@ -123,6 +123,7 @@ describe('VocalExerciseService Multi-Tenant & Anti-IDOR Isolation', () => {
     // Create
     const created = await service.create('user-1', {
       title: 'Novo',
+      description: '',
       notes: [60, 62],
       noteDurations: [1, 1],
       minTranspose: -12,

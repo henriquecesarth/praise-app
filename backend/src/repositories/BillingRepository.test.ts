@@ -3581,7 +3581,8 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_a',
         renewalBillingDate: '2026-10-09',
         amountCents: 1490,
-        nowIso: '2026-11-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
       expect(res.outcome).toBe('already_settled');
@@ -3635,7 +3636,8 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_b',
         renewalBillingDate: '2026-09-09',
         amountCents: 1490,
-        nowIso: '2026-11-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
       expect(res.outcome).toBe('already_settled');
@@ -3676,7 +3678,8 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_c',
         renewalBillingDate: '2026-10-09',
         amountCents: 1490,
-        nowIso: '2026-11-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
       expect(res.outcome).toBe('already_advanced_converged');
@@ -3743,6 +3746,7 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_d',
         renewalBillingDate: '2026-10-09',
         amountCents: 1490,
+        interval: 'monthly',
         now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
@@ -3797,6 +3801,7 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_e',
         renewalBillingDate: '2026-10-09',
         amountCents: 1490,
+        interval: 'monthly',
         now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
@@ -3840,10 +3845,12 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h06_repo',
         renewalBillingDate: '2026-10-09',
         amountCents: 100,
-        nowIso: '2026-10-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-10-10T12:00:00.000Z'),
       });
 
       expect(res.success).toBe(false);
+      expect(res.outcome).toBe('financial_conflict');
       expect(transactionsStore.has('asaas_pay_underpaid_100')).toBe(false);
       expect(ministrySubscriptionsStore.get(ministryId).billing_status).toBe('past_due');
       expect(subscriptionsStore.get(`${ministryId}_asaas`).current_period_end_billing_date).toBe('2026-10-09');
@@ -3884,6 +3891,7 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h05_f',
         renewalBillingDate: '2026-10-09',
         amountCents: 1490,
+        interval: 'monthly',
         now: new Date('2026-11-10T12:00:00.000Z'),
       });
 
@@ -3924,7 +3932,8 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h06_missing_amt',
         renewalBillingDate: '2026-10-09',
         amountCents: 100,
-        nowIso: '2026-10-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-10-10T12:00:00.000Z'),
       });
 
       expect(res.success).toBe(false);
@@ -3965,7 +3974,8 @@ describe('BillingRepository — Billing Transition Policy V1 Persistence Final D
         providerSubscriptionId: 'sub_h06_zero_amt',
         renewalBillingDate: '2026-10-09',
         amountCents: 100,
-        nowIso: '2026-10-10T12:00:00.000Z',
+        interval: 'monthly',
+        now: new Date('2026-10-10T12:00:00.000Z'),
       });
 
       expect(res.success).toBe(false);

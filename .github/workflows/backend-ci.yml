@@ -52,6 +52,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The publish build leaves the tests out and Vitest does not check types, so they are checked here.
+      - name: Type-check sources and tests
+        run: npm run typecheck
+
       # `npm test` runs unit tests only; the integration suite is not part of this job and no secret is provided.
       - name: Test
         run: npm test

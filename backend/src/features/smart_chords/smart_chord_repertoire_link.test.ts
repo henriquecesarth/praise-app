@@ -11,6 +11,12 @@ import {
   updateSmartChordSchema,
 } from './smart_chord.types';
 import { AppError } from '../../middleware/error-handler';
+import type { SmartChordSongLink } from './smart_chord.types';
+
+/** A link document written before versioned links: the three version fields are absent, not null. */
+function legacyLink(doc: Omit<SmartChordSongLink, 'version_id' | 'link_status' | 'pending_reason'>): SmartChordSongLink {
+  return doc as SmartChordSongLink;
+}
 
 describe('Smart Chord Repertoire Linking (M19)', () => {
   let smartChordRepo: SmartChordRepository;
@@ -221,7 +227,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
         user_id: 'usr-1',
       } as any);
       vi.spyOn(ministryRepo, 'getMinistryById').mockResolvedValue({ id: 'min-alpha', role: 'admin' } as any);
-      vi.spyOn(smartChordLinkRepo, 'getLink').mockResolvedValue({
+      vi.spyOn(smartChordLinkRepo, 'getLink').mockResolvedValue(legacyLink({
         id: 'usr-1_chord-1_min-alpha',
         user_id: 'usr-1',
         smart_chord_id: 'chord-1',
@@ -229,7 +235,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
         song_id: 'song-canon',
         created_at: '2026-10-16T12:00:00Z',
         updated_at: '2026-10-16T12:00:00Z',
-      });
+      }));
       vi.spyOn(repertoireRepo, 'findSongById').mockResolvedValue({
         id: 'song-canon',
         ministry_id: 'min-alpha',
@@ -272,7 +278,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
         song_id: 'song-old-legacy',
       } as any);
       vi.spyOn(ministryRepo, 'getMinistryById').mockResolvedValue({ id: 'min-alpha', role: 'admin' } as any);
-      vi.spyOn(smartChordLinkRepo, 'getLink').mockResolvedValue({
+      vi.spyOn(smartChordLinkRepo, 'getLink').mockResolvedValue(legacyLink({
         id: 'usr-1_chord-1_min-alpha',
         user_id: 'usr-1',
         smart_chord_id: 'chord-1',
@@ -280,7 +286,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
         song_id: 'song-new-canonical',
         created_at: '2026-10-16T12:00:00Z',
         updated_at: '2026-10-16T12:00:00Z',
-      });
+      }));
       vi.spyOn(repertoireRepo, 'findSongById').mockResolvedValue({
         id: 'song-new-canonical',
         ministry_id: 'min-alpha',
@@ -380,7 +386,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
 
       // Canonical links for this song (shared ministry read filtered to admins)
       vi.spyOn(smartChordLinkRepo, 'getLinksBySongIdForMinistry').mockResolvedValue([
-        {
+        legacyLink({
           id: 'usr-1_chord-canon_min-alpha',
           user_id: 'usr-1',
           smart_chord_id: 'chord-canon',
@@ -388,9 +394,9 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
           song_id: 'song-target',
           created_at: '2026-10-16T10:00:00Z',
           updated_at: '2026-10-16T10:00:00Z',
-        },
+        }),
         // Non-admin user's link to the same song must NOT leak into shared reading
-        {
+        legacyLink({
           id: 'usr-2_chord-other_min-alpha',
           user_id: 'usr-2',
           smart_chord_id: 'chord-other',
@@ -398,7 +404,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
           song_id: 'song-target',
           created_at: '2026-10-16T10:00:00Z',
           updated_at: '2026-10-16T10:00:00Z',
-        },
+        }),
       ]);
 
       // Legacy chords owned by admin usr-1
@@ -428,7 +434,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
       } as any);
 
       vi.spyOn(smartChordLinkRepo, 'getLinksBySongIdForMinistry').mockResolvedValue([
-        {
+        legacyLink({
           id: 'usr-1_chord-dup_min-alpha',
           user_id: 'usr-1',
           smart_chord_id: 'chord-dup',
@@ -436,7 +442,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
           song_id: 'song-target',
           created_at: '2026-10-16T10:00:00Z',
           updated_at: '2026-10-16T10:00:00Z',
-        },
+        }),
       ]);
 
       vi.spyOn(smartChordRepo, 'getSmartChordsBySongIdForMinistry').mockResolvedValue([
@@ -512,7 +518,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
   describe('7. Controller Route Integration & Error Mapping', () => {
     it('getRepertoireLink controller returns 200 with result', async () => {
       const getSpy = vi.spyOn(service, 'getRepertoireLink').mockResolvedValue({
-        link: {
+        link: legacyLink({
           id: 'link-1',
           user_id: 'usr-1',
           smart_chord_id: 'chord-1',
@@ -520,7 +526,7 @@ describe('Smart Chord Repertoire Linking (M19)', () => {
           song_id: 'song-1',
           created_at: '2026-10-16T12:00:00Z',
           updated_at: '2026-10-16T12:00:00Z',
-        },
+        }),
         song: {
           id: 'song-1',
           ministry_id: 'min-1',

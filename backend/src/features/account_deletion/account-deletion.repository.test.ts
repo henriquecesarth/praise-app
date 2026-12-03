@@ -607,6 +607,7 @@ describe('AccountDeletionRepository Persistence & Anonymization Suite', () => {
       vi.spyOn((repository as any).teamsCol, 'startAfter').mockImplementation(tracker.query.startAfter);
 
       await repository.detachMemberships(testUserId, {
+        created_at: '2026-01-01T00:00:00.000Z',
         ministry_member_doc_ids: [],
         organization_member_doc_ids: [],
         group_member_doc_ids: [],

@@ -455,7 +455,7 @@ describe('Smart Chords R2.2: RBAC Admin vs Member & Shared Ministry Visibility',
           { headers: { Authorization: makeAuthHeader('usr-member') } }
         );
         expect(memberV1Res.status).toBe(200);
-        const memberV1Json = await memberV1Res.json();
+        const memberV1Json = (await memberV1Res.json()) as { data: Array<{ id: string; repertoire_link?: unknown }> };
         expect(memberV1Json.data.map((c: any) => c.id)).toEqual(['chord-a1']);
         expect(memberV1Json.data[0].repertoire_link).toMatchObject({
           ministry_id: 'min-alpha',
@@ -470,7 +470,7 @@ describe('Smart Chords R2.2: RBAC Admin vs Member & Shared Ministry Visibility',
           { headers: { Authorization: makeAuthHeader('usr-member') } }
         );
         expect(memberPendingRes.status).toBe(200);
-        const memberPendingJson = await memberPendingRes.json();
+        const memberPendingJson = (await memberPendingRes.json()) as { data: unknown[] };
         expect(memberPendingJson.data).toEqual([]);
 
         // Admin queries pending_classification -> receives pending chord
@@ -479,7 +479,7 @@ describe('Smart Chords R2.2: RBAC Admin vs Member & Shared Ministry Visibility',
           { headers: { Authorization: makeAuthHeader('usr-admin-1') } }
         );
         expect(adminPendingRes.status).toBe(200);
-        const adminPendingJson = await adminPendingRes.json();
+        const adminPendingJson = (await adminPendingRes.json()) as { data: Array<{ id: string }> };
         expect(adminPendingJson.data.map((c: any) => c.id)).toEqual(['chord-pend']);
 
         // Cross-ministry outsider gets 403

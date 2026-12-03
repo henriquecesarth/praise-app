@@ -2275,7 +2275,7 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
       expect(transactionsStore.has('asaas_pay_missing_amt_1')).toBe(false);
       expect(appSubscriptionsStore.get('min_test_1')?.plan_id).toBe('free');
       expect(appSubscriptionsStore.get('min_test_1')?.subscription_mode).toBe('free');
-      expect(planChangesStore.get(tr.id)?.transition_status).toBe('financial_attention_required');
+      expect((planChangesStore.get(tr.id) as BillingTransitionV1Record | undefined)?.transition_status).toBe('financial_attention_required');
     });
 
     it('9.9 BR2-3a-replay: already_completed V1 webhook missing amountCents (with getPayment=null) does NOT fabricate expectedAmountCents in ledger', async () => {
@@ -2354,12 +2354,12 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
       const res = await billingService.handleWebhook({}, {});
       expect(res.processed).toBe(true);
       expect(transactionsStore.get('asaas_pay_enriched_1')?.amount_cents).toBe(1490);
-      expect(planChangesStore.get(tr.id)?.transition_status).toBe('completed');
+      expect((planChangesStore.get(tr.id) as BillingTransitionV1Record | undefined)?.transition_status).toBe('completed');
     });
 
     it('9.11 H07-real: SubscriptionService.applyLockedEntitlementSnapshot persists locked quotas through catalog drift, Free reset, and reconciler recovery', async () => {
-      const originalLiteMaxMembers = PLANS_CATALOG.lite.maxMembers;
-      const originalLiteMaxSongs = PLANS_CATALOG.lite.maxSongs;
+      const originalLiteBaseMembers = PLANS_CATALOG.lite.baseMembers;
+      const originalLiteBaseSongs = PLANS_CATALOG.lite.baseSongs;
       const realSubRepo = {
         getSubscription: vi.fn(async (mId: string) => appSubscriptionsStore.get(mId) || null),
         setSubscription: vi.fn(async (sub: any) => {
@@ -2436,8 +2436,8 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
         const tr = Array.from(planChangesStore.values())[0] as BillingTransitionV1Record;
 
         // Mutate live catalog before webhook activation -> locked snapshot from checkout MUST win
-        PLANS_CATALOG.lite.maxMembers = 5;
-        PLANS_CATALOG.lite.maxSongs = 15;
+        PLANS_CATALOG.lite.baseMembers = 5;
+        PLANS_CATALOG.lite.baseSongs = 15;
 
         mockProvider.parseWebhookEvent.mockReturnValueOnce({
           providerEventId: 'evt_h07_real_1',
@@ -2473,8 +2473,8 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
         expect(appSubscriptionsStore.get('min_test_1')?.locked_song_quota).toBeNull();
 
         // Recovery path via reconcileInitialPurchaseTransition also applies locked snapshot on real SubscriptionService
-        PLANS_CATALOG.lite.maxMembers = originalLiteMaxMembers;
-        PLANS_CATALOG.lite.maxSongs = originalLiteMaxSongs;
+        PLANS_CATALOG.lite.baseMembers = originalLiteBaseMembers;
+        PLANS_CATALOG.lite.baseSongs = originalLiteBaseSongs;
         planChangesStore.clear();
         activeSlotsStore.clear();
         transactionsStore.clear();
@@ -2483,8 +2483,8 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
           interval: 'monthly',
           addonBlocks: 0,
         });
-        PLANS_CATALOG.lite.maxMembers = 5;
-        PLANS_CATALOG.lite.maxSongs = 15;
+        PLANS_CATALOG.lite.baseMembers = 5;
+        PLANS_CATALOG.lite.baseSongs = 15;
         const recTr = Array.from(planChangesStore.values())[0] as BillingTransitionV1Record;
         mockProvider.findSubscriptionByExternalReference.mockResolvedValueOnce({
           providerSubscriptionId: 'sub_h07_rec_1',
@@ -2511,8 +2511,8 @@ describe('Phase 3A.1 — Billing Transition V1 Initial Purchase Financial Bounda
         expect(recSummary.quotas.members).toBe(20);
         expect(recSummary.quotas.songs).toBe(100);
       } finally {
-        PLANS_CATALOG.lite.maxMembers = originalLiteMaxMembers;
-        PLANS_CATALOG.lite.maxSongs = originalLiteMaxSongs;
+        PLANS_CATALOG.lite.baseMembers = originalLiteBaseMembers;
+        PLANS_CATALOG.lite.baseSongs = originalLiteBaseSongs;
       }
     });
   });
