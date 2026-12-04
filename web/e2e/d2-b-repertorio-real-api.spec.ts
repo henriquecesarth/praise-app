@@ -19,8 +19,8 @@ test('D2-B real API: responsive repertoire search, save/reopen, versions, links 
 
   await page.addInitScript(({ token }) => {
     localStorage.setItem('praise_auth_token', token);
-    if (!localStorage.getItem('praise_theme')) {
-      localStorage.setItem('praise_theme', 'light');
+    if (!localStorage.getItem('praise_theme_choice')) {
+      localStorage.setItem('praise_theme_choice', 'light');
     }
   }, { token: authToken! });
 
@@ -57,7 +57,7 @@ test('D2-B real API: responsive repertoire search, save/reopen, versions, links 
 
   const viewports = [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }];
   for (const theme of ['light', 'dark'] as const) {
-    await page.evaluate((selectedTheme) => localStorage.setItem('praise_theme', selectedTheme), theme);
+    await page.evaluate((selectedTheme) => localStorage.setItem('praise_theme_choice', selectedTheme), theme);
     await page.goto('/repertorio');
     await expect(page.getByRole('button', { name: /Abrir música Browser Acceptance Song/i })).toBeVisible();
     for (const viewport of viewports) {
@@ -73,7 +73,7 @@ test('D2-B real API: responsive repertoire search, save/reopen, versions, links 
   }
 
   for (const theme of ['light', 'dark'] as const) {
-    await page.evaluate((selectedTheme) => localStorage.setItem('praise_theme', selectedTheme), theme);
+    await page.evaluate((selectedTheme) => localStorage.setItem('praise_theme_choice', selectedTheme), theme);
     await page.reload();
     await page.getByRole('button', { name: /Editar música Browser Acceptance Song/i }).click();
     await expect(page.getByRole('dialog', { name: 'Editar Música' })).toBeVisible();

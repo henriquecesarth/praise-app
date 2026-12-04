@@ -1,6 +1,9 @@
 # Estado atual
 
-Atualizado em 2026-12-03. Atualize ao fim de cada marco.
+Atualizado em 2026-12-04. Atualize ao fim de cada marco.
+
+## Em andamento: base visual Sereno + Estúdio, 2026-12-04
+Referência: `docs/design/direcao-visual.md`. Tokens claros, escuros e de estúdio, correções de contraste aprovadas e as fontes Fraunces, Inter e JetBrains Mono aplicados na web (`web/src/styles/tokens.css`) e no Flutter (`app_theme.dart`, `mobile/assets/fonts/`), sem redesenho de telas. Tema inicial da web: escolha salva em `praise_theme_choice`; sem ela, o sistema; sem preferência, claro (o antigo `praise_theme=dark`, gravado automaticamente, é ignorado). Local: web typecheck, 1831 testes, build de teste e `mobile-audit` (390x844 claro e escuro, 14) PASS; Flutter analyze e 2338 testes em lotes PASS. APK e aparelho: NOT_EXECUTED. CI: ver o run do commit. Fica para as telas: no Android, JetBrains Mono e acordes em `#9E4427` nos renderizadores de cifra (hoje `monospace` e `colorScheme.primary`), barra lateral clara, app bar, uso dos tokens de estúdio no mixer e cores fixas que ainda não usam tokens.
 
 ## Concluído: multitracks MP3 sem decodificar tudo antes, 2026-12-03
 Android e web, commits `7d7933a` e `953d663` enviados com CI PASS. Plano, números e limitações: `docs/exec-plans/completed/2026-12-03-audio-mp3-incremental-multitrack.md`. Com 8 faixas de 10 min em cache: tablet abre em 4,6–4,9 s (build debug, margem pequena); web abre em 1,9–4,1 s com pico de aba abaixo de 400 MB (Chromium). Sincronismo conferido no aparelho e no navegador; WAV v1, MP3 v2 e WAV v3 continuam tocando; na web, a queda para o player antigo avisa e retoma a posição. Escuta do responsável aprovada com quatro músicas reais. **Sem deploy.** Safari: Unknown / Not yet verified.

@@ -533,7 +533,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: activeTab === 'pdf' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: activeTab === 'pdf' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: activeTab === 'pdf' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontWeight: 600,
                   }}
@@ -549,7 +549,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: activeTab === 'text' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: activeTab === 'text' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: activeTab === 'text' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontWeight: 600,
                   }}
@@ -565,7 +565,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: activeTab === 'url' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: activeTab === 'url' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: activeTab === 'url' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontWeight: 600,
                   }}
@@ -581,7 +581,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: activeTab === 'image' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: activeTab === 'image' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: activeTab === 'image' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontWeight: 600,
                   }}
@@ -924,7 +924,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: previewTab === 'edit' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: previewTab === 'edit' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: previewTab === 'edit' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontSize: '0.9rem',
                     fontWeight: 600,
@@ -941,7 +941,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     border: 'none',
                     borderBottom: previewTab === 'rendered' ? '2px solid var(--action-primary-bg)' : '2px solid transparent',
                     background: 'none',
-                    color: previewTab === 'rendered' ? 'var(--action-primary-bg)' : 'var(--text-muted)',
+                    color: previewTab === 'rendered' ? 'var(--chord-text)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     fontSize: '0.9rem',
                     fontWeight: 600,

@@ -399,7 +399,7 @@ export function RolesView({ ministryId, isAdmin, onBack, showToast, onModalState
               </button>
               <button
                 className="btn"
-                style={{ backgroundColor: 'var(--error-color)', color: '#fff', minHeight: '44px', flex: 1, borderRadius: '10px' }}
+                style={{ backgroundColor: 'var(--error-color)', color: 'var(--text-on-accent)', minHeight: '44px', flex: 1, borderRadius: '10px' }}
                 onClick={handleDelete}
               >
                 Excluir Função

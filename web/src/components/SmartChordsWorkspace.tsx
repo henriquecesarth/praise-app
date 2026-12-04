@@ -1427,7 +1427,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
             fontSize: '11px',
             fontWeight: 600,
             backgroundColor: 'var(--action-primary-subtle, #F9ECE7)',
-            color: 'var(--action-primary-bg, #AE5235)',
+            color: 'var(--chord-text)',
             border: '1px solid var(--action-primary-bg, #AE5235)',
             borderRadius: '4px',
             cursor: 'pointer',

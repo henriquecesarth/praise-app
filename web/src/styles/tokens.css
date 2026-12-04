@@ -1,0 +1,88 @@
+/* LouvAIO — tokens base "Sereno + Estúdio" (docs/design/direcao-visual.md).
+   Valores independentes de tema; os papéis claro/escuro ficam em index.css. */
+:root {
+  /* Sereno — base clara */
+  --sereno-bg: #F5EFE6;
+  --sereno-surface: #FBF8F3;
+  --sereno-surface-2: #E9E1D4;
+  --sereno-text: #1C2B24;
+  --sereno-text-2: #5A675F;
+  --sereno-brand: #0F2A1F;
+  --sereno-on-brand: #F5EFE6;
+  --sereno-on-brand-2: #C9D6CE;
+  --sereno-accent: #B85A3C;
+  --sereno-accent-pressed: #8E4229;
+  --sereno-on-accent: #FFFFFF;
+  --sereno-accent-on-brand: #E9A07F;
+  /* Destaque quando usado como texto pequeno: o #B85A3C não alcança 4,5:1. */
+  --sereno-accent-text: #9E4427;
+  --sereno-border-strong: #C9BFAF;
+  --sereno-success-bg: #DCE8DF;
+  --sereno-success-text: #1F5133;
+  --sereno-pending-bg: #F4DDD2;
+  --sereno-pending-text: #8E4229;
+
+  /* Sereno — base escura (fora do mixer) */
+  --dusk-bg: #121C17;
+  --dusk-surface: #1A2620;
+  --dusk-surface-2: #25332C;
+  --dusk-border-strong: #3A4A41;
+  --dusk-text: #F0E9DD;
+  --dusk-text-2: #A9B5AD;
+  --dusk-brand: #23463A;
+  --dusk-accent: #E9A07F;
+  --dusk-accent-pressed: #F5C2A8;
+  --dusk-on-accent: #121C17;
+  --dusk-success-bg: #1F3A2B;
+  --dusk-success-text: #A9D3B8;
+  --dusk-pending-bg: #432A20;
+  --dusk-pending-text: #F2BDA5;
+  --dusk-danger-bg: #432220;
+  --dusk-danger-text: #F4A9A0;
+  --dusk-warning-bg: #3B3018;
+  --dusk-warning-text: #E8C77A;
+  --dusk-info-bg: #1B3040;
+  --dusk-info-text: #9FC4E8;
+
+  /* Estúdio — mixer, sempre escuro */
+  --studio-bg: #0B1612;
+  --studio-surface: #13211B;
+  --studio-track-row: #101C17;
+  --studio-control: #1E2C26;
+  --studio-rail: #22322B;
+  --studio-text: #EDE6DA;
+  --studio-text-2: #9AA89F;
+  --studio-accent: #E9A07F;
+
+  /* Instrumentos no estúdio */
+  --inst-vocals: #E9A07F;
+  --inst-drums: #D9705A;
+  --inst-drums-text: #E07E69; /* bateria como texto sobre controle/trilho */
+  --inst-bass: #7FA7D9;
+  --inst-acoustic: #D8C27A;
+  --inst-electric: #B795DE;
+  --inst-keys: #6FC2A8;
+  --inst-click: #9AA89F;
+  --inst-guide: #EDE6DA;
+
+  /* Instrumentos em tela clara (importação): uso gráfico, não como texto. */
+  --inst-light-vocals: #C9764F;
+  --inst-light-drums: #B5523E;
+  --inst-light-bass: #4D79AD;
+  --inst-light-acoustic: #A88A2E;
+  --inst-light-electric: #8A62B8;
+  --inst-light-keys: #3E9479;
+  --inst-light-click: #7A857E;
+  --inst-light-guide: #5A675F;
+
+  /* Forma e espaço (base 4px) */
+  --shape-control: 14px;
+  --shape-list: 20px;
+  --shape-card: 24px;
+  --shape-sheet: 28px;
+  --touch-target-min: 44px;
+  --button-height-mobile: 52px;
+  --gutter-mobile: 24px;
+  --gutter-desktop: 48px;
+  --label-tracking: 0.08em;
+}

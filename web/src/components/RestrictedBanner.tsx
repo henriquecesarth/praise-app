@@ -40,8 +40,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
             style={{
               padding: '6px',
               borderRadius: '8px',
-              background: 'var(--louvaio-terracotta, #B85A3C)',
-              color: '#FFFFFF',
+              background: 'var(--action-primary-bg)',
+              color: 'var(--text-on-accent)',
               display: 'flex',
               flexShrink: 0,
             }}
@@ -85,7 +85,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                 borderRadius: '8px',
                 background: 'transparent',
                 border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                color: 'var(--louvaio-terracotta, #B85A3C)',
+                color: 'var(--primary-light)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -271,8 +271,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
             style={{
               padding: '6px',
               borderRadius: '8px',
-              background: 'var(--louvaio-terracotta, #B85A3C)',
-              color: '#FFFFFF',
+              background: 'var(--action-primary-bg)',
+              color: 'var(--text-on-accent)',
               display: 'flex',
               flexShrink: 0,
             }}
@@ -328,7 +328,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       padding: '2px 8px',
                       borderRadius: '4px',
                       background: 'rgba(184, 90, 60, 0.2)',
-                      color: 'var(--louvaio-terracotta, #B85A3C)',
+                      color: 'var(--primary-light)',
                       fontWeight: 600,
                     }}
                   >
@@ -342,7 +342,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       padding: '2px 8px',
                       borderRadius: '4px',
                       background: 'rgba(184, 90, 60, 0.2)',
-                      color: 'var(--louvaio-terracotta, #B85A3C)',
+                      color: 'var(--primary-light)',
                       fontWeight: 600,
                     }}
                   >
@@ -363,9 +363,9 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                 minHeight: '44px',
                 padding: '8px 16px',
                 borderRadius: '8px',
-                background: 'var(--louvaio-terracotta, #B85A3C)',
+                background: 'var(--action-primary-bg)',
                 border: 'none',
-                color: '#FFFFFF',
+                color: 'var(--text-on-accent)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 cursor: 'pointer',

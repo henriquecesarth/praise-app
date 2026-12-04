@@ -492,7 +492,7 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
                                   {member.role === 'admin' ? 'Administrador' : 'Integrante'}
                                 </div>
                               </div>
-                              <div className={`team-member-row-check ${selected ? 'checked' : ''}`} style={{ width: '24px', height: '24px', borderRadius: '6px', border: `2px solid ${selected ? 'var(--primary-light)' : 'var(--border-color)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: selected ? 'var(--primary-light)' : 'transparent', color: selected ? '#000' : 'transparent' }}>
+                              <div className={`team-member-row-check ${selected ? 'checked' : ''}`} style={{ width: '24px', height: '24px', borderRadius: '6px', border: `2px solid ${selected ? 'var(--primary-light)' : 'var(--border-color)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', background: selected ? 'var(--primary-light)' : 'transparent', color: selected ? 'var(--text-on-accent)' : 'transparent' }}>
                                 {selected && <Check size={16} />}
                               </div>
                             </button>
@@ -548,7 +548,7 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
               </button>
               <button
                 className="btn"
-                style={{ backgroundColor: 'var(--error-color)', color: '#fff', minHeight: '44px', flex: 1, borderRadius: '10px' }}
+                style={{ backgroundColor: 'var(--error-color)', color: 'var(--text-on-accent)', minHeight: '44px', flex: 1, borderRadius: '10px' }}
                 onClick={handleDelete}
               >
                 Excluir Equipe

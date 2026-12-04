@@ -238,6 +238,6 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
 export async function seedAuthenticatedSession(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript(({ selectedTheme }) => {
     localStorage.setItem('praise_auth_token', 'isolated-e2e-token');
-    localStorage.setItem('praise_theme', selectedTheme);
+    localStorage.setItem('praise_theme_choice', selectedTheme);
   }, { selectedTheme: theme });
 }

@@ -1727,7 +1727,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-              <HardDrive size={17} aria-hidden="true" style={{ color: 'var(--action-primary-bg)', flexShrink: 0 }} />
+              <HardDrive size={17} aria-hidden="true" style={{ color: 'var(--chord-text)', flexShrink: 0 }} />
               <h2 className="song-detail-sidebar-title" style={{ margin: 0 }}>
                 <span>Áudio local da versão</span>
               </h2>
@@ -2610,7 +2610,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   id="link-chord-modal-title"
                   style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}
                 >
-                  <Link size={18} style={{ color: 'var(--action-primary-bg)' }} />
+                  <Link size={18} style={{ color: 'var(--chord-text)' }} />
                   <span>Vincular Cifra Inteligente</span>
                 </h2>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
@@ -2649,7 +2649,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
 
               {loadingAvailableChords ? (
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '32px 0' }}>
-                  <RefreshCw size={22} className="spin" style={{ color: 'var(--action-primary-bg)' }} />
+                  <RefreshCw size={22} className="spin" style={{ color: 'var(--chord-text)' }} />
                   <span style={{ marginLeft: '10px', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                     Carregando suas cifras...
                   </span>
@@ -2843,7 +2843,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   id="rehearsal-picker-modal-title"
                   style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}
                 >
-                  <HardDrive size={18} style={{ color: 'var(--action-primary-bg)' }} aria-hidden="true" />
+                  <HardDrive size={18} style={{ color: 'var(--chord-text)' }} aria-hidden="true" />
                   <span>Vincular pacote de ensaio local</span>
                 </h2>
                 {resolvedCanonicalVersion && (

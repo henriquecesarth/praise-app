@@ -489,7 +489,7 @@ export function WhatsAppOnboardingModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <MessageSquare size={22} style={{ color: 'var(--primary-color, #3b82f6)' }} />
+            <MessageSquare size={22} style={{ color: 'var(--primary-light)' }} />
             <h2 id="whatsapp-onboarding-title" style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>
               {step === 'select_provider' && 'Conectar WhatsApp'}
               {step === 'starting' && 'Iniciando Conexão…'}
@@ -753,7 +753,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Redirecting Zernio */}
         {step === 'redirecting_zernio' && (
           <div style={{ textAlign: 'center', padding: '30px 10px' }}>
-            <ExternalLink size={44} style={{ color: 'var(--primary-color, #3b82f6)', margin: '0 auto 16px' }} />
+            <ExternalLink size={44} style={{ color: 'var(--primary-light)', margin: '0 auto 16px' }} />
             <p style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '6px' }}>
               Redirecionando para o Zernio…
             </p>

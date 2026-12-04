@@ -101,7 +101,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 1: Dados Pessoais Coletados */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <CheckCircle2 size={20} className="text-[var(--louvaio-terracotta)]" />
+              <CheckCircle2 size={20} className="text-[var(--primary-light)]" />
               1. Informações Coletadas e Processadas
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -132,7 +132,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 2: Infraestrutura e Serviços de Terceiros */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Server size={20} className="text-[var(--louvaio-terracotta)]" />
+              <Server size={20} className="text-[var(--primary-light)]" />
               2. Infraestrutura e Compartilhamento Operacional
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -172,7 +172,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 3: Segurança */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Lock size={20} className="text-[var(--louvaio-terracotta)]" />
+              <Lock size={20} className="text-[var(--primary-light)]" />
               3. Práticas de Segurança e Proteção
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -190,7 +190,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 4: Exclusão de Conta */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Trash2 size={20} className="text-[var(--louvaio-terracotta)]" />
+              <Trash2 size={20} className="text-[var(--primary-light)]" />
               4. Exclusão de Conta e Direitos do Titular
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -208,7 +208,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
                     e.preventDefault();
                     handleGoToDeletion();
                   }}
-                  className="font-semibold text-[var(--louvaio-terracotta)] underline inline-flex items-center gap-1"
+                  className="font-semibold text-[var(--primary-light)] underline inline-flex items-center gap-1"
                 >
                   louvaio.com/exclusao-conta
                   <ExternalLink size={14} />
@@ -221,7 +221,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 5: Retenção e Anonimização */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Shield size={20} className="text-[var(--louvaio-terracotta)]" />
+              <Shield size={20} className="text-[var(--primary-light)]" />
               5. Ressalvas de Retenção e Anonimização
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -246,7 +246,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           {/* Section 6: Contato */}
           <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-3">
             <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Mail size={20} className="text-[var(--louvaio-terracotta)]" />
+              <Mail size={20} className="text-[var(--primary-light)]" />
               6. Canal de Atendimento e Privacidade
             </h2>
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
@@ -257,7 +257,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
                 href={`mailto:${privacyEmail}`}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--surface-variant,#1e293b)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--primary-color)] transition-colors min-h-[44px]"
               >
-                <Mail size={16} className="text-[var(--louvaio-terracotta)]" />
+                <Mail size={16} className="text-[var(--primary-light)]" />
                 <span>Privacidade: {privacyEmail}</span>
               </a>
               {supportEmail !== privacyEmail && (
@@ -265,7 +265,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
                   href={`mailto:${supportEmail}`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--surface-variant,#1e293b)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--primary-color)] transition-colors min-h-[44px]"
                 >
-                  <Mail size={16} className="text-[var(--louvaio-terracotta)]" />
+                  <Mail size={16} className="text-[var(--primary-light)]" />
                   <span>Suporte: {supportEmail}</span>
                 </a>
               )}

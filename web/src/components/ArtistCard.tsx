@@ -35,7 +35,7 @@ export const ArtistCard: React.FC<ArtistCardProps> = ({ artist, onDelete }) => {
             minHeight: '44px',
             borderRadius: '50%',
             background: 'linear-gradient(135deg, var(--primary-brand), var(--primary-hover))',
-            color: '#ffffff',
+            color: 'var(--text-on-accent)',
             fontSize: '1.1rem',
             fontWeight: 700,
             display: 'flex',

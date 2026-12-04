@@ -221,7 +221,7 @@ export function AdminsView({ ministryId, currentUserId, isAdmin, onBack, showToa
                     style={{ minWidth: '52px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', padding: '4px', cursor: !isAdmin || isUpdating ? 'not-allowed' : 'pointer' }}
                   >
                     <span className="admin-toggle-knob" style={{ width: '48px', height: '28px', borderRadius: '14px', background: isMemberAdmin ? 'var(--primary-color, #10B981)' : 'var(--surface-variant)', position: 'relative', transition: 'all 0.2s', display: 'block' }}>
-                      <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#fff', position: 'absolute', top: '3px', left: isMemberAdmin ? '23px' : '3px', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: isMemberAdmin ? 'var(--text-on-accent)' : '#fff', position: 'absolute', top: '3px', left: isMemberAdmin ? '23px' : '3px', transition: 'all 0.2s', boxShadow: '0 2px 4px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {isUpdating && <span className="admin-spinner" style={{ width: '12px', height: '12px', borderRadius: '50%', border: '2px solid var(--text-tertiary)', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }} />}
                       </span>
                     </span>

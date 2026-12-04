@@ -446,7 +446,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                     <a
                       href={`mailto:${COMPLIANCE_CONFIG.privacyContactEmail}?subject=Aux%C3%ADlio%20na%20Exclus%C3%A3o%20de%20Conta%20(ID:%20${activeJob.id})`}
                       style={{
-                        color: 'var(--louvaio-terracotta)',
+                        color: 'var(--primary-light)',
                         fontWeight: 700,
                         textDecoration: 'underline',
                         display: 'inline-flex',
@@ -468,7 +468,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                       height: '48px',
                       borderRadius: '12px',
                       background: 'rgba(184, 90, 60, 0.12)',
-                      color: 'var(--louvaio-terracotta)',
+                      color: 'var(--primary-light)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -696,7 +696,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-              <Info size={20} style={{ color: 'var(--louvaio-terracotta)', flexShrink: 0, marginTop: '2px' }} />
+              <Info size={20} style={{ color: 'var(--primary-light)', flexShrink: 0, marginTop: '2px' }} />
               <div>
                 <strong style={{ display: 'block', color: 'var(--text-primary)', marginBottom: '4px' }}>
                   Anonimização de histórico compartilhado:
@@ -1083,7 +1083,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                         flex: 1,
                         minHeight: '48px',
                         background: 'var(--error-color)',
-                        color: '#fff',
+                        color: 'var(--text-on-accent)',
                         border: 'none',
                         borderRadius: '10px',
                         fontWeight: 700,
@@ -1135,7 +1135,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
               Dúvidas sobre seus dados? Entre em contato pelo e-mail{' '}
               <a
                 href={`mailto:${COMPLIANCE_CONFIG.privacyContactEmail}`}
-                style={{ color: 'var(--louvaio-terracotta)', textDecoration: 'underline' }}
+                style={{ color: 'var(--primary-light)', textDecoration: 'underline' }}
               >
                 {COMPLIANCE_CONFIG.privacyContactEmail}
               </a>

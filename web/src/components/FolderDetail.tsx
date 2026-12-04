@@ -136,7 +136,7 @@ export const FolderDetail: React.FC<FolderDetailProps> = ({
                         className="badge"
                         style={{
                           backgroundColor: song.classificationColor ? `${song.classificationColor}20` : 'var(--primary-surface)',
-                          color: song.classificationColor || 'var(--primary-color)',
+                          color: song.classificationColor || 'var(--primary-light)',
                           border: `1px solid ${song.classificationColor ? `${song.classificationColor}40` : 'var(--border-color)'}`,
                         }}
                       >

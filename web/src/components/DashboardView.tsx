@@ -799,7 +799,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="dashboard-list flex flex-col gap-2.5 w-full max-w-full min-w-0">
                 {(showAllBirthdays ? birthdays : birthdays.slice(0, 3)).map((bday) => (
                   <div key={bday.id} className={`dashboard-birthday-card flex items-center gap-3 p-3 rounded-xl min-h-[56px] min-w-0 w-full max-w-full box-border ${bday.isToday ? 'today' : ''}`}>
-                    <div className="dashboard-item-avatar w-[40px] h-[40px] min-w-[40px] min-h-[40px] rounded-xl text-sm font-bold text-white flex items-center justify-center shrink-0" style={{ background: bday.isToday ? 'linear-gradient(135deg, #EC4899, #BE185D)' : 'linear-gradient(135deg, var(--primary-brand), var(--primary-hover))' }}>
+                    <div className="dashboard-item-avatar w-[40px] h-[40px] min-w-[40px] min-h-[40px] rounded-xl text-sm font-bold text-white flex items-center justify-center shrink-0" style={bday.isToday ? { background: 'linear-gradient(135deg, #BE185D, #9D174D)', color: '#FFFFFF' } : { background: 'linear-gradient(135deg, var(--primary-brand), var(--primary-hover))' }}>
                       {bday.avatar}
                     </div>
                     <div className="dashboard-item-info flex-1 min-w-0">

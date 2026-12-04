@@ -601,6 +601,20 @@
   fill: #0F2A1F !important;
 }
 
+/* Tônica e baixo: o destaque escuro é claro e pede texto escuro */
+.dark .chord-key-white.active-root ~ .key-spelling-text,
+.dark .chord-key-white.active-root-bass ~ .key-spelling-text,
+.dark .chord-key-black.active-root ~ .key-spelling-text,
+.dark .chord-key-black.active-root-bass ~ .key-spelling-text {
+  fill: var(--text-on-accent) !important;
+}
+
+.dark .key-badge-circle.root,
+.dark .key-badge-circle.root-bass,
+.dark .key-badge-circle.bass {
+  fill: var(--text-on-accent);
+}
+
 /* Metadados e Pílulas */
 .chord-piano-metadata {
   display: flex;
@@ -671,7 +685,7 @@
 .chord-piano-ctrl-btn.is-active {
   background: var(--action-primary-bg, #AE5235);
   border-color: var(--action-primary-bg, #AE5235);
-  color: #FFFFFF;
+  color: var(--text-on-accent);
 }
 
 .chord-piano-ctrl-btn.is-active:hover,
@@ -864,6 +878,12 @@
 
 .dark .guitar-fretted-dot.chord-tone + .guitar-finger-text {
   fill: #0F2A1F;
+}
+
+.dark .guitar-fretted-dot.root + .guitar-finger-text,
+.dark .guitar-fretted-dot.root-bass + .guitar-finger-text,
+.dark .guitar-barre-text {
+  fill: var(--text-on-accent);
 }
 
 .dark .chord-guitar-unavailable {

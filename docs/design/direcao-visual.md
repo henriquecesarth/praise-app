@@ -13,12 +13,38 @@ Aprovada em 2026-12-04. Referências das telas: `docs/design/mockups/` (arquivos
 | Superfície (cartões, listas) | `#FBF8F3` |
 | Superfície secundária, divisória, chips | `#E9E1D4` |
 | Texto | `#1C2B24` |
-| Texto secundário | `#5E6B63` |
+| Texto secundário | `#5A675F` |
 | Marca (cartão de destaque, botão primário escuro, títulos) | `#0F2A1F` |
 | Texto sobre marca | `#F5EFE6`; secundário `#C9D6CE` |
-| Destaque (ação principal, acordes, links) | `#B85A3C`; pressionado `#8E4229` |
+| Destaque (fundo de botão, ícones, detalhes) | `#B85A3C`; pressionado `#8E4229` |
+| Destaque como texto, acordes e links | `#9E4427` |
+| Texto sobre botão terracota | `#FFFFFF` |
+| Destaque sobre a marca | `#E9A07F` |
 | Sucesso (confirmado) | fundo `#DCE8DF`, texto `#1F5133` |
 | Pendente | fundo `#F4DDD2`, texto `#8E4229` |
+
+Os mockups usam valores anteriores à correção de contraste: onde divergirem, vale esta tabela. O cinza `#8A958E` dos mockups não é token; usar o texto secundário.
+
+## Cores — base serena (tema escuro, fora do mixer)
+Aprovado em 2026-12-04.
+
+| Papel | Valor |
+| --- | --- |
+| Fundo | `#121C17` |
+| Superfície (cartões, listas, barra lateral) | `#1A2620` |
+| Superfície secundária, divisória, chips | `#25332C` |
+| Borda forte | `#3A4A41` |
+| Texto / secundário | `#F0E9DD` / `#A9B5AD` |
+| Marca (cartão de destaque) | `#23463A`; texto `#F5EFE6` / `#C9D6CE` |
+| Destaque / pressionado | `#E9A07F` / `#F5C2A8` |
+| Texto sobre destaque | `#121C17` |
+| Sucesso | fundo `#1F3A2B`, texto `#A9D3B8` |
+| Pendente | fundo `#432A20`, texto `#F2BDA5` |
+| Erro | fundo `#432220`, texto `#F4A9A0` |
+| Aviso | fundo `#3B3018`, texto `#E8C77A` |
+| Informação | fundo `#1B3040`, texto `#9FC4E8` |
+
+Tema inicial na web: a escolha feita no botão de tema; sem escolha, a preferência do sistema; sem preferência, claro.
 
 ## Cores — estúdio (mixer, sempre escuro)
 | Papel | Valor |
@@ -30,12 +56,15 @@ Aprovada em 2026-12-04. Referências das telas: `docs/design/mockups/` (arquivos
 | Texto / secundário | `#EDE6DA` / `#9AA89F` |
 | Destaque (play, mudo ativo, progresso) | `#E9A07F` |
 
-Instrumentos: voz `#E9A07F`, bateria `#D9705A`, baixo `#7FA7D9`, violão `#D8C27A`, guitarra `#B795DE`, teclado `#6FC2A8`, click `#9AA89F`, guia `#EDE6DA`. Outros nomes: ciclar a mesma paleta. Na tela clara de importação, usar versões mais escuras para contraste.
+Instrumentos: voz `#E9A07F`, bateria `#D9705A`, baixo `#7FA7D9`, violão `#D8C27A`, guitarra `#B795DE`, teclado `#6FC2A8`, click `#9AA89F`, guia `#EDE6DA`. Outros nomes: ciclar a mesma paleta. Bateria como texto sobre controle ou trilho: `#E07E69`. Na tela clara de importação, as versões mais escuras servem só a ícones e barras; o nome do instrumento usa o texto `#1C2B24`.
+
+## Contraste
+Texto: mínimo de 4,5:1.
 
 ## Tipografia
 - Títulos: **Fraunces** 400 (títulos de tela 28–40 px) e 600 (títulos de seção 19–20 px).
 - Texto: **Inter** 400/500/600 (15 px corpo, 13 px secundário, 11–12 px rótulos).
-- Cifras: **JetBrains Mono**, acordes em `#B85A3C` peso 600 (no estúdio, `#E9A07F`).
+- Cifras: **JetBrains Mono**, acordes em `#9E4427` peso 600 (no estúdio, `#E9A07F`).
 - Rótulos de seção pequenos: 11–12 px, maiúsculas, espaçamento 0,08 em.
 
 ## Forma e espaço
@@ -52,5 +81,4 @@ Instrumentos: voz `#E9A07F`, bateria `#D9705A`, baixo `#7FA7D9`, violão `#D8C27
 - **Cartão da próxima escala:** resumo em números (músicas, com multitrack, confirmados, passagem de som) em vez da lista de músicas.
 
 ## Pendente
-- Tema escuro do app fora do mixer: a definir a partir da base.
 - Ícones: traço de 1,8 px, sem emoji.

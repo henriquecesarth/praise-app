@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/music/guitar_voicings_catalog_v2.g.dart';
@@ -18,6 +19,14 @@ void registerThirdPartyLicenses() {
       const LicenseEntryWithLineBreaks(['chords-db'], kGuitarCatalogNotice),
     ),
   );
+  LicenseRegistry.addLicense(() async* {
+    for (final family in const ['Fraunces', 'Inter', 'JetBrainsMono']) {
+      yield LicenseEntryWithLineBreaks(
+        [family],
+        await rootBundle.loadString('assets/fonts/OFL-$family.txt'),
+      );
+    }
+  });
 }
 
 /// Centralized application bootstrap routine.

@@ -294,7 +294,7 @@ export function ManualMemberAvailabilityModal({
                   gap: '8px',
                 }}
               >
-                <CalendarOff size={20} style={{ color: 'var(--primary-color)' }} />
+                <CalendarOff size={20} style={{ color: 'var(--primary-light)' }} />
                 <span>Indisponibilidade de {member.name}</span>
               </h2>
               {isManual ? (
@@ -406,7 +406,7 @@ export function ManualMemberAvailabilityModal({
                     minHeight: '44px',
                     padding: '8px 16px',
                     background: 'var(--primary-color)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '0.88rem',
@@ -651,7 +651,7 @@ export function ManualMemberAvailabilityModal({
                         minHeight: '44px',
                         padding: '8px 20px',
                         background: 'var(--primary-color)',
-                        color: '#fff',
+                        color: 'var(--text-on-accent)',
                         border: 'none',
                         borderRadius: '8px',
                         fontWeight: 600,

@@ -321,7 +321,7 @@ export function WhatsAppConnectionList({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Layers size={20} style={{ color: 'var(--primary-color)' }} />
+          <Layers size={20} style={{ color: 'var(--primary-light)' }} />
           <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
             Conexões da Organização {!loading && `(${connections.length})`}
           </h2>

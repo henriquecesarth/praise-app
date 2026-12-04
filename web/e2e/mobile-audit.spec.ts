@@ -69,7 +69,7 @@ async function capture(page: Page, testInfo: TestInfo, name: string, fullPage = 
 test('login, navigation, details, forms, history, and ministry remain usable', async ({ page }, testInfo) => {
   const theme = projectTheme(testInfo);
   const writes = await installMockApi(page);
-  await page.addInitScript(({ selectedTheme }) => localStorage.setItem('praise_theme', selectedTheme), { selectedTheme: theme });
+  await page.addInitScript(({ selectedTheme }) => localStorage.setItem('praise_theme_choice', selectedTheme), { selectedTheme: theme });
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Organize seu/i })).toBeVisible();

@@ -113,7 +113,7 @@ class MinistrySwitcherSheet extends ConsumerWidget {
                         Icons.church_outlined,
                         size: 20,
                         color: isSelected
-                            ? Colors.white
+                            ? theme.colorScheme.onPrimary
                             : theme.colorScheme.primary,
                       ),
                     ),

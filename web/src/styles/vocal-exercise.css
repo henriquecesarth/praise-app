@@ -59,7 +59,7 @@
 }
 
 .vocal-title-icon {
-  color: var(--action-primary-bg, var(--primary-color));
+  color: var(--chord-text);
 }
 
 .vocal-subtitle {
@@ -133,7 +133,7 @@
 
 .vocal-monitor-status-pill.is-loading {
   background-color: var(--action-primary-subtle, rgba(184, 90, 60, 0.12));
-  color: var(--action-primary-bg, var(--primary-color));
+  color: var(--chord-text);
   border-color: var(--action-primary-bg, var(--primary-color));
 }
 
@@ -392,7 +392,7 @@
 .vocal-preset-chip.active {
   background-color: var(--action-primary-subtle, rgba(184, 90, 60, 0.12));
   border-color: var(--action-primary-bg, var(--primary-color));
-  color: var(--action-primary-bg, var(--primary-color));
+  color: var(--chord-text);
   font-weight: 700;
 }
 
@@ -1113,7 +1113,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--action-primary-bg, var(--primary-color));
+  color: var(--chord-text);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -1258,7 +1258,7 @@
 }
 
 .vocal-modal-icon {
-  color: var(--action-primary-bg, #b85a3c);
+  color: var(--chord-text);
 }
 
 .vocal-modal-title {

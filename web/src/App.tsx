@@ -46,6 +46,7 @@ import { MobileAccountMenu } from './components/MobileAccountMenu';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { useRepertoireDialog } from './components/useRepertoireDialog';
 import { louvaioTheme } from './theme/louvaioTheme';
+import { useThemePreference } from './theme/themePreference';
 import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, Menu, Music, HardDrive, Edit3, KeyRound, UserPlus, LogOut, Building2, Home, Calendar as CalendarIcon, Sun, Moon } from 'lucide-react';
 
 const MinistryAudioLibraryView = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
@@ -85,10 +86,7 @@ export default function App() {
   }, [rehearsalManager, rehearsalSession]);
 
   // Theme state (dark vs light)
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    const saved = localStorage.getItem('praise_theme');
-    return saved !== null ? saved === 'dark' : true;
-  });
+  const { darkMode, toggleDarkMode } = useThemePreference();
 
   useEffect(() => {
     if (darkMode) {
@@ -96,9 +94,8 @@ export default function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
-    localStorage.setItem('praise_theme', darkMode ? 'dark' : 'light');
     const themeColor = document.querySelector<HTMLMetaElement>('#praise-theme-color');
-    if (themeColor) themeColor.content = darkMode ? '#0F2A1F' : '#F5EFE6';
+    if (themeColor) themeColor.content = darkMode ? '#121C17' : '#F5EFE6';
   }, [darkMode]);
 
   // User Auth State
@@ -1326,7 +1323,7 @@ export default function App() {
               borderRadius: '8px',
               border: 'none',
               backgroundColor: mainModule === 'dashboard' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'dashboard' ? '#FFFFFF' : 'var(--surface-sidebar-text)',
+              color: mainModule === 'dashboard' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
               cursor: 'pointer',
               fontWeight: 600,
               textAlign: 'left',
@@ -1352,7 +1349,7 @@ export default function App() {
               borderRadius: '8px',
               border: 'none',
               backgroundColor: mainModule === 'repertoire' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'repertoire' ? '#FFFFFF' : 'var(--surface-sidebar-text)',
+              color: mainModule === 'repertoire' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
               cursor: 'pointer',
               fontWeight: 600,
               textAlign: 'left',
@@ -1377,7 +1374,7 @@ export default function App() {
               borderRadius: '8px',
               border: 'none',
               backgroundColor: mainModule === 'cifrador' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'cifrador' ? '#FFFFFF' : 'var(--surface-sidebar-text)',
+              color: mainModule === 'cifrador' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
               cursor: 'pointer',
               fontWeight: 600,
               textAlign: 'left',
@@ -1402,7 +1399,7 @@ export default function App() {
               borderRadius: '8px',
               border: 'none',
               backgroundColor: mainModule === 'schedules' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'schedules' ? '#FFFFFF' : 'var(--surface-sidebar-text)',
+              color: mainModule === 'schedules' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
               cursor: 'pointer',
               fontWeight: 600,
               textAlign: 'left',
@@ -1421,7 +1418,7 @@ export default function App() {
               display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center',
               gap: '12px', padding: sidebarOpen ? '10px 14px' : '10px 0', borderRadius: '8px', border: 'none',
               backgroundColor: mainModule === 'vocal' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'vocal' ? '#FFFFFF' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
+              color: mainModule === 'vocal' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
             }}
           >
             <Music size={20} />
@@ -1439,7 +1436,7 @@ export default function App() {
               gap: '12px', padding: sidebarOpen ? '10px 14px' : '10px 0', borderRadius: '8px', border: 'none',
               minHeight: '44px',
               backgroundColor: routeState.isRehearsalPackages ? 'var(--primary-color)' : 'transparent',
-              color: routeState.isRehearsalPackages ? '#FFFFFF' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
+              color: routeState.isRehearsalPackages ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
             }}
           >
             <HardDrive size={20} />
@@ -1460,7 +1457,7 @@ export default function App() {
               borderRadius: '8px',
               border: 'none',
               backgroundColor: mainModule === 'ministry' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'ministry' ? '#FFFFFF' : 'var(--surface-sidebar-text)',
+              color: mainModule === 'ministry' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
               cursor: 'pointer',
               fontWeight: 600,
               textAlign: 'left',
@@ -1489,7 +1486,7 @@ export default function App() {
               <>
                 <button
                   className="action-icon-btn"
-                  onClick={() => setDarkMode(!darkMode)}
+                  onClick={toggleDarkMode}
                   title={darkMode ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
                   aria-label={darkMode ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
                 >

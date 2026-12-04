@@ -492,7 +492,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           label: 'Revisão necessária',
           icon: AlertTriangle,
           bg: 'rgba(184, 90, 60, 0.18)',
-          color: 'var(--louvaio-terracotta, #B85A3C)',
+          color: 'var(--primary-light)',
           border: '1px solid var(--louvaio-terracotta, #B85A3C)',
         };
       default:
@@ -520,7 +520,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         label: 'Ministério suspenso',
         icon: ShieldAlert,
         bg: 'rgba(184, 90, 60, 0.18)',
-        color: 'var(--louvaio-terracotta, #B85A3C)',
+        color: 'var(--primary-light)',
         border: '1px solid var(--louvaio-terracotta, #B85A3C)',
       };
     }
@@ -548,7 +548,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         label: isPastDue ? 'Pagamento pendente (restrito)' : 'Uso acima do plano',
         icon: AlertTriangle,
         bg: 'rgba(184, 90, 60, 0.18)',
-        color: 'var(--louvaio-terracotta, #B85A3C)',
+        color: 'var(--primary-light)',
         border: '1px solid var(--louvaio-terracotta, #B85A3C)',
       };
     }
@@ -1037,13 +1037,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
       case 'pending':
         return { label: 'Pendente', bg: 'rgba(217, 119, 6, 0.15)', color: '#F59E0B' };
       case 'overdue':
-        return { label: 'Em atraso', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--louvaio-terracotta, #B85A3C)' };
+        return { label: 'Em atraso', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--primary-light)' };
       case 'refunded':
         return { label: 'Estornado', bg: 'rgba(59, 130, 246, 0.15)', color: '#60A5FA' };
       case 'canceled':
         return { label: 'Cancelado', bg: 'rgba(255, 255, 255, 0.08)', color: 'var(--text-secondary, #A0AAB0)' };
       case 'failed':
-        return { label: 'Falhou', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--louvaio-terracotta, #B85A3C)' };
+        return { label: 'Falhou', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--primary-light)' };
       default:
         return { label: status, bg: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary, #A0AAB0)' };
     }
@@ -1391,7 +1391,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {isPaymentFailure && (
                 <div style={{ marginTop: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                   {isAttention ? (
-                    <span style={{ fontSize: '0.85rem', color: 'var(--louvaio-terracotta, #B85A3C)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--primary-light)', fontWeight: 600 }}>
                       Precisamos verificar sua assinatura antes de continuar.
                     </span>
                   ) : canManageBilling ? (
@@ -1508,7 +1508,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {isPaymentRestricted && (
                 <div style={{ marginTop: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                   {isAttention ? (
-                    <span style={{ fontSize: '0.85rem', color: 'var(--louvaio-terracotta, #B85A3C)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--primary-light)', fontWeight: 600 }}>
                       Precisamos verificar sua assinatura antes de continuar.
                     </span>
                   ) : canManageBilling ? (
@@ -1625,7 +1625,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     fontWeight: 700,
-                    color: isAttention ? 'var(--louvaio-terracotta, #B85A3C)' : '#F59E0B',
+                    color: isAttention ? 'var(--primary-light)' : '#F59E0B',
                   }}
                 >
                   Solicitação em andamento
@@ -1947,7 +1947,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
                 fontWeight: 700,
-                color: 'var(--louvaio-terracotta, #B85A3C)',
+                color: 'var(--primary-light)',
               }}
             >
               Plano atual do seu ministério
@@ -2005,7 +2005,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   borderRadius: '8px',
                   background: 'rgba(184, 90, 60, 0.15)',
                   border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                  color: 'var(--louvaio-terracotta, #B85A3C)',
+                  color: 'var(--primary-light)',
                   fontSize: '0.8rem',
                   fontWeight: 600,
                 }}
@@ -2179,7 +2179,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               ) : subscription.memberAddonBlocks > 0 ? (
                 `Plano base: ${plan.baseMembers} · Adicionais: +${subscription.memberAddonBlocks * 10} · Total: ${quotas.members}`
               ) : usage.membersCount > (membersLimitNum ?? 0) ? (
-                <span style={{ color: 'var(--louvaio-terracotta, #B85A3C)', fontWeight: 600 }}>
+                <span style={{ color: 'var(--primary-light)', fontWeight: 600 }}>
                   Limite excedido em {usage.membersCount - (membersLimitNum ?? 0)} membros.
                 </span>
               ) : (
@@ -2244,7 +2244,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {quotas.songs === 'unlimited' ? (
                 'Repertório sem limite de músicas cadastradas.'
               ) : usage.songsCount > (songsLimitNum ?? 0) ? (
-                <span style={{ color: 'var(--louvaio-terracotta, #B85A3C)', fontWeight: 600 }}>
+                <span style={{ color: 'var(--primary-light)', fontWeight: 600 }}>
                   Limite excedido em {usage.songsCount - (songsLimitNum ?? 0)} músicas.
                 </span>
               ) : (
@@ -2285,8 +2285,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 padding: '8px 16px',
                 borderRadius: '999px',
                 border: 'none',
-                background: interval === 'monthly' ? 'var(--louvaio-terracotta, #B85A3C)' : 'transparent',
-                color: interval === 'monthly' ? '#FFFFFF' : 'var(--text-secondary, #A0AAB0)',
+                background: interval === 'monthly' ? 'var(--action-primary-bg)' : 'transparent',
+                color: interval === 'monthly' ? 'var(--text-on-accent)' : 'var(--text-secondary, #A0AAB0)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -2302,8 +2302,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 padding: '8px 16px',
                 borderRadius: '999px',
                 border: 'none',
-                background: interval === 'annual' ? 'var(--louvaio-terracotta, #B85A3C)' : 'transparent',
-                color: interval === 'annual' ? '#FFFFFF' : 'var(--text-secondary, #A0AAB0)',
+                background: interval === 'annual' ? 'var(--action-primary-bg)' : 'transparent',
+                color: interval === 'annual' ? 'var(--text-on-accent)' : 'var(--text-secondary, #A0AAB0)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -2408,8 +2408,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                           fontWeight: 700,
                           padding: '4px 10px',
                           borderRadius: '999px',
-                          background: 'var(--louvaio-terracotta, #B85A3C)',
-                          color: '#FFFFFF',
+                          background: 'var(--action-primary-bg)',
+                          color: 'var(--text-on-accent)',
                         }}
                       >
                         Seu plano
@@ -2747,7 +2747,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
 
             {previewLoading ? (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                <RefreshCw size={30} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--louvaio-terracotta, #B85A3C)' }} />
+                <RefreshCw size={30} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--primary-light)' }} />
                 <p style={{ color: 'var(--text-secondary, #A0AAB0)', margin: 0 }}>Calculando valores oficiais...</p>
               </div>
             ) : previewData ? (
@@ -2808,7 +2808,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   >
                     <span style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>Total:</span>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--louvaio-terracotta, #B85A3C)' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--primary-light)' }}>
                         {formatCents(previewData.totalPriceCents)}
                       </div>
                       {previewData.annualSavingsCents > 0 && (
@@ -3319,9 +3319,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   flex: 1,
                   padding: '12px',
                   borderRadius: '10px',
-                  background: 'var(--louvaio-terracotta, #B85A3C)',
+                  background: 'var(--action-primary-bg)',
                   border: 'none',
-                  color: '#FFFFFF',
+                  color: 'var(--text-on-accent)',
                   fontWeight: 700,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -3433,9 +3433,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   flex: 1,
                   padding: '12px',
                   borderRadius: '10px',
-                  background: 'var(--louvaio-terracotta, #B85A3C)',
+                  background: 'var(--action-primary-bg)',
                   border: 'none',
-                  color: '#FFFFFF',
+                  color: 'var(--text-on-accent)',
                   fontWeight: 700,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -3735,7 +3735,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             <div style={{ overflowY: 'auto', flex: 1, paddingRight: '4px' }}>
               {historyLoading ? (
                 <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                  <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 10px auto', color: 'var(--louvaio-terracotta, #B85A3C)' }} />
+                  <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 10px auto', color: 'var(--primary-light)' }} />
                   <p style={{ color: 'var(--text-secondary, #A0AAB0)', margin: 0 }}>Carregando faturas...</p>
                 </div>
               ) : historyTransactions.length === 0 ? (
@@ -3798,7 +3798,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                               rel="noopener noreferrer"
                               style={{
                                 fontSize: '0.8rem',
-                                color: 'var(--louvaio-terracotta, #B85A3C)',
+                                color: 'var(--primary-light)',
                                 textDecoration: 'none',
                                 fontWeight: 700,
                                 display: 'inline-flex',

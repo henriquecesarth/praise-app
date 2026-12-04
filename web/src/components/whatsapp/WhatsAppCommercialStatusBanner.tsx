@@ -67,7 +67,7 @@ export function WhatsAppCommercialStatusBanner({
             fontSize: '0.9rem',
           }}
         >
-          <Info size={20} style={{ color: 'var(--primary-color)', flexShrink: 0, marginTop: '2px' }} />
+          <Info size={20} style={{ color: 'var(--primary-light)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '2px' }}>
               Limite de Conexões Atingido
@@ -322,7 +322,7 @@ export function WhatsAppCommercialStatusBanner({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <Lock size={22} style={{ color: 'var(--primary-color)', flexShrink: 0, marginTop: '2px' }} />
+          <Lock size={22} style={{ color: 'var(--primary-light)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{

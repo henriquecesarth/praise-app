@@ -49,7 +49,7 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Layers size={18} style={{ color: 'var(--primary-color)' }} />
+          <Layers size={18} style={{ color: 'var(--primary-light)' }} />
           <h4
             style={{
               margin: 0,

@@ -191,7 +191,7 @@ export function WhatsAppDisconnectModal({
               padding: '10px 20px',
               fontWeight: 600,
               background: 'var(--error-color, #ef4444)',
-              color: '#ffffff',
+              color: 'var(--text-on-accent)',
               border: 'none',
               borderRadius: '8px',
               cursor: submitting ? 'not-allowed' : 'pointer',

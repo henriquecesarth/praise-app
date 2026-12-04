@@ -1,10 +1,21 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:louvaio_mobile/app/theme/app_theme.dart';
 import 'package:louvaio_mobile/core/music/guitar_generator.dart';
 import 'package:louvaio_mobile/core/music/guitar_voicings.dart';
 import 'package:louvaio_mobile/core/music/theory.dart';
 
 enum ChordDiagramInstrument { piano, guitar }
+
+/// Color of the chord tones other than root and bass. In the dark theme
+/// `secondary` equals `primary`, which would make them look like the root.
+Color _chordToneColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? AppColors.darkOnSuccessContainer
+    : theme.colorScheme.secondary;
+
+Color _onChordToneColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? AppColors.darkOnAccent
+    : theme.colorScheme.onSecondary;
 
 const List<String> _pianoLetters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const List<int> _pianoNaturals = [0, 2, 4, 5, 7, 9, 11];
@@ -1361,8 +1372,8 @@ class PianoKeyboardView extends StatelessWidget {
       bgColor = theme.colorScheme.tertiary;
       textColor = theme.colorScheme.onTertiary;
     } else {
-      bgColor = theme.colorScheme.secondary;
-      textColor = theme.colorScheme.onSecondary;
+      bgColor = _chordToneColor(theme);
+      textColor = _onChordToneColor(theme);
     }
 
     final label = isActive
@@ -1460,8 +1471,8 @@ class PianoKeyboardView extends StatelessWidget {
       bgColor = theme.colorScheme.tertiary;
       textColor = theme.colorScheme.onTertiary;
     } else {
-      bgColor = theme.colorScheme.secondary;
-      textColor = theme.colorScheme.onSecondary;
+      bgColor = _chordToneColor(theme);
+      textColor = _onChordToneColor(theme);
     }
 
     final label = isActive
@@ -1854,7 +1865,7 @@ class GuitarFretboardView extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                   color: s.spelling == chord.root.spelling
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.secondary,
+                                      : _chordToneColor(theme),
                                 ),
                               ),
                             ),
@@ -1882,7 +1893,7 @@ class GuitarFretboardView extends StatelessWidget {
                                       : (s.stringNumber == voicing.lowestNote.stringNumber &&
                                               chord.bass != null)
                                           ? theme.colorScheme.onTertiary
-                                          : theme.colorScheme.onSecondary,
+                                          : _onChordToneColor(theme),
                                 ),
                               ),
                             ),
@@ -2071,7 +2082,7 @@ class _GuitarFretboardPainter extends CustomPainter {
           ? theme.colorScheme.primary
           : isBass
               ? theme.colorScheme.tertiary
-              : theme.colorScheme.secondary;
+              : _chordToneColor(theme);
       final dotPaint = Paint()..color = dotColor;
       canvas.drawCircle(
         Offset(stringX(s.stringNumber), fretCenterY(s.fret!)),

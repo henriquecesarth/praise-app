@@ -279,7 +279,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
             minHeight: '44px',
             padding: '10px 18px',
             background: 'var(--primary-color, #0F2A1F)',
-            color: '#fff',
+            color: 'var(--text-on-accent)',
             border: 'none',
             borderRadius: '10px',
             fontWeight: 600,
@@ -316,7 +316,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
           marginBottom: '24px',
         }}
       >
-        <Info size={20} style={{ color: 'var(--primary-color, #0F2A1F)', flexShrink: 0, marginTop: '2px' }} />
+        <Info size={20} style={{ color: 'var(--primary-light)', flexShrink: 0, marginTop: '2px' }} />
         <div style={{ fontSize: '0.9rem', lineHeight: '1.45', color: 'var(--text-primary)' }}>
           <strong>Você está disponível por padrão.</strong> Cadastre aqui apenas os períodos em que não poderá participar.
           Os líderes da equipe visualizarão seus bloqueios ao organizar as próximas escalas.
@@ -336,7 +336,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
             color: 'var(--text-secondary)',
           }}
         >
-          <RefreshCw size={28} className="animate-spin" style={{ marginBottom: '12px', color: 'var(--primary-color)' }} />
+          <RefreshCw size={28} className="animate-spin" style={{ marginBottom: '12px', color: 'var(--primary-light)' }} />
           <span>Carregando disponibilidades...</span>
         </div>
       )}
@@ -409,7 +409,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
               minHeight: '44px',
               padding: '10px 20px',
               background: 'var(--primary-color, #0F2A1F)',
-              color: '#fff',
+              color: 'var(--text-on-accent)',
               border: 'none',
               borderRadius: '10px',
               fontWeight: 600,
@@ -463,7 +463,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
                           fontSize: '0.78rem',
                           fontWeight: 600,
                           background: 'rgba(15, 42, 31, 0.1)',
-                          color: 'var(--primary-color, #0F2A1F)',
+                          color: 'var(--primary-light)',
                         }}
                       >
                         <Calendar size={12} />
@@ -480,7 +480,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
                           fontSize: '0.78rem',
                           fontWeight: 600,
                           background: 'rgba(184, 90, 60, 0.12)',
-                          color: '#B85A3C',
+                          color: 'var(--chord-text)',
                         }}
                       >
                         <Clock size={12} />
@@ -839,7 +839,7 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
                     minHeight: '44px',
                     padding: '10px 22px',
                     background: 'var(--primary-color, #0F2A1F)',
-                    color: '#fff',
+                    color: 'var(--text-on-accent)',
                     border: 'none',
                     borderRadius: '8px',
                     cursor: saving ? 'not-allowed' : 'pointer',

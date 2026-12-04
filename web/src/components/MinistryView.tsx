@@ -1341,7 +1341,7 @@ export function MinistryView({
               <button className="btn btn-secondary" onClick={() => setShowLeaveConfirm(false)}>
                 Cancelar
               </button>
-              <button className="btn" style={{ backgroundColor: 'var(--warning-color)', color: '#fff' }} onClick={handleLeave}>
+              <button className="btn" style={{ backgroundColor: 'var(--warning-color)', color: 'var(--text-on-accent)' }} onClick={handleLeave}>
                 Sair do Ministério
               </button>
             </div>
@@ -1398,7 +1398,7 @@ export function MinistryView({
                 className="btn"
                 style={{
                   backgroundColor: deleteConfirmText === activeMinistry.name ? 'var(--error-color)' : 'var(--surface-variant)',
-                  color: '#fff',
+                  color: deleteConfirmText === activeMinistry.name ? 'var(--text-on-accent)' : 'var(--text-secondary)',
                   cursor: deleteConfirmText === activeMinistry.name ? 'pointer' : 'not-allowed',
                 }}
                 disabled={deleteConfirmText !== activeMinistry.name}

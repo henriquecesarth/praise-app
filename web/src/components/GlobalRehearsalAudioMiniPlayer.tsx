@@ -162,7 +162,7 @@ export const GlobalRehearsalAudioMiniPlayer: React.FC<GlobalRehearsalAudioMiniPl
               height: '36px',
               borderRadius: '8px',
               backgroundColor: 'var(--action-primary-subtle)',
-              color: 'var(--action-primary-bg)',
+              color: 'var(--chord-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

@@ -39,13 +39,13 @@ export function ConfirmDialog({
     tone === 'danger'
       ? {
           backgroundColor: 'var(--status-danger-text, #A82525)',
-          color: '#FFFFFF',
+          color: 'var(--text-on-accent)',
           borderColor: 'var(--status-danger-border, #F1B2B2)',
         }
       : tone === 'warning'
         ? {
             backgroundColor: 'var(--status-warning-text, #944D10)',
-            color: '#FFFFFF',
+            color: 'var(--text-on-accent)',
             borderColor: 'var(--status-warning-border, #F3C88B)',
           }
         : undefined;

@@ -225,7 +225,7 @@ export function WhatsAppFoundationView({
           <span>Voltar</span>
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <MessageSquare size={22} style={{ color: 'var(--primary-color)' }} />
+          <MessageSquare size={22} style={{ color: 'var(--primary-light)' }} />
           <h1 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>WhatsApp do Ministério</h1>
         </div>
       </div>

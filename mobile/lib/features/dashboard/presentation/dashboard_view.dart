@@ -182,8 +182,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       decoration: BoxDecoration(
         color: AppColors.green,
         borderRadius: BorderRadius.circular(16),
-        border: Border(
-          left: BorderSide(color: theme.colorScheme.secondary, width: 4),
+        border: const Border(
+          left: BorderSide(color: AppColors.accentOnBrand, width: 4),
         ),
       ),
       child: Column(

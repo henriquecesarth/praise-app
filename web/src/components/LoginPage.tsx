@@ -91,7 +91,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             {/* Feature Cards Grid */}
             <div className="login-features-grid">
               <div className="login-feature-card">
-                <div className="login-feature-icon" style={{ backgroundColor: 'rgba(184, 90, 60, 0.14)', color: 'var(--louvaio-terracotta)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
+                <div className="login-feature-icon" style={{ backgroundColor: 'rgba(184, 90, 60, 0.14)', color: 'var(--primary-light)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
                   <Music size={20} />
                 </div>
                 <div className="login-feature-title">Repertórios & Pastas</div>
