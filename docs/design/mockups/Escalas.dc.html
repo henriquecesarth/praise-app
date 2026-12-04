@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Escalas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B85A3C}a:hover{color:#8E4229}
+button,input{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-direction:column">
+<div style="flex:1;padding:56px 24px 16px;display:flex;flex-direction:column;gap:18px;overflow:hidden">
+<h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:32px;color:#0F2A1F">Escalas</h1>
+<div role="tablist" style="display:flex;background:#E9E1D4;border-radius:14px;padding:4px">
+<button role="tab" aria-selected="true" style="flex:1;height:40px;border:0;border-radius:11px;background:#FBF8F3;color:#0F2A1F;font-size:14px;font-weight:600">Próximas</button>
+<button role="tab" aria-selected="false" style="flex:1;height:40px;border:0;border-radius:11px;background:transparent;color:#5E6B63;font-size:14px">Passadas</button>
+</div>
+<sc-for list="{{items}}" as="e" hint-placeholder-count="4">
+<a href="EscalaDetalhe.dc.html" style="display:flex;gap:16px;align-items:center;background:#FBF8F3;border-radius:20px;padding:14px 16px;text-decoration:none;color:#1C2B24">
+<div style="width:52px;height:56px;border-radius:14px;background:{{e.dateBg}};color:{{e.dateFg}};display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">{{e.wd}}</span><span style="font-family:Fraunces,serif;font-size:22px">{{e.day}}</span></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:3px">
+<span style="font-size:16px;font-weight:500">{{e.title}}</span>
+<span style="font-size:13px;color:#5E6B63">{{e.info}}</span>
+</div>
+<span style="font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:{{e.stBg}};color:{{e.stFg}}">{{e.status}}</span>
+</a>
+</sc-for>
+</div>
+<nav style="height:84px;box-sizing:border-box;padding:10px 12px 24px;background:#FBF8F3;border-top:1px solid #E9E1D4;display:flex;justify-content:space-around">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;text-decoration:none;font-size:11px;font-weight:{{t.weight}};color:{{t.color}}"><span style="width:22px;height:3px;border-radius:2px;background:{{t.bar}}"></span>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = (label) => ({ label, weight: label === 'Escalas' ? 600 : 500, color: label === 'Escalas' ? '#0F2A1F' : '#5E6B63', bar: label === 'Escalas' ? '#B85A3C' : 'transparent' });
+return { tabs: ['Início','Escalas','Repertório','Ensaio','Perfil'].map(tab),
+items: [
+{ wd:'Dom', day:'06', title:'Culto de Celebração', info:'18:00 · Violão · 4 músicas', status:'Confirmado', stBg:'#DCE8DF', stFg:'#1F5133', dateBg:'#0F2A1F', dateFg:'#F5EFE6' },
+{ wd:'Qua', day:'09', title:'Culto de Oração', info:'19:30 · Violão · 2 músicas', status:'Pendente', stBg:'#F4DDD2', stFg:'#8E4229', dateBg:'#E9E1D4', dateFg:'#0F2A1F' },
+{ wd:'Dom', day:'13', title:'Culto da Família', info:'10:00 · Teclado · 3 músicas', status:'Pendente', stBg:'#F4DDD2', stFg:'#8E4229', dateBg:'#E9E1D4', dateFg:'#0F2A1F' },
+{ wd:'Sáb', day:'19', title:'Ensaio geral', info:'16:00 · Violão', status:'Confirmado', stBg:'#DCE8DF', stFg:'#1F5133', dateBg:'#E9E1D4', dateFg:'#0F2A1F' }
+] };
+}
+}
+</script>
+</body>
+</html>

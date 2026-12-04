@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Web · Ensaio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E9A07F}a:hover{color:#F5C2A8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:900px;background:#0B1612;font-family:Inter,system-ui,sans-serif;color:#EDE6DA;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid #1E2C26">
+<a href="#" style="font-size:14px;text-decoration:none">← Escala de domingo</a>
+<div style="flex:1;min-width:200px;display:flex;flex-direction:column"><span style="font-family:Fraunces,serif;font-size:24px">Manhã de Graça</span><span style="font-size:13px;color:#9AA89F">Coletivo Água Viva · 8 faixas · Tom G · 72 BPM</span></div>
+<button style="height:40px;padding:0 16px;border-radius:12px;border:1px solid #2A3A33;background:transparent;color:#EDE6DA;font-size:13px">Próxima: Firme Esperança →</button>
+</header>
+<div style="flex:1;display:flex;flex-wrap:wrap;gap:24px;padding:24px 32px">
+<section style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="background:#13211B;border-radius:20px;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+<div style="height:56px;display:flex;align-items:center;gap:2px" aria-hidden="true"><sc-for list="{{wave}}" as="b" hint-placeholder-count="96"><span style="flex:1;border-radius:2px;height:{{b.h}};background:{{b.c}}"></span></sc-for></div>
+<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+<button aria-label="Pausar" style="width:56px;height:56px;border-radius:28px;border:0;background:#E9A07F;color:#0B1612;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<span style="font-size:14px;font-variant-numeric:tabular-nums">1:12 / 4:35</span>
+<span style="font-size:13px;color:#9AA89F">Refrão</span>
+<span style="flex:1"></span>
+<span style="font-size:13px;color:#9AA89F">Volume geral</span>
+<div style="width:160px;height:6px;border-radius:3px;background:#22322B;position:relative"><span style="position:absolute;inset:0 25% 0 0;border-radius:3px;background:#EDE6DA"></span></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+<sc-for list="{{tracks}}" as="t" hint-placeholder-count="8">
+<div style="background:#101C17;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;opacity:{{t.op}}">
+<div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:4px;background:{{t.c}}"></span><span style="flex:1;font-size:15px;font-weight:500">{{t.name}}</span><span style="font-size:12px;color:#9AA89F;font-variant-numeric:tabular-nums">{{t.v}}</span></div>
+<div style="height:6px;border-radius:3px;background:#22322B;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:{{t.v}};border-radius:3px;background:{{t.c}}"></span></div>
+<div style="display:flex;gap:8px"><button aria-label="Mudo {{t.name}}" style="flex:1;height:36px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:{{t.mb}};color:{{t.mc}}">Mudo</button><button aria-label="Solo {{t.name}}" style="flex:1;height:36px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:#1E2C26;color:#9AA89F">Solo</button></div>
+</div>
+</sc-for>
+</div>
+</section>
+<aside style="flex:1 1 300px;max-width:380px;background:#13211B;border-radius:20px;padding:20px 24px;font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.55;white-space:pre;overflow:hidden;color:#EDE6DA"><span style="font-family:Inter,sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9AA89F">Refrão · agora</span>
+<span style="color:#E9A07F;font-weight:600">C              D</span>
+Tua bondade não tem fim
+<span style="color:#E9A07F;font-weight:600">Em7            D/F#</span>
+Teu amor me alcançou
+<span style="color:#E9A07F;font-weight:600">G              C</span>
+Em tua presença eu vou
+<span style="color:#E9A07F;font-weight:600">Am7            D</span>
+Descansar no teu amor</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const tr = (name, c, v, muted) => ({ name, c, v: v + '%', op: muted ? 0.5 : 1, mb: muted ? '#E9A07F' : '#1E2C26', mc: muted ? '#0B1612' : '#9AA89F' });
+const wave = Array.from({ length: 96 }, (_, i) => ({ h: (30 + Math.round(60 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.11)))) + '%', c: i < 25 ? '#E9A07F' : '#2E4038' }));
+return {
+wave,
+tracks: [tr('Voz','#E9A07F',80), tr('Bateria','#D9705A',70), tr('Baixo','#7FA7D9',75), tr('Violão','#D8C27A',90), tr('Guitarra','#B795DE',60,true), tr('Teclado','#6FC2A8',65), tr('Click','#9AA89F',50), tr('Guia','#EDE6DA',40,true)]
+};
+}
+}
+</script>
+</body>
+</html>

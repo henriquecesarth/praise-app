@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B85A3C}a:hover{color:#8E4229}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-direction:column">
+<div style="flex:1;padding:48px 24px 12px;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="margin:0;font-size:13px;color:#5E6B63;letter-spacing:.04em;text-transform:uppercase">Ministério Água Viva</p>
+<h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:30px;line-height:1.15;color:#0F2A1F">Boa tarde, Marina</h1>
+</div>
+<button aria-label="Perfil" style="width:44px;height:44px;border-radius:22px;border:0;background:#0F2A1F;color:#F5EFE6;font-size:16px;font-weight:600">M</button>
+</div>
+<section style="background:#0F2A1F;color:#F5EFE6;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C9D6CE">Sua próxima escala</span>
+<span style="font-size:12px;background:rgba(245,239,230,.12);padding:4px 10px;border-radius:999px">em 2 dias</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:26px">Culto de Celebração</h2>
+<p style="margin:0;font-size:14px;color:#C9D6CE">Domingo, 6 de dezembro · 18:00 · Violão</p>
+</div>
+<div style="display:flex;gap:10px">
+<button style="flex:1;height:44px;border-radius:14px;border:0;background:#B85A3C;color:#FFF;font-size:14px;font-weight:600">Confirmar presença</button>
+<button style="height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(245,239,230,.3);background:transparent;color:#F5EFE6;font-size:14px">Não poderei</button>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<h3 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:19px;color:#0F2A1F">Repertório do culto</h3>
+<a href="#" style="font-size:13px;font-weight:500;text-decoration:none">Ensaiar tudo</a>
+</div>
+<div style="background:#FBF8F3;border-radius:18px;display:flex;flex-direction:column">
+<sc-for list="{{songs}}" as="s" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:14px;padding:9px 16px;min-height:44px">
+<span style="width:20px;font-family:Fraunces,serif;font-size:16px;color:#B85A3C">{{s.n}}</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px">
+<span style="font-size:15px;font-weight:500">{{s.title}}</span>
+<span style="font-size:12px;color:#5E6B63">{{s.artist}}</span>
+</div>
+<span style="font-size:12px;font-weight:600;color:#0F2A1F;background:#E9E1D4;padding:4px 9px;border-radius:8px">{{s.key}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:10px">
+<h3 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:19px;color:#0F2A1F">Aviso da liderança</h3>
+<div style="background:#FBF8F3;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:15px;font-weight:500">Ensaio geral no sábado</span>
+<span style="font-size:13px;color:#5E6B63;line-height:1.45">Às 16h no templo. Cheguem 15 minutos antes para passar o som.</span>
+</div>
+</section>
+</div>
+<nav style="height:84px;box-sizing:border-box;padding:10px 12px 24px;background:#FBF8F3;border-top:1px solid #E9E1D4;display:flex;justify-content:space-around">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" aria-label="{{t.label}}" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;text-decoration:none;font-size:11px;font-weight:{{t.weight}};color:{{t.color}}"><span style="width:22px;height:3px;border-radius:2px;background:{{t.bar}}"></span>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = (label, on) => ({ label, weight: on ? 600 : 500, color: on ? '#0F2A1F' : '#5E6B63', bar: on ? '#B85A3C' : 'transparent' });
+return {
+songs: [
+{ n: 1, title: 'Portas Abertas', artist: 'Banda Alvorada', key: 'A' },
+{ n: 2, title: 'Manhã de Graça', artist: 'Coletivo Água Viva', key: 'G' },
+{ n: 3, title: 'Firme Esperança', artist: 'Banda Alvorada', key: 'D' },
+{ n: 4, title: 'Rio que Não Cessa', artist: 'Coletivo Água Viva', key: 'E' }
+],
+tabs: [tab('Início', true), tab('Escalas'), tab('Repertório'), tab('Ensaio'), tab('Perfil')]
+};
+}
+}
+</script>
+</body>
+</html>

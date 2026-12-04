@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Detalhe da escala</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B85A3C}a:hover{color:#8E4229}
+button,input,select{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-direction:column">
+<header style="padding:52px 16px 4px;display:flex;align-items:center;gap:4px"><button aria-label="Voltar" style="width:44px;height:44px;border:0;background:transparent;color:#0F2A1F;border-radius:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><span style="flex:1"></span><button style="height:40px;padding:0 14px;border-radius:12px;border:0;background:#E9E1D4;color:#0F2A1F;font-size:13px;font-weight:500">Chat da escala</button></header>
+<div style="flex:1;padding:0 24px 12px;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;color:#B85A3C;font-weight:600">Domingo, 6 de dezembro · 18:00</span>
+<h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:28px;color:#0F2A1F">Culto de Celebração</h1>
+<p style="margin:0;font-size:14px;color:#5E6B63;line-height:1.45">Passagem de som 1h antes. Roupas em tons neutros.</p>
+</div>
+<div style="background:#DCE8DF;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+<span style="flex:1;font-size:14px;color:#1F5133;font-weight:500">Você confirmou presença · Violão</span>
+<button style="height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1F5133;font-size:13px;text-decoration:underline">Alterar</button>
+</div>
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:19px;color:#0F2A1F">Roteiro</h2>
+<div style="background:#FBF8F3;border-radius:18px">
+<sc-for list="{{songs}}" as="s" hint-placeholder-count="4">
+<a href="Cifra.dc.html" style="display:flex;align-items:center;gap:14px;padding:6px 16px;min-height:44px;text-decoration:none;color:#1C2B24">
+<span style="width:20px;font-family:Fraunces,serif;font-size:16px;color:#B85A3C">{{s.n}}</span>
+<span style="flex:1;font-size:15px;font-weight:500">{{s.title}}</span>
+<span style="font-size:12px;color:#5E6B63">{{s.audio}}</span>
+<span style="font-size:12px;font-weight:600;color:#0F2A1F;background:#E9E1D4;padding:4px 9px;border-radius:8px">{{s.key}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:19px;color:#0F2A1F">Equipe · 5 de 6 confirmados</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{team}}" as="p" hint-placeholder-count="6">
+<span style="display:flex;align-items:center;gap:8px;background:#FBF8F3;border-radius:999px;padding:6px 12px 6px 6px;font-size:13px"><span style="width:28px;height:28px;border-radius:14px;background:{{p.bg}};color:#F5EFE6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">{{p.i}}</span>{{p.name}} · {{p.role}}</span>
+</sc-for>
+</div>
+</section>
+</div>
+<nav style="height:84px;box-sizing:border-box;padding:10px 12px 24px;background:#FBF8F3;border-top:1px solid #E9E1D4;display:flex;justify-content:space-around">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;text-decoration:none;font-size:11px;font-weight:{{t.weight}};color:{{t.color}}"><span style="width:22px;height:3px;border-radius:2px;background:{{t.bar}}"></span>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = (label) => ({ label, weight: label === 'Escalas' ? 600 : 500, color: label === 'Escalas' ? '#0F2A1F' : '#5E6B63', bar: label === 'Escalas' ? '#B85A3C' : 'transparent' });
+return { tabs: ['Início','Escalas','Repertório','Ensaio','Perfil'].map(tab),
+songs: [
+{ n:1, title:'Portas Abertas', key:'A', audio:'Multitrack' },
+{ n:2, title:'Manhã de Graça', key:'G', audio:'Multitrack' },
+{ n:3, title:'Firme Esperança', key:'D', audio:'' },
+{ n:4, title:'Rio que Não Cessa', key:'E', audio:'Multitrack' }
+],
+team: [
+{ i:'M', name:'Marina', role:'Violão', bg:'#0F2A1F' }, { i:'R', name:'Rafael', role:'Voz', bg:'#0F2A1F' },
+{ i:'C', name:'Camila', role:'Teclado', bg:'#0F2A1F' }, { i:'L', name:'Lucas', role:'Bateria', bg:'#0F2A1F' },
+{ i:'P', name:'Paulo', role:'Baixo', bg:'#0F2A1F' }, { i:'A', name:'Ana', role:'Voz (pendente)', bg:'#8A958E' }
+] };
+}
+}
+</script>
+</body>
+</html>

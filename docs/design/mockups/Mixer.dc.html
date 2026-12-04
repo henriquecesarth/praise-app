@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ensaio com multitrack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E9A07F}a:hover{color:#F5C2A8}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0B1612;font-family:Inter,system-ui,sans-serif;color:#EDE6DA;display:flex;flex-direction:column">
+<header style="padding:52px 16px 8px;display:flex;align-items:center;gap:8px">
+<a href="Cifra.dc.html" aria-label="Voltar para a cifra" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#EDE6DA;border-radius:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+<div style="flex:1;display:flex;flex-direction:column">
+<span style="font-family:Fraunces,serif;font-size:20px">Manhã de Graça</span>
+<span style="font-size:12px;color:#9AA89F">Multitrack · 8 faixas · Tom G</span>
+</div>
+<button style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #2A3A33;background:transparent;color:#EDE6DA;font-size:13px">Cifra</button>
+</header>
+<section style="margin:8px 16px 0;padding:16px;background:#13211B;border-radius:20px;display:flex;flex-direction:column;gap:14px">
+<div style="height:36px;display:flex;align-items:center;gap:2px" aria-hidden="true">
+<sc-for list="{{wave}}" as="b" hint-placeholder-count="48"><span style="flex:1;border-radius:2px;height:{{b.h}};background:{{b.c}}"></span></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#9AA89F;font-variant-numeric:tabular-nums"><span>1:12</span><span>Refrão</span><span>4:35</span></div>
+<div style="display:flex;align-items:center;justify-content:center;gap:28px">
+<button aria-label="Voltar 10 segundos" style="width:44px;height:44px;border:0;background:transparent;color:#EDE6DA;font-size:13px">−10</button>
+<button aria-label="Pausar" style="width:64px;height:64px;border-radius:32px;border:0;background:#E9A07F;color:#0B1612;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<button aria-label="Avançar 10 segundos" style="width:44px;height:44px;border:0;background:transparent;color:#EDE6DA;font-size:13px">+10</button>
+</div>
+</section>
+<div style="flex:1;padding:12px 16px 24px;display:flex;flex-direction:column;gap:6px;overflow:hidden">
+<sc-for list="{{tracks}}" as="t" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:10px;padding:6px 10px 6px 12px;background:#101C17;border-radius:14px;opacity:{{t.op}}">
+<span style="width:8px;height:8px;border-radius:4px;background:{{t.c}}"></span>
+<span style="width:62px;font-size:14px;font-weight:500">{{t.name}}</span>
+<div style="flex:1;height:6px;border-radius:3px;background:#22322B;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:{{t.v}};border-radius:3px;background:{{t.c}}"></span><span style="position:absolute;top:-6px;left:{{t.v}};width:18px;height:18px;margin-left:-9px;border-radius:9px;background:#EDE6DA"></span></div>
+<button aria-label="Mudo {{t.name}}" style="width:40px;height:40px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:{{t.mb}};color:{{t.mc}}">M</button>
+<button aria-label="Solo {{t.name}}" style="width:40px;height:40px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:#1E2C26;color:#9AA89F">S</button>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const tr = (name, c, v, muted) => ({ name, c, v: v + '%', op: muted ? 0.5 : 1, mb: muted ? '#E9A07F' : '#1E2C26', mc: muted ? '#0B1612' : '#9AA89F' });
+const hs = [30,45,60,40,70,85,55,65,90,75,50,60,80,95,70,55,45,65,85,100,80,60,50,70,90,75,60,45,55,70,85,65,50,40,60,75,55,45,35,50,65,55,40,30,45,35,25,20];
+const wave = hs.map((h, i) => ({ h: h + '%', c: i < 15 ? '#E9A07F' : '#2E4038' }));
+return {
+wave,
+tracks: [
+tr('Voz', '#E9A07F', 80), tr('Bateria', '#D9705A', 70), tr('Baixo', '#7FA7D9', 75),
+tr('Violão', '#D8C27A', 90), tr('Guitarra', '#B795DE', 60, true), tr('Teclado', '#6FC2A8', 65),
+tr('Click', '#9AA89F', 50), tr('Guia', '#EDE6DA', 40, true)
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Web · Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B85A3C}a:hover{color:#8E4229}
+button,input,select{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height:900px;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-wrap:wrap">
+<aside style="flex:1 1 220px;max-width:260px;box-sizing:border-box;padding:28px 18px;background:#FBF8F3;display:flex;flex-direction:column;gap:20px">
+<span style="font-family:Fraunces,serif;font-size:24px;color:#0F2A1F;padding:0 10px">LouvAIO</span>
+<button style="display:flex;align-items:center;gap:10px;height:52px;padding:0 12px;border-radius:14px;border:0;background:#F5EFE6;color:#1C2B24;text-align:left"><span style="width:30px;height:30px;border-radius:9px;background:#0F2A1F;color:#F5EFE6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">AV</span><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Água Viva</span><span style="font-size:11px;color:#5E6B63">Administrador</span></span><span aria-hidden="true" style="color:#5E6B63">▾</span></button>
+<nav style="display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="#" style="display:flex;align-items:center;height:44px;padding:0 12px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:{{n.w}};color:{{n.fg}};background:{{n.bg}}">{{n.l}}</a></sc-for>
+</nav>
+<span style="flex:1"></span>
+<div style="display:flex;align-items:center;gap:10px;padding:0 10px"><span style="width:32px;height:32px;border-radius:16px;background:#0F2A1F;color:#F5EFE6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">M</span><span style="font-size:13px;flex:1">Marina Alves</span><a href="#" style="font-size:12px;color:#5E6B63">Sair</a></div>
+</aside>
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 48px;display:flex;flex-direction:column;gap:28px;max-width:1180px">
+<div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:#5E6B63;letter-spacing:.04em;text-transform:uppercase">Sexta, 4 de dezembro</span><h1 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:40px;color:#0F2A1F">Bom dia, Marina</h1></div>
+<div style="display:flex;gap:10px"><button style="height:44px;padding:0 18px;border-radius:14px;border:0;background:#E9E1D4;color:#0F2A1F;font-size:14px;font-weight:500">Novo aviso</button><button style="height:44px;padding:0 18px;border-radius:14px;border:0;background:#B85A3C;color:#FFF;font-size:14px;font-weight:600">Nova escala</button></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px">
+<section style="background:#0F2A1F;color:#F5EFE6;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:18px;grid-row:span 2">
+<span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C9D6CE">Sua próxima escala · em 2 dias</span>
+<div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:32px">Culto de Celebração</h2><p style="margin:0;font-size:15px;color:#C9D6CE">Domingo, 6 de dezembro · 18:00 · Violão</p></div>
+<div style="display:flex;flex-direction:column;gap:2px;background:rgba(245,239,230,.06);border-radius:16px;padding:6px 0">
+<sc-for list="{{songs}}" as="s" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:14px;padding:8px 16px"><span style="width:18px;font-family:Fraunces,serif;color:#E9A07F">{{s.n}}</span><span style="flex:1;font-size:15px">{{s.t}}</span><span style="font-size:12px;color:#C9D6CE">Tom {{s.k}}</span></div></sc-for>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button style="height:44px;padding:0 18px;border-radius:14px;border:0;background:#B85A3C;color:#FFF;font-size:14px;font-weight:600">Confirmar presença</button><button style="height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(245,239,230,.3);background:transparent;color:#F5EFE6;font-size:14px">Ensaiar o repertório</button></div>
+</section>
+<section style="background:#FBF8F3;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:20px;color:#0F2A1F">Avisos</h3>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:500">Ensaio geral no sábado</span><span style="font-size:14px;color:#5E6B63;line-height:1.5">Às 16h no templo. Cheguem 15 minutos antes para passar o som.</span><span style="font-size:12px;color:#8A958E">Liderança · hoje</span></div>
+</section>
+<section style="background:#FBF8F3;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-family:Fraunces,serif;font-weight:600;font-size:20px;color:#0F2A1F">Equipe desta semana</h3>
+<sc-for list="{{team}}" as="p" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px"><span style="width:32px;height:32px;border-radius:16px;background:#E9E1D4;color:#0F2A1F;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">{{p.i}}</span><span style="flex:1;font-size:14px">{{p.n}}</span><span style="font-size:12px;color:#5E6B63">{{p.r}}</span></div></sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+nav: ['Início','Escalas','Repertório','Cifras','Ensaio','Exercícios vocais','Ministério'].map((l) => ({ l, w: l === 'Início' ? 600 : 500, fg: l === 'Início' ? '#F5EFE6' : '#1C2B24', bg: l === 'Início' ? '#0F2A1F' : 'transparent' })),
+songs: [['Portas Abertas','A'],['Manhã de Graça','G'],['Firme Esperança','D'],['Rio que Não Cessa','E']].map(([t,k],i) => ({ n: i + 1, t, k })),
+team: [['R','Rafael Nogueira','Voz'],['C','Camila Rocha','Teclado'],['L','Lucas Ferreira','Bateria']].map(([i,n,r]) => ({ i, n, r }))
+};
+}
+}
+</script>
+</body>
+</html>
