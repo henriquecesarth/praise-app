@@ -24,14 +24,21 @@ interface PublicationAttempt {
 }
 
 /** Publication of a multitrack that is already separated: 2 to 10 files, sent exactly as chosen. */
-export function MinistryAudioMultitrackForm({ ministryId, userId, onCancel, onPublished }: {
+export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel, onPublished }: {
   ministryId: string;
   userId: string;
+  /** Set when the import starts from a song: the recording is published already linked to it. */
+  song?: { id: string; title: string; artist: string; version: { id: string; name: string }; multipleVersions: boolean };
   onCancel: () => void;
   onPublished: () => void;
 }) {
   const storageKey = publicationStorageKey(userId, ministryId);
-  const [metadata, setMetadata] = useState<MinistryAudioMetadata>({ title: '', artist: '', version: '' });
+  const [metadata, setMetadata] = useState<MinistryAudioMetadata>(() => ({
+    title: song?.title.slice(0, 160) ?? '', artist: song?.artist.slice(0, 160) ?? '', version: song?.version.name.slice(0, 120) ?? '',
+  }));
+  // A legacy version without an id cannot be named in a link: the recording then covers the whole song.
+  const versionChoice = Boolean(song?.multipleVersions && song.version.id);
+  const [wholeSong, setWholeSong] = useState(!versionChoice);
   const [tracks, setTracks] = useState<TrackEntry[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,7 +88,8 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, onCancel, onPu
         const trimmed = trimAudioMetadata(metadata);
         if (!trimmed.title || !trimmed.version) throw new Error('Informe título e versão.');
         const stems = await describeMultitrackFiles(tracks, signal);
-        const input = { schemaVersion: 3 as const, ...trimmed, stems };
+        const link = song ? { songId: song.id, ...(wholeSong ? {} : { versionId: song.version.id }) } : {};
+        const input = { schemaVersion: 3 as const, ...trimmed, stems, ...link };
         const idempotencyKey = await getPublicationKey(storageKey, input, signal);
         signal.throwIfAborted();
         attempt.current = {
@@ -147,6 +155,21 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, onCancel, onPu
     <form className={AUDIO_CARD} onSubmit={publish} aria-label="Publicar multitrack">
       <h3 className="text-lg font-semibold">Nova gravação</h3>
       <fieldset disabled={busy || locked} className="grid min-w-0 gap-3">
+        {song && (
+          <p className="break-words text-sm" data-testid="audio-multitrack-song">Vinculada à música {song.title}.</p>
+        )}
+        {song && versionChoice && (
+          <div className="grid" role="radiogroup" aria-label="Alcance do vínculo">
+            <label className="flex min-h-[44px] items-center gap-2">
+              <input type="radio" name="audio-link-scope" checked={!wholeSong} onChange={() => setWholeSong(false)} />
+              Somente a versão {song.version.name}
+            </label>
+            <label className="flex min-h-[44px] items-center gap-2">
+              <input type="radio" name="audio-link-scope" checked={wholeSong} onChange={() => setWholeSong(true)} />
+              Música inteira (todas as versões)
+            </label>
+          </div>
+        )}
         <AudioMetadataFields value={metadata} onChange={setMetadata} />
         <label className={AUDIO_FORM_FIELD}>
           Faixas já separadas

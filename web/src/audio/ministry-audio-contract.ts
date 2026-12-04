@@ -130,6 +130,14 @@ export interface MinistryAudioTrackReservation extends MinistryAudioMetadata {
   idempotencyKey: string;
   confirmed: true;
   stems: MinistryAudioTrack[];
+  /** Song of the same ministry; without a version the recording covers the whole song. */
+  songId?: string;
+  versionId?: string;
+}
+
+export interface MinistryAudioSongLink {
+  songId: string | null;
+  versionId: string | null;
 }
 
 export interface MinistryAudioPlaybackTrack {

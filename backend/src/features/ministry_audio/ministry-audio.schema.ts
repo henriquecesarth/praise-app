@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '../../middleware/error-handler';
+import { SAFE_VERSION_ID_REGEX } from '../smart_chords/smart_chord_version';
 import {
   CODEC_PROFILES, MAX_MP3_ALIGNMENT_FRAMES, MAX_WAV_EXTRA_BYTES, MP3_CBR256_BITRATE_KBPS, MP3_SAMPLE_RATES,
   MPEG_L3_SAMPLES_PER_FRAME, PCM_MAX_SECONDS, isPublishableCodec, mp3MinFrameBytes, mp3SizeBounds,
@@ -201,6 +202,17 @@ export type Track = z.infer<typeof trackSchema>;
 
 const trackNameKey = (name: string) => name.normalize('NFC').toLocaleLowerCase('pt-BR');
 
+/** Optional link of a recording to a song of the same ministry; without a version it covers the whole song. */
+export const linkedSongIdSchema = z.string().regex(/^(?!\.{1,2}$)(?!__.*__$)[^\x00-\x1F\x7F/\\?#&%<>]{1,150}$/);
+export const linkedVersionIdSchema = z.string().regex(SAFE_VERSION_ID_REGEX);
+export const songLinkSchema = z.object({
+  songId: linkedSongIdSchema,
+  versionId: linkedVersionIdSchema.optional(),
+}).strict();
+export type SongLinkInput = z.infer<typeof songLinkSchema>;
+
+const versionNeedsSong = { message: 'A versão só pode ser informada junto com a música.', path: ['versionId'] };
+
 export const uploadV3Schema = z.object({
   ...metadata,
   schemaVersion: z.literal(3),
@@ -217,7 +229,9 @@ export const uploadV3Schema = z.object({
       issue('A duração das faixas difere mais do que o permitido.');
     }
   }),
-}).strict();
+  songId: linkedSongIdSchema.optional(),
+  versionId: linkedVersionIdSchema.optional(),
+}).strict().refine((input) => !input.versionId || input.songId !== undefined, versionNeedsSong);
 
 export type UploadInputV3 = z.infer<typeof uploadV3Schema>;
 export type AnyUploadInput = UploadInput | UploadInputV2 | UploadInputV3;
@@ -246,7 +260,11 @@ export const listSchema = z.object({
   q: z.string().trim().max(160).default(''),
   limit: z.string().regex(/^\d{1,2}$/).transform(Number).pipe(z.number().int().min(1).max(30)).optional(),
   cursor: z.string().regex(/^[A-Za-z0-9_-]{1,300}$/).optional(),
-}).strict();
+  songId: linkedSongIdSchema.optional(),
+  versionId: linkedVersionIdSchema.optional(),
+}).strict()
+  .refine((input) => !input.versionId || input.songId !== undefined, versionNeedsSong)
+  .refine((input) => !input.songId || input.q === '', { message: 'A busca por texto não combina com o filtro por música.', path: ['q'] });
 
 export type StemManifest = z.infer<typeof stemSchema>;
 export type StemId = z.infer<typeof canonicalStemIdSchema>;

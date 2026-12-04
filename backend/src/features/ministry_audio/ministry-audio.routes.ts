@@ -35,6 +35,9 @@ export function createMinistryAudioRouter(options: {
   router.patch('/:id', controller.edit);
   router.post('/:id/archive', controller.archive);
   router.get('/:id/playback', controller.playback);
+  router.get('/:id/link', controller.songLink);
+  router.put('/:id/link', controller.link);
+  router.delete('/:id/link', controller.unlink);
   router.get('/:id/stems/:stemId', controller.download);
   return router;
 }

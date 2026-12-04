@@ -30,6 +30,19 @@ abstract class MinistryAudioRepository {
   });
 }
 
+/// Recordings linked to a song, for the song screen. Kept apart from
+/// [MinistryAudioRepository], whose library listing is unchanged.
+abstract class SongMultitrackSource {
+  /// `GET /ministries/:ministryId/audio-library?songId=&versionId=`
+  Future<MinistryAudioPage> listSongRecordings({
+    required String ministryId,
+    required String songId,
+    String? versionId,
+    String? cursor,
+    CancelToken? cancelToken,
+  });
+}
+
 /// [MinistryAudioRepository] over the shared [ApiClient].
 ///
 /// Context isolation: every call captures the authenticated session and the
@@ -46,7 +59,8 @@ abstract class MinistryAudioRepository {
 /// when a context change starts (see `MinistryContextStamp`). A `null` epoch
 /// while a provider is supplied fails closed. Without a provider only the
 /// ministry id is compared (the app wiring always supplies it).
-class HttpMinistryAudioRepository implements MinistryAudioRepository {
+class HttpMinistryAudioRepository
+    implements MinistryAudioRepository, SongMultitrackSource {
   static const String contextChangedCode = 'AUDIO_CONTEXT_CHANGED';
 
   final ApiClient _apiClient;
@@ -98,6 +112,35 @@ class HttpMinistryAudioRepository implements MinistryAudioRepository {
       queryParameters: {
         if (trimmed.isNotEmpty) 'q': trimmed,
         if (limit != null) 'limit': '$limit',
+        if (cursor != null) 'cursor': cursor,
+      },
+      parse: MinistryAudioPage.fromJson,
+    );
+  }
+
+  @override
+  Future<MinistryAudioPage> listSongRecordings({
+    required String ministryId,
+    required String songId,
+    String? versionId,
+    String? cursor,
+    CancelToken? cancelToken,
+  }) async {
+    if (songId.trim().isEmpty) {
+      throw const AppFailure(message: 'Música inválida.', statusCode: 400);
+    }
+    if (cursor != null &&
+        !MinistryAudioContract.cursorPattern.hasMatch(cursor)) {
+      throw const AppFailure(message: 'Cursor inválido.', statusCode: 400);
+    }
+    return _guarded(
+      ministryId,
+      cancelToken,
+      path: '',
+      queryParameters: {
+        'songId': songId,
+        if (versionId != null) 'versionId': versionId,
+        'limit': '30',
         if (cursor != null) 'cursor': cursor,
       },
       parse: MinistryAudioPage.fromJson,

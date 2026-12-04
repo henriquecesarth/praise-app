@@ -40,6 +40,14 @@ abstract class UserVocalRangePreferencesStorage {
   (int, int)? getUserVocalRange(String userId);
 }
 
+/// Capability interface for the multitrack last chosen on this device, per user
+/// and song scope. It only highlights an option.
+abstract class UserMultitrackChoiceStorage {
+  Future<void> setUserMultitrackChoice(
+      String userId, String scope, String recordingId);
+  String? getUserMultitrackChoice(String userId, String scope);
+}
+
 /// Capability interface for local storage supporting internal vocal player volume.
 abstract class VocalPlayerVolumePreferencesStorage {
   Future<void> setVocalPlayerVolume(double volume, {String? userId});
@@ -170,6 +178,7 @@ class SharedPreferencesStorage
         UserChordLineSpacingPreferencesStorage,
         UserPdfMarkerPreferencesStorage,
         UserVocalRangePreferencesStorage,
+        UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
         UserMinistrySelectionStorage {
   final SharedPreferences _prefs;
@@ -311,6 +320,16 @@ class SharedPreferencesStorage
       await _prefs.setInt(maxKey, maxMidi);
     }
   }
+
+  @override
+  Future<void> setUserMultitrackChoice(
+      String userId, String scope, String recordingId) async {
+    await _prefs.setString('louvaio_multitrack_user_${userId}_$scope', recordingId);
+  }
+
+  @override
+  String? getUserMultitrackChoice(String userId, String scope) =>
+      _prefs.getString('louvaio_multitrack_user_${userId}_$scope');
 
   @override
   (int, int)? getUserVocalRange(String userId) {

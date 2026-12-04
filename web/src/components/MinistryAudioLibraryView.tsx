@@ -14,6 +14,7 @@ import { supportsStreamingMp3 } from '../audio/streaming/support';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
 import { MinistryAudioMultitrackForm } from './MinistryAudioMultitrackForm';
+import { MinistryAudioSongLink } from './MinistryAudioSongLink';
 import type { SeparationDraft } from '../audio/local-separation-draft';
 import { Mp3StemDecoder } from '../audio/mp3-stem-decoder';
 import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
@@ -39,11 +40,14 @@ type Playback = { recording: MinistryAudioRecord } & (
 
 const EMPTY_PAGE: LibraryPage = { items: [], nextCursor: null, query: '', loading: true, error: null };
 
-export default function MinistryAudioLibraryView({ ministryId, ministryName, userId, isAdmin, onBack }: {
+export default function MinistryAudioLibraryView({ ministryId, ministryName, userId, isAdmin, openRecording, backLabel = 'Voltar ao ministério', onBack }: {
   ministryId: string;
   ministryName: string;
   userId: string;
   isAdmin: boolean;
+  /** A recording chosen on a song screen: its mixer opens as soon as the library does. */
+  openRecording?: MinistryAudioRecord;
+  backLabel?: string;
   onBack: () => void;
 }) {
   const [search, setSearch] = useState('');
@@ -77,6 +81,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   }, []);
   const [edit, setEdit] = useState<{ recording: MinistryAudioRecord; metadata: MinistryAudioMetadata } | null>(null);
   const [archive, setArchive] = useState<MinistryAudioRecord | null>(null);
+  const [linking, setLinking] = useState<{ scope: string; id: string } | null>(null);
   const [mutating, setMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -109,6 +114,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   }, [ministryId, startList]);
 
   useEffect(() => { void loadRecordings(''); }, [loadRecordings]);
+  // Keyed by id: running it again (or a remount) just restarts the same request.
+  useEffect(() => { if (openRecording) void openPlayback(openRecording); }, [ministryId, openRecording?.id]);
 
   function closePublisher() {
     closeDraft();
@@ -241,7 +248,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   return (
     <section aria-labelledby="ministry-audio-heading" className="mx-auto grid max-w-5xl min-w-0 gap-4">
       <header className="grid gap-2">
-        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" onClick={onBack}>Voltar ao ministério</button>
+        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" onClick={onBack}>{backLabel}</button>
         <h2 className="text-2xl font-bold" id="ministry-audio-heading">Biblioteca Ministerial</h2>
         <p className="text-[var(--text-secondary)]">Gravações de {ministryName}</p>
       </header>
@@ -347,10 +354,14 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
                 {isAdmin && (
                   <>
                     <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setMutationError(null); setEdit({ recording, metadata: trimAudioMetadata(recording) }); }}>Editar metadados</button>
+                    <button className="btn btn-secondary min-h-[44px]" type="button" onClick={() => setLinking({ scope, id: recording.id })}>Vincular a uma música</button>
                     <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setMutationError(null); setArchive(recording); }}>Arquivar gravação</button>
                   </>
                 )}
               </div>
+              {isAdmin && linking?.scope === scope && linking.id === recording.id && (
+                <MinistryAudioSongLink key={`${scope}:${recording.id}`} ministryId={ministryId} recordingId={recording.id} onClose={() => setLinking(null)} />
+              )}
               {isAdmin && edit?.recording.id === recording.id && (
                 <form className="grid gap-3" onSubmit={(event) => void updateRecording('edit', event)} aria-label="Editar metadados">
                   <fieldset disabled={mutating}><AudioMetadataFields value={edit.metadata} onChange={(metadata) => setEdit({ recording, metadata })} /></fieldset>

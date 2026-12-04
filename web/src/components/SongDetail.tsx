@@ -155,6 +155,8 @@ interface SongDetailProps {
   isOnline?: boolean;
   songReadVerified?: boolean;
   onNavigateToRehearsalPackages?: () => void;
+  /** Multitrack of the version on screen; absent while the ministry library is disabled. */
+  renderMultitrack?: (version: SongVersion, multipleVersions: boolean) => React.ReactNode;
 }
 
 export const SongDetail: React.FC<SongDetailProps> = ({
@@ -176,6 +178,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
   isOnline,
   songReadVerified,
   onNavigateToRehearsalPackages,
+  renderMultitrack,
 }) => {
   const effectiveMinistryId = ministryId || song.ministryId;
   const canManageRepertoire = userRole === 'admin';
@@ -1716,6 +1719,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           </div>
         )}
       </section>
+
+      {renderMultitrack?.(activeVersion, versions.length > 1)}
 
       {/* 3. Folha Musical e Ficha Técnica (Assimetria 2.2fr / 1fr no Desktop, Empilhado no Mobile) */}
       <div className="detail-content-layout song-detail-layout">

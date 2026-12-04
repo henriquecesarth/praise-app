@@ -65,7 +65,7 @@ import {
   MAX_MINISTRY_WAV_TRACK_BYTES,
   type MinistryAudioMetadata,
   type MinistryAudioPage,
-  type MinistryAudioPlayback,
+  type MinistryAudioPlayback, type MinistryAudioSongLink,
   type MinistryAudioRecord,
   type MinistryAudioMp3Reservation,
   type MinistryAudioTrackReservation,
@@ -599,9 +599,11 @@ async function completeMinistryAudioStem(ministryId: string, path: string, attem
 }
 
 const ministryAudio = {
-  list(ministryId: string, filters: { q?: string; cursor?: string; limit?: number }, signal: AbortSignal) {
+  list(ministryId: string, filters: { q?: string; cursor?: string; limit?: number; songId?: string; versionId?: string }, signal: AbortSignal) {
     const params = new URLSearchParams();
     if (filters.q) params.set('q', filters.q);
+    if (filters.songId) params.set('songId', filters.songId);
+    if (filters.versionId) params.set('versionId', filters.versionId);
     if (filters.cursor) params.set('cursor', filters.cursor);
     if (filters.limit) params.set('limit', String(filters.limit));
     const query = params.toString();
@@ -665,6 +667,15 @@ const ministryAudio = {
   },
   archive(ministryId: string, id: string, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioRecord>(ministryId, `/${encodeURIComponent(id)}/archive`, signal, { method: 'POST' });
+  },
+  getSongLink(ministryId: string, id: string, signal: AbortSignal) {
+    return requestMinistryAudio<MinistryAudioSongLink>(ministryId, `/${encodeURIComponent(id)}/link`, signal);
+  },
+  setSongLink(ministryId: string, id: string, payload: { songId: string; versionId?: string }, signal: AbortSignal) {
+    return requestMinistryAudio<MinistryAudioSongLink>(ministryId, `/${encodeURIComponent(id)}/link`, signal, { method: 'PUT', body: JSON.stringify(payload) });
+  },
+  removeSongLink(ministryId: string, id: string, signal: AbortSignal) {
+    return requestMinistryAudio<MinistryAudioSongLink>(ministryId, `/${encodeURIComponent(id)}/link`, signal, { method: 'DELETE' });
   },
   getPlayback(ministryId: string, id: string, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioPlayback>(ministryId, `/${encodeURIComponent(id)}/playback`, signal);

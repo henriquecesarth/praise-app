@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { AuthenticatedRequest } from '../../middleware/auth';
 import { AppError } from '../../middleware/error-handler';
 import {
-  completeStemSchema, listSchema, metadataSchema, ministryIdSchema, recordingIdSchema, selectUploadSchema, stemIdSchema,
+  completeStemSchema, listSchema, metadataSchema, ministryIdSchema, recordingIdSchema, selectUploadSchema, songLinkSchema, stemIdSchema,
 } from './ministry-audio.schema';
 import type { MinistryAudioService } from './ministry-audio.service';
 
@@ -99,6 +99,18 @@ export class MinistryAudioController {
     } finally {
       this.activeSeals -= 1;
     }
+  };
+
+  songLink = async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await this.service.songLink(scope(req), recording(req)));
+  };
+
+  link = async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await this.service.setSongLink(scope(req), recording(req), parse(songLinkSchema, req.body)));
+  };
+
+  unlink = async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await this.service.setSongLink(scope(req), recording(req), null));
   };
 
   edit = async (req: AuthenticatedRequest, res: Response) => {

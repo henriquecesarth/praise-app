@@ -57,9 +57,12 @@ export function buildTrackManifest(recordingId: string, version: string, tracks:
  * manifest then carries schemaVersion 2 and the canonical stems, so any change in codec, size, SHA-256, rate, frames or
  * alignment — and the v1/v2 difference itself — yields a different hash (a 409 on reuse of an idempotency key).
  */
-export function requestHashOf(input: Pick<AnyUploadInput, 'title' | 'artist' | 'version'>, manifest: AudioManifest): string {
+export function requestHashOf(
+  input: Pick<AnyUploadInput, 'title' | 'artist' | 'version'>, manifest: AudioManifest, link?: { songId: string; versionId?: string },
+): string {
   const { title, artist, version } = input;
-  return hash({ title, artist, version, manifest });
+  // The link joins the hash only when present, so reservations without it keep the hash they always had.
+  return hash({ title, artist, version, manifest, ...(link ? { songId: link.songId, versionId: link.versionId ?? null } : {}) });
 }
 
 export const isVisibleManifest = (manifest: AudioManifest): boolean =>

@@ -22,6 +22,7 @@ import '../../../smart_chords/presentation/widgets/musical_progression_line.dart
 import '../../../smart_chords/presentation/widgets/smart_chord_picker_modal.dart';
 import '../../../schedules/domain/schedule_song_sequence.dart';
 import '../../domain/song_detail.dart';
+import '../../../ministry_audio/presentation/widgets/song_multitrack_section.dart';
 import 'song_form_screen.dart';
 
 /// Native member-facing detail view for a song.
@@ -2072,6 +2073,12 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
             ],
           ),
           const SizedBox(height: 14),
+
+          SongMultitrackSection(
+            ministryId: ministryId,
+            songId: song.id,
+            versionId: activeVersionId,
+          ),
 
           // Smart Chords Section & D1 Compact Music Stand Bar
           Builder(

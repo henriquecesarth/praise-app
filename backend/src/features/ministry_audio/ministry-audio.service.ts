@@ -4,7 +4,7 @@ import { AppError } from '../../middleware/error-handler';
 import {
   MinistryAudioRepository, type AudioCursor, type AudioRecording, type AudioScope,
 } from './ministry-audio.repository';
-import { MAX_DIRECT_ATTEMPTS, recordingIdSchema, requirePublishableStems, type AnyUploadInput, type ListInput, type ManifestStem, type RecordingMetadata, type AnyStemId as StemId, type StemManifest } from './ministry-audio.schema';
+import { MAX_DIRECT_ATTEMPTS, recordingIdSchema, requirePublishableStems, type AnyUploadInput, type ListInput, type SongLinkInput, type ManifestStem, type RecordingMetadata, type AnyStemId as StemId, type StemManifest } from './ministry-audio.schema';
 import { assertEnabledCodecs, assertPublishableMp3Set, buildManifest, buildTrackManifest, hash, isVisibleManifest, requestHashOf } from './audio-manifest';
 import { isImportedTrack, mp3FactsMatch, stemExtension } from './stem-codec';
 import type { StemStorage } from './storage';
@@ -44,6 +44,17 @@ const isProxiedStem = (stem: ManifestStem): stem is StemManifest => !isImportedT
 function summary(record: AudioRecording) {
   const { id, title, artist, version, status, updatedAt } = record;
   return { id, title, artist, version, status, updatedAt };
+}
+
+function parseSongCursor(value: string | undefined, binding: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const [id, cursorBinding] = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (recordingIdSchema.safeParse(id).success && cursorBinding === binding) return id;
+  } catch {
+    // Keep malformed and mismatched cursors on the same error path.
+  }
+  throw new AppError(400, 'Cursor de gravações inválido.');
 }
 
 function parseCursor(value: string | undefined, binding: string): AudioCursor | undefined {
@@ -132,9 +143,13 @@ export class MinistryAudioService {
       throw new AppError(409, 'Este formato exige armazenamento de envio direto.');
     }
     const now = this.now();
+    const link = 'songId' in input && input.songId !== undefined
+      ? { songId: input.songId, ...(input.versionId === undefined ? {} : { versionId: input.versionId }) }
+      : undefined;
     const record = await this.repository.reserve(scope, {
       id, ministryId: scope.ministryId, createdBy: scope.userId, createdAt: now, updatedAt: now,
-      title, artist, version, requestHash: requestHashOf({ title, artist, version }, manifest), status: 'uploading',
+      title, artist, version, requestHash: requestHashOf({ title, artist, version }, manifest, link), status: 'uploading',
+      ...link,
       manifest, uploadedStemIds: [], expiresAt: now + DAY_MS,
       ...(direct ? { transfer: 'direct' as const } : {}),
     }, this.now, direct ? DIRECT_CLEANUP_GRACE_MS : 0);
@@ -280,6 +295,7 @@ export class MinistryAudioService {
   }
 
   async list(scope: AudioScope, input: ListInput) {
+    if (input.songId !== undefined) return this.listBySong(scope, { songId: input.songId, versionId: input.versionId }, input);
     const limit = input.limit ?? 15;
     const query = searchText(input.q);
     const binding = hash([scope.ministryId, query]);
@@ -324,6 +340,46 @@ export class MinistryAudioService {
       if (resume && (items.length === limit || resume !== cursor)) nextCursor = encode(resume);
     }
     return { items, nextCursor };
+  }
+
+  private async visibleBySong(scope: AudioScope, songId: string, versionId: string | null, from: string | undefined, limit: number) {
+    const items: ReturnType<typeof summary>[] = [];
+    let after = from;
+    for (let scanned = 0; scanned < LIST_SCAN_LIMIT;) {
+      const rows = await this.repository.listBySong(scope, songId, versionId, after, limit + 1);
+      for (const record of rows) {
+        scanned += 1;
+        if (isVisibleManifest(record.manifest)) {
+          if (items.length === limit) return { items, next: items.at(-1)!.id };
+          items.push(summary(record));
+        }
+        after = record.id;
+      }
+      if (rows.length <= limit) return { items, next: null };
+    }
+    return { items, next: after! };
+  }
+
+  /**
+   * Published recordings linked to exactly what was asked: one version, or, without a version, the whole song. A screen
+   * showing a version asks for both and lists them apart; recordings of other versions are never returned.
+   */
+  private async listBySong(scope: AudioScope, link: SongLinkInput, input: Pick<ListInput, 'limit' | 'cursor'>) {
+    const { songId, versionId } = await this.repository.readSongLink(scope, link);
+    const binding = hash([scope.ministryId, songId, versionId]);
+    const page = await this.visibleBySong(scope, songId, versionId, parseSongCursor(input.cursor, binding), input.limit ?? 15);
+    const nextCursor = page.next === null ? null : Buffer.from(JSON.stringify([page.next, binding])).toString('base64url');
+    return { items: page.items, nextCursor };
+  }
+
+  async songLink(scope: AudioScope, id: string) {
+    const record = await this.repository.read(scope, id, true);
+    if (record.status !== 'published') throw new AppError(404, 'Gravação não encontrada.');
+    return { songId: record.songId ?? null, versionId: record.versionId ?? null };
+  }
+
+  async setSongLink(scope: AudioScope, id: string, link: SongLinkInput | null) {
+    return this.repository.setSongLink(scope, id, link);
   }
 
   async edit(scope: AudioScope, id: string, metadata: RecordingMetadata) {

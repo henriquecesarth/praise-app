@@ -12,7 +12,7 @@ const directSimulator = !localSeparation || process.env.MINISTRY_AUDIO_DIRECT_SI
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: [localSeparation ? 'm22c-local-separation.spec.ts' : 'm22c-ministry-audio.spec.ts'],
+  testMatch: localSeparation ? ['m22c-local-separation.spec.ts'] : ['m22c-ministry-audio.spec.ts', 'm22c-song-multitrack.spec.ts'],
   outputDir: './test-results/m22c-playwright-output',
   workers: 1,
   timeout: 90_000,

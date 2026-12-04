@@ -189,6 +189,7 @@ void resetAuthenticatedFeatures(
   container.invalidate(ministryAudioPlaybackControllerProvider);
   container.invalidate(ministryAudioLibraryControllerProvider);
   container.invalidate(ministryAudioRepositoryProvider);
+  container.invalidate(songMultitrackSourceProvider);
   container.invalidate(ministryAudioCacheProvider);
   container.invalidate(ministryAudioDownloadManagerProvider);
 
@@ -228,6 +229,7 @@ class InMemoryPreferencesStorage
         UserChordLineSpacingPreferencesStorage,
         UserPdfMarkerPreferencesStorage,
         UserVocalRangePreferencesStorage,
+        UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
         UserMinistrySelectionStorage {
   final Map<String, String> _data = {};
@@ -342,6 +344,16 @@ class InMemoryPreferencesStorage
       _intData[maxKey] = maxMidi;
     }
   }
+
+  @override
+  Future<void> setUserMultitrackChoice(
+      String userId, String scope, String recordingId) async {
+    _data['louvaio_multitrack_user_${userId}_$scope'] = recordingId;
+  }
+
+  @override
+  String? getUserMultitrackChoice(String userId, String scope) =>
+      _data['louvaio_multitrack_user_${userId}_$scope'];
 
   @override
   (int, int)? getUserVocalRange(String userId) {
@@ -526,16 +538,23 @@ final ministryContextNotifierProvider =
 /// Read-only ministry audio library repository bound to the authenticated
 /// [ApiClient] session and to the active ministry context (id + generation
 /// stamp, so A -> B -> A and notifier rebuilds are detected).
-final ministryAudioRepositoryProvider = Provider<MinistryAudioRepository>((
-  ref,
-) {
+final ministryAudioRepositoryProvider = Provider<MinistryAudioRepository>(
+  _ministryAudioRepository,
+);
+
+/// The same repository, seen as the source of a song's multitracks.
+final songMultitrackSourceProvider = Provider<SongMultitrackSource>(
+  _ministryAudioRepository,
+);
+
+HttpMinistryAudioRepository _ministryAudioRepository(Ref ref) {
   final notifier = ref.watch(ministryContextNotifierProvider.notifier);
   return HttpMinistryAudioRepository(
     apiClient: ref.watch(apiClientProvider),
     activeMinistryId: () => notifier.contextStamp?.ministryId,
     contextEpoch: () => notifier.contextStamp,
   );
-});
+}
 
 /// Storage query for the future ministry audio library (reuses the single
 /// rehearsal SAF adapter; performs no writes).

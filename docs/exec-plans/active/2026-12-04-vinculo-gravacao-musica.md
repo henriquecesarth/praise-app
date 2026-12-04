@@ -1,6 +1,6 @@
 # Vínculo entre gravação (multitrack) e música/versão
 
-**Status:** proposta, aguardando aprovação. Nada foi implementado.
+**Status:** aprovado e implementado localmente (ver "Progresso"). Sem commit, push ou deploy.
 **Data:** 2026-12-04
 
 ## Problema
@@ -28,7 +28,9 @@ O parser do Android recusa chave desconhecida (`_exactKeys` em `ministry_audio_m
 | Desvincular | `DELETE /:id/link` | Idempotente. |
 | Importar já vinculado | `POST /uploads` (schema v3) com `songId?`, `versionId?` | Entra no `requestHash`; requisições sem os campos mantêm o hash atual. |
 
-Consulta: `where('songId','==',songId)` em páginas ordenadas pelo id do documento, com filtro de status e versão em memória, orçamento de leitura e cursor de continuação, como a listagem atual faz. Um limite fixo antes do filtro poderia esconder uma gravação publicada atrás de várias arquivadas. Ordenar por id usa o índice automático de campo único, sem índice composto novo (confirmar no emulador).
+Consulta: filtros de igualdade em `songId`, `versionId` (`null` para a música inteira) e `status == 'published'`, ordenados pelo id do documento, com cursor de continuação. Arquivadas não são lidas. O índice composto está declarado em `backend/firestore.indexes.json`.
+
+Cada consulta responde exatamente o que foi pedido: com `versionId`, só a versão; sem ele, só a música inteira. Web e Android fazem as duas e listam separadas, sem campo novo na resposta.
 
 ## Impacto
 - **Backend:** `ministry-audio.schema.ts` (query, corpo do vínculo, v3), `repository.ts` (leitura por música, validação na transação), `service.ts`, `controller.ts`, `routes.ts`.
@@ -51,6 +53,18 @@ Consulta: `where('songId','==',songId)` em páginas ordenadas pelo id do documen
 3. Homologação em staging com um multitrack real e conferência no tablet.
 4. Ligar a biblioteca em produção é decisão separada.
 
-## Decisões em aberto
-- Uma música ou versão pode ter mais de um multitrack publicado? Sugestão: sim, com escolha por título quando houver mais de um.
-- A versão sem multitrack próprio deve herdar o vínculo geral da música? Sugestão: sim.
+## Decisões do responsável (2026-12-04)
+- Uma música ou versão pode ter mais de um multitrack publicado. Com um só, "Ensaiar com multitrack" abre direto; com mais de um, lista por título e lembra a última escolha do usuário naquele aparelho (armazenamento local, por usuário, ministério, música e versão).
+- Uma versão sem multitrack próprio herda somente os vínculos sem `versionId` (música inteira), nunca os de outra versão. Uma versão com multitrack próprio mostra os próprios primeiro e, depois, os da música inteira, identificados como "Música inteira" (decisão do responsável ao revisar a primeira implementação).
+
+## Limites conhecidos (revisão)
+- Se a consulta da versão falhar (por exemplo, versão excluída com a tela aberta), os multitracks da música inteira também não aparecem até a música ser recarregada. Falha fechada.
+- Versão antiga sem id não pode ser escolhida no painel de vínculo (vale a música inteira) e "Voltar à música" volta à primeira versão.
+- Android: trocar de usuário com uma folha modal aberta na tela da música pode não dispensar a tela (comportamento anterior da tela, não verificado em execução; o logout passa pelo redirecionamento do roteador).
+
+## Progresso
+Aprovado em 2026-12-04 e implementado na ordem backend, web e Android. Commit, push e deploy exigem autorização à parte.
+
+Diferença em relação à proposta acima: o vínculo com a música inteira grava `versionId: null`, e a consulta usa só filtros de igualdade (`songId`, `versionId`, `status`) ordenados pelo id. Assim gravações arquivadas nem são lidas e o índice composto (`songId`, `versionId`, `status`, `__name__`) está declarado, mas não publicado. O emulador (v1.22.0) não informa o índice usado (`explain` devolve "No explain results"): o uso do índice é **Unknown / Not yet verified** até publicar o índice em staging e conferir com `explain`.
+
+"Ensaiar com multitrack" abre o mixer que já existe (Biblioteca na web, tela de mixer no Android). A folha de ensaio com player compartilhado é a tarefa seguinte.

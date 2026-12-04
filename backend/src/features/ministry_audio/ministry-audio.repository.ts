@@ -2,7 +2,8 @@ import { FieldPath, FieldValue, type Transaction } from 'firebase-admin/firestor
 import { db } from '../../lib/firebase';
 import { AppError } from '../../middleware/error-handler';
 import { MinistryRepository } from '../../repositories/MinistryRepository';
-import type { AnyStemId as StemId, AudioManifest, RecordingMetadata } from './ministry-audio.schema';
+import type { AnyStemId as StemId, AudioManifest, RecordingMetadata, SongLinkInput } from './ministry-audio.schema';
+import { normalizeRequestedVersionId } from '../smart_chords/smart_chord_version';
 import type { ObjectReceipt, VerifiedStaging } from './direct-storage';
 
 export interface AudioScope {
@@ -24,6 +25,10 @@ export interface AudioRecording extends RecordingMetadata {
   directAttempts?: Partial<Record<StemId, { number: number; invalid?: true; receipt?: ObjectReceipt; verified?: VerifiedStaging }>>;
   expiresAt: number;
   uploadDeadline?: number;
+  /** Song of the same ministry this recording belongs to; absent when it is only in the library. */
+  songId?: string;
+  /** Present whenever songId is: null links the whole song, so that it can be queried by equality. */
+  versionId?: string | null;
   publishedAt?: number;
   archivedAt?: number;
   cleanupAfter?: number;
@@ -61,6 +66,63 @@ export class MinistryAudioRepository {
     }
   }
 
+  /**
+   * Resolves a link against a song of the scope's ministry, inside the caller's transaction. A song of another ministry
+   * is indistinguishable from a missing one. Returns the canonical version id, or null for the whole song.
+   */
+  private async resolveSongLink(scope: AudioScope, link: SongLinkInput, transaction: Transaction) {
+    const snapshot = await transaction.get(db.collection('songs').doc(link.songId));
+    const song = snapshot.data();
+    if (!song || song.ministry_id !== scope.ministryId) throw new AppError(404, 'Música não encontrada.');
+    if (link.versionId === undefined) return { songId: snapshot.id, versionId: null };
+    const versionId = normalizeRequestedVersionId(
+      { id: snapshot.id, original_key: song.original_key, versions: song.versions }, link.versionId,
+    );
+    if (!versionId) throw new AppError(404, 'Versão da música não encontrada.');
+    return { songId: snapshot.id, versionId };
+  }
+
+  /** Member-level check of a song and version before listing its recordings. */
+  async readSongLink(scope: AudioScope, link: SongLinkInput) {
+    return db.runTransaction(async (transaction) => {
+      await this.authorize(scope, false, transaction);
+      return this.resolveSongLink(scope, link, transaction);
+    }, { readOnly: true });
+  }
+
+  /** Admin change of a published recording's link; the song is validated in the same transaction. */
+  async setSongLink(scope: AudioScope, id: string, link: SongLinkInput | null) {
+    const ref = this.recordings(scope.ministryId).doc(id);
+    return db.runTransaction(async (transaction) => {
+      await this.authorize(scope, true, transaction);
+      const record = this.toRecording((await transaction.get(ref)).data(), scope, id);
+      if (record.status !== 'published') throw new AppError(404, 'Gravação não encontrada.');
+      if (!link) {
+        if (record.songId !== undefined) transaction.update(ref, { songId: FieldValue.delete(), versionId: FieldValue.delete() });
+        return { songId: null, versionId: null };
+      }
+      const resolved = await this.resolveSongLink(scope, link, transaction);
+      if (record.songId !== resolved.songId || record.versionId !== resolved.versionId) transaction.update(ref, resolved);
+      return resolved;
+    });
+  }
+
+  /**
+   * Published recordings linked to exactly this song and version (null: the whole song), ordered by id. Equality filters
+   * only, so archived records are never read; the composite index is declared in firestore.indexes.json.
+   */
+  async listBySong(scope: AudioScope, songId: string, versionId: string | null, after: string | undefined, limit: number): Promise<AudioRecording[]> {
+    return db.runTransaction(async (transaction) => {
+      await this.authorize(scope, false, transaction);
+      let query = this.recordings(scope.ministryId)
+        .where('songId', '==', songId).where('versionId', '==', versionId).where('status', '==', 'published')
+        .orderBy(FieldPath.documentId());
+      if (after) query = query.startAfter(after);
+      const snapshot = await transaction.get(query.limit(limit));
+      return snapshot.docs.map((doc) => this.toRecording(doc.data(), scope, doc.id));
+    }, { readOnly: true });
+  }
+
   private toRecording(data: FirebaseFirestore.DocumentData | undefined, scope: AudioScope, id: string) {
     if (!data || data.ministryId !== scope.ministryId || data.id !== id) {
       throw new AppError(404, 'Gravação não encontrada.');
@@ -89,6 +151,10 @@ export class MinistryAudioRepository {
         }
         return existing;
       }
+      // Validated before any write; a retry of an existing reservation returns above and never revalidates.
+      const link = proposed.songId === undefined ? {} : await this.resolveSongLink(
+        scope, { songId: proposed.songId, versionId: proposed.versionId ?? undefined }, transaction,
+      );
       const createdAt = now();
       const active = await transaction.get(collection.where('uploadDeadline', '>', createdAt).limit(8));
       if (active.size >= 8) {
@@ -96,7 +162,7 @@ export class MinistryAudioRepository {
       }
       const expiresAt = createdAt + (proposed.expiresAt - proposed.createdAt);
       const created = {
-        ...proposed, createdAt, updatedAt: createdAt, expiresAt,
+        ...proposed, ...link, createdAt, updatedAt: createdAt, expiresAt,
         uploadDeadline: expiresAt, cleanupAfter: expiresAt + cleanupGraceMs,
       };
       transaction.create(ref, created);

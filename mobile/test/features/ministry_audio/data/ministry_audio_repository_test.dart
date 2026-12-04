@@ -77,6 +77,34 @@ void main() {
       .having((f) => f.code, 'code', code)
       .having((f) => f.statusCode, 'status', status ?? anything);
 
+  group('listSongRecordings', () {
+    test('asks only for the song and version, inside the active ministry', () async {
+      await repository.listSongRecordings(ministryId: 'min_1', songId: 'song_1', versionId: 'song_1_v1');
+      final req = adapter.requests.single;
+      expect(req.uri.path, '/api/v1/ministries/min_1/audio-library');
+      expect(req.uri.queryParameters, {'songId': 'song_1', 'versionId': 'song_1_v1', 'limit': '30'});
+    });
+
+    test('accepts the continuation cursor the backend issues for a song', () async {
+      final cursor = base64Url
+          .encode(utf8.encode(jsonEncode([recordingId, 'a' * 64])))
+          .replaceAll('=', '');
+      await repository.listSongRecordings(ministryId: 'min_1', songId: 'song_1', cursor: cursor);
+      expect(adapter.requests.single.uri.queryParameters['cursor'], cursor);
+    });
+
+    test('drops the answer when the ministry changed during the request', () async {
+      setUpWith((_) async {
+        activeMinistry = 'min_2';
+        return _json({'items': [recordingJson()], 'nextCursor': null});
+      });
+      await expectLater(
+        repository.listSongRecordings(ministryId: 'min_1', songId: 'song_1'),
+        throwsA(failure(HttpMinistryAudioRepository.contextChangedCode)),
+      );
+    });
+  });
+
   group('listRecordings', () {
     test('requests the ministry catalog under /api/v1 without duplicating it',
         () async {
