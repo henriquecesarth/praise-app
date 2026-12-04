@@ -21,21 +21,29 @@ async function createUser(request: APIRequestContext, label: string) {
   return { uid: localId, token: idToken };
 }
 
-/** About 3 s of silent MPEG-1 Layer III (128 kbps, 44.1 kHz, stereo); `padding` makes each file distinct. */
+/** About 30 s of silent MPEG-1 Layer III (128 kbps, 44.1 kHz, stereo); `padding` makes each file distinct. */
 function mp3(padding: number) {
   const frame = Buffer.alloc(417);
   frame.writeUInt32BE(0xfffb9000);
-  return Buffer.concat([...Array.from({ length: 115 }, () => frame), Buffer.alloc(padding)]);
+  return Buffer.concat([...Array.from({ length: 1150 }, () => frame), Buffer.alloc(padding)]);
 }
 
 async function pageFor(browser: Browser, token: string) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
   await context.route('**/*', (route) => (new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort()));
   await context.addInitScript((value) => localStorage.setItem('praise_auth_token', value), token);
+  // Keeps every audio context the page creates, to prove that leaving the song closes them.
+  await context.addInitScript(() => {
+    const created: AudioContext[] = [];
+    const Native = window.AudioContext;
+    Object.assign(window, { audioContexts: created, AudioContext: class extends Native {
+      constructor(options?: AudioContextOptions) { super(options); created.push(this); }
+    } });
+  });
   return context.newPage();
 }
 
-test('importa uma multitrack a partir da música, ensaia por ela e vincula e desvincula pela Biblioteca', async ({ browser, request }) => {
+test('importa uma multitrack a partir da música, ensaia na própria tela e vincula e desvincula pela Biblioteca', async ({ browser, request }) => {
   const admin = await createUser(request, 'Publicador do vínculo');
   const member = await createUser(request, 'Membro do vínculo');
   const ministryId = `song-mt-${randomUUID()}`;
@@ -80,16 +88,48 @@ test('importa uma multitrack a partir da música, ensaia por ela e vincula e des
   await choir.click();
   await expect(choir).toHaveAttribute('aria-selected', 'true');
   await rehearse.click();
-  await expect(memberPage.getByRole('region', { name: 'Reprodução da gravação' })).toContainText('Hino do Vínculo');
-  await expect(memberPage.getByRole('button', { name: 'Vincular a uma música' })).toHaveCount(0);
-  await memberPage.getByRole('button', { name: 'Voltar à música' }).click();
-  await expect(memberPage).toHaveURL(new RegExp(`${songRoute}\\?.*v-coro`));
-  await expect(choir).toHaveAttribute('aria-selected', 'true');
-  await expect(rehearse).toBeVisible();
-  // The browser's own back does not bounce into the mixer again.
-  await memberPage.goForward();
-  await expect(memberPage.getByRole('region', { name: 'Reprodução da gravação' })).toBeVisible();
-  await memberPage.goBack();
+  const sheet = memberPage.getByTestId('rehearsal-sheet');
+  await expect(sheet).toContainText('Hino do Vínculo');
+  await expect(sheet.getByRole('button', { name: 'Tocar' })).toBeEnabled({ timeout: 30_000 });
+  await sheet.getByRole('button', { name: 'Tocar' }).click();
+  await expect(sheet.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Mudo Bateria' }).click();
+  if (shots) await memberPage.screenshot({ path: `${shots}/web-sheet.png` });
+
+  await sheet.getByRole('button', { name: 'Minimizar e voltar para a cifra' }).click();
+  const bar = memberPage.getByTestId('rehearsal-mini');
+  await expect(bar).toContainText('2 faixas · bateria sem som');
+  const time = memberPage.getByTestId('rehearsal-mini-time');
+  const seconds = async () => { const [m, s] = (await time.textContent())!.split(' / ')[0]!.split(':').map(Number); return m! * 60 + s!; };
+  const before = await seconds();
+  await expect.poll(seconds).toBeGreaterThan(before);
+  if (shots) await memberPage.screenshot({ path: `${shots}/web-mini.png` });
+
+  await bar.getByRole('button', { name: 'Faixas ↑' }).click();
+  await sheet.getByRole('button', { name: 'Tela cheia' }).click();
+  const full = memberPage.getByTestId('rehearsal-full');
+  await expect(full.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  if (shots) await memberPage.screenshot({ path: `${shots}/web-full.png` });
+  await full.getByRole('button', { name: 'Voltar para a cifra' }).click();
+  await expect(sheet.getByRole('button', { name: 'Pausar' })).toBeVisible();
+
+  await memberPage.setViewportSize({ width: 1440, height: 900 });
+  const desktop = memberPage.getByTestId('rehearsal-desktop');
+  await expect(desktop.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  const left = (await desktop.boundingBox())!;
+  const chords = (await memberPage.locator('.song-detail-layout').boundingBox())!;
+  expect(chords.x).toBeGreaterThanOrEqual(left.x + left.width);
+  if (shots) await memberPage.screenshot({ path: `${shots}/web-desktop.png` });
+  await memberPage.setViewportSize({ width: 390, height: 844 });
+  await expect(sheet.getByRole('button', { name: 'Pausar' })).toBeVisible();
+
+  const contexts = () => memberPage.evaluate(() => (window as unknown as { audioContexts: AudioContext[] }).audioContexts.map((context) => context.state));
+  expect(await contexts()).toContain('running');
+  await sheet.getByRole('button', { name: 'Minimizar e voltar para a cifra' }).click();
+  await memberPage.getByRole('button', { name: 'Voltar para músicas' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect.poll(async () => (await contexts()).every((state) => state === 'closed')).toBe(true);
+  await memberPage.goto(songRoute);
   await expect(rehearse).toBeVisible();
 
   await adminPage.goto('/ministerio/biblioteca-audio');

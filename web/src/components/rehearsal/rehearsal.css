@@ -1,0 +1,175 @@
+/* Folha de ensaio — tema Estúdio, sempre escuro (docs/design/direcao-visual.md). */
+.rehearsal {
+  background: var(--studio-bg);
+  color: var(--studio-text);
+  box-sizing: border-box;
+}
+
+.rehearsal-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 720px);
+  height: min(560px, 82dvh);
+  padding: 16px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.rehearsal-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.rehearsal-mini {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 999; /* under page dialogs */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(calc(100% - 32px), 640px);
+  padding: 12px 14px 15px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* Above the bottom navigation of small screens. */
+@media (max-width: 768px) {
+  .rehearsal-mini { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* The end of the chord sheet stays reachable above the bar. */
+body:has(.rehearsal-mini) .song-detail-layout { padding-bottom: 110px; }
+
+.rehearsal-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--studio-accent);
+}
+
+.rehearsal-mini-text { display: grid; flex: 1; min-width: 0; margin: 0; }
+.rehearsal-mini-text strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.rehearsal-mini-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--studio-text-2); }
+
+.rehearsal-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.rehearsal-heading { flex: 1; min-width: 0; }
+.rehearsal-heading h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; color: var(--studio-text); overflow-wrap: anywhere; }
+.rehearsal-heading p { margin: 0; font-size: 0.82rem; color: var(--studio-text-2); overflow-wrap: anywhere; }
+
+.rehearsal-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+.rehearsal .rehearsal-button,
+.rehearsal .rehearsal-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--studio-control);
+  color: var(--studio-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rehearsal .rehearsal-toggle { min-width: 44px; padding: 0 10px; }
+.rehearsal .rehearsal-toggle[aria-pressed='true'] { background: var(--studio-accent); color: var(--studio-bg); }
+
+.rehearsal .rehearsal-link { align-self: center; min-height: 44px; border: none; background: none; color: var(--studio-text-2); font: inherit; text-decoration: underline; cursor: pointer; }
+
+.rehearsal .rehearsal-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--studio-accent);
+  color: var(--studio-bg);
+  cursor: pointer;
+}
+.rehearsal .rehearsal-play:disabled { opacity: 0.5; cursor: default; }
+.rehearsal .rehearsal-play-small { width: 44px; height: 44px; }
+.rehearsal .rehearsal-play-large { width: 56px; height: 56px; }
+
+.rehearsal-transport { display: grid; gap: 4px; padding: 12px 14px; border-radius: 18px; background: var(--studio-surface); }
+.rehearsal-transport-buttons { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.rehearsal-times { display: flex; justify-content: space-between; margin: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--studio-text-2); }
+
+.rehearsal .rehearsal-range { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0; background: transparent; accent-color: var(--studio-accent); }
+
+.rehearsal-tracks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.rehearsal-track {
+  display: grid;
+  grid-template-columns: 10px minmax(64px, 1fr) minmax(80px, 1.4fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: var(--studio-track-row);
+}
+.rehearsal-track[data-silent='true'] .rehearsal-dot,
+.rehearsal-track[data-silent='true'] .rehearsal-track-name,
+.rehearsal-track[data-silent='true'] .rehearsal-range { opacity: 0.5; }
+.rehearsal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
+.rehearsal-track-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+.rehearsal-track .rehearsal-range { accent-color: var(--track); }
+
+@media (max-width: 359px) {
+  .rehearsal-sheet, .rehearsal-full { padding-inline: 12px; }
+  .rehearsal-track { grid-template-columns: 10px minmax(44px, 1fr) minmax(56px, 1.2fr) auto auto; gap: 6px; padding-inline: 8px; }
+}
+
+.rehearsal-tracks-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.rehearsal-tracks-grid .rehearsal-track {
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-areas: 'dot name level' 'range range range' 'mute mute mute';
+  padding: 12px;
+}
+.rehearsal-tracks-grid .rehearsal-dot { grid-area: dot; }
+.rehearsal-tracks-grid .rehearsal-track-name { grid-area: name; }
+.rehearsal-tracks-grid .rehearsal-track-level { grid-area: level; font-size: 0.8rem; color: var(--studio-text-2); }
+.rehearsal-tracks-grid .rehearsal-range { grid-area: range; }
+.rehearsal-tracks-grid .rehearsal-toggle { grid-area: mute; justify-self: start; width: calc(50% - 4px); }
+.rehearsal-tracks-grid .rehearsal-toggle:last-child { justify-self: end; }
+
+.rehearsal-desktop { display: grid; align-content: start; gap: 12px; padding: 20px; border-radius: 20px; }
+.rehearsal-master { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--studio-text-2); }
+
+.rehearsal-note { margin: 0; font-size: 0.85rem; color: var(--studio-text-2); }
+.rehearsal-error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* While rehearsing on a wide screen: tracks on the left, chord sheet on the right; it drops below when narrow. */
+.song-rehearsal-split { display: contents; }
+.song-rehearsal-split:has(.rehearsal-desktop) { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.song-rehearsal-split:has(.rehearsal-desktop) > [data-testid='song-multitrack-area'] { flex: 999 1 560px; min-width: 0; }
+.song-rehearsal-split:has(.rehearsal-desktop) > .song-detail-layout { display: flex; flex-direction: column; flex: 1 1 300px; min-width: 0; max-width: 100%; }
+@media (min-width: 1200px) {
+  .song-rehearsal-split:has(.rehearsal-desktop) > .song-detail-layout { max-width: 420px; }
+}
+
+/* Same side margins as the song header and chord sheet. */
+@media (min-width: 960px) {
+  .song-detail-container [data-testid='song-multitrack-area'] { padding-inline: 32px; }
+  .song-detail-container .song-rehearsal-split:has(.rehearsal-desktop) { padding-inline: 32px; }
+  .song-detail-container .song-rehearsal-split:has(.rehearsal-desktop) > [data-testid='song-multitrack-area'],
+  .detail-view.song-detail-container .song-rehearsal-split:has(.rehearsal-desktop) > .song-detail-layout { padding-inline: 0; }
+}
+
+.rehearsal-desktop { margin-top: 0; }

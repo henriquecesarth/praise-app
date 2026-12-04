@@ -224,7 +224,12 @@ class _SongDetailViewState extends ConsumerState<SongDetailView> {
       navigator.pop();
     }
     final route = ModalRoute.of(context);
-    if (mounted && (route?.isCurrent ?? true) && navigator.canPop()) {
+    // Anything opened over the song (a sheet, a dialog, the rehearsal in full
+    // screen) belongs to the previous session or ministry and goes with it.
+    if (route != null && route.isActive && !route.isCurrent) {
+      navigator.popUntil((other) => identical(other, route));
+    }
+    if (mounted && navigator.canPop()) {
       navigator.pop();
     }
   }
@@ -1849,7 +1854,8 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
         MediaQuery.sizeOf(context).width >= 720 ? 48 : 16,
         widget.hasHeaderControls ? 8 : 12,
         MediaQuery.sizeOf(context).width >= 720 ? 48 : 16,
-        20,
+        // Room for the rehearsal bar, so the end of the chords stays readable.
+        ref.watch(ministryAudioLibraryEnabledProvider) ? 120 : 20,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2075,6 +2081,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
           const SizedBox(height: 14),
 
           SongMultitrackSection(
+            key: ValueKey('rehearsal_slot_${widget.activeSlotKey}'),
             ministryId: ministryId,
             songId: song.id,
             versionId: activeVersionId,

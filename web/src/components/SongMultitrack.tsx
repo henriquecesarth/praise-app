@@ -16,6 +16,8 @@ export interface SongMultitrackProps {
   version: { id: string; name: string };
   multipleVersions: boolean;
   onOpen: (recording: MinistryAudioRecord) => void;
+  /** When given, a second button opens the last chosen (or first) multitrack straight in full screen. */
+  onFullscreen?: (recording: MinistryAudioRecord) => void;
 }
 
 interface Loaded {
@@ -26,7 +28,7 @@ interface Loaded {
 }
 
 /** The multitracks linked to the song on screen, and the admin's import from the song itself. */
-export default function SongMultitrack({ ministryId, userId, isAdmin, song, version, multipleVersions, onOpen }: SongMultitrackProps) {
+export default function SongMultitrack({ ministryId, userId, isAdmin, song, version, multipleVersions, onOpen, onFullscreen }: SongMultitrackProps) {
   const scope = JSON.stringify([ministryId, userId, song.id, version.id]);
   const [loaded, setLoaded] = useState<Loaded>({ scope, items: [], error: null });
   const [choosing, setChoosing] = useState<string | null>(null);
@@ -80,6 +82,13 @@ export default function SongMultitrack({ ministryId, userId, isAdmin, song, vers
     onOpen(recording);
   }
 
+  function fullscreen() {
+    const last = readLastMultitrack(scope);
+    const { recording } = items.find((item) => item.recording.id === last) ?? items[0]!;
+    saveLastMultitrack(scope, recording.id);
+    onFullscreen!(recording);
+  }
+
   if (!isAdmin && !items.length && !current?.error) return null;
 
   return (
@@ -92,6 +101,9 @@ export default function SongMultitrack({ ministryId, userId, isAdmin, song, vers
           >
             Ensaiar com multitrack
           </button>
+        )}
+        {items.length > 0 && onFullscreen && (
+          <button type="button" className="btn btn-secondary min-h-[52px]" onClick={fullscreen}>Tela cheia</button>
         )}
         {isAdmin && !importing && (
           <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => { setNotice(null); setImporting(version); }}>

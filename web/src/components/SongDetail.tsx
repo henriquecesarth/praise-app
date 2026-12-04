@@ -1720,6 +1720,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
         )}
       </section>
 
+      <div className="song-rehearsal-split">
       {renderMultitrack?.(activeVersion, versions.length > 1)}
 
       {/* 3. Folha Musical e Ficha Técnica (Assimetria 2.2fr / 1fr no Desktop, Empilhado no Mobile) */}
@@ -2178,6 +2179,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             </div>
           )}
         </aside>
+      </div>
       </div>
 
       {/* Áudio Local da Versão (T10) */}

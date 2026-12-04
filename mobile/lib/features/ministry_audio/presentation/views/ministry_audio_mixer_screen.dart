@@ -8,6 +8,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../data/ministry_audio_player_port.dart';
 import '../../domain/ministry_audio_models.dart';
 import '../controllers/ministry_audio_playback_controller.dart';
+import '../controllers/ministry_audio_playback_poller.dart';
 
 const _stemLabels = <MinistryStemId, String>{
   MinistryStemId.vocals: 'Voz',
@@ -87,6 +88,12 @@ String _clock(int frames, int sampleRate) {
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }
 
+/// Two columns of channels, or one where half the room cannot hold a channel.
+double _channelWidth(double room) {
+  final half = (room - 12) / 2 - 1;
+  return half >= 260 ? half : room;
+}
+
 /// Mixer for ONE recording. All commands go through
 /// [MinistryAudioPlaybackController]; this widget holds no playback logic.
 class MinistryAudioMixerScreen extends ConsumerStatefulWidget {
@@ -96,12 +103,17 @@ class MinistryAudioMixerScreen extends ConsumerStatefulWidget {
     this.title,
     this.subtitle,
     this.pollInterval = const Duration(milliseconds: 500),
+    this.attached = false,
   });
 
   final String recordingId;
   final String? title;
   final String? subtitle;
   final Duration pollInterval;
+
+  /// Full screen of a playback that another screen owns: shows and commands it,
+  /// without opening it here or closing it on the way back.
+  final bool attached;
 
   @override
   ConsumerState<MinistryAudioMixerScreen> createState() =>
@@ -111,8 +123,7 @@ class MinistryAudioMixerScreen extends ConsumerStatefulWidget {
 class _MinistryAudioMixerScreenState
     extends ConsumerState<MinistryAudioMixerScreen> {
   late final MinistryAudioPlaybackController _controller;
-  Timer? _poll;
-  bool _inFlight = false;
+  late final MinistryAudioPlaybackPoller _poller;
   bool _sawActive = false; // left idle at least once (opening or session)
   double? _dragFraction;
 
@@ -120,16 +131,20 @@ class _MinistryAudioMixerScreenState
   void initState() {
     super.initState();
     _controller = ref.read(ministryAudioPlaybackControllerProvider.notifier);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+    _poller = MinistryAudioPlaybackPoller(_controller, interval: widget.pollInterval);
+    if (widget.attached) {
+      _sawActive = true; // the session already exists: idle means it ended
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+    }
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
-    _poll = null;
+    _poller.dispose();
     // Controlled shutdown: native closes first, the lease is released after
     // confirmation (single-flight inside the controller).
-    unawaited(_controller.close());
+    if (!widget.attached) unawaited(_controller.close());
     super.dispose();
   }
 
@@ -139,25 +154,6 @@ class _MinistryAudioMixerScreenState
       await _controller.open(widget.recordingId);
     } on AppFailure {
       // The controller state already carries the error shown below.
-    }
-  }
-
-  void _syncPolling(MinistryAudioPlaybackPhase phase) {
-    final shouldPoll = phase == MinistryAudioPlaybackPhase.playing ||
-        phase == MinistryAudioPlaybackPhase.buffering;
-    if (shouldPoll && _poll == null) {
-      _poll = Timer.periodic(widget.pollInterval, (_) async {
-        if (!mounted || _inFlight) return; // never stack snapshots
-        _inFlight = true;
-        try {
-          await _controller.refresh();
-        } finally {
-          _inFlight = false;
-        }
-      });
-    } else if (!shouldPoll && _poll != null) {
-      _poll!.cancel();
-      _poll = null;
     }
   }
 
@@ -178,13 +174,24 @@ class _MinistryAudioMixerScreenState
       ministryAudioPlaybackControllerProvider.select((s) => s.phase),
       (_, next) {
         if (next != MinistryAudioPlaybackPhase.idle) _sawActive = true;
-        _syncPolling(next);
+        // An attached screen leaves the polling to the owner of the playback.
+        if (!widget.attached) _poller.sync(next);
       },
     );
     final title = widget.title ?? 'Gravação';
     return Scaffold(
       appBar: AppBar(
+        leading: widget.attached
+            ? const BackButton(key: ValueKey('mixer_back_to_chords'))
+            : null,
         title: Text(title, key: const ValueKey('mixer_title')),
+        actions: [
+          if (widget.attached)
+            TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('Cifra'),
+            ),
+        ],
         bottom: widget.subtitle == null || widget.subtitle!.isEmpty
             ? null
             : PreferredSize(
@@ -266,7 +273,7 @@ class _MinistryAudioMixerScreenState
                                     children: [
                                       for (final c in channels)
                                         SizedBox(
-                                          width: (box.maxWidth - 340 - 32 - 24 - 12) / 2 - 1,
+                                          width: _channelWidth(box.maxWidth - 340 - 32 - 24),
                                           child: c,
                                         ),
                                     ],

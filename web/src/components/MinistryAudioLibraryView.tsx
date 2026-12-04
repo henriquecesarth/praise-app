@@ -1,22 +1,20 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, ApiError, getFriendlyErrorMessage } from '../api';
+import { api, getFriendlyErrorMessage } from '../api';
 import {
   type MinistryAudioMetadata,
   type MinistryAudioPage,
   type MinistryAudioRecord,
 } from '../audio/ministry-audio-contract';
-import { prepareMinistryMixerTracks } from '../audio/ministry-audio-files';
+import { prepareMinistryPlayback } from '../audio/ministry-playback';
 import { SixStemMixerPanel } from '../audio/separation/SixStemMixerPanel';
 import type { SeparatedMixerMetadata, SeparatedStemMixerInput } from '../audio/separation/six-stem-mixer';
 import { createLibraryMixer, createStreamingLibraryMixer } from './ministry-audio-mixer';
 import type { MixerResume } from '../audio/separation/mixer-resume';
-import { supportsStreamingMp3 } from '../audio/streaming/support';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
 import { MinistryAudioMultitrackForm } from './MinistryAudioMultitrackForm';
 import { MinistryAudioSongLink } from './MinistryAudioSongLink';
 import type { SeparationDraft } from '../audio/local-separation-draft';
-import { Mp3StemDecoder } from '../audio/mp3-stem-decoder';
 import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
 
 // Browser separation is discontinued and kept behind a flag that is off by default (see vite.config.ts). With the flag
@@ -40,14 +38,11 @@ type Playback = { recording: MinistryAudioRecord } & (
 
 const EMPTY_PAGE: LibraryPage = { items: [], nextCursor: null, query: '', loading: true, error: null };
 
-export default function MinistryAudioLibraryView({ ministryId, ministryName, userId, isAdmin, openRecording, backLabel = 'Voltar ao ministério', onBack }: {
+export default function MinistryAudioLibraryView({ ministryId, ministryName, userId, isAdmin, onBack }: {
   ministryId: string;
   ministryName: string;
   userId: string;
   isAdmin: boolean;
-  /** A recording chosen on a song screen: its mixer opens as soon as the library does. */
-  openRecording?: MinistryAudioRecord;
-  backLabel?: string;
   onBack: () => void;
 }) {
   const [search, setSearch] = useState('');
@@ -114,8 +109,6 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   }, [ministryId, startList]);
 
   useEffect(() => { void loadRecordings(''); }, [loadRecordings]);
-  // Keyed by id: running it again (or a remount) just restarts the same request.
-  useEffect(() => { if (openRecording) void openPlayback(openRecording); }, [ministryId, openRecording?.id]);
 
   function closePublisher() {
     closeDraft();
@@ -142,62 +135,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
     playbackId.current = recording.id;
     setPlayback({ state: 'loading', recording });
     try {
-      const response = await api.ministryAudio.getPlayback(ministryId, recording.id, signal);
-      signal.throwIfAborted();
-      let activeGrant = response;
-      // Bounds extra grants when failures are not caused by expiry (CORS misconfiguration, captive portal).
-      let renewals = 0;
-      async function renewPlayback() {
-        // One per stem: a 600 s WAV stem (~115 MB) can outlive the grant on a slow link.
-        if (renewals >= maxRenewals) throw new Error('Autorização de reprodução inválida.');
-        renewals += 1;
-        const next = await api.ministryAudio.getPlayback(ministryId, recording.id, signal);
-        signal.throwIfAborted();
-        if (next.transfer !== 'direct' || next.manifest.recordingId !== recording.id ||
-            !Number.isSafeInteger(next.expiresAt)) {
-          throw new Error('Autorização de reprodução inválida.');
-        }
-        activeGrant = next;
-      }
-      // Recordings published before MP3 stay in WAV and use the unchanged path.
-      const mp3 = response.manifest?.stems?.some((stem) => stem.codec === 'mp3_cbr256') ?? false;
-      // One renewal per stem: imported multitracks may have more than six.
-      const maxRenewals = Math.max(6, response.manifest?.stems?.length ?? 0);
-      const prepared = prepareMinistryMixerTracks(recording.id, response, async (stem, track) => {
-        if (response.transfer !== 'direct') {
-          if (stem.codec !== 'pcm_s16le') throw new Error('Dados de reprodução inválidos.'); // MP3 is direct only
-          return api.ministryAudio.downloadStem(ministryId, recording.id, stem.id, track.url, stem.sizeBytes, signal);
-        }
-        const download = () => {
-          const signed = activeGrant.tracks.find(({ id }) => id === stem.id);
-          if (!signed) throw new Error('Autorização de reprodução inválida.');
-          return api.ministryAudio.downloadDirectStem(signed.url, signed.headers, stem.sizeBytes, signal,
-            stem.codec === 'pcm_s16le' ? 'audio/wav' : 'audio/mpeg');
-        };
-        if (!Number.isSafeInteger(activeGrant.expiresAt)) throw new Error('Autorização de reprodução inválida.');
-        // The device clock is not trusted for expiry; an expired GET is renewed on 401/403.
-        try {
-          return await download();
-        } catch (reason) {
-          if (!(reason instanceof ApiError) || (reason.statusCode !== 0 && reason.statusCode !== 401 && reason.statusCode !== 403)) throw reason;
-          await renewPlayback();
-          return download();
-        }
-      }, mp3 ? { mp3Decoder: new Mp3StemDecoder() } : undefined);
-      // Direct playback fetches and decodes each WAV before moving on to the next.
-      const stems = response.transfer === 'direct' ? prepared : await Promise.all(prepared.map(async (stem) => ({
-        ...stem, wavBytes: await stem.wavBytes(),
-      })));
-      // Imported MP3 multitracks play while they decode where the browser can; everything else keeps the mixer above.
-      const compressed = response.transfer === 'direct' ? prepared.map((stem) => 'mp3' in stem ? stem.mp3 : undefined) : [];
-      const streaming = !fullDecodeOnly.current.has(recording.id)
-        && compressed.length > 0 && compressed.every((source) => source !== undefined)
-        && await supportsStreamingMp3(prepared[0]!.sampleRate, compressed.map((source) => source!.channels));
-      signal.throwIfAborted();
-      setPlayback({
-        state: 'ready', recording, stems, streaming, resume: pendingResume.current?.resume ?? null,
-        metadata: { modelId: response.manifest.model.id, modelVersion: response.manifest.model.version },
-      });
+      const prepared = await prepareMinistryPlayback(ministryId, recording, signal, !fullDecodeOnly.current.has(recording.id));
+      setPlayback({ state: 'ready', recording, ...prepared, resume: pendingResume.current?.resume ?? null });
     } catch (reason) {
       if (signal.aborted) return;
       request.abort();
@@ -248,7 +187,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   return (
     <section aria-labelledby="ministry-audio-heading" className="mx-auto grid max-w-5xl min-w-0 gap-4">
       <header className="grid gap-2">
-        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" onClick={onBack}>{backLabel}</button>
+        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" onClick={onBack}>Voltar ao ministério</button>
         <h2 className="text-2xl font-bold" id="ministry-audio-heading">Biblioteca Ministerial</h2>
         <p className="text-[var(--text-secondary)]">Gravações de {ministryName}</p>
       </header>

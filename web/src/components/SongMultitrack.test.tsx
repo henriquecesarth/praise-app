@@ -214,13 +214,4 @@ describe('Vínculo pela Biblioteca', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desvincular' }));
     expect(await screen.findByText('Sem música vinculada.')).toBeInTheDocument();
   });
-
-  it('opens the mixer of the recording chosen on a song screen and names the way back', async () => {
-    audio.getPlayback.mockImplementation(() => new Promise(() => {}));
-    render(<MinistryAudioLibraryView ministryId="min-a" ministryName="Ministério A" userId="user" isAdmin={false}
-      openRecording={recording('chosen', 'Escolhida')} backLabel="Voltar à música" onBack={() => {}} />);
-    expect(await screen.findByRole('region', { name: 'Reprodução da gravação' })).toHaveTextContent('Escolhida');
-    expect(audio.getPlayback).toHaveBeenCalledWith('min-a', 'chosen', expect.any(AbortSignal));
-    expect(screen.getByRole('button', { name: 'Voltar à música' })).toBeInTheDocument();
-  });
 });

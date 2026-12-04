@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:louvaio_mobile/app/providers.dart';
 import 'package:louvaio_mobile/core/errors/app_failure.dart';
+import 'package:louvaio_mobile/features/ministry_audio/data/ministry_audio_download_manager.dart';
+import 'package:louvaio_mobile/features/ministry_audio/data/ministry_audio_player_port.dart';
+import 'package:louvaio_mobile/features/ministry_audio/presentation/controllers/ministry_audio_playback_controller.dart';
 import 'package:louvaio_mobile/features/ministry_audio/data/ministry_audio_repository.dart';
 import 'package:louvaio_mobile/features/ministry_audio/domain/ministry_audio_models.dart';
 import 'package:louvaio_mobile/features/auth/presentation/controllers/auth_controller.dart';
@@ -14,6 +17,7 @@ import 'package:louvaio_mobile/features/ministry_audio/presentation/widgets/song
 import 'package:louvaio_mobile/features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import 'package:louvaio_mobile/main_preview.dart';
 
+import '../data/ministry_audio_download_manager_test.dart' show FakeStorage, FakeTransport;
 import '../ministry_audio_fixtures.dart';
 
 const _rehearse = ValueKey('song_multitrack_rehearse');
@@ -68,13 +72,91 @@ class _Ministries extends PreviewMinistryContextNotifier {
   void leave() => state = const MinistryContextState(status: MinistryBootstrapStatus.ready);
 }
 
+class _NoPort implements MinistryAudioPlayerPort {
+  @override
+  Stream<MinistryAudioNativeEvent> get events => const Stream.empty();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoRepo implements MinistryAudioRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Never asked for anything: the fake below does not open through it.
+MinistryAudioCache _unusedCache() => MinistryAudioCache(
+      manager: MinistryAudioDownloadManager(
+        repository: _NoRepo(),
+        transport: FakeTransport(behavior: (_, __, ___) => const Stream.empty()),
+        storage: FakeStorage('unused'),
+        context: () => null,
+      ),
+    );
+
+/// The playback as the views see it; the real controller has its own tests.
+class _Playback extends MinistryAudioPlaybackController {
+  _Playback() : super(cache: _unusedCache(), port: _NoPort(), context: () => null);
+
+  final List<String> calls = [];
+
+  @override
+  Future<void> open(String recordingId) async {
+    calls.add('open:$recordingId');
+    state = MinistryAudioPlaybackState(
+      phase: MinistryAudioPlaybackPhase.ready,
+      recordingId: recordingId,
+      durationFrames: 80000,
+      sampleRate: 8000,
+      channels: [
+        (id: MinistryStemId.values[0], name: 'Click'),
+        (id: MinistryStemId.values[1], name: 'Voz'),
+      ],
+      gains: const [1, 1],
+      muted: const [false, false],
+      solo: const [false, false],
+    );
+  }
+
+  @override
+  Future<void> play() async {
+    calls.add('play');
+    state = state.copyWith(phase: MinistryAudioPlaybackPhase.playing);
+  }
+
+  @override
+  Future<void> setTrackMuted(MinistryStemId stem, bool value) async {
+    calls.add('mute:${stem.index}:$value');
+    state = state.copyWith(muted: [value, false]);
+  }
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<bool> close() async {
+    calls.add('close');
+    if (mounted) state = const MinistryAudioPlaybackState();
+    return true;
+  }
+
+  /// What the player does on its own when the app goes to the background.
+  void endOnItsOwn() => state = const MinistryAudioPlaybackState();
+
+  void reachEnd() =>
+      state = state.copyWith(phase: MinistryAudioPlaybackPhase.completed);
+
+  /// Someone else, such as the library mixer, opens another recording.
+  void takenBy(String recordingId) => state = state.copyWith(recordingId: recordingId);
+}
+
 void main() {
   late InMemoryPreferencesStorage prefs;
-  late List<String> opened;
+  late _Playback playback;
 
   setUp(() {
     prefs = InMemoryPreferencesStorage();
-    opened = [];
+    playback = _Playback();
   });
 
   Widget app(_Source source,
@@ -95,13 +177,6 @@ void main() {
           ),
         ),
       ),
-      GoRoute(
-        path: '/ministry-audio/mixer/:id',
-        builder: (_, state) {
-          opened.add(state.pathParameters['id']!);
-          return const Scaffold(body: Text('mixer'));
-        },
-      ),
     ]);
     return ProviderScope(
       overrides: [
@@ -116,6 +191,7 @@ void main() {
             )),
         ministryAudioLibraryEnabledProvider.overrideWithValue(enabled),
         songMultitrackSourceProvider.overrideWithValue(source),
+        ministryAudioPlaybackControllerProvider.overrideWith((ref) => playback),
       ],
       child: MaterialApp.router(routerConfig: router),
     );
@@ -149,7 +225,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(_rehearse));
     await tester.pumpAndSettle();
-    expect(opened.toSet(), {recordingId});
+    expect(playback.calls, ['open:$recordingId']);
+    expect(find.byKey(const ValueKey('rehearsal_sheet')), findsOneWidget);
   });
 
   testWidgets('lists the version first and then the whole song, identified', (tester) async {
@@ -197,7 +274,7 @@ void main() {
       expect(find.text('Zimbro'), findsNothing);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.byKey(_rehearse), findsNothing);
-      expect(opened, isEmpty);
+      expect(playback.calls, isEmpty);
     });
   }
 
@@ -244,9 +321,10 @@ void main() {
     expect(find.textContaining('Última escolha'), findsNothing);
     await tester.tap(find.text('Zimbro'));
     await tester.pumpAndSettle();
-    expect(opened.toSet(), {recordingId});
+    expect(playback.calls, ['open:$recordingId']);
 
     await tester.pumpWidget(const SizedBox());
+    playback = _Playback();
     await tester.pumpWidget(app(source));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(_rehearse));
@@ -277,5 +355,135 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('song_multitrack_retry')));
     await tester.pumpAndSettle();
     expect(find.byKey(_rehearse), findsOneWidget);
+  });
+
+  Future<void> rehearse(WidgetTester tester, {ValueNotifier<String?>? versions}) async {
+    await tester.pumpWidget(app(
+        _Source((version, _) =>
+            _page(version == 'v-a' ? [_recording(recordingId, 'Única')] : const [])),
+        versions: versions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_rehearse));
+    await tester.pumpAndSettle();
+  }
+
+  const sheet = ValueKey('rehearsal_sheet');
+  const mini = ValueKey('rehearsal_mini');
+
+  testWidgets('the sheet, the minimal bar and full screen share one playback', (tester) async {
+    await rehearse(tester);
+    await tester.tap(find.byKey(const ValueKey('rehearsal_play')));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Mudo Click'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rehearsal_minimize')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(sheet), findsNothing);
+    expect(find.byKey(mini), findsOneWidget);
+    expect(find.text('2 faixas · click sem som'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('rehearsal_expand')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(sheet), findsOneWidget);
+    expect(find.byKey(mini), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('rehearsal_fullscreen')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mixer_back_to_chords')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mixer_pause')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mixer_back_to_chords')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(sheet), findsOneWidget);
+    expect(playback.calls, ['open:$recordingId', 'play', 'mute:0:true']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(playback.calls.last, 'close');
+  });
+
+  testWidgets('full screen can be opened from the song, without closing on the way back', (tester) async {
+    await tester.pumpWidget(app(_Source((version, _) =>
+        _page(version == 'v-a' ? [_recording(recordingId, 'Única')] : const []))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('song_multitrack_fullscreen')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cifra'));
+    await tester.pumpAndSettle();
+    expect(playback.calls, ['open:$recordingId']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final way in ['version', 'sheet', 'end']) {
+    testWidgets('the playback ends once on $way', (tester) async {
+      final versions = ValueNotifier<String?>('v-a');
+      await rehearse(tester, versions: versions);
+      if (way == 'end') {
+        await tester.tap(find.byKey(const ValueKey('rehearsal_end')));
+      } else {
+        // With the sheet open or minimized, another version takes it away.
+        if (way == 'version') {
+          await tester.tap(find.byKey(const ValueKey('rehearsal_minimize')));
+          await tester.pumpAndSettle();
+        }
+        versions.value = 'v-b';
+      }
+      await tester.pumpAndSettle();
+      expect(find.byKey(sheet), findsNothing);
+      expect(find.byKey(mini), findsNothing);
+      expect(playback.calls, ['open:$recordingId', 'close']);
+    });
+  }
+
+  for (final view in ['sheet', 'mini', 'full']) {
+    testWidgets('a playback ended by the player leaves no waiting $view', (tester) async {
+      await rehearse(tester);
+      if (view == 'mini') await tester.tap(find.byKey(const ValueKey('rehearsal_minimize')));
+      if (view == 'full') await tester.tap(find.byKey(const ValueKey('rehearsal_fullscreen')));
+      await tester.pumpAndSettle();
+      playback.endOnItsOwn();
+      await tester.pumpAndSettle();
+      expect(find.byKey(sheet), findsNothing);
+      expect(find.byKey(mini), findsNothing);
+      expect(find.byKey(const ValueKey('mixer_back_to_chords')), findsNothing);
+      expect(find.text('A reprodução foi encerrada.'), findsOneWidget);
+      await tester.tap(find.byKey(_rehearse));
+      await tester.pumpAndSettle();
+      expect(find.byKey(sheet), findsOneWidget);
+      expect(playback.calls, ['open:$recordingId', 'open:$recordingId']);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('one tap plays again after the end', (tester) async {
+    await rehearse(tester);
+    playback.reachEnd();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('rehearsal_play')));
+    await tester.pumpAndSettle();
+    expect(playback.calls, ['open:$recordingId', 'open:$recordingId', 'play']);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('no sheet follows a full screen that another destination replaced', (tester) async {
+    await rehearse(tester);
+    await tester.tap(find.byKey(const ValueKey('rehearsal_fullscreen')));
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
+    navigator.pop();
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('destino'))));
+    await tester.pumpAndSettle();
+    expect(find.text('destino'), findsOneWidget);
+    expect(find.byKey(sheet), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a playback taken by another screen is not closed by the song', (tester) async {
+    await rehearse(tester);
+    await tester.tap(find.byKey(const ValueKey('rehearsal_minimize')));
+    await tester.pumpAndSettle();
+    playback.takenBy(otherRecordingId);
+    await tester.pumpAndSettle();
+    expect(find.byKey(mini), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(playback.calls, ['open:$recordingId']);
   });
 }

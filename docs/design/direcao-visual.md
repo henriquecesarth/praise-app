@@ -74,7 +74,7 @@ Texto: mínimo de 4,5:1.
 - Navegação inferior no celular: Início, Escalas, Repertório, Ensaio, Perfil. No desktop, barra lateral clara com o ministério no topo e a conta no rodapé.
 
 ## Comportamentos definidos nas telas
-- **Cifra + multitrack:** "Ensaiar com multitrack" abre as faixas numa folha escura (estúdio) sobre a cifra, com play/pausa, progresso, mudo e solo. A seta minimiza e volta para a cifra, deixando uma barra com play/pausa, seção e tempo; "Faixas" reabre a folha e "Tela cheia" leva ao mixer completo. A reprodução continua ao alternar. A folha ainda não foi implementada: por ora o botão abre o mixer existente. O vínculo entre gravação e música já existe (`docs/exec-plans/active/2026-12-04-vinculo-gravacao-musica.md`).
+- **Cifra + multitrack:** "Ensaiar com multitrack" abre as faixas numa folha escura (estúdio) sobre a cifra, com play/pausa, progresso, mudo e solo. A seta minimiza e volta para a cifra, deixando uma barra com play/pausa, seção e tempo; "Faixas" reabre a folha e "Tela cheia" leva ao mixer completo. A reprodução continua ao alternar. A folha, a barra mínima, a tela cheia e o layout de desktop estão implementados (`docs/exec-plans/active/2026-12-04-folha-de-ensaio.md`); "Acorde atual", seção no tempo, forma de onda e "Próxima:" aguardam dados que ainda não existem. O vínculo entre gravação e música já existe (`docs/exec-plans/active/2026-12-04-vinculo-gravacao-musica.md`).
 - **Mixer em tela cheia:** mostra o acorde atual e a linha da cifra acima das faixas.
 - **Painel do acorde:** só a aparência muda. Mantém o conteúdo atual do app: escolha entre violão e teclado, diagramas de teclado, explicação harmônica e o modal maior.
 - **Navegação inferior:** ícone de traço acima de cada nome.

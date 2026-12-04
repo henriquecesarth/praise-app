@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, isMinistryAudioLoopbackApi } from './api';
 import { bootstrapAuth } from './auth-bootstrap';
 import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
-import type { MinistryAudioRecord } from './audio/ministry-audio-contract';
 import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Group, GroupRole, MinistrySubscriptionSummary } from './types';
 import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
@@ -54,9 +53,9 @@ const MinistryAudioLibraryView = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR ==
   (import.meta.env.DEV || import.meta.env.MODE === 'test')
   ? React.lazy(() => import('./components/MinistryAudioLibraryView'))
   : null;
-const SongMultitrack = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
+const SongRehearsal = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
   (import.meta.env.DEV || import.meta.env.MODE === 'test')
-  ? React.lazy(() => import('./components/SongMultitrack'))
+  ? React.lazy(() => import('./components/SongRehearsal'))
   : null;
 
 interface Toast {
@@ -83,8 +82,6 @@ export default function App() {
   const ministryAudioRoute = mainModule === 'ministry' && routeState.ministrySection === MINISTRY_AUDIO_LIBRARY_SECTION;
   const routeRedirect = ministryAudioRoute && !ministryAudioEnabled ? MODULE_PATHS.ministry : routeState.redirectTo;
 
-  // Set when the library is opened from a song's "Ensaiar com multitrack"; it travels with the history entry.
-  const audioFromSong = (location.state as { audioFromSong?: { ministryId: string; recording: MinistryAudioRecord } } | null)?.audioFromSong;
   const rehearsalManager = React.useMemo(() => getDefaultRehearsalPackageLibraryManager(), []);
   const rehearsalSession = React.useMemo(() => getDefaultGlobalRehearsalAudioSessionController(), []);
 
@@ -1584,28 +1581,18 @@ export default function App() {
               rehearsalSession={rehearsalSession}
               songReadVerified={true}
               onNavigateToRehearsalPackages={() => navigate('/pacotes-ensaio')}
-              renderMultitrack={ministryAudioEnabled && SongMultitrack && activeGroup && currentUser
+              renderMultitrack={ministryAudioEnabled && SongRehearsal && activeGroup && currentUser
                 && (!selectedSong.ministryId || selectedSong.ministryId === activeGroup.id)
                 ? (version, multipleVersions) => (
                   <React.Suspense fallback={null}>
-                    <SongMultitrack
-                      key={JSON.stringify([authGenerationRef.current, currentUser.id, activeGroup.id, userRole, selectedSong.id])}
+                    <SongRehearsal
+                      key={JSON.stringify([authGenerationRef.current, currentUser.id, activeGroup.id, userRole, selectedSong.id, routeState.scheduleSlot])}
                       ministryId={activeGroup.id}
                       userId={currentUser.id}
                       isAdmin={userRole === 'admin'}
                       song={{ id: selectedSong.id, title: selectedSong.title, artist: selectedSong.artist || '' }}
                       version={{ id: version.id, name: version.name }}
                       multipleVersions={multipleVersions}
-                      onOpen={(recording) => {
-                        // The song's history entry keeps the version on screen, so going back returns to it.
-                        navigate(pathForSong(selectedSong.id, {
-                          versionId: version.id || undefined,
-                          fromScheduleId: routeState.fromScheduleId,
-                          slotIndex: routeState.scheduleSlot,
-                        }), { replace: true });
-                        clearDetailSelection();
-                        navigate(MINISTRY_AUDIO_LIBRARY_PATH, { state: { audioFromSong: { ministryId: activeGroup.id, recording } } });
-                      }}
                     />
                   </React.Suspense>
                 )
@@ -1893,9 +1880,7 @@ export default function App() {
                     ministryName={activeGroup.name}
                     userId={currentUser.id}
                     isAdmin={userRole === 'admin'}
-                    openRecording={audioFromSong?.ministryId === activeGroup.id ? audioFromSong.recording : undefined}
-                    backLabel={audioFromSong?.ministryId === activeGroup.id ? 'Voltar à música' : undefined}
-                    onBack={() => { if (audioFromSong?.ministryId === activeGroup.id) navigate(-1); else navigate(MODULE_PATHS.ministry); }}
+                    onBack={() => navigate(MODULE_PATHS.ministry)}
                   />
                 </React.Suspense>
               )}
