@@ -34,8 +34,8 @@ button,input,select{font-family:inherit;cursor:pointer}
 <section style="background:#0F2A1F;color:#F5EFE6;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:18px;grid-row:span 2">
 <span style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#C9D6CE">Sua próxima escala · em 2 dias</span>
 <div style="display:flex;flex-direction:column;gap:6px"><h2 style="margin:0;font-family:Fraunces,serif;font-weight:400;font-size:32px">Culto de Celebração</h2><p style="margin:0;font-size:15px;color:#C9D6CE">Domingo, 6 de dezembro · 18:00 · Violão</p></div>
-<div style="display:flex;flex-direction:column;gap:2px;background:rgba(245,239,230,.06);border-radius:16px;padding:6px 0">
-<sc-for list="{{songs}}" as="s" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:14px;padding:8px 16px"><span style="width:18px;font-family:Fraunces,serif;color:#E9A07F">{{s.n}}</span><span style="flex:1;font-size:15px">{{s.t}}</span><span style="font-size:12px;color:#C9D6CE">Tom {{s.k}}</span></div></sc-for>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4"><div style="background:rgba(245,239,230,.06);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span style="font-family:Fraunces,serif;font-size:28px;color:#E9A07F">{{s.v}}</span><span style="font-size:13px;color:#C9D6CE">{{s.l}}</span></div></sc-for>
 </div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button style="height:44px;padding:0 18px;border-radius:14px;border:0;background:#B85A3C;color:#FFF;font-size:14px;font-weight:600">Confirmar presença</button><button style="height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(245,239,230,.3);background:transparent;color:#F5EFE6;font-size:14px">Ensaiar o repertório</button></div>
 </section>
@@ -56,7 +56,7 @@ class Component extends DCLogic {
 renderVals() {
 return {
 nav: ['Início','Escalas','Repertório','Cifras','Ensaio','Exercícios vocais','Ministério'].map((l) => ({ l, w: l === 'Início' ? 600 : 500, fg: l === 'Início' ? '#F5EFE6' : '#1C2B24', bg: l === 'Início' ? '#0F2A1F' : 'transparent' })),
-songs: [['Portas Abertas','A'],['Manhã de Graça','G'],['Firme Esperança','D'],['Rio que Não Cessa','E']].map(([t,k],i) => ({ n: i + 1, t, k })),
+stats: [['4','músicas'],['3','com multitrack'],['5 de 6','membros confirmados'],['17:00','passagem de som']].map(([v,l]) => ({ v, l })),
 team: [['R','Rafael Nogueira','Voz'],['C','Camila Rocha','Teclado'],['L','Lucas Ferreira','Bateria']].map(([i,n,r]) => ({ i, n, r }))
 };
 }

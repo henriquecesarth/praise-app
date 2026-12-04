@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#E9A07F}a:hover{color:#F5C2A8}
@@ -35,9 +35,13 @@ button{font-family:inherit;cursor:pointer}
 <button aria-label="Avançar 10 segundos" style="width:44px;height:44px;border:0;background:transparent;color:#EDE6DA;font-size:13px">+10</button>
 </div>
 </section>
-<div style="flex:1;padding:12px 16px 24px;display:flex;flex-direction:column;gap:6px;overflow:hidden">
+<section aria-label="Acorde atual" style="margin:8px 16px 0;padding:12px 14px;background:#13211B;border-radius:20px;display:flex;align-items:center;gap:14px">
+<span style="min-width:60px;height:56px;border-radius:14px;background:#1E2C26;display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:24px;color:#E9A07F">C</span>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow:hidden"><span style="font-size:11px;color:#9AA89F">Refrão · a seguir: D</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;white-space:pre;color:#E9A07F;font-weight:600">C              D</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;white-space:pre">Tua bondade não tem fim</span></div>
+</section>
+<div style="flex:1;padding:12px 16px 24px;display:flex;flex-direction:column;gap:4px;overflow:hidden">
 <sc-for list="{{tracks}}" as="t" hint-placeholder-count="8">
-<div style="display:flex;align-items:center;gap:10px;padding:6px 10px 6px 12px;background:#101C17;border-radius:14px;opacity:{{t.op}}">
+<div style="display:flex;align-items:center;gap:10px;padding:3px 10px 3px 12px;background:#101C17;border-radius:14px;opacity:{{t.op}}">
 <span style="width:8px;height:8px;border-radius:4px;background:{{t.c}}"></span>
 <span style="width:62px;font-size:14px;font-weight:500">{{t.name}}</span>
 <div style="flex:1;height:6px;border-radius:3px;background:#22322B;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:{{t.v}};border-radius:3px;background:{{t.c}}"></span><span style="position:absolute;top:-6px;left:{{t.v}};width:18px;height:18px;margin-left:-9px;border-radius:9px;background:#EDE6DA"></span></div>

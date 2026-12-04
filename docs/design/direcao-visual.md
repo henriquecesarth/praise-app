@@ -44,6 +44,13 @@ Instrumentos: voz `#E9A07F`, bateria `#D9705A`, baixo `#7FA7D9`, violão `#D8C27
 - Espaçamento base de 4 px; margens laterais de 24 px no celular, 48 px no desktop.
 - Navegação inferior no celular: Início, Escalas, Repertório, Ensaio, Perfil. No desktop, barra lateral clara com o ministério no topo e a conta no rodapé.
 
+## Comportamentos definidos nas telas
+- **Cifra + multitrack:** "Ensaiar com multitrack" abre as faixas numa folha escura (estúdio) sobre a cifra, com play/pausa, progresso, mudo e solo. A seta minimiza e volta para a cifra, deixando uma barra com play/pausa, seção e tempo; "Faixas" reabre a folha e "Tela cheia" leva ao mixer completo. A reprodução continua ao alternar.
+- **Mixer em tela cheia:** mostra o acorde atual e a linha da cifra acima das faixas.
+- **Painel do acorde:** só a aparência muda. Mantém o conteúdo atual do app: escolha entre violão e teclado, diagramas de teclado, explicação harmônica e o modal maior.
+- **Navegação inferior:** ícone de traço acima de cada nome.
+- **Cartão da próxima escala:** resumo em números (músicas, com multitrack, confirmados, passagem de som) em vez da lista de músicas.
+
 ## Pendente
 - Tema escuro do app fora do mixer: a definir a partir da base.
 - Ícones: traço de 1,8 px, sem emoji.

@@ -15,7 +15,7 @@ a{color:#B85A3C}a:hover{color:#8E4229}
 button{font-family:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width:390px;height:844px;box-sizing:border-box;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-direction:column">
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5EFE6;font-family:Inter,system-ui,sans-serif;color:#1C2B24;display:flex;flex-direction:column;position:relative;overflow:hidden">
 <header style="padding:52px 16px 12px;display:flex;align-items:center;gap:8px">
 <button aria-label="Voltar" style="width:44px;height:44px;border:0;background:transparent;color:#0F2A1F;border-radius:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
 <span style="flex:1;font-size:13px;color:#5E6B63">Culto de Celebração · 2 de 4</span>
@@ -50,16 +50,67 @@ Que nos convida a descansar
 <span style="color:#B85A3C;font-weight:600">C              D</span>
 Tua bondade não tem fim
 <span style="color:#B85A3C;font-weight:600">Em7    </span><span style="color:#FBF8F3;background:#0F2A1F;border-radius:6px;padding:1px 4px;font-weight:600">D/F#</span>
-Teu amor me alcançou<div style="position:absolute;left:12px;right:12px;bottom:12px;background:#0F2A1F;color:#F5EFE6;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;font-family:Inter,sans-serif;white-space:normal"><div style="display:flex;flex-direction:column;gap:2px;flex:1"><span style="font-family:Fraunces,serif;font-size:20px">D/F#</span><span style="font-size:12px;color:#C9D6CE">Ré com baixo em Fá♯ · V grau em Sol</span></div><span style="font-size:12px;color:#C9D6CE">Ré · Fá♯ · Lá</span></div></div>
+Teu amor me alcançou<sc-if value="{{showChord}}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:12px;right:12px;bottom:12px;background:#0F2A1F;color:#F5EFE6;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;font-family:Inter,sans-serif;white-space:normal"><svg width="58" height="76" viewBox="0 0 58 76" role="img" aria-label="Diagrama do acorde D/F# no violão: 2x0232" style="flex:none"><g fill="none" stroke="#C9D6CE" stroke-width="1.2"><text x="15" y="9" fill="#C9D6CE" stroke="none" font-size="9" text-anchor="middle">×</text><circle cx="24" cy="6" r="2.6"/><path d="M6 14h45" stroke-width="3"/><path d="M6 28h45M6 42h45M6 56h45M6 70h45M6 14v56M15 14v56M24 14v56M33 14v56M42 14v56M51 14v56"/></g><g fill="#E9A07F"><circle cx="6" cy="35" r="4"/><circle cx="33" cy="35" r="4"/><circle cx="42" cy="49" r="4"/><circle cx="51" cy="35" r="4"/></g></svg><div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0"><span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-family:Fraunces,serif;font-size:20px">D/F#</span><span style="font-size:12px;color:#C9D6CE">Ré · Fá♯ · Lá</span></span><span style="font-size:12px;color:#C9D6CE">Ré com baixo em Fá♯ · V grau em Sol</span><span style="font-size:12px;line-height:1.4;color:#C9D6CE">Primeira inversão: o baixo desce G → F♯ → Em, ligando o I ao vi.</span></div></div></sc-if></div>
+<sc-if value="{{isIdle}}" hint-placeholder-val="{{ true }}">
 <div style="padding:16px 16px 28px;display:flex;gap:10px">
-<a href="Mixer.dc.html" style="flex:1;height:52px;border-radius:16px;background:#0F2A1F;color:#F5EFE6;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 18V6M9 18V9M14 18V4M19 18v-7"/></svg>Ensaiar com multitrack</a>
+<button onClick="{{open}}" style="flex:1;height:52px;border-radius:16px;border:0;background:#0F2A1F;color:#F5EFE6;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 18V6M9 18V9M14 18V4M19 18v-7"/></svg>Ensaiar com multitrack</button>
 <button aria-label="Tela cheia" style="width:52px;height:52px;border-radius:16px;border:0;background:#E9E1D4;color:#0F2A1F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
+</sc-if>
+<sc-if value="{{isMini}}" hint-placeholder-val="{{ false }}">
+<div style="padding:12px 12px 28px">
+<div style="background:#0B1612;color:#EDE6DA;border-radius:18px;padding:8px 8px 8px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px">
+<button aria-label="{{playLabel}}" onClick="{{toggle}}" style="width:44px;height:44px;border-radius:22px;border:0;background:#E9A07F;color:#0B1612;display:flex;align-items:center;justify-content:center;flex:none"><sc-if value="{{playing}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></sc-if><sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></sc-if></button>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:14px;font-weight:500">Refrão · 1:12 / 4:35</span><span style="font-size:12px;color:#9AA89F">8 faixas · guitarra e guia sem som</span></div>
+<button onClick="{{open}}" style="height:44px;padding:0 12px;border-radius:12px;border:0;background:#1E2C26;color:#EDE6DA;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px">Faixas<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+</div>
+<div style="height:3px;border-radius:2px;background:#22322B;margin-right:6px"><div style="width:26%;height:3px;border-radius:2px;background:#E9A07F"></div></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:560px;box-sizing:border-box;background:#0B1612;color:#EDE6DA;border-radius:28px 28px 0 0;padding:10px 16px 28px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -12px 32px rgba(15,42,31,.18)">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="flex:1;font-family:Fraunces,serif;font-size:19px;padding-left:4px">Faixas</span>
+<a href="Mixer.dc.html" style="height:40px;padding:0 12px;border-radius:12px;background:#1E2C26;color:#EDE6DA;font-size:13px;display:flex;align-items:center;text-decoration:none">Tela cheia</a>
+<button aria-label="Minimizar e voltar para a cifra" onClick="{{minimize}}" style="width:44px;height:44px;border-radius:12px;border:0;background:#1E2C26;color:#EDE6DA;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+<div style="display:flex;align-items:center;gap:12px;background:#13211B;border-radius:16px;padding:8px 12px">
+<button aria-label="{{playLabel}}" onClick="{{toggle}}" style="width:48px;height:48px;border-radius:24px;border:0;background:#E9A07F;color:#0B1612;display:flex;align-items:center;justify-content:center;flex:none"><sc-if value="{{playing}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></sc-if><sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></sc-if></button>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:12px;color:#9AA89F;font-variant-numeric:tabular-nums"><span>1:12 · Refrão</span><span>4:35</span></div><div style="height:4px;border-radius:2px;background:#22322B"><div style="width:26%;height:4px;border-radius:2px;background:#E9A07F"></div></div></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:5px">
+<sc-for list="{{tracks}}" as="t" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:10px;padding:2px 4px 2px 12px;background:#101C17;border-radius:12px;opacity:{{t.op}}">
+<span style="width:8px;height:8px;border-radius:4px;background:{{t.c}}"></span>
+<span style="width:62px;font-size:14px;font-weight:500">{{t.name}}</span>
+<div style="flex:1;height:5px;border-radius:3px;background:#22322B"><div style="width:{{t.v}};height:5px;border-radius:3px;background:{{t.c}}"></div></div>
+<button aria-label="Mudo {{t.name}}" style="width:40px;height:40px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:{{t.mb}};color:{{t.mc}}">M</button>
+<button aria-label="Solo {{t.name}}" style="width:40px;height:40px;border-radius:10px;border:0;font-size:13px;font-weight:600;background:#1E2C26;color:#9AA89F">S</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-renderVals() { return {}; }
+constructor(props) { super(props); this.state = { mode: 'idle', playing: true }; }
+renderVals() {
+const m = this.state.mode;
+const tr = (name, c, v, muted) => ({ name, c, v: v + '%', op: muted ? 0.5 : 1, mb: muted ? '#E9A07F' : '#1E2C26', mc: muted ? '#0B1612' : '#9AA89F' });
+return {
+isIdle: m === 'idle', isMini: m === 'mini', isOpen: m === 'open', showChord: m !== 'open',
+playing: this.state.playing, paused: !this.state.playing,
+playLabel: this.state.playing ? 'Pausar' : 'Tocar',
+open: () => this.setState({ mode: 'open' }),
+minimize: () => this.setState({ mode: 'mini' }),
+toggle: () => this.setState({ playing: !this.state.playing }),
+tracks: [tr('Voz','#E9A07F',80), tr('Bateria','#D9705A',70), tr('Baixo','#7FA7D9',75), tr('Violão','#D8C27A',90), tr('Guitarra','#B795DE',60,true), tr('Teclado','#6FC2A8',65), tr('Click','#9AA89F',50), tr('Guia','#EDE6DA',40,true)]
+};
+}
 }
 </script>
 </body>

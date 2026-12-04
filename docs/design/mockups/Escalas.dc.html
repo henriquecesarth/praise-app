@@ -35,7 +35,7 @@ button,input{font-family:inherit;cursor:pointer}
 </div>
 <nav style="height:84px;box-sizing:border-box;padding:10px 12px 24px;background:#FBF8F3;border-top:1px solid #E9E1D4;display:flex;justify-content:space-around">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
-<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;text-decoration:none;font-size:11px;font-weight:{{t.weight}};color:{{t.color}}"><span style="width:22px;height:3px;border-radius:2px;background:{{t.bar}}"></span>{{t.label}}</a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;text-decoration:none;font-size:11px;font-weight:{{t.weight}};color:{{t.color}}"><span style="width:22px;height:3px;border-radius:2px;background:{{t.bar}}"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"/></svg>{{t.label}}</a>
 </sc-for>
 </nav>
 </div>
@@ -44,7 +44,7 @@ button,input{font-family:inherit;cursor:pointer}
 class Component extends DCLogic {
 renderVals() {
 const tab = (label) => ({ label, weight: label === 'Escalas' ? 600 : 500, color: label === 'Escalas' ? '#0F2A1F' : '#5E6B63', bar: label === 'Escalas' ? '#B85A3C' : 'transparent' });
-return { tabs: ['Início','Escalas','Repertório','Ensaio','Perfil'].map(tab),
+return { tabs: ['Início','Escalas','Repertório','Ensaio','Perfil'].map(tab).map(t => ({ ...t, d: ({'Início':'M4 11l8-7 8 7v9h-5v-6h-6v6H4z','Escalas':'M5 6h14v14H5zM5 10h14M9 3v5M15 3v5','Repertório':'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z','Ensaio':'M4 18V6M9 18V9M14 18V4M19 18v-7','Perfil':'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6'})[t.label] })),
 items: [
 { wd:'Dom', day:'06', title:'Culto de Celebração', info:'18:00 · Violão · 4 músicas', status:'Confirmado', stBg:'#DCE8DF', stFg:'#1F5133', dateBg:'#0F2A1F', dateFg:'#F5EFE6' },
 { wd:'Qua', day:'09', title:'Culto de Oração', info:'19:30 · Violão · 2 músicas', status:'Pendente', stBg:'#F4DDD2', stFg:'#8E4229', dateBg:'#E9E1D4', dateFg:'#0F2A1F' },
