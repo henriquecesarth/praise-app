@@ -10,7 +10,8 @@ import {
   hasBarProgression,
   parseBarProgressionLine,
   isTablatureLine,
-  getFontFamilyCss,
+  getSheetFontFamilyCss,
+  getSectionLabel,
   CHORD_FONT_FAMILIES,
 } from '../utils/smart_chord';
 import { parseNotation, transposeNotationChord } from '../utils/smart_chord_notation';
@@ -240,7 +241,10 @@ export const SongDetail: React.FC<SongDetailProps> = ({
     };
   }, [chordFontFamily]);
 
-  const activeFontFamilyCss = getFontFamilyCss(effectiveFontFamily);
+  const activeFontFamilyCss = getSheetFontFamilyCss(effectiveFontFamily);
+  // Tablature stays monospaced whatever the preference; JetBrains Mono only for the default.
+  const tablatureFontFamilyCss = effectiveFontFamily === 'monospace' ? activeFontFamilyCss : 'monospace, "Courier New", Courier';
+  const [activeChordAnchor, setActiveChordAnchor] = useState<string | null>(null);
 
   const [linkedChords, setLinkedChords] = useState<SmartChord[]>([]);
   const [pendingChords, setPendingChords] = useState<SmartChord[]>([]);
@@ -1156,7 +1160,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               {song.title}
             </h1>
             <div className="song-detail-stage-artist" title={artistText}>
-              {artistText}
+              <span>{artistText}</span>
+              {activeVersion.name && <span className="song-detail-stage-version"> · {activeVersion.name}</span>}
             </div>
           </div>
         </div>
@@ -1293,6 +1298,72 @@ export const SongDetail: React.FC<SongDetailProps> = ({
         aria-label="Barra contextual musical"
         data-testid="music-stand-bar"
       >
+        {/* Faixa 0: Tom, andamento e duração */}
+        <div className="music-stand-bar__row song-detail-meta-row">
+          <div className="song-detail-meta">
+            {activeView === 'cifra' && hasSmartChord ? (
+              <div
+                className="music-stand-bar__transposition"
+                role="group"
+                aria-label="Controles de transposição"
+                data-testid="music-stand-transposition"
+              >
+                <button
+                  type="button"
+                  className="transposition-btn song-detail-key-step"
+                  onClick={() => setSemitones((s) => s - 1)}
+                  aria-label="-1 Semitom"
+                  title="Diminuir 1 semitom"
+                >
+                  <span aria-hidden="true">−</span>
+                </button>
+                <div className="music-stand-bar__keys" data-testid="song-detail-key-readout">
+                  <span className={semitones !== 0 ? 'song-detail-key-original' : 'sr-only'}>
+                    Tom Original: <strong>{originalKey}</strong>
+                  </span>
+                  <span className="song-detail-key-current">
+                    Tom <span className="sr-only">Atual: </span>
+                    <strong className={`key-readout-value ${semitones !== 0 ? 'is-transposed' : ''}`}>
+                      {currentKeyTransposed}
+                      {semitones !== 0 ? ` (${semitones > 0 ? `+${semitones}` : semitones})` : ''}
+                    </strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="transposition-btn song-detail-key-step"
+                  onClick={() => setSemitones((s) => s + 1)}
+                  aria-label="+1 Semitom"
+                  title="Aumentar 1 semitom"
+                >
+                  <span aria-hidden="true">+</span>
+                </button>
+              </div>
+            ) : (
+              displayKey && <span className="song-detail-meta__item">Tom {displayKey}</span>
+            )}
+
+            {activeView === 'cifra' && hasSmartChord && semitones !== 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary transposition-btn"
+                onClick={() => setSemitones(0)}
+                aria-label="Resetar"
+                title="Restaurar tom original"
+              >
+                Resetar
+              </button>
+            )}
+
+            {displayBpm ? <span className="song-detail-meta__item" data-testid="song-detail-header-bpm">{displayBpm} BPM</span> : null}
+            {displayDuration && (
+              <span className="song-detail-meta__item" data-testid="song-detail-header-duration">
+                {displayDuration.replace(/^0{1,2}:(?=\d{1,2}:\d{2}$)/, '').replace(/^0(?=\d:)/, '')}
+              </span>
+            )}
+          </div>
+        </div>
+
         {/* Faixa 1: Seletor de Versões e Classificações */}
         <div className="music-stand-bar__row music-stand-bar__versions">
           <div className="music-stand-bar__versions-left">
@@ -1390,6 +1461,31 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               )
             )}
 
+            {activeView === 'cifra' && hasSmartChord && (
+              <div className="music-stand-bar__zoom" role="group" aria-label="Tamanho da fonte da cifra">
+                <button
+                  type="button"
+                  className="btn btn-secondary transposition-btn"
+                  onClick={() => updateChordFontSize(chordFontSize - 1)}
+                  disabled={chordFontSize <= 12}
+                  aria-label="Diminuir fonte da cifra"
+                  title="Diminuir fonte da cifra"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary transposition-btn"
+                  onClick={() => updateChordFontSize(chordFontSize + 1)}
+                  disabled={chordFontSize >= 24}
+                  aria-label="Aumentar fonte da cifra"
+                  title="Aumentar fonte da cifra"
+                >
+                  A+
+                </button>
+              </div>
+            )}
+
             {linkedChords.length > 1 && (
               <div
                 className="music-stand-bar__chord-tabs"
@@ -1426,86 +1522,6 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           </div>
 
           <div className="music-stand-bar__reading-right">
-            {activeView === 'cifra' && hasSmartChord && (
-              <div
-                className="music-stand-bar__transposition"
-                role="group"
-                aria-label="Controles de transposição"
-                data-testid="music-stand-transposition"
-              >
-                <div className="music-stand-bar__keys" data-testid="song-detail-key-readout">
-                  <span>
-                    Tom Original: <strong className="key-readout-value">{originalKey}</strong>
-                  </span>
-                  <span>
-                    Tom Atual:{' '}
-                    <strong className={`key-readout-value ${semitones !== 0 ? 'is-transposed' : ''}`}>
-                      {currentKeyTransposed}
-                      {semitones !== 0 ? ` (${semitones > 0 ? `+${semitones}` : semitones})` : ''}
-                    </strong>
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary transposition-btn"
-                  onClick={() => setSemitones((s) => s - 1)}
-                  aria-label="-1 Semitom"
-                  title="Diminuir 1 semitom"
-                >
-                  <span className="transposition-btn__label-full">-1 Semitom</span>
-                  <span className="transposition-btn__label-compact" aria-hidden="true">−1</span>
-                </button>
-
-                {semitones !== 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary transposition-btn"
-                    onClick={() => setSemitones(0)}
-                    aria-label="Resetar"
-                    title="Restaurar tom original"
-                  >
-                    Resetar
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  className="btn btn-secondary transposition-btn"
-                  onClick={() => setSemitones((s) => s + 1)}
-                  aria-label="+1 Semitom"
-                  title="Aumentar 1 semitom"
-                >
-                  <span className="transposition-btn__label-full">+1 Semitom</span>
-                  <span className="transposition-btn__label-compact" aria-hidden="true">+1</span>
-                </button>
-                <div className="music-stand-bar__zoom" role="group" aria-label="Tamanho da fonte da cifra" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary transposition-btn"
-                    onClick={() => updateChordFontSize(chordFontSize - 1)}
-                    disabled={chordFontSize <= 12}
-                    aria-label="Diminuir fonte da cifra"
-                    title="Diminuir fonte da cifra"
-                    style={{ minWidth: '44px', minHeight: '44px' }}
-                  >
-                    A-
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary transposition-btn"
-                    onClick={() => updateChordFontSize(chordFontSize + 1)}
-                    disabled={chordFontSize >= 24}
-                    aria-label="Aumentar fonte da cifra"
-                    title="Aumentar fonte da cifra"
-                    style={{ minWidth: '44px', minHeight: '44px' }}
-                  >
-                    A+
-                  </button>
-                </div>
-              </div>
-            )}
-
             <div className="music-stand-bar__actions">
               {canManageRepertoire && effectiveMinistryId && (
                 <button
@@ -1700,6 +1716,464 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           </div>
         )}
       </section>
+
+      {/* 3. Folha Musical e Ficha Técnica (Assimetria 2.2fr / 1fr no Desktop, Empilhado no Mobile) */}
+      <div className="detail-content-layout song-detail-layout">
+        <div className="detail-main-content">
+          {activeView === 'cifra' && hasSmartChord && rawLines.some((l) => l.trim().length > 0) ? (
+            <div
+              ref={chordSheetContainerRef}
+              className="lyrics-box song-detail-sheet"
+              data-testid="song-detail-chord-sheet"
+              style={{
+                fontFamily: activeFontFamilyCss,
+                fontSize: `${chordFontSize}px`,
+                overflowX: 'auto',
+                minWidth: 0,
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: `${lineSpacingPx}px` }}>
+                {rawLines.map((lineText, lineIdx) => {
+                  const lineInstructions = detailInstructions.filter(item => item.line === lineIdx);
+                  const anchoredInstructions = detailInstructions.filter(item => item.placement === 'above-next-chord' && item.target?.line === lineIdx);
+                  const targetChordOrdinal = (item: typeof detailInstructions[number]) => {
+                    const targetIndex = item.target?.token;
+                    if (targetIndex === undefined) return -1;
+                    return detailNotation.lines[item.target!.line].tokens.slice(0, targetIndex).filter(token => token.kind === 'chord' || token.kind === 'optional_chord').length;
+                  };
+                  if (detailNotation.lines[lineIdx]?.kind === 'annotation') {
+                    const lineOnly = lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target);
+                    if (!lineOnly.length) return null;
+                    return <div key={lineIdx} data-notation-annotation-line>{lineOnly.map((item, idx) => <span key={idx} data-notation-annotation data-annotation-kind={item.kind}>{item.displayText}</span>)}</div>;
+                  }
+                  const sectionLabel = getSectionLabel(lineText);
+                  if (sectionLabel) {
+                    return <div key={lineIdx} className="song-detail-section-label" data-section-label>{sectionLabel}</div>;
+                  }
+                  if (isTablatureLine(lineText) && !hasBarProgression(lineText)) {
+                    return (
+                      <div
+                        key={lineIdx}
+                        role="group"
+                        data-musical-tablature
+                        aria-label={lineText}
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'nowrap',
+                          whiteSpace: 'pre',
+                          overflowX: 'auto',
+                          fontFamily: tablatureFontFamilyCss,
+                          fontSize: `${chordFontSize}px`,
+                          lineHeight: '1.4',
+                          color: 'var(--text-primary)',
+                          minHeight: '1.4em',
+                        }}
+                      >
+                        {lineText}
+                      </div>
+                    );
+                  }
+                  if (hasBarProgression(lineText)) {
+                    const tokens = parseBarProgressionLine(lineText);
+                    return (
+                      <div
+                        key={lineIdx}
+                        role="group"
+                        data-musical-progression
+                        aria-label={lineText || 'Linha de compassos'}
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'nowrap',
+                          whiteSpace: 'pre',
+                          overflowX: 'auto',
+                          alignItems: 'baseline',
+                          rowGap: `${chordFontSize + 6}px`,
+                          fontFamily: activeFontFamilyCss,
+                          fontSize: `${chordFontSize}px`,
+                          lineHeight: '1.4',
+                          paddingTop: anchoredInstructions.length > 0 ? `${Math.round(chordFontSize * 1.9)}px` : `${chordFontSize + 2}px`,
+                        }}
+                      >
+                        {tokens.map((token, tokenIdx) => {
+                          if (token.type === 'chord') {
+                            const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
+                            const transposedChord = transposeNotationChord(token.value, semitones);
+                            return (
+                              <button
+                                type="button"
+                                key={tokenIdx}
+                                className="has-chord chord-hit-target"
+                                data-chord-display
+                                data-chord={transposedChord}
+                                data-bar-chord-idx={token.chordIndex}
+                                data-chord-active={activePianoChord && activeChordAnchor === `${lineIdx}:bar:${tokenIdx}` ? '' : undefined}
+                                aria-label={`Ver diagrama do acorde ${transposedChord}`}
+                                onClick={(e) => {
+                                  setActiveChordAnchor(`${lineIdx}:bar:${tokenIdx}`);
+                                  savedScrollPosRef.current = {
+                                    containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
+                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                  };
+                                  setActivePianoChord(transposedChord);
+                                  const barChords = tokens.filter(item => item.type === 'chord');
+                                  setPianoNeighbours(lineNeighbours(
+                                    barChords.map(item => item.value),
+                                    barChords.indexOf(token),
+                                    chordText => transposeNotationChord(chordText, semitones),
+                                  ));
+                                  pianoTriggerRef.current = e.currentTarget;
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  font: 'inherit',
+                                  cursor: 'pointer',
+                                  color: 'var(--chord-text)',
+                                  fontWeight: 600,
+                                  padding: '0 1px',
+                                  position: 'relative',
+                                  textAlign: 'inherit',
+                                  lineHeight: 'inherit',
+                                }}
+                              >
+                                {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
+                                <span className="chord-hit-label">{transposedChord}</span>
+                              </button>
+                            );
+                          }
+
+                          if (token.type === 'delimiter') {
+                            return (
+                              <span
+                                key={tokenIdx}
+                                style={{
+                                  color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-secondary)',
+                                  fontWeight: 'bold',
+                                  userSelect: 'none',
+                                }}
+                              >
+                                {token.value}
+                              </span>
+                            );
+                          }
+
+                          if (token.type === 'whitespace') {
+                            return (
+                              <span key={tokenIdx} style={{ whiteSpace: 'pre' }}>
+                                {token.value}
+                              </span>
+                            );
+                          }
+
+                          if (token.type === 'bracket_open' || token.type === 'bracket_close') {
+                            return null;
+                          }
+
+                          return (
+                            <span key={tokenIdx} style={{ color: 'var(--text-primary)' }}>
+                              {token.value}
+                            </span>
+                          );
+                        })}
+                        {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
+                      </div>
+                    );
+                  }
+
+                  const visual = rawToVisual(lineText);
+                  const text = visual.cleanText;
+                  const visualChordIndexes = Object.keys(visual.chords).map(Number);
+
+                  if (!text && Object.keys(visual.chords).length === 0) {
+                    return <div key={lineIdx} style={{ height: '1.4em' }} />;
+                  }
+
+                  return (
+                    <div
+                      key={lineIdx}
+                      role="group"
+                      data-musical-progression
+                      aria-label={lineText || 'Linha vazia'}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        rowGap: `${chordFontSize + 6}px`,
+                        fontFamily: activeFontFamilyCss,
+                        fontSize: `${chordFontSize}px`,
+                        lineHeight: '1.4',
+                        paddingTop: anchoredInstructions.length > 0 ? `${Math.round(chordFontSize * 2.2)}px` : `${Math.round(chordFontSize * 1.3)}px`,
+                      }}
+                    >
+                      {/* Accessible clean lyric line for screen readers and text matchers */}
+                      <span
+                        className="sr-only"
+                        style={{
+                          position: 'absolute',
+                          width: '1px',
+                          height: '1px',
+                          padding: 0,
+                          margin: '-1px',
+                          overflow: 'hidden',
+                          clip: 'rect(0, 0, 0, 0)',
+                          whiteSpace: 'nowrap',
+                          border: 0,
+                        }}
+                      >
+                        {anchoredInstructions.map(item => item.displayText).join(' ')} {text}
+                      </span>
+                      {text.split('').map((char, charIdx) => {
+                        const hasChord = visual.chords[charIdx] !== undefined;
+                        const chord = visual.chords[charIdx] || '';
+                        const transposedChord = hasChord ? transposeNotationChord(chord, semitones) : '';
+                        const chordOrdinal = visualChordIndexes.indexOf(charIdx);
+                        const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
+                        const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
+                        const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones);
+                        const reserveBeforeChord = hasChord && previousChordIndex !== undefined
+                          ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * chordFontSize * 0.58 : 0;
+
+                        return (
+                          <div
+                            key={charIdx}
+                            data-char-idx={charIdx}
+                            style={{
+                              marginLeft: reserveBeforeChord ? `${reserveBeforeChord}px` : undefined,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              position: 'relative',
+                            }}
+                          >
+                            {hasChord && (
+                              <button
+                                type="button"
+                                className="print-chord-span chord-hit-target"
+                                data-chord={transposedChord}
+                                data-chord-display
+                                data-anchor-idx={charIdx}
+                                data-chord-active={activePianoChord && activeChordAnchor === `${lineIdx}:${charIdx}` ? '' : undefined}
+                                aria-label={`Ver diagrama do acorde ${transposedChord}`}
+                                onClick={(e) => {
+                                  setActiveChordAnchor(`${lineIdx}:${charIdx}`);
+                                  savedScrollPosRef.current = {
+                                    containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
+                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                  };
+                                  setActivePianoChord(transposedChord);
+                                  setPianoNeighbours(lineNeighbours(
+                                    visualChordIndexes.map(index => visual.chords[index]),
+                                    chordOrdinal,
+                                    chordText => transposeNotationChord(chordText, semitones),
+                                  ));
+                                  pianoTriggerRef.current = e.currentTarget;
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  font: 'inherit',
+                                  cursor: 'pointer',
+                                  position: 'absolute',
+                                  bottom: '100%',
+                                  left: 0,
+                                  color: 'var(--chord-text)',
+                                  fontWeight: 600,
+                                  fontSize: `${Math.round(chordFontSize * 0.86)}px`,
+                                  whiteSpace: 'nowrap',
+                                  padding: '0 1px',
+                                  textAlign: 'inherit',
+                                  lineHeight: 'inherit',
+                                }}
+                              >
+                                {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
+                                <span className="chord-hit-label">{transposedChord}</span>
+                              </button>
+                            )}
+                            <span
+                              aria-hidden="true"
+                              className={hasChord ? 'has-chord' : ''}
+                              style={{
+                                color: 'var(--text-primary)',
+                                whiteSpace: 'pre',
+                              }}
+                            >
+                              {char}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
+
+                      {/* Extra chord at end of line (if any, at text.length) */}
+                      {(() => {
+                        const hasExtraChord = visual.chords[text.length] !== undefined;
+                        const extraChord = visual.chords[text.length] || '';
+                        if (!hasExtraChord) return null;
+                        const transposedExtra = transposeNotationChord(extraChord, semitones);
+                        const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
+                        const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
+                        return (
+                          <div
+                            key="extra"
+                            data-char-idx={text.length}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              position: 'relative',
+                              marginLeft: '4px',
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className="print-chord-span chord-hit-target"
+                              data-chord-display
+                              data-chord={transposedExtra}
+                              data-anchor-idx={text.length}
+                              data-chord-active={activePianoChord && activeChordAnchor === `${lineIdx}:${text.length}` ? '' : undefined}
+                              aria-label={`Ver diagrama do acorde ${transposedExtra}`}
+                              onClick={(e) => {
+                                setActiveChordAnchor(`${lineIdx}:${text.length}`);
+                                savedScrollPosRef.current = {
+                                  containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
+                                  windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                };
+                                setActivePianoChord(transposedExtra);
+                                setPianoNeighbours(lineNeighbours(
+                                  visualChordIndexes.map(index => visual.chords[index]),
+                                  extraChordOrdinal,
+                                  chordText => transposeNotationChord(chordText, semitones),
+                                ));
+                                pianoTriggerRef.current = e.currentTarget;
+                              }}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                font: 'inherit',
+                                cursor: 'pointer',
+                                position: 'absolute',
+                                bottom: '100%',
+                                left: 0,
+                                color: 'var(--chord-text)',
+                                fontWeight: 600,
+                                fontSize: `${Math.round(chordFontSize * 0.86)}px`,
+                                whiteSpace: 'nowrap',
+                                padding: '0 1px',
+                                textAlign: 'inherit',
+                                lineHeight: 'inherit',
+                              }}
+                            >
+                              {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
+                              <span className="chord-hit-label">{transposedExtra}</span>
+                            </button>
+                            <span style={{ visibility: 'hidden', whiteSpace: 'pre' }}> </span>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="lyrics-box song-detail-sheet"
+              data-testid="song-detail-lyrics-sheet"
+              style={{
+                overflowX: 'auto',
+                whiteSpace: 'pre-wrap',
+                minWidth: 0,
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+              }}
+            >
+              {[song.lyrics, cleanLyricsFromActiveChord, displayVersionNotes, song.notes]
+                .find((v) => typeof v === 'string' && v.trim().length > 0) ||
+                'Nenhuma observação ou letra cadastrada para esta música.'}
+            </div>
+          )}
+        </div>
+
+        {/* Painel Lateral: Ficha da Versão Ativa + Links Realmente Disponíveis */}
+        <aside className="detail-sidebar">
+          <div className="song-detail-sidebar-card" data-testid="version-info-card">
+            <h2 className="song-detail-sidebar-title">
+              <span>Informações da Versão ({activeVersion.name})</span>
+            </h2>
+
+            <div className="version-meta-grid">
+              <div className="version-meta-item">
+                <span className="version-meta-label">Tom</span>
+                <div className="version-meta-value version-meta-value--key">
+                  {displayKey || 'Não informado'}
+                </div>
+              </div>
+
+              <div className="version-meta-item">
+                <span className="version-meta-label">Andamento (BPM)</span>
+                <div className="version-meta-value">
+                  {displayBpm ? `${displayBpm} BPM` : 'Não informado'}
+                </div>
+              </div>
+
+              <div className="version-meta-item">
+                <span className="version-meta-label">Duração</span>
+                <div className="version-meta-value">
+                  {displayDuration ? String(displayDuration).replace(/^00:/, '') : 'Não informada'}
+                </div>
+              </div>
+
+              {activeClassificationLabels.length > 0 && (
+                <div className="version-meta-item version-meta-item--full">
+                  <span className="version-meta-label">Classificações</span>
+                  <div
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}
+                    data-testid="version-classifications"
+                  >
+                    {activeClassificationLabels.map((label) => (
+                      <span key={label} className="music-stand-bar__badge">
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {displayVersionNotes && (
+              <div className="version-notes-callout" data-testid="version-notes">
+                <div className="version-meta-label" style={{ marginBottom: '4px' }}>
+                  Observações da Versão
+                </div>
+                <div>{displayVersionNotes}</div>
+              </div>
+            )}
+          </div>
+
+          {hasLinks && (
+            <div className="song-detail-sidebar-card" data-testid="version-links-card">
+              <h2 className="song-detail-sidebar-title">
+                <span>Links & Arquivos</span>
+              </h2>
+              <div className="links-grid" style={{ display: 'grid', gap: '8px' }}>
+                {activeVersionLinks.map((link, idx) =>
+                  renderLinkTile(`vlink_${idx}`, link.label, link.url)
+                )}
+
+                {allowRootLinkFallback && (
+                  <>
+                    {renderLinkTile('chordSheet', 'Cifra', song.chordSheetUrl)}
+                    {renderLinkTile('youtube', 'Vídeo', song.youtubeUrl)}
+                    {renderLinkTile('audio', 'Áudio', song.audioUrl)}
+                    {Object.entries(extLinks).map(([type, url]) =>
+                      renderLinkTile(type, type, url)
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
 
       {/* Áudio Local da Versão (T10) */}
       {effectiveMinistryId && currentUserId && effectiveManager && effectiveSession && (
@@ -2106,455 +2580,6 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           )}
         </section>
       )}
-
-      {/* 3. Folha Musical e Ficha Técnica (Assimetria 2.2fr / 1fr no Desktop, Empilhado no Mobile) */}
-      <div className="detail-content-layout song-detail-layout">
-        <div className="detail-main-content">
-          {activeView === 'cifra' && hasSmartChord && rawLines.some((l) => l.trim().length > 0) ? (
-            <div
-              ref={chordSheetContainerRef}
-              className="lyrics-box song-detail-sheet"
-              data-testid="song-detail-chord-sheet"
-              style={{
-                fontFamily: activeFontFamilyCss,
-                fontSize: `${chordFontSize}px`,
-                overflowX: 'auto',
-                minWidth: 0,
-                maxWidth: '100%',
-                boxSizing: 'border-box',
-              }}
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: `${lineSpacingPx}px` }}>
-                {rawLines.map((lineText, lineIdx) => {
-                  const lineInstructions = detailInstructions.filter(item => item.line === lineIdx);
-                  const anchoredInstructions = detailInstructions.filter(item => item.placement === 'above-next-chord' && item.target?.line === lineIdx);
-                  const targetChordOrdinal = (item: typeof detailInstructions[number]) => {
-                    const targetIndex = item.target?.token;
-                    if (targetIndex === undefined) return -1;
-                    return detailNotation.lines[item.target!.line].tokens.slice(0, targetIndex).filter(token => token.kind === 'chord' || token.kind === 'optional_chord').length;
-                  };
-                  if (detailNotation.lines[lineIdx]?.kind === 'annotation') {
-                    const lineOnly = lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target);
-                    if (!lineOnly.length) return null;
-                    return <div key={lineIdx} data-notation-annotation-line>{lineOnly.map((item, idx) => <span key={idx} data-notation-annotation data-annotation-kind={item.kind}>{item.displayText}</span>)}</div>;
-                  }
-                  if (isTablatureLine(lineText) && !hasBarProgression(lineText)) {
-                    return (
-                      <div
-                        key={lineIdx}
-                        role="group"
-                        data-musical-tablature
-                        aria-label={lineText}
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'nowrap',
-                          whiteSpace: 'pre',
-                          overflowX: 'auto',
-                          fontFamily: 'monospace, "Courier New", Courier',
-                          fontSize: `${chordFontSize}px`,
-                          lineHeight: '1.4',
-                          color: 'var(--text-primary)',
-                          minHeight: '1.4em',
-                        }}
-                      >
-                        {lineText}
-                      </div>
-                    );
-                  }
-                  if (hasBarProgression(lineText)) {
-                    const tokens = parseBarProgressionLine(lineText);
-                    return (
-                      <div
-                        key={lineIdx}
-                        role="group"
-                        data-musical-progression
-                        aria-label={lineText || 'Linha de compassos'}
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'nowrap',
-                          whiteSpace: 'pre',
-                          overflowX: 'auto',
-                          alignItems: 'baseline',
-                          rowGap: `${chordFontSize + 6}px`,
-                          fontFamily: activeFontFamilyCss,
-                          fontSize: `${chordFontSize}px`,
-                          lineHeight: '1.4',
-                          paddingTop: anchoredInstructions.length > 0 ? `${Math.round(chordFontSize * 1.9)}px` : `${chordFontSize + 2}px`,
-                        }}
-                      >
-                        {tokens.map((token, tokenIdx) => {
-                          if (token.type === 'chord') {
-                            const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
-                            const transposedChord = transposeNotationChord(token.value, semitones);
-                            return (
-                              <button
-                                type="button"
-                                key={tokenIdx}
-                                className="has-chord chord-hit-target"
-                                data-chord-display
-                                data-chord={transposedChord}
-                                data-bar-chord-idx={token.chordIndex}
-                                aria-label={`Ver diagrama do acorde ${transposedChord}`}
-                                onClick={(e) => {
-                                  savedScrollPosRef.current = {
-                                    containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
-                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                                  };
-                                  setActivePianoChord(transposedChord);
-                                  const barChords = tokens.filter(item => item.type === 'chord');
-                                  setPianoNeighbours(lineNeighbours(
-                                    barChords.map(item => item.value),
-                                    barChords.indexOf(token),
-                                    chordText => transposeNotationChord(chordText, semitones),
-                                  ));
-                                  pianoTriggerRef.current = e.currentTarget;
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  font: 'inherit',
-                                  cursor: 'pointer',
-                                  color: 'var(--chord-text)',
-                                  fontWeight: 'bold',
-                                  textDecoration: 'underline 2px solid var(--chord-text)',
-                                  padding: '0 1px',
-                                  position: 'relative',
-                                  textAlign: 'inherit',
-                                  lineHeight: 'inherit',
-                                }}
-                              >
-                                {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
-                                <span className="chord-hit-label">{transposedChord}</span>
-                              </button>
-                            );
-                          }
-
-                          if (token.type === 'delimiter') {
-                            return (
-                              <span
-                                key={tokenIdx}
-                                style={{
-                                  color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-secondary)',
-                                  fontWeight: 'bold',
-                                  userSelect: 'none',
-                                }}
-                              >
-                                {token.value}
-                              </span>
-                            );
-                          }
-
-                          if (token.type === 'whitespace') {
-                            return (
-                              <span key={tokenIdx} style={{ whiteSpace: 'pre' }}>
-                                {token.value}
-                              </span>
-                            );
-                          }
-
-                          if (token.type === 'bracket_open' || token.type === 'bracket_close') {
-                            return null;
-                          }
-
-                          return (
-                            <span key={tokenIdx} style={{ color: 'var(--text-primary)' }}>
-                              {token.value}
-                            </span>
-                          );
-                        })}
-                        {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
-                      </div>
-                    );
-                  }
-
-                  const visual = rawToVisual(lineText);
-                  const text = visual.cleanText;
-                  const visualChordIndexes = Object.keys(visual.chords).map(Number);
-
-                  if (!text && Object.keys(visual.chords).length === 0) {
-                    return <div key={lineIdx} style={{ height: '1.4em' }} />;
-                  }
-
-                  return (
-                    <div
-                      key={lineIdx}
-                      role="group"
-                      data-musical-progression
-                      aria-label={lineText || 'Linha vazia'}
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        rowGap: `${chordFontSize + 6}px`,
-                        fontFamily: activeFontFamilyCss,
-                        fontSize: `${chordFontSize}px`,
-                        lineHeight: '1.4',
-                        paddingTop: anchoredInstructions.length > 0 ? `${Math.round(chordFontSize * 1.9)}px` : `${chordFontSize + 2}px`,
-                      }}
-                    >
-                      {/* Accessible clean lyric line for screen readers and text matchers */}
-                      <span
-                        className="sr-only"
-                        style={{
-                          position: 'absolute',
-                          width: '1px',
-                          height: '1px',
-                          padding: 0,
-                          margin: '-1px',
-                          overflow: 'hidden',
-                          clip: 'rect(0, 0, 0, 0)',
-                          whiteSpace: 'nowrap',
-                          border: 0,
-                        }}
-                      >
-                        {anchoredInstructions.map(item => item.displayText).join(' ')} {text}
-                      </span>
-                      {text.split('').map((char, charIdx) => {
-                        const hasChord = visual.chords[charIdx] !== undefined;
-                        const chord = visual.chords[charIdx] || '';
-                        const transposedChord = hasChord ? transposeNotationChord(chord, semitones) : '';
-                        const chordOrdinal = visualChordIndexes.indexOf(charIdx);
-                        const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
-                        const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                        const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones);
-                        const reserveBeforeChord = hasChord && previousChordIndex !== undefined
-                          ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * chordFontSize * 0.58 : 0;
-
-                        return (
-                          <div
-                            key={charIdx}
-                            data-char-idx={charIdx}
-                            style={{
-                              marginLeft: reserveBeforeChord ? `${reserveBeforeChord}px` : undefined,
-                              display: 'flex',
-                              flexDirection: 'column',
-                              position: 'relative',
-                            }}
-                          >
-                            {hasChord && (
-                              <button
-                                type="button"
-                                className="print-chord-span chord-hit-target"
-                                data-chord={transposedChord}
-                                data-chord-display
-                                data-anchor-idx={charIdx}
-                                aria-label={`Ver diagrama do acorde ${transposedChord}`}
-                                onClick={(e) => {
-                                  savedScrollPosRef.current = {
-                                    containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
-                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                                  };
-                                  setActivePianoChord(transposedChord);
-                                  setPianoNeighbours(lineNeighbours(
-                                    visualChordIndexes.map(index => visual.chords[index]),
-                                    chordOrdinal,
-                                    chordText => transposeNotationChord(chordText, semitones),
-                                  ));
-                                  pianoTriggerRef.current = e.currentTarget;
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  font: 'inherit',
-                                  cursor: 'pointer',
-                                  position: 'absolute',
-                                  bottom: '100%',
-                                  left: 0,
-                                  color: 'var(--chord-text)',
-                                  fontWeight: 'bold',
-                                  fontSize: `${Math.round(chordFontSize * 0.86)}px`,
-                                  whiteSpace: 'nowrap',
-                                  padding: '0 1px',
-                                  textAlign: 'inherit',
-                                  lineHeight: 'inherit',
-                                }}
-                              >
-                                {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
-                                <span className="chord-hit-label">{transposedChord}</span>
-                              </button>
-                            )}
-                            <span
-                              aria-hidden="true"
-                              className={hasChord ? 'has-chord' : ''}
-                              style={{
-                                color: 'var(--text-primary)',
-                                whiteSpace: 'pre',
-                              }}
-                            >
-                              {char}
-                            </span>
-                          </div>
-                        );
-                      })}
-                      {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
-
-                      {/* Extra chord at end of line (if any, at text.length) */}
-                      {(() => {
-                        const hasExtraChord = visual.chords[text.length] !== undefined;
-                        const extraChord = visual.chords[text.length] || '';
-                        if (!hasExtraChord) return null;
-                        const transposedExtra = transposeNotationChord(extraChord, semitones);
-                        const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
-                        const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
-                        return (
-                          <div
-                            key="extra"
-                            data-char-idx={text.length}
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              position: 'relative',
-                              marginLeft: '4px',
-                            }}
-                          >
-                            <button
-                              type="button"
-                              className="print-chord-span chord-hit-target"
-                              data-chord-display
-                              data-chord={transposedExtra}
-                              data-anchor-idx={text.length}
-                              aria-label={`Ver diagrama do acorde ${transposedExtra}`}
-                              onClick={(e) => {
-                                savedScrollPosRef.current = {
-                                  containerTop: chordSheetContainerRef.current?.scrollTop ?? 0,
-                                  windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                                };
-                                setActivePianoChord(transposedExtra);
-                                setPianoNeighbours(lineNeighbours(
-                                  visualChordIndexes.map(index => visual.chords[index]),
-                                  extraChordOrdinal,
-                                  chordText => transposeNotationChord(chordText, semitones),
-                                ));
-                                pianoTriggerRef.current = e.currentTarget;
-                              }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                font: 'inherit',
-                                cursor: 'pointer',
-                                position: 'absolute',
-                                bottom: '100%',
-                                left: 0,
-                                color: 'var(--chord-text)',
-                                fontWeight: 'bold',
-                                fontSize: `${Math.round(chordFontSize * 0.86)}px`,
-                                whiteSpace: 'nowrap',
-                                padding: '0 1px',
-                                textAlign: 'inherit',
-                                lineHeight: 'inherit',
-                              }}
-                            >
-                              {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: '0.8em', color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
-                              <span className="chord-hit-label">{transposedExtra}</span>
-                            </button>
-                            <span style={{ visibility: 'hidden', whiteSpace: 'pre' }}> </span>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div
-              className="lyrics-box song-detail-sheet"
-              data-testid="song-detail-lyrics-sheet"
-              style={{
-                overflowX: 'auto',
-                whiteSpace: 'pre-wrap',
-                minWidth: 0,
-                maxWidth: '100%',
-                boxSizing: 'border-box',
-              }}
-            >
-              {[song.lyrics, cleanLyricsFromActiveChord, displayVersionNotes, song.notes]
-                .find((v) => typeof v === 'string' && v.trim().length > 0) ||
-                'Nenhuma observação ou letra cadastrada para esta música.'}
-            </div>
-          )}
-        </div>
-
-        {/* Painel Lateral: Ficha da Versão Ativa + Links Realmente Disponíveis */}
-        <aside className="detail-sidebar">
-          <div className="song-detail-sidebar-card" data-testid="version-info-card">
-            <h2 className="song-detail-sidebar-title">
-              <span>Informações da Versão ({activeVersion.name})</span>
-            </h2>
-
-            <div className="version-meta-grid">
-              <div className="version-meta-item">
-                <span className="version-meta-label">Tom</span>
-                <div className="version-meta-value version-meta-value--key">
-                  {displayKey || 'Não informado'}
-                </div>
-              </div>
-
-              <div className="version-meta-item">
-                <span className="version-meta-label">Andamento (BPM)</span>
-                <div className="version-meta-value">
-                  {displayBpm ? `${displayBpm} BPM` : 'Não informado'}
-                </div>
-              </div>
-
-              <div className="version-meta-item">
-                <span className="version-meta-label">Duração</span>
-                <div className="version-meta-value">
-                  {displayDuration ? String(displayDuration).replace(/^00:/, '') : 'Não informada'}
-                </div>
-              </div>
-
-              {activeClassificationLabels.length > 0 && (
-                <div className="version-meta-item version-meta-item--full">
-                  <span className="version-meta-label">Classificações</span>
-                  <div
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}
-                    data-testid="version-classifications"
-                  >
-                    {activeClassificationLabels.map((label) => (
-                      <span key={label} className="music-stand-bar__badge">
-                        {label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {displayVersionNotes && (
-              <div className="version-notes-callout" data-testid="version-notes">
-                <div className="version-meta-label" style={{ marginBottom: '4px' }}>
-                  Observações da Versão
-                </div>
-                <div>{displayVersionNotes}</div>
-              </div>
-            )}
-          </div>
-
-          {hasLinks && (
-            <div className="song-detail-sidebar-card" data-testid="version-links-card">
-              <h2 className="song-detail-sidebar-title">
-                <span>Links & Arquivos</span>
-              </h2>
-              <div className="links-grid" style={{ display: 'grid', gap: '8px' }}>
-                {activeVersionLinks.map((link, idx) =>
-                  renderLinkTile(`vlink_${idx}`, link.label, link.url)
-                )}
-
-                {allowRootLinkFallback && (
-                  <>
-                    {renderLinkTile('chordSheet', 'Cifra', song.chordSheetUrl)}
-                    {renderLinkTile('youtube', 'Vídeo', song.youtubeUrl)}
-                    {renderLinkTile('audio', 'Áudio', song.audioUrl)}
-                    {Object.entries(extLinks).map(([type, url]) =>
-                      renderLinkTile(type, type, url)
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-        </aside>
-      </div>
 
       {/* Modal Vincular Cifra Inteligente */}
       {canManageRepertoire && isLinkModalOpen && (

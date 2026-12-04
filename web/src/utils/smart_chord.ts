@@ -583,3 +583,19 @@ export function getFontFamilyCss(value: string): string {
   const match = CHORD_FONT_FAMILIES.find(f => f.value === value || f.label === value);
   return match ? match.css : 'monospace, "Courier New", Courier';
 }
+
+/**
+ * Font of the song page chord sheet. JetBrains Mono replaces only the default
+ * `monospace` option; every other choice is kept. The stored preference, the PDF
+ * export and the editors keep using `getFontFamilyCss`.
+ */
+export function getSheetFontFamilyCss(value: string): string {
+  const css = getFontFamilyCss(value);
+  return css === getFontFamilyCss('monospace') ? `"JetBrains Mono", ${css}` : css;
+}
+
+/** `[Verso]`, `[Refrão 2]`...: the section name, or null for any other line. */
+export function getSectionLabel(line: string): string | null {
+  const match = /^\s*\[\s*((?:Verso|Refrão|Refrao|Coro|Ponte|Intro|Interlúdio|Interludio|Final|Strophe|Chorus|Bridge)(?:\s+\d{1,2})?)\s*\]\s*$/i.exec(line);
+  return match ? match[1] : null;
+}

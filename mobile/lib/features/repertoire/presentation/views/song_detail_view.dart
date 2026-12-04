@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../auth/domain/auth_user.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
@@ -14,6 +15,7 @@ import '../../../smart_chords/domain/smart_chord_parser.dart';
 import '../../../smart_chords/presentation/views/smart_chord_reader_screen.dart';
 import '../../../smart_chords/presentation/views/smart_chord_form_screen.dart';
 import '../../../smart_chords/presentation/widgets/chord_lyric_line.dart';
+import '../../../smart_chords/presentation/widgets/chord_sheet_style.dart';
 import '../../../smart_chords/presentation/widgets/chord_tap_target.dart';
 import '../../../smart_chords/presentation/widgets/chord_piano_diagram_sheet.dart';
 import '../../../smart_chords/presentation/widgets/musical_progression_line.dart';
@@ -1131,6 +1133,73 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
     );
   }
 
+  /// "Tom X" on a surface capsule; with half-step buttons while a chord is shown.
+  Widget _buildKeyCapsule(
+    ThemeData theme, {
+    required String? keyLabel,
+    required SmartChord? chord,
+  }) {
+    Widget step(String keyName, String tooltip, IconData icon, int delta) {
+      return IconButton(
+        key: ValueKey(keyName),
+        tooltip: tooltip,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        padding: EdgeInsets.zero,
+        icon: Icon(icon, size: 18),
+        onPressed: () => widget.onSemitonesChanged(widget.semitones + delta),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppShape.control),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppShape.minTouchTarget),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (chord != null)
+              step('song_detail_transpose_down_button', 'Meio tom abaixo',
+                  Icons.remove, -1),
+            if (keyLabel != null)
+              Padding(
+                padding:
+                    EdgeInsets.symmetric(horizontal: chord == null ? 14 : 2),
+                child: Text(
+                  'Tom: $keyLabel',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: widget.semitones != 0 && chord != null
+                        ? theme.colorScheme.secondary
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            if (chord != null && widget.semitones != 0)
+              IconButton(
+                key: const ValueKey('song_detail_transpose_reset_button'),
+                tooltip: 'Restaurar tom original (${chord.originalKey})',
+                constraints:
+                    const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.restart_alt_rounded,
+                  size: 18,
+                  color: theme.colorScheme.secondary,
+                ),
+                onPressed: () => widget.onSemitonesChanged(0),
+              ),
+            if (chord != null)
+              step('song_detail_transpose_up_button', 'Meio tom acima',
+                  Icons.add, 1),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildModeIconButton({
     required ThemeData theme,
     required Key buttonKey,
@@ -1776,9 +1845,9 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
     return SingleChildScrollView(
       controller: _scrollController,
       padding: EdgeInsets.fromLTRB(
-        16,
+        MediaQuery.sizeOf(context).width >= 720 ? 48 : 16,
         widget.hasHeaderControls ? 8 : 12,
-        16,
+        MediaQuery.sizeOf(context).width >= 720 ? 48 : 16,
         20,
       ),
       child: Column(
@@ -1787,17 +1856,86 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
           // Header: Title & Artist
           Text(
             song.title,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.5,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontSize: 32,
+              height: 1.15,
+              color: theme.brightness == Brightness.light
+                  ? AppColors.green
+                  : theme.colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            song.displayArtist,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
+          Wrap(
+            children: [
+              Text(
+                song.displayArtist,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (activeVersion.name.trim().isNotEmpty)
+                Text(
+                  ' · ${activeVersion.name}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Key (with half-step controls), BPM and duration of the active version
+          Builder(
+            builder: (context) {
+              final chordsState = ref.watch(songSmartChordsNotifierProvider);
+              final matches = chordsState.songId == song.id &&
+                  chordsState.ministryId == ministryId &&
+                  (activeVersionId == null ||
+                      chordsState.versionId == activeVersionId);
+              final chords =
+                  matches ? chordsState.items : const <SmartChord>[];
+              final chord = chords.isEmpty
+                  ? null
+                  : chords[_selectedChordIndex < chords.length
+                      ? _selectedChordIndex
+                      : 0];
+              final showSteps = chord != null && _readingMode == 'cifra';
+              // With a chart on screen the capsule names the chart's key, as the
+              // stand bar does; otherwise the version's key.
+              final headerKey = showSteps
+                  ? SmartChordParser.transposeKey(
+                      chord.originalKey,
+                      widget.semitones,
+                    )
+                  : activeKey;
+              return Wrap(
+                spacing: 14,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (headerKey != null || showSteps)
+                    _buildKeyCapsule(
+                      theme,
+                      keyLabel: headerKey,
+                      chord: showSteps ? chord : null,
+                    ),
+                  if (activeBpm != null)
+                    Text(
+                      activeBpm is num ? '$activeBpm BPM' : '$activeBpm',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  if (activeDuration != null)
+                    Text(
+                      activeDuration,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
 
@@ -1910,35 +2048,11 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
             ),
           ],
 
-          // Metadata Chips / Badges for Active Version
+          // Classification badges of the active version
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (activeKey != null)
-                Chip(
-                  avatar: const Icon(Icons.music_note, size: 16),
-                  label: Text('Tom: $activeKey'),
-                  backgroundColor:
-                      theme.colorScheme.primary.withValues(alpha: 0.1),
-                  side: BorderSide.none,
-                ),
-              if (activeBpm != null)
-                Chip(
-                  avatar: const Icon(Icons.speed, size: 16),
-                  label: Text(activeBpm is num ? '$activeBpm BPM' : '$activeBpm'),
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.6),
-                  side: BorderSide.none,
-                ),
-              if (activeDuration != null)
-                Chip(
-                  avatar: const Icon(Icons.timer_outlined, size: 16),
-                  label: Text(activeDuration),
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.6),
-                  side: BorderSide.none,
-                ),
               for (final cls in resolvedClassifications)
                 Chip(
                   avatar: Icon(Icons.label_outline, size: 16, color: cls.color),
@@ -1958,84 +2072,6 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
             ],
           ),
           const SizedBox(height: 14),
-
-          // Active Version Notes
-          if (activeVersionNotes != null) ...[
-            Text(
-              'Observações da Versão (${activeVersion.name})',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              elevation: 0,
-              color: theme.colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.3),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: SelectableText(
-                  activeVersionNotes,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-          ],
-
-          // External Links / Resources for Active Version
-          if (activeLinks.isNotEmpty) ...[
-            Text(
-              'Links e Recursos',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Column(
-                children: [
-                  for (int i = 0; i < activeLinks.length; i++) ...[
-                    if (i > 0) const Divider(height: 1),
-                    Builder(
-                      builder: (context) {
-                        final link = activeLinks[i];
-                        final pres = _resolveLinkPresentation(link, theme);
-                        return ListTile(
-                          leading: Icon(pres.icon, color: pres.color),
-                          title: Text(pres.title),
-                          subtitle: Text(
-                            link.url,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
-                          onTap: () => onOpenLink(link.url),
-                        );
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
 
           // Smart Chords Section & D1 Compact Music Stand Bar
           Builder(
@@ -2096,7 +2132,9 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                     )
                   : activeKey;
               final fontConfig =
-                  ChordFontFamilyResolver.resolve(authUser?.chordFontFamily);
+                  ChordSheetFontResolver.resolve(authUser?.chordFontFamily);
+              final monospaceFamily = ChordSheetFontResolver.monospaceFamily(
+                  authUser?.chordFontFamily);
               final lineSpacingPx = (authUser?.chordLineSpacingPx ??
                       AuthUser.defaultChordLineSpacingPx)
                   .toDouble();
@@ -2302,18 +2340,11 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                     Card(
                       key: const ValueKey('song_detail_music_stand_bar'),
                       elevation: 0,
+                      color: Colors.transparent,
                       margin: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: theme.dividerColor.withValues(alpha: 0.25),
-                        ),
-                      ),
+                      shape: const RoundedRectangleBorder(),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -2512,63 +2543,6 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                   _buildStandControlPill(theme, [
                                     IconButton(
                                       key: const ValueKey(
-                                        'song_detail_transpose_down_button',
-                                      ),
-                                      tooltip: 'Meio tom abaixo',
-                                      constraints: const BoxConstraints(
-                                        minWidth: 44,
-                                        minHeight: 44,
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      icon: const Icon(Icons.remove, size: 18),
-                                      onPressed: activeChord != null
-                                          ? () => widget.onSemitonesChanged(
-                                                widget.semitones - 1,
-                                              )
-                                          : null,
-                                    ),
-                                    if (widget.semitones != 0 &&
-                                        activeChord != null)
-                                      IconButton(
-                                        key: const ValueKey(
-                                          'song_detail_transpose_reset_button',
-                                        ),
-                                        tooltip:
-                                            'Restaurar tom original (${activeChord.originalKey})',
-                                        constraints: const BoxConstraints(
-                                          minWidth: 44,
-                                          minHeight: 44,
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        icon: Icon(
-                                          Icons.restart_alt_rounded,
-                                          size: 18,
-                                          color: theme.colorScheme.primary,
-                                        ),
-                                        onPressed: () =>
-                                            widget.onSemitonesChanged(0),
-                                      ),
-                                    IconButton(
-                                      key: const ValueKey(
-                                        'song_detail_transpose_up_button',
-                                      ),
-                                      tooltip: 'Meio tom acima',
-                                      constraints: const BoxConstraints(
-                                        minWidth: 44,
-                                        minHeight: 44,
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      icon: const Icon(Icons.add, size: 18),
-                                      onPressed: activeChord != null
-                                          ? () => widget.onSemitonesChanged(
-                                                widget.semitones + 1,
-                                              )
-                                          : null,
-                                    ),
-                                  ]),
-                                  _buildStandControlPill(theme, [
-                                    IconButton(
-                                      key: const ValueKey(
                                         'song_detail_zoom_out_button',
                                       ),
                                       tooltip: 'Diminuir fonte',
@@ -2725,14 +2699,10 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                       if (activeChord != null)
                         ChordHitSlopScope(child: Container(
                           key: const ValueKey('song_detail_inline_chord_sheet'),
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: theme.dividerColor.withValues(alpha: 0.25),
-                            ),
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(AppShape.list),
                           ),
                           child: Builder(
                             builder: (_) {
@@ -2748,7 +2718,13 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                       padding: EdgeInsets.only(
                                         bottom: lineSpacingPx,
                                       ),
-                                      child: SmartChordParser.progressionTokens(
+                                      child: chordSheetSectionName(
+                                                  inlineLines[i]) !=
+                                              null
+                                          ? ChordSheetSectionLabel(
+                                              chordSheetSectionName(
+                                                  inlineLines[i])!)
+                                          : SmartChordParser.progressionTokens(
                                                 inlineLines[i],
                                               ) !=
                                               null
@@ -2759,6 +2735,9 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                               fontFamily: fontConfig.fontFamily,
                                               fontFamilyFallback:
                                                   fontConfig.fallback,
+                                              monospaceFamily: monospaceFamily,
+                                              chordColor:
+                                                  theme.colorScheme.secondary,
                                               onChordNeighbours: _rememberNeighbours,
                                               onChordTap: _openChordDiagram,
                                             )
@@ -2770,6 +2749,9 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                               fontFamilyFallback:
                                                   fontConfig.fallback,
                                               monospace: fontConfig.isMonospace,
+                                              monospaceFamily: monospaceFamily,
+                                              chordColor:
+                                                  theme.colorScheme.secondary,
                                               spacingPx: lineSpacingPx,
                                               alignedLyrics: i > 0 &&
                                                   SmartChordParser
@@ -2848,6 +2830,84 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
               );
             },
           ),
+
+          // Active Version Notes
+          if (activeVersionNotes != null) ...[
+            Text(
+              'Observações da Versão (${activeVersion.name})',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              color: theme.colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.3),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: theme.dividerColor.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: SelectableText(
+                  activeVersionNotes,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+
+          // External Links / Resources for Active Version
+          if (activeLinks.isNotEmpty) ...[
+            Text(
+              'Links e Recursos',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: theme.dividerColor.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Column(
+                children: [
+                  for (int i = 0; i < activeLinks.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    Builder(
+                      builder: (context) {
+                        final link = activeLinks[i];
+                        final pres = _resolveLinkPresentation(link, theme);
+                        return ListTile(
+                          leading: Icon(pres.icon, color: pres.color),
+                          title: Text(pres.title),
+                          subtitle: Text(
+                            link.url,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: const Icon(Icons.open_in_new, size: 18),
+                          onTap: () => onOpenLink(link.url),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
 
           // Local Rehearsal Audio Binding Card (T10)
           _buildLocalRehearsalBindingCard(
@@ -3108,7 +3168,9 @@ class _SongFullscreenStandScreenState
     final detailState = ref.watch(songDetailNotifierProvider);
     final smartChordsState = ref.watch(songSmartChordsNotifierProvider);
     final authUser = ref.watch(authNotifierProvider).user;
-    final fontConfig = ChordFontFamilyResolver.resolve(authUser?.chordFontFamily);
+    final fontConfig = ChordSheetFontResolver.resolve(authUser?.chordFontFamily);
+    final monospaceFamily =
+        ChordSheetFontResolver.monospaceFamily(authUser?.chordFontFamily);
     final lineSpacingPx =
         (authUser?.chordLineSpacingPx ?? AuthUser.defaultChordLineSpacingPx)
             .toDouble();
@@ -3195,7 +3257,8 @@ class _SongFullscreenStandScreenState
                             key: const ValueKey('song_fullscreen_header_title'),
                             textAlign: TextAlign.start,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontFamily: AppFonts.display,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           if (activeVersionName != null &&
@@ -3262,7 +3325,10 @@ class _SongFullscreenStandScreenState
                             )
                           else if (activeChord != null) ...[
                             for (int i = 0; i < lines.length; i++) ...[
-                              SmartChordParser.progressionTokens(lines[i]) !=
+                              chordSheetSectionName(lines[i]) != null
+                                  ? ChordSheetSectionLabel(
+                                      chordSheetSectionName(lines[i])!)
+                                  : SmartChordParser.progressionTokens(lines[i]) !=
                                       null
                                   ? MusicalProgressionLine(
                                       line: lines[i],
@@ -3270,6 +3336,8 @@ class _SongFullscreenStandScreenState
                                       fontSize: _fontSize,
                                       fontFamily: fontConfig.fontFamily,
                                       fontFamilyFallback: fontConfig.fallback,
+                                      monospaceFamily: monospaceFamily,
+                                      chordColor: theme.colorScheme.secondary,
                                       onChordNeighbours: _rememberNeighbours,
                                       onChordTap: _openChordDiagram,
                                     )
@@ -3280,6 +3348,8 @@ class _SongFullscreenStandScreenState
                                       fontFamily: fontConfig.fontFamily,
                                       fontFamilyFallback: fontConfig.fallback,
                                       monospace: fontConfig.isMonospace,
+                                      monospaceFamily: monospaceFamily,
+                                      chordColor: theme.colorScheme.secondary,
                                       spacingPx: lineSpacingPx,
                                       alignedLyrics: i > 0 &&
                                           SmartChordParser.progressionTokens(

@@ -17,6 +17,55 @@ Color _onChordToneColor(ThemeData theme) => theme.brightness == Brightness.dark
     ? AppColors.darkOnAccent
     : theme.colorScheme.onSecondary;
 
+/// The chord panel is a brand-green surface in both app themes
+/// (docs/design/mockups/Cifra.dc.html), so it carries its own color scheme.
+ThemeData _chordPanelTheme(Brightness appBrightness) {
+  final surface = appBrightness == Brightness.dark
+      ? AppColors.darkBrand
+      : AppColors.green;
+  Color raised(double alpha) =>
+      Color.alphaBlend(AppColors.cream.withValues(alpha: alpha), surface);
+
+  final theme = ThemeData(
+    useMaterial3: true,
+    fontFamily: AppFonts.body,
+    textTheme: AppTheme.textTheme,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: AppColors.green,
+      brightness: Brightness.dark,
+      primary: AppColors.accentOnBrand,
+      onPrimary: AppColors.green,
+      primaryContainer: AppColors.darkPendingContainer,
+      onPrimaryContainer: AppColors.darkOnPendingContainer,
+      secondary: AppColors.darkOnSuccessContainer,
+      onSecondary: AppColors.green,
+      secondaryContainer: raised(0.14),
+      onSecondaryContainer: AppColors.cream,
+      tertiary: AppColors.darkInfo,
+      onTertiary: AppColors.green,
+      tertiaryContainer: AppColors.darkInfoContainer,
+      onTertiaryContainer: AppColors.darkInfo,
+      surface: surface,
+      onSurface: AppColors.cream,
+      onSurfaceVariant: AppColors.onBrandSecondary,
+      surfaceContainerLowest: raised(0.04),
+      surfaceContainerLow: raised(0.06),
+      surfaceContainer: raised(0.08),
+      surfaceContainerHigh: raised(0.10),
+      surfaceContainerHighest: raised(0.12),
+      outline: raised(0.45),
+      outlineVariant: raised(0.22),
+      error: AppColors.darkError,
+      onError: AppColors.darkOnAccent,
+      errorContainer: AppColors.darkErrorContainer,
+      onErrorContainer: AppColors.darkError,
+    ),
+  );
+  // The panel passes this theme's text styles around directly, so they need the
+  // Material sizes that only `Theme.of` would otherwise add.
+  return ThemeData.localize(theme, theme.typography.englishLike);
+}
+
 const List<String> _pianoLetters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const List<int> _pianoNaturals = [0, 2, 4, 5, 7, 9, 11];
 
@@ -360,35 +409,36 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final theme = _chordPanelTheme(Theme.of(context).brightness);
     final analysis = chordTones(widget.chordSymbol);
 
-    return Container(
-      decoration: BoxDecoration(
+    return Theme(
+      data: theme,
+      child: Material(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: analysis is Parsed<ChordNormalized>
-                ? _buildParsedContent(context, theme, analysis)
-                : _buildUnsupportedContent(
-                    context,
-                    theme,
-                    analysis as Unsupported<ChordNormalized>,
-                  ),
+        elevation: 6,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppShape.sheet),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+            ),
+            child: SingleChildScrollView(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Builder(
+                builder: (context) => analysis is Parsed<ChordNormalized>
+                    ? _buildParsedContent(context, theme, analysis)
+                    : _buildUnsupportedContent(
+                        context,
+                        theme,
+                        analysis as Unsupported<ChordNormalized>,
+                      ),
+              ),
+            ),
           ),
         ),
       ),
@@ -485,8 +535,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
                 children: [
                   Text(
                     widget.chordSymbol,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                    style: theme.textTheme.headlineMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
@@ -1134,8 +1183,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
             Expanded(
               child: Text(
                 widget.chordSymbol,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: theme.textTheme.headlineMedium?.copyWith(
                   color: theme.colorScheme.onSurface,
                 ),
               ),

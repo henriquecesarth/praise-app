@@ -64,7 +64,7 @@ Texto: mínimo de 4,5:1.
 ## Tipografia
 - Títulos: **Fraunces** 400 (títulos de tela 28–40 px) e 600 (títulos de seção 19–20 px).
 - Texto: **Inter** 400/500/600 (15 px corpo, 13 px secundário, 11–12 px rótulos).
-- Cifras: **JetBrains Mono**, acordes em `#9E4427` peso 600 (no estúdio, `#E9A07F`).
+- Cifras: **JetBrains Mono**, acordes em `#9E4427` peso 600 (no estúdio, `#E9A07F`). Na tela de música, a JetBrains Mono substitui apenas a opção `monospace` da preferência de fonte do usuário (que segue como padrão); as demais escolhas e o editor de cifra bruta não mudam.
 - Rótulos de seção pequenos: 11–12 px, maiúsculas, espaçamento 0,08 em.
 
 ## Forma e espaço
@@ -74,7 +74,7 @@ Texto: mínimo de 4,5:1.
 - Navegação inferior no celular: Início, Escalas, Repertório, Ensaio, Perfil. No desktop, barra lateral clara com o ministério no topo e a conta no rodapé.
 
 ## Comportamentos definidos nas telas
-- **Cifra + multitrack:** "Ensaiar com multitrack" abre as faixas numa folha escura (estúdio) sobre a cifra, com play/pausa, progresso, mudo e solo. A seta minimiza e volta para a cifra, deixando uma barra com play/pausa, seção e tempo; "Faixas" reabre a folha e "Tela cheia" leva ao mixer completo. A reprodução continua ao alternar.
+- **Cifra + multitrack:** "Ensaiar com multitrack" abre as faixas numa folha escura (estúdio) sobre a cifra, com play/pausa, progresso, mudo e solo. A seta minimiza e volta para a cifra, deixando uma barra com play/pausa, seção e tempo; "Faixas" reabre a folha e "Tela cheia" leva ao mixer completo. A reprodução continua ao alternar. Ainda não implementado: depende do vínculo entre gravação e música (`docs/exec-plans/active/2026-12-04-vinculo-gravacao-musica.md`).
 - **Mixer em tela cheia:** mostra o acorde atual e a linha da cifra acima das faixas.
 - **Painel do acorde:** só a aparência muda. Mantém o conteúdo atual do app: escolha entre violão e teclado, diagramas de teclado, explicação harmônica e o modal maior.
 - **Navegação inferior:** ícone de traço acima de cada nome.

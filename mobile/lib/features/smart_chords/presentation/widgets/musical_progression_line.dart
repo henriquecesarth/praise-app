@@ -9,6 +9,10 @@ class MusicalProgressionLine extends StatelessWidget {
   final double fontSize;
   final String fontFamily;
   final List<String>? fontFamilyFallback;
+  /// Family of the bar row, which is always monospaced.
+  final String monospaceFamily;
+  /// Chord and annotation color; the theme's primary when null.
+  final Color? chordColor;
   final ValueChanged<String>? onChordTap;
   /// Called right before [onChordTap].
   final ValueChanged<ChordNeighbours>? onChordNeighbours;
@@ -20,6 +24,8 @@ class MusicalProgressionLine extends StatelessWidget {
     this.fontSize = 14,
     this.fontFamily = 'monospace',
     this.fontFamilyFallback,
+    this.monospaceFamily = 'monospace',
+    this.chordColor,
     this.onChordTap,
     this.onChordNeighbours,
   });
@@ -29,18 +35,19 @@ class MusicalProgressionLine extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = SmartChordParser.progressionTokens(line, semitones) ?? [];
     final rowStyle = TextStyle(
-      fontFamily: 'monospace',
+      fontFamily: monospaceFamily,
       fontFamilyFallback: fontFamilyFallback,
       fontSize: fontSize,
       height: 1.4,
     );
 
+    final accent = chordColor ?? theme.colorScheme.primary;
     InlineSpan buildSpan(MusicalProgressionToken token) {
       final style = TextStyle(
         color: token.isChord || token.text == '%'
-            ? theme.colorScheme.primary
+            ? accent
             : token.isAnnotation
-                ? theme.colorScheme.primary
+                ? accent
                 : token.isDelimiter
                     ? theme.colorScheme.onSurfaceVariant
                     : theme.colorScheme.onSurface,

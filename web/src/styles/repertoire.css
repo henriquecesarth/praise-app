@@ -370,11 +370,235 @@
 
 .lyrics-box.song-detail-sheet {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border: 0;
+  border-radius: 20px;
   padding: 24px 28px;
   color: var(--text-primary);
-  box-shadow: 0 1px 2px rgba(15, 42, 31, 0.04);
+  box-shadow: none;
+}
+
+/* Section names ([Verso], [Refrão]) and musical instruction lines: small labels. */
+.song-detail-sheet .song-detail-section-label,
+.song-detail-sheet [data-notation-annotation-line] {
+  font-family: var(--font-body, Inter, system-ui, sans-serif);
+  font-size: 11px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.song-detail-sheet .song-detail-section-label {
+  font-weight: 600;
+  padding-top: 4px;
+}
+
+/*
+ * Lyric chords sit right on their syllable. The global 44px button height would lift them
+ * onto the previous line, so the 44px target comes from ::after, reaching down over the lyric.
+ */
+.song-detail-sheet button.print-chord-span.chord-hit-target {
+  min-height: 0;
+}
+
+.song-detail-sheet button.print-chord-span.chord-hit-target::after {
+  height: max(calc(100% + 16px), 44px);
+}
+
+.song-detail-sheet [data-chord-active] .chord-hit-label {
+  background: var(--sereno-brand);
+  color: var(--sereno-surface);
+  border-radius: 6px;
+  padding: 1px 4px;
+}
+
+.dark .song-detail-sheet [data-chord-active] .chord-hit-label {
+  background: var(--dusk-accent);
+  color: var(--dusk-on-accent);
+}
+
+/* Header and key row: flat on the page background, serif title. */
+.song-detail-container .song-detail-stage-header,
+.song-detail-container .music-stand-bar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 12px;
+}
+
+.song-detail-container .song-detail-stage-header {
+  margin-bottom: 12px;
+}
+
+.song-detail-container .song-detail-stage-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.5rem;
+  letter-spacing: 0;
+  line-height: 1.15;
+  color: var(--sereno-brand);
+}
+
+.dark .song-detail-container .song-detail-stage-title {
+  color: var(--text-primary);
+}
+
+.song-detail-container [data-testid="song-version-rehearsal-audio-card"] {
+  margin-top: 16px;
+}
+
+@media (min-width: 960px) {
+  .song-detail-container [data-testid="song-version-rehearsal-audio-card"] {
+    width: auto;
+    margin-inline: 32px;
+  }
+}
+
+.song-detail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.song-detail-meta__item {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.song-detail-container .music-stand-bar__transposition {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-surface);
+}
+
+.song-detail-container .music-stand-bar__transposition .song-detail-key-step {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.song-detail-container .music-stand-bar__transposition .music-stand-bar__keys {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 56px;
+}
+
+.song-detail-key-current {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.song-detail-key-current .key-readout-value {
+  font-family: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+
+.song-detail-key-current .key-readout-value.is-transposed {
+  color: var(--status-success-text);
+}
+
+.song-detail-key-original {
+  font-size: 0.6875rem;
+  white-space: nowrap;
+}
+
+.song-detail-container .music-stand-bar__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 960px) {
+  .song-detail-container .song-detail-stage-header,
+  .song-detail-container .music-stand-bar,
+  .detail-view.song-detail-container .song-detail-layout {
+    padding-inline: 32px;
+  }
+
+  .song-detail-container .song-detail-stage-header {
+    padding-top: 8px;
+  }
+}
+
+.song-detail-container .song-detail-stage-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Phone and tablet: back and actions on top, the serif title on its own row. */
+@media (max-width: 959px) {
+  .song-detail-container .song-detail-stage-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .song-detail-container .song-detail-stage-header__left {
+    display: contents;
+  }
+
+  .song-detail-container .song-detail-back-btn {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    margin-left: -10px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .song-detail-container .song-detail-stage-header__actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .song-detail-container .song-detail-stage-header__titles {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .song-detail-container .song-detail-stage-title {
+    font-size: 2rem;
+  }
+
+  .song-detail-container .music-stand-bar__transposition {
+    width: auto;
+    justify-content: flex-start;
+  }
+
+  .song-detail-container .lyrics-box.song-detail-sheet {
+    padding: 20px 16px;
+    border-radius: 20px;
+    margin-inline: 4px;
+  }
+}
+
+/* Smallest phones: every pixel of the sheet goes to the chart. */
+@media (max-width: 420px) {
+  .song-detail-container .lyrics-box.song-detail-sheet {
+    padding: 16px 10px;
+    margin-inline: 0;
+  }
 }
 
 .song-detail-sidebar-card {

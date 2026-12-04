@@ -950,3 +950,143 @@
 .dark .chord-harmony-explanation {
   color: var(--text-secondary, #A0AFA7);
 }
+
+/* ==========================================================================
+   Sereno: o painel do acorde é um cartão na cor da marca nos dois temas.
+   Só aparência: os papéis são redefinidos dentro do diálogo.
+   ========================================================================== */
+.chord-piano-dialog,
+.dark .chord-piano-dialog {
+  --panel-ink: var(--sereno-brand);
+  --bg-surface: var(--sereno-brand);
+  --bg-surface-subtle: rgba(245, 239, 230, 0.07);
+  --text-primary: var(--sereno-on-brand);
+  --text-secondary: var(--sereno-on-brand-2);
+  --border-subtle: rgba(245, 239, 230, 0.16);
+  --border-strong: rgba(245, 239, 230, 0.38);
+  --chord-text: var(--sereno-accent-on-brand);
+  --action-primary-bg: var(--sereno-accent-on-brand);
+  --action-primary-subtle: rgba(233, 160, 127, 0.18);
+  --text-on-accent: var(--sereno-brand);
+  --structural-accent: #7CC4A4;
+  --focus-ring: var(--sereno-accent-on-brand);
+  --status-warning-bg: var(--dusk-warning-bg);
+  --status-warning-border: rgba(232, 199, 122, 0.45);
+  --status-warning-text: var(--dusk-warning-text);
+  background: var(--sereno-brand);
+  border-color: transparent;
+  border-radius: 24px;
+}
+
+.dark .chord-piano-dialog {
+  --panel-ink: var(--dusk-bg);
+  --bg-surface: var(--dusk-brand);
+  --text-on-accent: var(--dusk-bg);
+  background: var(--dusk-brand);
+}
+
+.chord-piano-dialog [data-testid="chord-canonical-symbol"],
+.chord-piano-dialog h2,
+.chord-piano-dialog h3 {
+  font-family: var(--font-display);
+}
+
+.chord-piano-dialog h2 {
+  font-weight: 400;
+}
+
+.chord-piano-dialog .chord-piano-ctrl-btn {
+  border-radius: 14px;
+}
+
+.chord-piano-dialog .chord-piano-ctrl-btn.is-active:hover,
+.chord-piano-dialog .chord-piano-ctrl-btn.is-active:focus-visible {
+  background: var(--sereno-accent-on-brand);
+  border-color: var(--sereno-on-brand);
+  color: var(--panel-ink);
+}
+
+.chord-piano-dialog .chord-piano-svg-wrap,
+.chord-piano-dialog .chord-guitar-svg-wrap,
+.chord-piano-dialog .chord-guitar-legend-block {
+  background: var(--bg-surface-subtle);
+  border-color: var(--border-subtle);
+  border-radius: 16px;
+}
+
+.chord-piano-dialog .chord-key-white.active-chord-tone {
+  fill: var(--structural-accent) !important;
+  stroke: var(--structural-accent) !important;
+}
+
+.chord-piano-dialog .chord-key-black.active-chord-tone {
+  fill: var(--structural-accent) !important;
+}
+
+.chord-piano-dialog .chord-key-white.active-root ~ .key-spelling-text,
+.chord-piano-dialog .chord-key-white.active-root-bass ~ .key-spelling-text,
+.chord-piano-dialog .chord-key-white.active-chord-tone ~ .key-spelling-text,
+.chord-piano-dialog .chord-key-black.active-root ~ .key-spelling-text,
+.chord-piano-dialog .chord-key-black.active-root-bass ~ .key-spelling-text,
+.chord-piano-dialog .chord-key-black.active-chord-tone ~ .key-spelling-text {
+  fill: var(--panel-ink) !important;
+}
+
+.chord-piano-dialog .chord-key-white.active-bass ~ .key-spelling-text {
+  fill: #8E4229 !important;
+}
+
+/* In the dark theme the bass key itself is dark, so its name turns light. */
+.dark .chord-piano-dialog .chord-key-white.active-bass ~ .key-spelling-text {
+  fill: #F2BDA5 !important;
+}
+
+.chord-piano-dialog .key-badge-circle.root,
+.chord-piano-dialog .key-badge-circle.root-bass,
+.chord-piano-dialog .key-badge-circle.bass {
+  fill: var(--panel-ink);
+}
+
+.chord-piano-dialog .chord-piano-pill.is-root {
+  background: var(--action-primary-subtle);
+  border-color: var(--action-primary-bg);
+  color: var(--chord-text);
+}
+
+.chord-piano-dialog .guitar-nut-line {
+  stroke: var(--text-primary);
+}
+
+.chord-piano-dialog .guitar-fret-line {
+  stroke: var(--border-strong);
+}
+
+.chord-piano-dialog .guitar-string-line {
+  stroke: var(--text-secondary);
+}
+
+.chord-piano-dialog .guitar-fret-label,
+.chord-piano-dialog .guitar-tuning-label,
+.chord-piano-dialog .guitar-note-label.muted {
+  fill: var(--text-secondary);
+}
+
+.chord-piano-dialog .guitar-note-label {
+  fill: var(--text-primary);
+}
+
+.chord-piano-dialog .chord-guitar-legend-list {
+  color: var(--text-primary);
+}
+
+.chord-piano-dialog .guitar-barre-text,
+.chord-piano-dialog .guitar-finger-text,
+.chord-piano-dialog .guitar-fretted-dot.root + .guitar-finger-text,
+.chord-piano-dialog .guitar-fretted-dot.root-bass + .guitar-finger-text,
+.chord-piano-dialog .guitar-fretted-dot.chord-tone + .guitar-finger-text {
+  fill: var(--panel-ink);
+}
+
+.chord-piano-dialog .guitar-fretted-dot.bass + .guitar-finger-text {
+  fill: #FFFFFF;
+}

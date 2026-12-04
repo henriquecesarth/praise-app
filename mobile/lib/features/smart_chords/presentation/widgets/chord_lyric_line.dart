@@ -14,6 +14,10 @@ class ChordLyricLine extends StatelessWidget {
   final bool monospace;
   final double spacingPx;
   final bool alignedLyrics;
+  /// Family of the lines that are always monospaced.
+  final String monospaceFamily;
+  /// Chord and comment color; the theme's primary when null.
+  final Color? chordColor;
   final ValueChanged<String>? onChordTap;
   /// Called right before [onChordTap].
   final ValueChanged<ChordNeighbours>? onChordNeighbours;
@@ -23,6 +27,8 @@ class ChordLyricLine extends StatelessWidget {
     required this.fontFamilyFallback, required this.monospace,
     this.spacingPx = AuthUser.defaultChordLineSpacingPxDouble,
     this.alignedLyrics = false,
+    this.monospaceFamily = 'monospace',
+    this.chordColor,
     this.onChordTap,
     this.onChordNeighbours});
 
@@ -31,18 +37,19 @@ class ChordLyricLine extends StatelessWidget {
     if (line.trim().isEmpty) return SizedBox(height: fontSize * 0.8);
     if (SmartChordParser.isTablatureLine(line)) {
       return SingleChildScrollView(scrollDirection: Axis.horizontal,
-        child: SelectableText(line, style: TextStyle(fontFamily: 'monospace',
+        child: SelectableText(line, style: TextStyle(fontFamily: monospaceFamily,
           fontSize: fontSize, height: 1.3)));
     }
     final theme = Theme.of(context);
     final lyricStyle = TextStyle(fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback,
       fontSize: fontSize, color: theme.colorScheme.onSurface, height: 1.3);
+    final accent = chordColor ?? theme.colorScheme.primary;
     final chordStyle = lyricStyle.copyWith(fontWeight: FontWeight.bold,
-      color: theme.colorScheme.primary, height: 1.2);
+      color: accent, height: 1.2);
     final commentStyle = chordStyle.copyWith(
       fontSize: fontSize * 0.8,
       fontWeight: FontWeight.bold,
-      color: theme.colorScheme.primary,
+      color: accent,
     );
     final segments = SmartChordParser.parse(line).first.segments;
     if (!segments.any((segment) => segment.hasChord || segment.hasComment)) {
@@ -51,7 +58,7 @@ class ChordLyricLine extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: SelectableText(
             line,
-            style: lyricStyle.copyWith(fontFamily: 'monospace', height: 1.4),
+            style: lyricStyle.copyWith(fontFamily: monospaceFamily, height: 1.4),
           ),
         );
       }

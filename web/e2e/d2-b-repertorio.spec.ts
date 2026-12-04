@@ -70,6 +70,11 @@ const personalChordsPayload = [
 ];
 
 async function expectZeroHorizontalOverflow(page: import('@playwright/test').Page) {
+  // The detail view slides in from the right; measure it only once that animation has ended.
+  await page.evaluate(() => Promise.allSettled(
+    Array.from(document.querySelectorAll('.detail-view'))
+      .flatMap((view) => view.getAnimations().map((animation) => animation.finished)),
+  ));
   const metrics = await page.evaluate(() => ({
     innerWidth: window.innerWidth,
     scrollWidth: document.documentElement.scrollWidth,
@@ -371,3 +376,29 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('version-links-card')).toContainText('Mapa Vocal');
   });
 }
+
+test('song header shows BPM and duration, and lyric chords sit right above their line', async ({ page }) => {
+  await seedAuthenticatedSession(page, 'light');
+  await installMockApi(page);
+  const chord = {
+    id: 'sc-header', user_id: 'user-1', song_id: 'song-1', title: 'Graça Infinita', original_key: 'G',
+    content: '[Verso]\n[G]Graça que [D]alcança\n[Em]Em toda [C]manhã', created_at: '2026-11-09', updated_at: '2026-11-09',
+  };
+  await page.route(/\/(my-smart-chords|smart-chords)/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [chord] }) }));
+  await page.goto('/repertorio/song-1');
+  await expect(page.getByTestId('song-detail-header-bpm')).toHaveText('72 BPM');
+  await expect(page.getByTestId('song-detail-header-duration')).toHaveText('4:30');
+
+  const sheet = page.getByTestId('song-detail-chord-sheet');
+  await expect(sheet.getByRole('button', { name: 'Ver diagrama do acorde Em', exact: true })).toBeVisible();
+  // The chord of the second line must not climb onto the first lyric line. Both boxes are read
+  // in one pass, so a late layout shift (web fonts, linked chords) cannot move one of them.
+  const gap = await sheet.evaluate(async (root) => {
+    await document.fonts.ready;
+    const chord = root.querySelector('[aria-label="Ver diagrama do acorde Em"]')!.getBoundingClientRect();
+    const above = root.querySelector('[role="group"][aria-label="[G]Graça que [D]alcança"]')!.getBoundingClientRect();
+    return chord.y - (above.y + above.height);
+  });
+  expect(gap).toBeGreaterThanOrEqual(-1);
+});
