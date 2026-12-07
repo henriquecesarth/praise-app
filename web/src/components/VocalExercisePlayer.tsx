@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Play,
   Pause,
   Square,
-  Music2,
   Activity,
   Sliders,
+  SlidersHorizontal,
   Volume2,
   WifiOff,
   AlertCircle,
@@ -42,7 +42,7 @@ export function buildExerciseTimeline(
     notes.length !== durations.length ||
     !Number.isFinite(bpm) ||
     bpm < 40 ||
-    bpm > 180 ||
+    bpm > 300 ||
     !Number.isInteger(transpose) ||
     !Number.isFinite(startAt)
   ) {
@@ -98,7 +98,19 @@ export function buildProgressionTimeline(
   }).flat();
 }
 
-export function VocalExercisePlayer() {
+/** Seconds one full progression takes, with the one-beat breath between phrases. */
+export function progressionSeconds(durations: number[], repetitions: number, bpm: number) {
+  if (repetitions < 1) return 0;
+  const phrase = durations.reduce((sum, value) => sum + value, 0);
+  return ((repetitions * phrase + repetitions - 1) * 60) / bpm;
+}
+
+interface VocalExercisePlayerProps {
+  /** Theme toggle and account menu, shown beside the title. */
+  headerActions?: ReactNode;
+}
+
+export function VocalExercisePlayer({ headerActions }: VocalExercisePlayerProps = {}) {
   const [exerciseId, setExerciseId] = useState(VOCAL_EXERCISES[0].id);
   const [bpm, setBpm] = useState(80);
   const [metronomeEnabled, setMetronomeEnabled] = useState(true);
@@ -109,10 +121,13 @@ export function VocalExercisePlayer() {
   const [loading, setLoading] = useState(false);
   const [paused, setPaused] = useState(false);
   const [currentMidi, setCurrentMidi] = useState<number | null>(null);
+  // Transposition of the phrase being played, for the note range on the card.
+  const [phraseStep, setPhraseStep] = useState<number | null>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
 
   // Keyboard toggle
-  const [showKeyboard, setShowKeyboard] = useState(false);
+  const [showKeyboard, setShowKeyboard] = useState(true);
 
   // Range saving feedback
   const [savingRange, setSavingRange] = useState(false);
@@ -242,6 +257,7 @@ export function VocalExercisePlayer() {
     pauseBusy.current = false;
     setPaused(false);
     setCurrentMidi(null);
+    setPhraseStep(null);
   }, []);
 
   const togglePause = async () => {
@@ -345,10 +361,11 @@ export function VocalExercisePlayer() {
           stop();
           return;
         }
-        const note = timeline.find(
+        const index = timeline.findIndex(
           (event) => audio.currentTime >= event.startAt && audio.currentTime < event.startAt + event.durationSeconds
         );
-        setCurrentMidi(note?.midi ?? null);
+        setCurrentMidi(timeline[index]?.midi ?? null);
+        if (index >= 0) setPhraseStep(timeline[index].midi - exercise.notes[index % exercise.notes.length]);
         frame.current = requestAnimationFrame(update);
       };
       frame.current = requestAnimationFrame(update);
@@ -452,25 +469,35 @@ export function VocalExercisePlayer() {
       : 'Pronto para começar.'
     : `Nota atual: ${midiLabel(currentMidi)}`;
 
+  // Idle: the written pattern, brought inside the range when it does not fit there.
+  const cardStep = phraseStep ?? (minTranspose > maxTranspose ? 0 : Math.min(Math.max(0, minTranspose), maxTranspose));
+  const phraseNotes = exercise.notes.map((midi) => midi + cardStep);
+  const preset = VOCAL_PRESETS.find((item) => item.min === tessituraMin && item.max === tessituraMax);
+  const presetName = preset?.label.replace(/\s*\(.*\)$/, '');
+  const durationLabel = (item: VocalExercise) => {
+    const low = Math.max(item.minTranspose, tessituraMin - Math.min(...item.notes));
+    const high = Math.min(item.maxTranspose, tessituraMax - Math.max(...item.notes));
+    const seconds = progressionSeconds(item.noteDurations, high - low + 1, bpm);
+    return seconds > 0 ? `${Math.max(1, Math.round(seconds / 60))} min` : '';
+  };
+
   return (
     <section aria-labelledby="vocal-title" className="vocal-exercise-container">
       {/* Header & Back Navigation */}
       <header className="vocal-header">
-        <Link to="/" className="vocal-back-btn">
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>Voltar ao LouvAIO</span>
-        </Link>
-        <div className="vocal-title-area">
-          <h1 id="vocal-title" className="vocal-title">
-            <Music2 size={28} className="vocal-title-icon" aria-hidden="true" />
-            Exercícios vocais
-          </h1>
-          <p className="vocal-subtitle">
-            Exercícios vocais interativos com piano acústico gravado, andamento ajustável, metrônomo e biblioteca completa de padrões melódicos.
-          </p>
-          <div className="vocal-badge-offline">
-            <WifiOff size={14} aria-hidden="true" />
-            <span>Suporte offline ativo · Amostras PCM gravadas</span>
+        <div className="vocal-top-row">
+          <Link to="/" className="vocal-back-btn">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Voltar ao LouvAIO</span>
+          </Link>
+          {headerActions && <div className="vocal-account">{headerActions}</div>}
+        </div>
+        <div className="vocal-title-row">
+          <div className="vocal-title-area">
+            <h1 id="vocal-title" className="vocal-title">Aquecimento vocal</h1>
+            <p className="vocal-subtitle">
+              Sua extensão: {presetName ? `${presetName} · ` : ''}{midiLabel(tessituraMin)} a {midiLabel(tessituraMax)}
+            </p>
           </div>
         </div>
       </header>
@@ -478,6 +505,7 @@ export function VocalExercisePlayer() {
       {/* Monitor Display & Transport Bar */}
       <div className="vocal-monitor-card">
         <div className="vocal-monitor-header">
+          <span className="vocal-card-eyebrow">Exercício selecionado</span>
           <div
             className={`vocal-monitor-status-pill ${
               loading ? 'is-loading' : playing ? (paused ? 'is-paused' : 'is-playing') : ''
@@ -486,9 +514,11 @@ export function VocalExercisePlayer() {
             {(playing || loading) && <span className="vocal-pulse-dot" aria-hidden="true" />}
             <span>{loading ? 'Carregando' : paused ? 'Em pausa' : playing ? 'Reproduzindo' : 'Aguardando início'}</span>
           </div>
-          <span className="vocal-range-summary">
-            {exercise.title} · {bpm} BPM
-          </span>
+        </div>
+        <h2 className="vocal-card-exercise">{exercise.title}</h2>
+        <div className="vocal-card-range">
+          <span>{midiLabel(Math.min(...phraseNotes))} → {midiLabel(Math.max(...phraseNotes))}</span>
+          <span className="vocal-range-summary">{bpm} BPM</span>
         </div>
 
         <div className="vocal-monitor-display">
@@ -561,6 +591,15 @@ export function VocalExercisePlayer() {
             <PianoIcon size={18} aria-hidden="true" />
             <span>{showKeyboard ? 'Ocultar teclado' : 'Mostrar teclado'}</span>
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary vocal-btn-adjust"
+            onClick={() => settingsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })}
+            aria-label="Ajustar tom e andamento"
+            title="Ajustar tom e andamento"
+          >
+            <SlidersHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -630,10 +669,11 @@ export function VocalExercisePlayer() {
         onDuplicateExercise={handleDuplicateExercise}
         onDeleteExercise={handleDeleteExercise}
         disabled={playing || loading}
+        durationLabel={durationLabel}
       />
 
       {/* Settings Grid */}
-      <div className="vocal-settings-grid">
+      <div className="vocal-settings-grid" ref={settingsRef}>
         {/* Card 1: Andamento & Metrônomo */}
         <div className="vocal-card">
           <h2 className="vocal-card-title">
@@ -650,7 +690,7 @@ export function VocalExercisePlayer() {
               disabled={playing || loading}
               type="range"
               min="40"
-              max="180"
+              max="300"
               value={bpm}
               className="vocal-range-slider"
               onChange={(event) => setBpm(Number(event.target.value))}
@@ -797,6 +837,11 @@ export function VocalExercisePlayer() {
           </div>
         </div>
       </div>
+
+      <p className="vocal-badge-offline">
+        <WifiOff size={14} strokeWidth={1.8} aria-hidden="true" />
+        <span>Piano acústico gravado, disponível offline</span>
+      </p>
 
       {/* Custom Exercise Modal */}
       {modalOpen && (

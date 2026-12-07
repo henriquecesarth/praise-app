@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, Fragment } from 'react';
 import {
   Search,
   Plus,
@@ -27,6 +27,8 @@ interface ExerciseLibraryProps {
   onDeleteExercise: (exercise: VocalExercise) => void;
   disabled?: boolean;
   defaultExpanded?: boolean;
+  /** Estimated time of the progression with the current range and tempo. */
+  durationLabel?: (exercise: VocalExercise) => string;
 }
 
 type FilterCategory = 'all' | 'ascendente' | 'descendente' | 'misto' | 'custom';
@@ -41,6 +43,7 @@ export function ExerciseLibrary({
   onDeleteExercise,
   disabled = false,
   defaultExpanded = true,
+  durationLabel,
 }: ExerciseLibraryProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [searchTerm, setSearchTerm] = useState('');
@@ -162,8 +165,7 @@ export function ExerciseLibrary({
         <div className="vocal-library-header vocal-library-header-expanded">
           <div className="vocal-library-title-group">
             <h2 className="vocal-card-title">
-              <Music2 size={18} className="vocal-card-icon" aria-hidden="true" />
-              <span>Biblioteca de Exercícios Vocais</span>
+              <span>Catálogo</span>
             </h2>
             <span className="vocal-library-subtitle">
               Selecione um exercício abaixo ou crie seu vocalize personalizado
@@ -361,12 +363,15 @@ export function ExerciseLibrary({
               </p>
             </div>
           ) : (
-            filteredExercises.map((ex) => {
+            filteredExercises.map((ex, index) => {
               const isSelected = ex.id === selectedExerciseId;
+              const startsMine = categoryFilter === 'all' && ex.isCustom && !filteredExercises[index - 1]?.isCustom;
+              const duration = durationLabel?.(ex);
 
               return (
+                <Fragment key={ex.id}>
+                {startsMine && <h2 className="vocal-mine-title">Meus exercícios</h2>}
                 <div
-                  key={ex.id}
                   className={`vocal-exercise-card ${isSelected ? 'is-selected' : ''} ${
                     ex.isCustom ? 'is-custom' : ''
                   }`}
@@ -408,6 +413,7 @@ export function ExerciseLibrary({
                   <div className="vocal-card-footer">
                     <span className="vocal-card-notes-count">
                       {ex.notes.length} {ex.notes.length === 1 ? 'nota' : 'notas'}
+                      {duration ? ` · ${duration}` : ''}
                     </span>
 
                     <div className="vocal-card-actions" onClick={(e) => e.stopPropagation()}>
@@ -447,6 +453,7 @@ export function ExerciseLibrary({
                     </div>
                   </div>
                 </div>
+                </Fragment>
               );
             })
           )}

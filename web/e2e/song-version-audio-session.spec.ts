@@ -477,7 +477,7 @@ test.describe('SongVersion Local Audio Binding & Global Mini-Player (Real OPFS +
     await page.getByRole('menuitem', { name: 'Ministério', exact: true }).click();
     await page.getByRole('button', { name: 'Abrir exercícios vocais' }).click();
     await expect(page).toHaveURL(/\/exercicios-vocais$/);
-    await expect(page.getByRole('heading', { name: 'Exercícios vocais', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aquecimento vocal', exact: true })).toBeVisible();
     await expect(miniPlayer).toHaveCount(1);
     await expect(miniPlayer).toBeVisible();
     await expect(miniPlayer.getByTestId('mini-player-version-info')).toContainText('Original (ver-orig)');

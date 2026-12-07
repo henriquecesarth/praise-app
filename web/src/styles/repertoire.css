@@ -1,24 +1,37 @@
-.repertoire-heading { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.repertoire-heading h1 { font-size: 22px; margin: 0; color: var(--text-primary); }
-.repertoire-heading > span { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.repertoire-subnav-bar { justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.repertoire-subnav-bar .tab-btn { font-variant-numeric: tabular-nums; }
-.repertoire-subnav-bar .tab-btn:not(.active) .badge-count { background-color: var(--bg-surface-subtle, var(--surface-variant)); color: var(--text-secondary); }
-.search-filter-row .icon-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; }
+/* Repertório: título serifado, abas, busca, chips e uma lista num cartão sem borda. */
+.repertoire-page { padding-bottom: 0; }
+.lv-page.repertoire-page--body { gap: 16px; padding-top: 16px; padding-bottom: 24px; }
+.repertoire-page .lv-head__titles { flex-basis: 120px; }
+.repertoire-page .lv-head__actions { order: 0; flex-basis: auto; }
+.repertoire-page .repertoire-add { background: var(--sereno-brand); color: var(--sereno-surface, #FBF8F3); }
+.dark .repertoire-page .repertoire-add { background: var(--dusk-accent); color: var(--dusk-on-accent); }
+.repertoire-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--shape-control); background: var(--surface-variant); }
+.repertoire-tabs button { flex: 1; min-width: 0; min-height: var(--touch-target-min); border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.repertoire-tabs button[aria-pressed="true"] { background: var(--surface-color); color: var(--text-primary); font-weight: 600; }
+.repertoire-tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.repertoire-tabs__count { font-size: 0.75rem; color: var(--text-secondary); }
+.repertoire-page .search-filter-row { margin: 0; padding: 0; }
+.repertoire-page .search-input { min-height: 48px; border: 0; border-radius: var(--shape-control); background: var(--surface-color); }
+.search-filter-row .icon-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; }
+.repertoire-page .search-filter-row .icon-btn { justify-content: center; border: 0; border-radius: var(--shape-control); background: var(--surface-color); }
 .repertoire-filter-count { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.repertoire-filter-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; min-width: 0; max-width: 100%; }
-.repertoire-filter-chips:empty { display: none; margin: 0; }
-.repertoire-filter-chips button { min-height: 36px; max-width: 100%; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--surface-color); color: var(--text-secondary); font-size: 0.8125rem; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
-.repertoire-filter-chips button[aria-pressed="true"] { background: var(--primary-surface); color: var(--text-primary); border-color: var(--primary-color); }
+.repertoire-filter-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; min-width: 0; max-width: 100%; }
+.repertoire-filter-chips:empty { display: none; }
+.repertoire-filter-chips button { min-height: 36px; max-width: 100%; padding: 4px 14px; border-radius: 999px; border: 0; background: var(--surface-variant); color: var(--text-primary); font-size: 0.8125rem; font-weight: 500; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.repertoire-filter-chips button[aria-pressed="true"] { background: var(--sereno-brand); color: #F5EFE6; font-weight: 600; }
+.dark .repertoire-filter-chips button[aria-pressed="true"] { background: var(--dusk-accent); color: var(--dusk-on-accent); }
 .repertoire-filter-chips button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .songs-list { gap: 8px; }
+.songs-list.repertoire-list { display: flex; flex-direction: column; gap: 0; padding: 4px; border-radius: var(--shape-list, 18px); background: var(--surface-color); }
+.repertoire-more { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.repertoire-page .folder-card,
+.repertoire-page .artist-card { border-color: transparent; border-radius: var(--shape-list, 18px); box-shadow: none; }
+.repertoire-page .folders-grid,
+.repertoire-page .artists-list { margin: 0; padding: 0; }
 .song-card-shimmer { height: 56px; border-radius: 10px; }
 .empty-state { background-color: var(--bg-surface, var(--surface-color)); border: 1px dashed var(--border-subtle, var(--border-color)); }
+.repertoire-page .empty-state { border: 0; border-radius: var(--shape-list, 18px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 @media (max-width: 767px) {
-  .repertoire-heading { width: 100%; }
-  .repertoire-heading h1 { font-size: 20px; }
-  .repertoire-subnav-bar .tab-bar { width: 100%; display: flex; }
-  .repertoire-subnav-bar .tab-btn { flex: 1; min-width: 0; padding-inline: 6px; }
   .repertoire-filter-chips button { min-height: 44px; }
   .song-card-shimmer { height: 68px; }
 }

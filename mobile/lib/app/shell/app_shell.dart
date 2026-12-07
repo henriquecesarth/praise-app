@@ -257,7 +257,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         ministryId: selectedMinistry?.id,
         headerActions: [notificationsButton],
       ),
-      RepertoireView(ministryId: selectedMinistry?.id),
+      RepertoireView(
+        ministryId: selectedMinistry?.id,
+        headerActions: [notificationsButton],
+      ),
       const VocalPlayerScreen(),
       _ProfileView(
         selectedMinistry: selectedMinistry,
@@ -345,8 +348,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     );
 
-    // Início and Escalas have their own serif header; Ensaio its own app bar.
-    final shellAppBar = currentIndex == 2 || currentIndex == 4 ? appBar : null;
+    // Início, Escalas and Repertório have their own serif header; Ensaio its own
+    // app bar.
+    final shellAppBar = currentIndex == 4 ? appBar : null;
     final overlay = AppTheme.systemOverlayFor(theme.brightness);
 
     if (isTablet) {

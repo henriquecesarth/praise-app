@@ -120,26 +120,20 @@ describe('M21-FINAL: Player Component & Interactive Features', () => {
     vi.stubGlobal('AudioContext', AudioContextStub);
   });
 
-  it('renders with keyboard hidden by default and toggles on/off with button', async () => {
+  it('renders with the keyboard shown by default and toggles off/on with button', async () => {
     render(
       <MemoryRouter>
         <VocalExercisePlayer />
       </MemoryRouter>
     );
 
-    // Hidden by default
-    expect(screen.queryByRole('region', { name: 'Teclado de piano' })).not.toBeInTheDocument();
-    const toggleBtn = screen.getByRole('button', { name: /mostrar teclado/i });
-    expect(toggleBtn).toBeInTheDocument();
-
-    // Toggle on
-    fireEvent.click(toggleBtn);
     expect(screen.getByRole('region', { name: 'Teclado de piano' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /ocultar teclado/i })).toBeInTheDocument();
 
-    // Toggle off
     fireEvent.click(screen.getByRole('button', { name: /ocultar teclado/i }));
     expect(screen.queryByRole('region', { name: 'Teclado de piano' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /mostrar teclado/i }));
+    expect(screen.getByRole('region', { name: 'Teclado de piano' })).toBeInTheDocument();
   });
 
   it('restores saved user tessitura preferences on load', async () => {

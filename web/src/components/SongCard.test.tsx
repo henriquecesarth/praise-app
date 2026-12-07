@@ -222,6 +222,66 @@ describe('Repertoire Library integration (D2-B Delivery 1)', () => {
     });
   });
 
+  const secondSong: Song = { ...baseSong, id: 'song-2', title: 'Bondade' };
+  const open = () => render(<MemoryRouter initialEntries={['/repertorio']}><App /></MemoryRouter>);
+
+  it('loads the next page when the end of the list scrolls into view', async () => {
+    const observers: IntersectionObserverCallback[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: IntersectionObserverCallback) { observers.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    // Like the real listing: only the cursor advances, `page` is ignored.
+    vi.mocked(api.getSongs).mockImplementation(async (_group, filters) => (
+      filters?.cursor === 'after-1'
+        ? { songs: [secondSong], totalCount: 2, nextCursor: null, hasMore: false }
+        : { songs: [baseSong], totalCount: 2, nextCursor: 'after-1', hasMore: true }
+    ));
+    open();
+    await screen.findByRole('button', { name: 'Carregar mais músicas' });
+
+    await act(async () => {
+      observers[observers.length - 1]([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+
+    expect(await screen.findByRole('button', { name: 'Abrir música Bondade, Artista Exemplo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir música Graça, Artista Exemplo' })).toBeInTheDocument();
+    expect(api.getSongs).toHaveBeenLastCalledWith('min-1', expect.objectContaining({ cursor: 'after-1', page: 2 }));
+    expect(screen.getByText('2 músicas')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Carregar mais músicas' })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('stops asking when a page brings nothing new', async () => {
+    vi.mocked(api.getSongs).mockResolvedValue({ songs: [baseSong], totalCount: 30 });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Carregar mais músicas' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Carregar mais músicas' })).not.toBeInTheDocument());
+  });
+
+  it('keeps the list after a failed page and discards a page that belongs to an older filter', async () => {
+    let resolvePage: (value: { songs: Song[]; totalCount: number }) => void = () => {};
+    vi.mocked(api.getSongs).mockResolvedValue({ songs: [baseSong], totalCount: 2 });
+    open();
+    const more = await screen.findByRole('button', { name: 'Carregar mais músicas' });
+
+    vi.mocked(api.getSongs).mockRejectedValueOnce(new Error('Falha na página'));
+    fireEvent.click(more);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falha na página');
+    expect(screen.getByRole('button', { name: 'Abrir música Graça, Artista Exemplo' })).toBeInTheDocument();
+
+    vi.mocked(api.getSongs).mockReturnValueOnce(new Promise((resolve) => { resolvePage = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    vi.mocked(api.getSongs).mockResolvedValue({ songs: [baseSong], totalCount: 1 });
+    fireEvent.click(screen.getByRole('button', { name: 'Adoração' }));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 330)); });
+    await act(async () => { resolvePage({ songs: [secondSong], totalCount: 2 }); });
+
+    expect(screen.queryByRole('button', { name: 'Abrir música Bondade, Artista Exemplo' })).not.toBeInTheDocument();
+    expect(screen.getByText('1 música')).toBeInTheDocument();
+  });
+
   it('renders error state with retry and preserves tabs and administrative RBAC', async () => {
     vi.mocked(api.getSongs).mockRejectedValueOnce(new Error('Falha temporária na API'));
     vi.mocked(api.getMyGroups).mockResolvedValue([{ ...adminMinistry, role: 'member' }]);

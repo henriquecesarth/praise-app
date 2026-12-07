@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock3, ExternalLink, FileText, Gauge, Headphones, Layers3, Music2, Youtube } from 'lucide-react';
+import { Clock3, ExternalLink, FileText, Gauge, Headphones, Layers3, Youtube } from 'lucide-react';
 import { Classification, Song } from '../types';
 import './SongCard.css';
 
@@ -62,7 +62,6 @@ export const SongCard: React.FC<SongCardProps> = ({ song, onTap, classifications
       )}
 
       <span className="louvaio-song-row__meta">
-        {key && <span className="louvaio-song-row__key"><Music2 aria-hidden="true" size={13} />{key}</span>}
         {bpm !== undefined && bpm !== null && bpm !== '' && <span className="louvaio-song-row__detail"><Gauge aria-hidden="true" size={13} />{bpm} BPM</span>}
         {duration && <span className="louvaio-song-row__detail"><Clock3 aria-hidden="true" size={13} />{duration}</span>}
         {classificationBadges.map(classification => (
@@ -80,6 +79,8 @@ export const SongCard: React.FC<SongCardProps> = ({ song, onTap, classifications
         {hasLyricsResource && <span title="Letra" aria-label="Letra"><FileText aria-hidden="true" size={14} /></span>}
         {hasChordResource && <span title="Cifra externa" aria-label="Cifra externa"><ExternalLink aria-hidden="true" size={14} /></span>}
       </span>
+
+      {key && <span className="louvaio-song-row__key">{key}</span>}
     </button>
   );
 };

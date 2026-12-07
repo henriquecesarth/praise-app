@@ -1,186 +1,160 @@
 import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_theme.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../domain/song_summary.dart';
 
-/// Card component representing a single song in the repertoire list.
+/// One song of the repertoire list. Consecutive rows join into a single rounded
+/// surface: only the first and the last one get rounded corners.
 /// Read-only — displays real backend fields without fake data or editing controls.
 class SongCard extends StatelessWidget {
   final SongSummary song;
   final VoidCallback onTap;
+  final bool isFirst;
+  final bool isLast;
 
   const SongCard({
     super.key,
     required this.song,
     required this.onTap,
+    this.isFirst = true,
+    this.isLast = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
     final keyBadge = song.displayKey;
     final classification = song.classification;
-    final classColor =
-        classification?.displayColor ?? theme.colorScheme.primary;
+    final muted = TextStyle(fontSize: 12, color: tones.muted);
+    const round = Radius.circular(AppShape.list);
+    final hasDetails =
+        classification != null ||
+        song.bpm != null ||
+        song.hasYoutube ||
+        song.versions.length > 1;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: 0.2),
-        ),
+    return Material(
+      color: tones.card,
+      borderRadius: BorderRadius.vertical(
+        top: isFirst ? round : Radius.zero,
+        bottom: isLast ? round : Radius.zero,
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                // Musical key avatar or default music icon
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: keyBadge != null
-                        ? theme.colorScheme.primary.withValues(alpha: 0.12)
-                        : theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  alignment: Alignment.center,
-                  child: keyBadge != null
-                      ? Text(
-                          keyBadge,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 60),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            song.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        )
-                      : Icon(
-                          Icons.music_note,
-                          size: 22,
-                          color: theme.colorScheme.primary,
-                        ),
-                ),
-                const SizedBox(width: 14),
-
-                // Title and Artist
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        song.displayArtist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.65),
-                          fontSize: 13,
-                        ),
-                      ),
-                      if (classification != null ||
-                          song.bpm != null ||
-                          song.hasYoutube ||
-                          song.versions.length > 1) ...[
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (song.versions.length > 1)
-                              Container(
-                                key: ValueKey('song_card_versions_badge_${song.id}'),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.secondaryContainer
-                                      .withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  '${song.versions.length} versões',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: theme.colorScheme.onSecondaryContainer,
+                          const SizedBox(height: 2),
+                          Text(
+                            song.displayArtist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: muted,
+                          ),
+                          if (hasDetails) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (song.versions.length > 1)
+                                  Text(
+                                    '${song.versions.length} versões',
+                                    key: ValueKey(
+                                      'song_card_versions_badge_${song.id}',
+                                    ),
+                                    style: muted,
                                   ),
-                                ),
-                              ),
-                            if (classification != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: classColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: classColor.withValues(alpha: 0.4),
-                                    width: 0.8,
+                                if (song.bpm != null)
+                                  Text(
+                                    song.bpm is num
+                                        ? '${song.bpm} BPM'
+                                        : '${song.bpm}',
+                                    style: muted,
                                   ),
-                                ),
-                                child: Text(
-                                  classification.name,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: classColor,
+                                if (song.hasYoutube)
+                                  Icon(
+                                    Icons.smart_display_outlined,
+                                    size: 15,
+                                    color: tones.muted,
+                                    semanticLabel: 'YouTube',
                                   ),
-                                ),
-                              ),
-                            if (song.bpm != null)
-                              Text(
-                                song.bpm is num
-                                    ? '${song.bpm} BPM'
-                                    : '${song.bpm}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontSize: 11,
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.5),
-                                ),
-                              ),
-                            if (song.hasYoutube)
-                              Icon(
-                                Icons.smart_display_outlined,
-                                size: 14,
-                                color: Colors.red.shade700,
-                              ),
+                                if (classification != null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          (classification.displayColor ??
+                                                  tones.brand)
+                                              .withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      classification.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
+                    if (keyBadge != null) ...[
+                      const SizedBox(width: 12),
+                      SerenoKeyChip(keyBadge),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          if (!isLast)
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: 16,
+              endIndent: 16,
+              color: tones.surface2,
+            ),
+        ],
       ),
     );
   }

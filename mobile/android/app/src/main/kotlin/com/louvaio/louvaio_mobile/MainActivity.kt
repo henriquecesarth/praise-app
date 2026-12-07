@@ -117,7 +117,7 @@ class MainActivity : FlutterActivity() {
 
                     val durations = call.argument<List<Number>>("durations")?.map { it.toDouble() } ?: emptyList()
 
-                    val bpm = (call.argument<Int>("bpm") ?: 80).coerceIn(40, 180)
+                    val bpm = (call.argument<Int>("bpm") ?: 80).coerceIn(40, 300)
 
                     val metronome = call.argument<Boolean>("metronome") ?: true
 

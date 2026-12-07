@@ -6,6 +6,8 @@ import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PAT
 import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Group, GroupRole, MinistrySubscriptionSummary } from './types';
 import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
+import './styles/home-schedules.css';
+import { LoadMoreSongs } from './components/LoadMoreSongs';
 import { FolderCard } from './components/FolderCard';
 import { ArtistCard } from './components/ArtistCard';
 import { FilterPopover } from './components/FilterPopover';
@@ -47,7 +49,7 @@ import { MobileAccountMenu } from './components/MobileAccountMenu';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { useRepertoireDialog } from './components/useRepertoireDialog';
 import { useThemePreference } from './theme/themePreference';
-import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, KeyRound, Building2, Sun, Moon } from 'lucide-react';
+import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, KeyRound, Building2, Sun, Moon, Folder as FolderIcon, Mic2, Music2 } from 'lucide-react';
 
 const MinistryAudioLibraryView = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
   (import.meta.env.DEV || import.meta.env.MODE === 'test')
@@ -164,6 +166,14 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SongFilters>({ originalKey: null, hasYoutube: null });
   const [showFilters, setShowFilters] = useState(false);
+  // Pages beyond the first one of the repertoire.
+  const [songsPage, setSongsPage] = useState(1);
+  // Total of the current search/filter result.
+  const [songsTotal, setSongsTotal] = useState(0);
+  const [songsCursor, setSongsCursor] = useState<string | null>(null);
+  const [songsHasMore, setSongsHasMore] = useState(false);
+  const [loadingMoreSongs, setLoadingMoreSongs] = useState(false);
+  const [moreSongsError, setMoreSongsError] = useState<string | null>(null);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
 
   // Modals & Action States
@@ -210,6 +220,7 @@ export default function App() {
   const artistsRequestRef = useRef<number>(0);
   const subscriptionRequestRef = useRef<number>(0);
   const isLocalOnlyRouteRef = useRef<boolean>(false);
+  const pendingMetaRef = useRef<string | null>(null);
   isLocalOnlyRouteRef.current = Boolean(routeState.isRehearsalPackages || routeState.module === 'vocal');
   const searchTimeoutRef = useRef<number | null>(null);
   const fetchedScheduleContextRef = useRef<string | null>(null);
@@ -316,6 +327,15 @@ export default function App() {
     void loadSchedules();
   }, [activeGroup, routeState.fromScheduleId, schedules, loadingSchedules]);
 
+  // Counts and classifications skipped on a local-only route are fetched on leaving it.
+  const isLocalOnlyRoute = Boolean(routeState.isRehearsalPackages || routeState.module === 'vocal');
+  useEffect(() => {
+    if (isLocalOnlyRoute || !activeGroup || pendingMetaRef.current !== activeGroup.id) return;
+    pendingMetaRef.current = null;
+    loadCounts(activeGroup.id);
+    loadClassifications(activeGroup.id);
+  }, [isLocalOnlyRoute, activeGroup]);
+
   const loadSubscription = async (minId: string) => {
     const reqId = ++subscriptionRequestRef.current;
     try {
@@ -328,6 +348,8 @@ export default function App() {
         if (!isLocalOnlyRouteRef.current) {
           loadCounts(minId);
           loadClassifications(minId);
+        } else {
+          pendingMetaRef.current = minId;
         }
       } else {
         ++songRequestRef.current;
@@ -351,6 +373,8 @@ export default function App() {
       if (!isLocalOnlyRouteRef.current) {
         loadCounts(minId);
         loadClassifications(minId);
+      } else {
+        pendingMetaRef.current = minId;
       }
     }
   };
@@ -569,6 +593,45 @@ export default function App() {
     }
   };
 
+  const songQuery = () => ({
+    search,
+    originalKey: filters.originalKey || undefined,
+    hasYoutube: filters.hasYoutube || undefined,
+    classificationId: filters.classificationId || undefined,
+  });
+
+  const loadMoreSongs = async () => {
+    if (!groupId || loadingSongs || loadingMoreSongs || !songsHasMore) return;
+    const requestedGroupId = groupId;
+    // Not incremented: a new search or filter does that and discards this page.
+    const requestId = songRequestRef.current;
+    const stale = () => activeGroupIdRef.current !== requestedGroupId || songRequestRef.current !== requestId;
+    setLoadingMoreSongs(true);
+    setMoreSongsError(null);
+    try {
+      const page = songsPage + 1;
+      // Listing advances by cursor; text search advances by page.
+      const result = await api.getSongs(requestedGroupId, {
+        ...songQuery(),
+        page,
+        ...(songsCursor ? { cursor: songsCursor } : {}),
+      });
+      if (stale()) return;
+      const known = new Set(songs.map((song) => song.id));
+      const added = result.songs.filter((song) => !known.has(song.id));
+      setSongs([...songs, ...added]);
+      setSongsPage(page);
+      setSongsTotal(result.totalCount);
+      setSongsCursor(result.nextCursor ?? null);
+      // A page with nothing new would otherwise be requested again forever.
+      setSongsHasMore(added.length > 0 && result.hasMore !== false && songs.length + added.length < result.totalCount);
+    } catch (err: any) {
+      if (!stale()) setMoreSongsError(err.message || 'Erro ao carregar mais músicas.');
+    } finally {
+      if (!stale()) setLoadingMoreSongs(false);
+    }
+  };
+
   const loadSongs = async () => {
     if (!groupId) {
       setSongs([]);
@@ -579,15 +642,17 @@ export default function App() {
     const requestId = ++songRequestRef.current;
     setLoadingSongs(true);
     setSongsError(null);
+    setSongsHasMore(false);
+    setLoadingMoreSongs(false);
+    setMoreSongsError(null);
     try {
-      const result = await api.getSongs(requestedGroupId, {
-        search,
-        originalKey: filters.originalKey || undefined,
-        hasYoutube: filters.hasYoutube || undefined,
-        classificationId: filters.classificationId || undefined,
-      });
+      const result = await api.getSongs(requestedGroupId, songQuery());
       if (activeGroupIdRef.current !== requestedGroupId || songRequestRef.current !== requestId) return;
       setSongs(result.songs);
+      setSongsPage(1);
+      setSongsTotal(result.totalCount);
+      setSongsCursor(result.nextCursor ?? null);
+      setSongsHasMore(result.songs.length > 0 && result.hasMore !== false && result.songs.length < result.totalCount);
       setCounts((prev) => ({ ...prev, songs: result.totalCount }));
     } catch (err: any) {
       if (activeGroupIdRef.current !== requestedGroupId || songRequestRef.current !== requestId) return;
@@ -860,7 +925,8 @@ export default function App() {
       return;
     }
     navigate(MODULE_PATHS[mainModule]);
-    loadSongs();
+    // Reloading would drop the pages the user had already scrolled through.
+    if (songsPage === 1 || songs.length === 0) loadSongs();
     loadFolders();
   };
 
@@ -1032,6 +1098,7 @@ export default function App() {
 
   const activeFilterCount = Number(Boolean(filters.originalKey)) + Number(Boolean(filters.hasYoutube)) + Number(Boolean(filters.classificationId));
   const hasActiveFilters = activeFilterCount > 0;
+  const addRepertoireLabel = activeTab === 'folders' ? 'Nova Pasta' : activeTab === 'artists' ? 'Novo Artista' : 'Nova Música';
 
   const toastContainer = toasts.length > 0 ? (
     <div className="toast-container" role="status" aria-live="polite">
@@ -1132,20 +1199,6 @@ export default function App() {
     );
   }
 
-  // Preserve offline exercises within a session already validated by the API.
-  if (routeState.module === 'vocal') {
-    return (
-      <>
-        <GlobalRehearsalAudioMiniPlayer
-          sessionController={rehearsalSession}
-          onOpenLoadedSong={handleOpenLoadedRehearsalSong}
-        />
-        <VocalExercisePlayer />
-        {toastContainer}
-      </>
-    );
-  }
-
   if (routeState.isRehearsalPackages) {
     return (
       <>
@@ -1163,6 +1216,8 @@ export default function App() {
       </>
     );
   }
+
+  const isVocal = routeState.module === 'vocal';
 
   const handlePresenceSaved = (updatedSchedule: any) => {
     setSchedules((prev) => prev.map((s) => (s.id === updatedSchedule.id ? updatedSchedule : s)));
@@ -1232,8 +1287,8 @@ export default function App() {
 
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Module Header Bar; Início and Escalas draw their own title. */}
-        {!(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules')) && !selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {/* Module Header Bar; Início, Escalas and Repertório draw their own title. */}
+        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire')) && !selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1254,6 +1309,8 @@ export default function App() {
 
         {/* View contents wrapper */}
         <div className="app-container" style={{ flex: 1, maxWidth: 'none', margin: 0 }}>
+          {/* Needs no ministry: it keeps working offline in a session the API already validated. */}
+          {isVocal && <VocalExercisePlayer headerActions={headerActions} />}
           {detailLoading && (routeState.songId || routeState.folderId || routeState.scheduleId) && (
             <div className="detail-state-overlay" role="status" aria-live="polite">
               <div className="shimmer detail-loading-line" />
@@ -1340,7 +1397,7 @@ export default function App() {
             />
           )}
 
-          {!selectedSong && !selectedFolder && !activeGroup && (
+          {!isVocal && !selectedSong && !selectedFolder && !activeGroup && (
             <div className="empty-state" style={{ minHeight: '240px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '28px 20px' }}>
               <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>👥</div>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>Nenhum Ministério Selecionado</h2>
@@ -1358,7 +1415,7 @@ export default function App() {
             </div>
           )}
 
-          {!selectedSong && !selectedFolder && activeGroup && (
+          {!isVocal && !selectedSong && !selectedFolder && activeGroup && (
             <main style={{ position: 'relative' }}>
               <RestrictedBanner
                 summary={subscriptionSummary}
@@ -1407,39 +1464,42 @@ export default function App() {
                 />
               )}
               {mainModule === 'repertoire' && (
-                <div className="repertoire-subnav-bar">
-                  <div className="repertoire-heading"><h1>Repertório</h1><span>{activeGroup?.name}</span></div>
-                  <nav className="tab-bar">
-                    <button
-                      className={`tab-btn ${activeTab === 'songs' ? 'active' : ''}`}
-                      onClick={() => setActiveTab('songs')}
-                    >
-                      Músicas <span className="badge-count">{counts.songs}</span>
-                    </button>
-                    <button
-                      className={`tab-btn ${activeTab === 'folders' ? 'active' : ''}`}
-                      onClick={() => setActiveTab('folders')}
-                    >
-                      Pastas <span className="badge-count">{counts.folders}</span>
-                    </button>
-                    <button
-                      className={`tab-btn ${activeTab === 'artists' ? 'active' : ''}`}
-                      onClick={() => setActiveTab('artists')}
-                    >
-                      Artistas <span className="badge-count">{counts.artists}</span>
-                    </button>
+                <div className="lv-page lv-page--narrow repertoire-page">
+                  <header className="lv-head">
+                    <div className="lv-head__titles"><h1 className="lv-title">Repertório</h1></div>
+                    <div className="lv-head__actions">
+                      {userRole === 'admin' && (
+                        <button
+                          type="button"
+                          className="lv-btn lv-btn--icon repertoire-add"
+                          onClick={handleFABClick}
+                          title={addRepertoireLabel}
+                          aria-label={addRepertoireLabel}
+                        >
+                          <Plus size={20} strokeWidth={1.8} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="lv-head__account">{headerActions}</div>
+                  </header>
+                  <nav className="repertoire-tabs" aria-label="Seções do repertório">
+                    {([['songs', 'Músicas', counts.songs], ['folders', 'Pastas', counts.folders], ['artists', 'Artistas', counts.artists]] as const).map(([tab, label, count]) => (
+                      <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                        {label} <span className="repertoire-tabs__count">{count}</span>
+                      </button>
+                    ))}
                   </nav>
                 </div>
               )}
               {mainModule === 'repertoire' && activeTab === 'songs' && (
-                <>
+                <div className="lv-page lv-page--narrow repertoire-page repertoire-page--body">
                   <div className="search-filter-row">
                     <div className="search-wrapper">
                       <Search size={18} className="search-icon" />
                       <input
                         type="text"
                         aria-label="Buscar músicas"
-                        placeholder="Buscar músicas..."
+                        placeholder="Buscar música, artista ou letra"
                         className="search-input"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
@@ -1472,10 +1532,14 @@ export default function App() {
                   </div>
 
                   <div className="repertoire-filter-chips" aria-label="Filtros ativos">
+                    {classifications.length > 0 && <button type="button" aria-pressed={!filters.classificationId} onClick={() => setFilters(prev => ({ ...prev, classificationId: null }))}>Todas</button>}
                     {filters.originalKey && <button type="button" aria-pressed="true" onClick={() => setFilters(prev => ({ ...prev, originalKey: null }))}>Tom: {filters.originalKey} ×</button>}
                     {filters.hasYoutube && <button type="button" aria-pressed="true" onClick={() => setFilters(prev => ({ ...prev, hasYoutube: null }))}>Com YouTube ×</button>}
                     {classifications.map(item => <button type="button" key={item.id} aria-pressed={filters.classificationId === item.id} onClick={() => setFilters(prev => ({ ...prev, classificationId: prev.classificationId === item.id ? null : item.id }))}>{item.name}</button>)}
                   </div>
+                  {!loadingSongs && !songsError && songs.length > 0 && (
+                    <span className="lv-muted">{songsTotal} {songsTotal === 1 ? 'música' : 'músicas'}</span>
+                  )}
                   {loadingSongs ? (
                     <div className="songs-list">
                       <div className="shimmer song-card-shimmer" />
@@ -1485,14 +1549,17 @@ export default function App() {
                   ) : songsError ? (
                     <div className="empty-state" role="alert"><p>{songsError}</p><button className="btn btn-secondary" onClick={() => loadSongs()}>Tentar novamente</button></div>
                   ) : songs.length > 0 ? (
-                    <div className="songs-list">
-                      {songs.map((song) => (
-                        <SongCard key={song.id} song={song} classifications={classifications} onTap={() => handleSelectSong(song)} />
-                      ))}
-                    </div>
+                    <>
+                      <div className="songs-list repertoire-list">
+                        {songs.map((song) => (
+                          <SongCard key={song.id} song={song} classifications={classifications} onTap={() => handleSelectSong(song)} />
+                        ))}
+                      </div>
+                      {songsHasMore && <LoadMoreSongs loading={loadingMoreSongs} error={moreSongsError} onLoadMore={loadMoreSongs} />}
+                    </>
                   ) : (
                     <div className="empty-state">
-                      <div className="empty-icon">🎵</div>
+                      <Music2 size={32} strokeWidth={1.8} aria-hidden="true" />
                       <div className="empty-title">Nenhuma música encontrada</div>
                       <div className="empty-desc">
                         {search || hasActiveFilters
@@ -1501,18 +1568,11 @@ export default function App() {
                       </div>
                     </div>
                   )}
-
-                  {userRole === 'admin' && (
-                    <button className="extended-fab" onClick={handleFABClick}>
-                      <Plus size={20} />
-                      Nova Música
-                    </button>
-                  )}
-                </>
+                </div>
               )}
 
               {mainModule === 'repertoire' && activeTab === 'folders' && (
-                <>
+                <div className="lv-page lv-page--narrow repertoire-page repertoire-page--body">
                   {loadingFolders ? (
                     <div className="folders-grid">
                       <div className="shimmer folder-card-shimmer" />
@@ -1535,23 +1595,17 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="empty-state">
-                      <div className="empty-icon">📁</div>
+                      <FolderIcon size={32} strokeWidth={1.8} aria-hidden="true" />
                       <div className="empty-title">Nenhuma pasta cadastrada</div>
                       <div className="empty-desc">Crie pastas para organizar os momentos do culto.</div>
                     </div>
                   )}
 
-                  {userRole === 'admin' && (
-                    <button className="extended-fab" onClick={handleFABClick}>
-                      <Plus size={20} />
-                      Nova Pasta
-                    </button>
-                  )}
-                </>
+                </div>
               )}
 
               {mainModule === 'repertoire' && activeTab === 'artists' && (
-                <>
+                <div className="lv-page lv-page--narrow repertoire-page repertoire-page--body">
                   {loadingArtists ? (
                     <div className="artists-list">
                       <div className="shimmer song-card-shimmer" />
@@ -1575,19 +1629,13 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="empty-state">
-                      <div className="empty-icon">🎤</div>
+                      <Mic2 size={32} strokeWidth={1.8} aria-hidden="true" />
                       <div className="empty-title">Nenhum artista cadastrado</div>
                       <div className="empty-desc">Cadastre cantores ou ministérios de referência.</div>
                     </div>
                   )}
 
-                  {userRole === 'admin' && (
-                    <button className="extended-fab" onClick={handleFABClick}>
-                      <Plus size={20} />
-                      Novo Artista
-                    </button>
-                  )}
-                </>
+                </div>
               )}
 
               {mainModule === 'cifrador' && (

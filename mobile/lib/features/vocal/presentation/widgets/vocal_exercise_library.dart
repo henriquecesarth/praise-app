@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../../app/theme/app_theme.dart';
 import '../../domain/vocal_exercise.dart';
 
 enum VocalLibraryCategoryFilter {
@@ -15,6 +17,8 @@ enum VocalLibraryCategoryFilter {
 }
 
 class VocalExerciseLibrary extends StatefulWidget {
+  /// Estimated time of the progression with the current range and tempo.
+  final String Function(VocalExercise exercise)? durationLabel;
   final List<VocalExercise> catalogExercises;
   final List<VocalExercise> customExercises;
   final String selectedExerciseId;
@@ -30,6 +34,7 @@ class VocalExerciseLibrary extends StatefulWidget {
 
   const VocalExerciseLibrary({
     super.key,
+    this.durationLabel,
     required this.catalogExercises,
     required this.customExercises,
     required this.selectedExerciseId,
@@ -104,19 +109,21 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
 
   List<VocalExercise> get _filteredExercises {
     final query = _searchController.text.trim().toLowerCase();
-    return _allExercises.where((exercise) {
-      if (_activeCategory == VocalLibraryCategoryFilter.meus) {
-        if (!exercise.isCustom) return false;
-      } else if (_activeCategory != VocalLibraryCategoryFilter.todos) {
-        if (exercise.category.value != _activeCategory.id) return false;
-      }
-      if (query.isNotEmpty) {
-        final inTitle = exercise.title.toLowerCase().contains(query);
-        final inDesc = exercise.description.toLowerCase().contains(query);
-        if (!inTitle && !inDesc) return false;
-      }
-      return true;
-    }).toList(growable: false);
+    return _allExercises
+        .where((exercise) {
+          if (_activeCategory == VocalLibraryCategoryFilter.meus) {
+            if (!exercise.isCustom) return false;
+          } else if (_activeCategory != VocalLibraryCategoryFilter.todos) {
+            if (exercise.category.value != _activeCategory.id) return false;
+          }
+          if (query.isNotEmpty) {
+            final inTitle = exercise.title.toLowerCase().contains(query);
+            final inDesc = exercise.description.toLowerCase().contains(query);
+            if (!inTitle && !inDesc) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
   }
 
   void _expandLibrary() {
@@ -195,10 +202,10 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
 
     return Card(
       key: const ValueKey('vocal_exercise_library_panel'),
+      margin: EdgeInsets.zero,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(AppShape.list),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -215,10 +222,12 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Biblioteca de Exercícios',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    const Text(
+                      'Catálogo',
+                      style: TextStyle(
+                        fontFamily: AppFonts.display,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 19,
                       ),
                     ),
                     Text(
@@ -348,14 +357,16 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                     builder: (context, boxConstraints) {
                       final columnsCount =
                           (isTabletLandscape && boxConstraints.maxWidth >= 560)
-                              ? 2
-                              : 1;
+                          ? 2
+                          : 1;
                       return ListView.separated(
                         key: const PageStorageKey<String>(
-                            'vocal_library_scroll'),
+                          'vocal_library_scroll',
+                        ),
                         controller: _listScrollController,
                         shrinkWrap: true,
-                        itemCount: (filtered.length + columnsCount - 1) ~/
+                        itemCount:
+                            (filtered.length + columnsCount - 1) ~/
                             columnsCount,
                         separatorBuilder: (_, __) =>
                             SizedBox(height: isTabletLandscape ? 10 : 8),
@@ -385,7 +396,7 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                                   exercise: leftExercise,
                                   isSelected:
                                       leftExercise.id ==
-                                          widget.selectedExerciseId,
+                                      widget.selectedExerciseId,
                                 ),
                               ),
                               const SizedBox(width: 14),
@@ -394,7 +405,8 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                                     ? _buildExerciseCard(
                                         context,
                                         exercise: rightExercise,
-                                        isSelected: rightExercise.id ==
+                                        isSelected:
+                                            rightExercise.id ==
                                             widget.selectedExerciseId,
                                       )
                                     : const SizedBox.shrink(),
@@ -406,6 +418,24 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                     },
                   ),
                 ),
+              if (widget.isAuthenticated &&
+                  _activeCategory != VocalLibraryCategoryFilter.meus) ...[
+                const SizedBox(height: 8),
+                ListTile(
+                  key: const ValueKey('vocal_my_exercises_row'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  title: const Text('Meus exercícios'),
+                  subtitle: const Text('Criados por você'),
+                  // No number while it is unknown (loading or failed).
+                  trailing: widget.isLoadingCustom ||
+                          widget.customErrorMessage != null
+                      ? const Icon(Icons.chevron_right)
+                      : Text('${counts[VocalLibraryCategoryFilter.meus]}'),
+                  onTap: () => setState(
+                    () => _activeCategory = VocalLibraryCategoryFilter.meus,
+                  ),
+                ),
+              ],
             ],
           ],
         ),
@@ -606,7 +636,10 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '${exercise.notes.length} notas',
+                        [
+                          '${exercise.notes.length} notas',
+                          widget.durationLabel?.call(exercise) ?? '',
+                        ].where((part) => part.isNotEmpty).join(' · '),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

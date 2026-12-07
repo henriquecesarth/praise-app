@@ -106,7 +106,7 @@ class SampledPianoMixerTest {
 
     @Test
     fun testSequencesAcrossBpmRange() {
-        for (testBpm in listOf(40, 80, 120, 180)) {
+        for (testBpm in listOf(40, 80, 120, 180, 300)) {
             val mixer = SampledPianoMixer(
                 bank = bank,
                 notes = listOf(60, 64, 67, -1, 72),

@@ -35,7 +35,7 @@ async function expectNoHorizontalOverflow(page: Page) {
       const isDecorative = htmlElement.closest('[aria-hidden="true"]') !== null;
       if (!isRendered || isClosedDetailsContent || isDecorative || (rect.left >= -1 && rect.right <= viewportWidth + 1)) return [];
 
-      const localScroller = htmlElement.closest('.tab-bar, .schedule-tabs-wrapper, .lyrics-box');
+      const localScroller = htmlElement.closest('.tab-bar, .schedule-tabs-wrapper, .lyrics-box, .vocal-keyboard-wrapper');
       if (localScroller) {
         const scroller = localScroller as HTMLElement;
         const scrollerRect = scroller.getBoundingClientRect();
@@ -378,7 +378,7 @@ test('Phase C Blockers 2 & 3: M21 vocal exercises are reachable on mobile and Cu
   expect(dashBox!.height).toBeGreaterThanOrEqual(44);
   await dashboardVocalBtn.click();
   await expect(page).toHaveURL('/exercicios-vocais');
-  await expect(page.getByRole('heading', { level: 1, name: /Exercícios vocais/i })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Aquecimento vocal/i })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   // Blocker 2 entry 2: Ministry menu item
@@ -435,6 +435,14 @@ test('Phase C Blockers 2 & 3: M21 vocal exercises are reachable on mobile and Cu
     expect(item.found, `Missing element ${item.sel}`).toBe(true);
     expect(item.contrast, `Unreadable contrast for ${item.sel}: fg=${item.fg} on bg=${item.bg}`).toBeGreaterThanOrEqual(4.5);
   }
+
+  // The save button must receive the tap, not the bottom navigation under it.
+  const save = dialog.getByRole('button', { name: /Criar exercício|Salvar alterações/ });
+  await save.scrollIntoViewIfNeeded();
+  expect(await save.evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.x + box.width / 2, box.bottom - 4));
+  })).toBe(true);
 
   await page.getByRole('button', { name: 'Fechar editor' }).click();
   await expect(dialog).toBeHidden();

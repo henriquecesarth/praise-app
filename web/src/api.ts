@@ -1391,11 +1391,13 @@ export const api = {
       originalKey?: string;
       artistId?: string;
       hasYoutube?: boolean;
+      /** Without a search term the backend only advances by cursor. */
+      cursor?: string;
       page?: number;
       limit?: number;
     },
     signal?: AbortSignal,
-  ): Promise<{ songs: Song[]; totalCount: number }> => {
+  ): Promise<{ songs: Song[]; totalCount: number; nextCursor?: string | null; hasMore?: boolean }> => {
     const queryParams = new URLSearchParams();
     if (filters?.search) queryParams.append('search', filters.search);
     if (filters?.classificationId) queryParams.append('classification_id', filters.classificationId);
@@ -1404,6 +1406,7 @@ export const api = {
     if (filters?.hasYoutube !== undefined && filters?.hasYoutube !== null) {
       queryParams.append('has_youtube', String(filters.hasYoutube));
     }
+    if (filters?.cursor) queryParams.append('cursor', filters.cursor);
     if (filters?.page) queryParams.append('page', String(filters.page));
     if (filters?.limit) queryParams.append('limit', String(filters.limit));
 
@@ -1412,10 +1415,12 @@ export const api = {
       headers: getHeaders(),
       signal,
     });
-    const result = await handleResponse<{ data: any[]; total: number }>(response);
+    const result = await handleResponse<{ data: any[]; total: number; nextCursor?: string | null; hasMore?: boolean }>(response);
     return {
       songs: (result.data || []).map(mapSongFromApi),
       totalCount: result.total || 0,
+      nextCursor: result.nextCursor,
+      hasMore: result.hasMore,
     };
   },
 

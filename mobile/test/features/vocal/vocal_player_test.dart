@@ -151,6 +151,8 @@ void main() {
       );
 
       // Filter by Descendentes (11 total: vocal-25, vocal-31..vocal-40)
+      await tester.ensureVisible(find.byKey(const ValueKey('vocal_category_filter_descendente')));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('vocal_category_filter_descendente')),
       );
@@ -169,6 +171,8 @@ void main() {
       );
 
       // Select vocal-40 -> library auto-collapses into compact summary
+      await tester.ensureVisible(find.byKey(const ValueKey('vocal_exercise_card_vocal-40')));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('vocal_exercise_card_vocal-40')),
       );
@@ -189,6 +193,10 @@ void main() {
       );
 
       // Reopen via "Trocar exercício" -> search and category filter preserved
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('vocal_library_expand_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('vocal_library_expand_button')));
       await tester.pumpAndSettle();
       expect(
@@ -201,6 +209,10 @@ void main() {
       );
 
       // Manual collapse via "Recolher"
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('vocal_library_collapse_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('vocal_library_collapse_button')),
       );
@@ -355,14 +367,17 @@ void main() {
       expect(find.text('Andamento: 80 BPM'), findsOneWidget);
       expect(find.text('Extensão vocal: Dó3 a Dó6'), findsOneWidget);
 
-      // Optional piano keyboard starts hidden, toggles on tap
+      // The piano keyboard starts shown; the button hides and shows it
+      expect(
+        find.byKey(const ValueKey('vocal_piano_keyboard')),
+        findsOneWidget,
+      );
+      final toggle = find.byKey(const ValueKey('vocal_toggle_keyboard_button'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('vocal_piano_keyboard')), findsNothing);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('vocal_toggle_keyboard_button')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('vocal_toggle_keyboard_button')),
-      );
+      await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('vocal_piano_keyboard')),
@@ -442,14 +457,6 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: VocalPlayerScreen()));
 
-      // Show optional piano keyboard
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('vocal_toggle_keyboard_button')),
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('vocal_toggle_keyboard_button')),
-      );
-      await tester.pumpAndSettle();
 
       final startButton = find.byKey(const ValueKey('vocal_start_button'));
       await tester.ensureVisible(startButton);
@@ -960,11 +967,9 @@ void main() {
         }
 
         if (s.keyboard) {
-          final toggleKeyboard = find.byKey(
-            const ValueKey('vocal_toggle_keyboard_button'),
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('vocal_piano_keyboard')),
           );
-          await tester.ensureVisible(toggleKeyboard);
-          await tester.tap(toggleKeyboard);
           await tester.pumpAndSettle();
           expect(
             tester.takeException(),
@@ -1415,12 +1420,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final toggleBtn = find.byKey(
-          const ValueKey('vocal_toggle_keyboard_button'),
-        );
-        await tester.ensureVisible(toggleBtn);
-        await tester.tap(toggleBtn);
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(
           find.byKey(const ValueKey('vocal_piano_keyboard')),

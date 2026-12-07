@@ -57,7 +57,7 @@ import UIKit
     case "playSequence":
       let rawNotes = (args?["notes"] as? [NSNumber])?.map { $0.intValue } ?? []
       let rawDurations = (args?["durations"] as? [NSNumber])?.map { $0.doubleValue } ?? []
-      let bpm = ((args?["bpm"] as? NSNumber)?.intValue ?? 80).clamped(to: 40...220)
+      let bpm = ((args?["bpm"] as? NSNumber)?.intValue ?? 80).clamped(to: 40...300)
       let metronome = (args?["metronome"] as? Bool) ?? true
       let sid = sessionId ?? 0
 

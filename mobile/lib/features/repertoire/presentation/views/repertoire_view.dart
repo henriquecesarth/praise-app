@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../../ministry_context/presentation/widgets/ministry_switcher_sheet.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../domain/artist.dart';
 import '../../domain/repertoire_folder.dart';
 import '../../domain/song_detail.dart';
@@ -111,7 +114,14 @@ class _FolderFormDialogState extends State<_FolderFormDialog> {
 class RepertoireView extends ConsumerStatefulWidget {
   final String? ministryId;
 
-  const RepertoireView({super.key, required this.ministryId});
+  /// Shell actions (notifications) shown beside the screen title.
+  final List<Widget> headerActions;
+
+  const RepertoireView({
+    super.key,
+    required this.ministryId,
+    this.headerActions = const [],
+  });
 
   @override
   ConsumerState<RepertoireView> createState() => _RepertoireViewState();
@@ -151,11 +161,17 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
   void _load() {
     final ministryId = widget.ministryId;
     if (ministryId == null) return;
-    ref.read(repertoireListNotifierProvider.notifier).loadForMinistry(ministryId);
+    ref
+        .read(repertoireListNotifierProvider.notifier)
+        .loadForMinistry(ministryId);
     if (_activeTab == _RepertoireTab.folders) {
-      ref.read(repertoireFoldersNotifierProvider.notifier).loadFolders(ministryId);
+      ref
+          .read(repertoireFoldersNotifierProvider.notifier)
+          .loadFolders(ministryId);
     } else if (_activeTab == _RepertoireTab.artists) {
-      ref.read(repertoireArtistsNotifierProvider.notifier).loadArtists(ministryId);
+      ref
+          .read(repertoireArtistsNotifierProvider.notifier)
+          .loadArtists(ministryId);
     }
   }
 
@@ -165,9 +181,13 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
     final ministryId = widget.ministryId;
     if (ministryId == null) return;
     if (tab == _RepertoireTab.folders) {
-      ref.read(repertoireFoldersNotifierProvider.notifier).loadFolders(ministryId);
+      ref
+          .read(repertoireFoldersNotifierProvider.notifier)
+          .loadFolders(ministryId);
     } else if (tab == _RepertoireTab.artists) {
-      ref.read(repertoireArtistsNotifierProvider.notifier).loadArtists(ministryId);
+      ref
+          .read(repertoireArtistsNotifierProvider.notifier)
+          .loadArtists(ministryId);
     }
   }
 
@@ -193,9 +213,7 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
     if (ministryId == null) return;
 
     final created = await Navigator.of(context).push<SongDetail>(
-      MaterialPageRoute(
-        builder: (_) => SongFormScreen(ministryId: ministryId),
-      ),
+      MaterialPageRoute(builder: (_) => SongFormScreen(ministryId: ministryId)),
     );
 
     if (created != null && mounted) {
@@ -205,7 +223,10 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
     }
   }
 
-  Future<void> _promptCreateFolder(BuildContext context, String ministryId) async {
+  Future<void> _promptCreateFolder(
+    BuildContext context,
+    String ministryId,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final created = await _showFolderFormDialog(context);
 
@@ -225,7 +246,10 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
     );
   }
 
-  Future<void> _promptCreateArtist(BuildContext context, String ministryId) async {
+  Future<void> _promptCreateArtist(
+    BuildContext context,
+    String ministryId,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final nameController = TextEditingController();
     final artistName = await showDialog<String>(
@@ -266,9 +290,7 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
         .createArtist(ministryId, artistName);
     if (!mounted) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(err ?? 'Artista "$artistName" cadastrado.'),
-      ),
+      SnackBar(content: Text(err ?? 'Artista "$artistName" cadastrado.')),
     );
   }
 
@@ -296,34 +318,33 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
       );
     }
 
-    Widget? fab;
+    Widget? addButton;
     if (isAdmin) {
       if (_activeTab == _RepertoireTab.songs) {
-        fab = FloatingActionButton.extended(
+        addButton = _HeaderAddButton(
           key: const ValueKey('repertoire_add_song_fab'),
+          tooltip: 'Nova música',
           onPressed: () => _openCreateSong(context),
-          icon: const Icon(Icons.add),
-          label: const Text('Nova música'),
         );
       } else if (_activeTab == _RepertoireTab.folders) {
         final foldersState = ref.watch(repertoireFoldersNotifierProvider);
         if (foldersState.selectedFolder == null) {
-          fab = FloatingActionButton.extended(
+          addButton = _HeaderAddButton(
             key: const ValueKey('repertoire_add_folder_fab'),
+            tooltip: 'Nova pasta',
             onPressed: () => _promptCreateFolder(context, ministryId),
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: const Text('Nova pasta'),
           );
         }
       } else {
-        fab = FloatingActionButton.extended(
+        addButton = _HeaderAddButton(
           key: const ValueKey('repertoire_add_artist_fab'),
+          tooltip: 'Novo artista',
           onPressed: () => _promptCreateArtist(context, ministryId),
-          icon: const Icon(Icons.person_add_outlined),
-          label: const Text('Novo artista'),
         );
       }
     }
+
+    final selected = ministryState.selectedMinistry;
 
     return Scaffold(
       body: SafeArea(
@@ -333,25 +354,47 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  padding: EdgeInsets.fromLTRB(
+                    isWide ? 24 : 16,
+                    12,
+                    isWide ? 24 : 16,
+                    0,
+                  ),
+                  child: SerenoScreenHeader(
+                    eyebrow: selected?.id == ministryId ? selected?.name : null,
+                    onEyebrowTap: ministryState.availableMinistries.length > 1
+                        ? () => MinistrySwitcherSheet.show(context)
+                        : null,
+                    title: 'Repertório',
+                    actions: [
+                      ...widget.headerActions,
+                      if (addButton != null) addButton,
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    isWide ? 24 : 16,
+                    12,
+                    isWide ? 24 : 16,
+                    0,
+                  ),
                   child: SizedBox(
                     width: double.infinity,
                     child: SegmentedButton<_RepertoireTab>(
                       key: const ValueKey('repertoire_section_tabs'),
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: _RepertoireTab.songs,
-                          icon: Icon(Icons.queue_music_outlined, size: 18),
                           label: Text('Músicas'),
                         ),
                         ButtonSegment(
                           value: _RepertoireTab.folders,
-                          icon: Icon(Icons.folder_outlined, size: 18),
                           label: Text('Pastas'),
                         ),
                         ButtonSegment(
                           value: _RepertoireTab.artists,
-                          icon: Icon(Icons.person_outline, size: 18),
                           label: Text('Artistas'),
                         ),
                       ],
@@ -374,7 +417,10 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                       child: TextButton.icon(
                         key: const ValueKey('open_ministry_audio_library'),
                         onPressed: () => context.push('/ministry-audio'),
-                        icon: const Icon(Icons.library_music_outlined, size: 18),
+                        icon: const Icon(
+                          Icons.library_music_outlined,
+                          size: 18,
+                        ),
                         label: const Text('Biblioteca de Áudio'),
                       ),
                     ),
@@ -383,6 +429,7 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                 if (_activeTab == _RepertoireTab.songs) ...[
                   // Search bar and Classification chips
                   _SearchAndFilterHeader(
+                    horizontalPadding: isWide ? 24 : 16,
                     searchController: _searchController,
                     state: state,
                     onSearchChanged: (val) {
@@ -409,7 +456,9 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                       builder: (context) {
                         if (!isMatchingMinistry ||
                             (state.isLoading && state.songs.isEmpty)) {
-                          return const Center(child: CircularProgressIndicator());
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
                         }
 
                         if (state.error != null && state.songs.isEmpty) {
@@ -447,12 +496,15 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                           child: ListView.builder(
                             controller: _scrollController,
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isWide ? 24 : 16,
-                              vertical: 12,
+                            padding: EdgeInsets.fromLTRB(
+                              isWide ? 24 : 16,
+                              4,
+                              isWide ? 24 : 16,
+                              24,
                             ),
                             itemCount:
-                                state.songs.length + (state.isLoadingMore ? 1 : 0),
+                                state.songs.length +
+                                (state.isLoadingMore ? 1 : 0),
                             itemBuilder: (context, index) {
                               if (index == state.songs.length) {
                                 return const Padding(
@@ -461,8 +513,9 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                                     child: SizedBox(
                                       width: 24,
                                       height: 24,
-                                      child:
-                                          CircularProgressIndicator(strokeWidth: 2),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -471,6 +524,8 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                               final song = state.songs[index];
                               return SongCard(
                                 song: song,
+                                isFirst: index == 0,
+                                isLast: index == state.songs.length - 1,
                                 onTap: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
@@ -512,7 +567,6 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
           ),
         ),
       ),
-      floatingActionButton: fab,
     );
   }
 }
@@ -583,9 +637,7 @@ class _FoldersTabContent extends ConsumerWidget {
         );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(err ?? 'Pasta "${edited.name}" atualizada.'),
-      ),
+      SnackBar(content: Text(err ?? 'Pasta "${edited.name}" atualizada.')),
     );
   }
 
@@ -662,7 +714,8 @@ class _FoldersTabContent extends ConsumerWidget {
     final foldersState = ref.watch(repertoireFoldersNotifierProvider);
     final isMatching = foldersState.ministryId == ministryId;
 
-    if (!isMatching || (foldersState.isLoading && foldersState.folders.isEmpty)) {
+    if (!isMatching ||
+        (foldersState.isLoading && foldersState.folders.isEmpty)) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -703,7 +756,9 @@ class _FoldersTabContent extends ConsumerWidget {
                 ),
                 if (isAdmin) ...[
                   IconButton(
-                    key: ValueKey('repertoire_folder_detail_edit_${selected.id}'),
+                    key: ValueKey(
+                      'repertoire_folder_detail_edit_${selected.id}',
+                    ),
                     tooltip: 'Editar pasta',
                     onPressed: foldersState.isMutating
                         ? null
@@ -739,77 +794,79 @@ class _FoldersTabContent extends ConsumerWidget {
             child: foldersState.isLoadingDetail
                 ? const Center(child: CircularProgressIndicator())
                 : foldersState.detailError != null
-                    ? _ErrorState(
-                        message: foldersState.detailError!,
-                        onRetry: () => ref
-                            .read(repertoireFoldersNotifierProvider.notifier)
-                            .openFolder(ministryId, selected.id),
-                      )
-                    : selected.songs.isEmpty
-                        ? const _CenteredInfo(
-                            icon: Icons.folder_open_outlined,
-                            message: 'Nenhuma música nesta pasta ainda.',
-                          )
-                        : ListView.builder(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isWide ? 24 : 16,
-                              vertical: 8,
+                ? _ErrorState(
+                    message: foldersState.detailError!,
+                    onRetry: () => ref
+                        .read(repertoireFoldersNotifierProvider.notifier)
+                        .openFolder(ministryId, selected.id),
+                  )
+                : selected.songs.isEmpty
+                ? const _CenteredInfo(
+                    icon: Icons.folder_open_outlined,
+                    message: 'Nenhuma música nesta pasta ainda.',
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isWide ? 24 : 16,
+                      vertical: 8,
+                    ),
+                    itemCount: selected.songs.length,
+                    itemBuilder: (_, idx) {
+                      final song = selected.songs[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: SongCard(
+                                song: song,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => SongDetailView(
+                                        ministryId: ministryId,
+                                        songId: song.id,
+                                        initialTitle: song.title,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
-                            itemCount: selected.songs.length,
-                            itemBuilder: (_, idx) {
-                              final song = selected.songs[idx];
-                              return Row(
-                                children: [
-                                  Expanded(
-                                    child: SongCard(
-                                      song: song,
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => SongDetailView(
-                                              ministryId: ministryId,
-                                              songId: song.id,
-                                              initialTitle: song.title,
-                                            ),
-                                          ),
-                                        );
+                            if (isAdmin)
+                              IconButton(
+                                key: ValueKey(
+                                  'remove_song_from_folder_${song.id}',
+                                ),
+                                tooltip: 'Remover da pasta',
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: foldersState.isMutating
+                                    ? null
+                                    : () async {
+                                        final err = await ref
+                                            .read(
+                                              repertoireFoldersNotifierProvider
+                                                  .notifier,
+                                            )
+                                            .removeSongFromFolder(
+                                              ministryId,
+                                              selected.id,
+                                              song.id,
+                                            );
+                                        if (err != null && context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(content: Text(err)),
+                                          );
+                                        }
                                       },
-                                    ),
-                                  ),
-                                  if (isAdmin)
-                                    IconButton(
-                                      key: ValueKey(
-                                        'remove_song_from_folder_${song.id}',
-                                      ),
-                                      tooltip: 'Remover da pasta',
-                                      icon: const Icon(
-                                        Icons.remove_circle_outline,
-                                      ),
-                                      onPressed: foldersState.isMutating
-                                          ? null
-                                          : () async {
-                                              final err = await ref
-                                                  .read(
-                                                    repertoireFoldersNotifierProvider
-                                                        .notifier,
-                                                  )
-                                                  .removeSongFromFolder(
-                                                    ministryId,
-                                                    selected.id,
-                                                    song.id,
-                                                  );
-                                              if (err != null && context.mounted) {
-                                                ScaffoldMessenger.of(context)
-                                                    .showSnackBar(
-                                                  SnackBar(content: Text(err)),
-                                                );
-                                              }
-                                            },
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       );
@@ -863,7 +920,9 @@ class _FoldersTabContent extends ConsumerWidget {
                           style: theme.textTheme.labelMedium,
                         ),
                         IconButton(
-                          key: ValueKey('repertoire_folder_edit_button_${folder.id}'),
+                          key: ValueKey(
+                            'repertoire_folder_edit_button_${folder.id}',
+                          ),
                           tooltip: 'Editar pasta',
                           icon: const Icon(Icons.edit_outlined),
                           onPressed: () =>
@@ -971,8 +1030,9 @@ class _ArtistsTabContent extends ConsumerWidget {
                   : null,
               isDense: true,
               filled: true,
-              fillColor:
-                  theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+              fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.4,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -1055,7 +1115,41 @@ class _ArtistsTabContent extends ConsumerWidget {
   }
 }
 
+/// Square brand button beside the title, only rendered for managers.
+class _HeaderAddButton extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _HeaderAddButton({
+    super.key,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: IconButton.filled(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: const Icon(Icons.add),
+        style: IconButton.styleFrom(
+          minimumSize: const Size.square(AppShape.minTouchTarget),
+          backgroundColor: isDark ? AppColors.darkAccent : AppColors.green,
+          foregroundColor: isDark ? AppColors.darkOnAccent : AppColors.cream,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SearchAndFilterHeader extends StatelessWidget {
+  final double horizontalPadding;
   final TextEditingController searchController;
   final RepertoireListState state;
   final ValueChanged<String> onSearchChanged;
@@ -1063,6 +1157,7 @@ class _SearchAndFilterHeader extends StatelessWidget {
   final ValueChanged<String?> onSelectClassification;
 
   const _SearchAndFilterHeader({
+    required this.horizontalPadding,
     required this.searchController,
     required this.state,
     required this.onSearchChanged,
@@ -1072,20 +1167,44 @@ class _SearchAndFilterHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasSearchText = searchController.text.isNotEmpty;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.15),
-            width: 1,
-          ),
+    Widget chip({
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+      Color? dot,
+    }) {
+      final selectedText = isDark ? AppColors.darkOnAccent : AppColors.cream;
+      return FilterChip(
+        selected: selected,
+        showCheckmark: false,
+        label: Text(label),
+        avatar: dot == null
+            ? null
+            : CircleAvatar(radius: 5, backgroundColor: dot),
+        onSelected: (_) => onTap(),
+        backgroundColor: tones.surface2,
+        selectedColor: isDark ? AppColors.darkAccent : AppColors.green,
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          color: selected
+              ? selectedText
+              : Theme.of(context).colorScheme.onSurface,
         ),
-      ),
+      );
+    }
+
+    final hasResults =
+        !state.isLoading && state.error == null && state.songs.isNotEmpty;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1094,23 +1213,27 @@ class _SearchAndFilterHeader extends StatelessWidget {
             controller: searchController,
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Buscar música por título, artista ou letra...',
+              hintText: 'Buscar música, artista ou letra',
               prefixIcon: const Icon(Icons.search, size: 20),
               suffixIcon: hasSearchText
                   ? IconButton(
+                      tooltip: 'Limpar busca',
                       icon: const Icon(Icons.clear, size: 18),
                       onPressed: onClearSearch,
                     )
                   : null,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
-                vertical: 12,
+                vertical: 14,
               ),
               filled: true,
-              fillColor: theme.colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.4),
+              fillColor: tones.card,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -1120,41 +1243,36 @@ class _SearchAndFilterHeader extends StatelessWidget {
           if (state.availableClassifications.isNotEmpty) ...[
             const SizedBox(height: 8),
             SizedBox(
-              height: 38,
+              height: 48,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: state.availableClassifications.length + 1,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   if (index == 0) {
-                    final isAllSelected =
-                        state.selectedClassificationId == null;
-                    return FilterChip(
-                      selected: isAllSelected,
-                      label: const Text('Todos'),
-                      onSelected: (_) => onSelectClassification(null),
-                      showCheckmark: false,
+                    return chip(
+                      label: 'Todas',
+                      selected: state.selectedClassificationId == null,
+                      onTap: () => onSelectClassification(null),
                     );
                   }
 
                   final item = state.availableClassifications[index - 1];
-                  final isSelected = state.selectedClassificationId == item.id;
-                  final itemColor = item.displayColor;
-
-                  return FilterChip(
-                    selected: isSelected,
-                    label: Text(item.name),
-                    avatar: itemColor != null
-                        ? CircleAvatar(
-                            radius: 5,
-                            backgroundColor: itemColor,
-                          )
-                        : null,
-                    onSelected: (_) => onSelectClassification(item.id),
-                    showCheckmark: false,
+                  return chip(
+                    label: item.name,
+                    selected: state.selectedClassificationId == item.id,
+                    dot: item.displayColor,
+                    onTap: () => onSelectClassification(item.id),
                   );
                 },
               ),
+            ),
+          ],
+          if (hasResults) ...[
+            const SizedBox(height: 4),
+            Text(
+              state.total == 1 ? '1 música' : '${state.total} músicas',
+              style: TextStyle(fontSize: 12, color: tones.muted),
             ),
           ],
         ],
@@ -1167,10 +1285,7 @@ class _EmptyState extends StatelessWidget {
   final bool isFiltered;
   final VoidCallback onClearFilters;
 
-  const _EmptyState({
-    required this.isFiltered,
-    required this.onClearFilters,
-  });
+  const _EmptyState({required this.isFiltered, required this.onClearFilters});
 
   @override
   Widget build(BuildContext context) {

@@ -247,14 +247,11 @@
 }
 
 .vocal-btn-play {
-  background-color: var(--action-primary-bg, var(--primary-color)) !important;
-  color: var(--text-on-accent, #ffffff) !important;
-  border: 1px solid transparent !important;
   min-width: 180px;
 }
 
-.vocal-btn-play:hover:not(:disabled) {
-  background-color: var(--action-primary-hover, var(--primary-hover)) !important;
+.vocal-exercise-container .vocal-transport-bar .btn.vocal-btn-play:hover:not(:disabled) {
+  background: #F5C2A8;
 }
 
 .vocal-btn-pause {
@@ -1226,7 +1223,8 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 1000;
+  /* Above the bottom navigation, which is also 1000 and comes later. */
+  z-index: 1200;
   backdrop-filter: blur(2px);
 }
 
@@ -1545,3 +1543,58 @@
     transform: translateY(0);
   }
 }
+
+/* ── Direção "Sereno" (docs/design/mockups/Vocal.dc.html) ───────────── */
+.vocal-exercise-container { --vx-brand: var(--sereno-brand); background: transparent; min-height: 0; max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 12px 32px; gap: 20px; }
+.dark .vocal-exercise-container { --vx-brand: var(--dusk-brand); }
+.vocal-exercise-container .vocal-header { margin: 0; padding: 0; border: 0; gap: 4px; }
+.vocal-exercise-container .vocal-back-btn { align-self: flex-start; min-height: var(--touch-target-min); padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text-secondary); }
+.vocal-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vocal-account { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.vocal-exercise-container .vocal-title-area { align-items: flex-start; text-align: left; gap: 4px; min-width: 0; }
+.vocal-exercise-container .vocal-title { font-family: var(--font-display); font-weight: 400; font-size: 2rem; line-height: 1.15; letter-spacing: 0; }
+.vocal-exercise-container .vocal-subtitle { margin: 0; font-size: 0.875rem; color: var(--text-secondary); }
+
+.vocal-exercise-container .vocal-monitor-card { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 20px; border: 0; border-radius: 24px; background: var(--vx-brand); color: #F5EFE6; box-shadow: none; }
+.vocal-exercise-container .vocal-monitor-header { padding: 0; border: 0; background: transparent; }
+.vocal-card-eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #C9D6CE; }
+.vocal-card-exercise { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1.25; color: #F5EFE6; overflow-wrap: anywhere; }
+.vocal-card-range { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 0.8125rem; color: #C9D6CE; font-variant-numeric: tabular-nums; }
+.vocal-exercise-container .vocal-card-range .vocal-range-summary { color: inherit; font-size: inherit; }
+.vocal-exercise-container .vocal-monitor-display { min-height: 56px; padding: 8px; border: 0; border-radius: 14px; background: rgba(245, 239, 230, 0.08); }
+.vocal-exercise-container .vocal-active-note-name { color: #F5EFE6; font-size: 2.5rem; }
+.vocal-exercise-container .vocal-note-idle-box { flex-direction: row; gap: 8px; }
+.vocal-exercise-container .vocal-idle-text,
+.vocal-exercise-container .vocal-idle-icon { color: #C9D6CE; }
+.vocal-exercise-container .vocal-idle-text { font-size: 0.875rem; font-weight: 500; }
+.vocal-exercise-container .vocal-live-status-line { margin: 0; color: #C9D6CE; }
+.vocal-exercise-container .vocal-transport-bar { padding: 0; border: 0; background: transparent; display: flex; flex-wrap: wrap; gap: 10px; }
+.vocal-exercise-container .vocal-transport-bar .btn { width: auto; border-radius: 14px; border: 1px solid rgba(245, 239, 230, 0.3); background: transparent; color: #F5EFE6; box-shadow: none; }
+.vocal-exercise-container .vocal-transport-bar .btn.vocal-btn-play { flex: 1 0 100%; justify-content: center; min-height: 48px; border: 0; background: #E9A07F; color: #0B1612; font-weight: 600; }
+.vocal-exercise-container .vocal-transport-bar .vocal-btn-pause,
+.vocal-exercise-container .vocal-transport-bar .vocal-btn-stop,
+.vocal-exercise-container .vocal-transport-bar .vocal-btn-toggle-keyboard { flex: 1 1 auto; justify-content: center; }
+.vocal-exercise-container .vocal-transport-bar .vocal-btn-adjust { width: 48px; min-width: 48px; padding: 0; justify-content: center; }
+.vocal-btn-adjust svg { flex-shrink: 0; }
+.vocal-exercise-container .vocal-transport-bar .btn:focus-visible { outline: 2px solid #E9A07F; outline-offset: 2px; }
+@media (min-width: 768px) {
+  .vocal-exercise-container { padding: 16px 32px 32px; }
+  .vocal-exercise-container .vocal-title { font-size: 2.5rem; }
+  .vocal-exercise-container .vocal-transport-bar .btn.vocal-btn-play { flex: 1 1 140px; min-width: 0; }
+  .vocal-exercise-container .vocal-transport-bar .vocal-btn-pause,
+  .vocal-exercise-container .vocal-transport-bar .vocal-btn-stop,
+  .vocal-exercise-container .vocal-transport-bar .vocal-btn-toggle-keyboard { flex: 0 0 auto; }
+}
+
+.vocal-exercise-container .vocal-card,
+.vocal-exercise-container .vocal-keyboard-card { margin: 0; border: 0; border-radius: var(--shape-list); box-shadow: none; }
+.vocal-exercise-container .vocal-library-card .vocal-card-title { font-family: var(--font-display); font-weight: 600; font-size: 1.1875rem; }
+.vocal-exercise-container .vocal-cards-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.vocal-exercise-container .vocal-exercise-card { border: 0; border-bottom: 1px solid var(--surface-variant); border-radius: 0; background: transparent; box-shadow: none; transform: none; padding: 10px 8px; gap: 4px; }
+.vocal-exercise-container .vocal-exercise-card:hover { background: var(--surface-variant); transform: none; box-shadow: none; }
+.vocal-exercise-container .vocal-exercise-card.is-selected { border-radius: var(--shape-control); background: var(--surface-variant); box-shadow: inset 3px 0 0 var(--vx-brand); }
+.vocal-exercise-container .vocal-exercise-card-title { font-size: 0.9375rem; font-weight: 500; }
+.vocal-exercise-container .vocal-exercise-card-desc { font-size: 0.75rem; }
+.vocal-mine-title { grid-column: 1 / -1; margin: 16px 8px 4px; font-family: var(--font-display); font-weight: 600; font-size: 1.1875rem; color: var(--text-primary); }
+.vocal-exercise-container .vocal-settings-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 0; }
+.vocal-exercise-container .vocal-badge-offline { align-self: flex-start; margin: 0; }

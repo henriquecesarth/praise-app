@@ -263,7 +263,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Buscar música por título, artista ou letra...'),
+      expect(find.text('Buscar música, artista ou letra'),
           findsOneWidget);
       expect(find.text('Repertório Vazio'), findsOneWidget);
     });
@@ -281,7 +281,7 @@ void main() {
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Todos'), findsOneWidget);
+      expect(find.text('Todas'), findsOneWidget);
       expect(find.text('Louvor'), findsOneWidget);
       expect(find.text('Adoração'), findsOneWidget);
     });
@@ -311,6 +311,12 @@ void main() {
       expect(find.text('Adhemar de Campos'), findsOneWidget);
       expect(find.text('Ruja o Leão'), findsOneWidget);
       expect(find.byType(SongCard), findsNWidgets(2));
+      expect(find.text('2 músicas'), findsOneWidget);
+      expect(find.text('Repertório'), findsOneWidget);
+      // Only the ends of the list are rounded: the rows form one surface.
+      final cards = tester.widgetList<SongCard>(find.byType(SongCard)).toList();
+      expect((cards.first.isFirst, cards.first.isLast), (true, false));
+      expect((cards.last.isFirst, cards.last.isLast), (false, true));
     });
 
     testWidgets('searching filters songs and clearing search restores list',

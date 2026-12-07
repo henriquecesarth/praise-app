@@ -12,6 +12,7 @@ import '../domain/vocal_catalog.dart';
 import '../domain/vocal_exercise.dart';
 import 'controllers/vocal_exercise_controller.dart';
 import 'widgets/custom_exercise_editor_sheet.dart';
+import '../../../app/theme/app_theme.dart';
 import 'widgets/piano_keyboard.dart';
 import 'widgets/vocal_exercise_library.dart';
 
@@ -56,7 +57,7 @@ class _VocalPlayerScreenContentState
   bool _paused = false;
   bool _ready = false;
   bool _completed = false;
-  bool _showKeyboard = false;
+  bool _showKeyboard = true;
   double _volume = 1.0;
   double _lastNonZeroVolume = 1.0;
   int _runId = 0;
@@ -309,11 +310,23 @@ class _VocalPlayerScreenContentState
     var elapsedMs = 0;
     var inFlight = false;
 
-    _previewPollTimer = Timer.periodic(
-      const Duration(milliseconds: 50),
-      (timer) async {
-        elapsedMs += 50;
-        if (!mounted || runId != _runId || elapsedMs >= maxPreviewMs) {
+    _previewPollTimer = Timer.periodic(const Duration(milliseconds: 50), (
+      timer,
+    ) async {
+      elapsedMs += 50;
+      if (!mounted || runId != _runId || elapsedMs >= maxPreviewMs) {
+        if (_previewPollTimer == timer) {
+          _finishPreview();
+        } else {
+          timer.cancel();
+        }
+        return;
+      }
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        final pos = await _invokeMap('position', {'sessionId': runId});
+        if (!mounted || runId != _runId || pos == null) {
           if (_previewPollTimer == timer) {
             _finishPreview();
           } else {
@@ -321,34 +334,21 @@ class _VocalPlayerScreenContentState
           }
           return;
         }
-        if (inFlight) return;
-        inFlight = true;
-        try {
-          final pos = await _invokeMap('position', {'sessionId': runId});
-          if (!mounted || runId != _runId || pos == null) {
-            if (_previewPollTimer == timer) {
-              _finishPreview();
-            } else {
-              timer.cancel();
-            }
-            return;
+        final state = pos['state'] as String?;
+        if (state == 'completed' ||
+            state == 'stopped' ||
+            state == 'error' ||
+            state == 'idle') {
+          if (_previewPollTimer == timer) {
+            _finishPreview();
+          } else {
+            timer.cancel();
           }
-          final state = pos['state'] as String?;
-          if (state == 'completed' ||
-              state == 'stopped' ||
-              state == 'error' ||
-              state == 'idle') {
-            if (_previewPollTimer == timer) {
-              _finishPreview();
-            } else {
-              timer.cancel();
-            }
-          }
-        } finally {
-          inFlight = false;
         }
-      },
-    );
+      } finally {
+        inFlight = false;
+      }
+    });
 
     await completer.future;
   }
@@ -693,7 +693,9 @@ class _VocalPlayerScreenContentState
     required ValueChanged<int?>? onChanged,
   }) {
     final theme = Theme.of(context);
-    final disabledTextColor = theme.colorScheme.onSurface.withValues(alpha: 0.78);
+    final disabledTextColor = theme.colorScheme.onSurface.withValues(
+      alpha: 0.78,
+    );
     return InputDecorator(
       decoration: InputDecoration(
         labelText: label,
@@ -732,10 +734,7 @@ class _VocalPlayerScreenContentState
           ),
           items: [
             for (final note in notes)
-              DropdownMenuItem(
-                value: note.midi,
-                child: Text(note.label),
-              ),
+              DropdownMenuItem(value: note.midi, child: Text(note.label)),
           ],
           onChanged: onChanged,
         ),
@@ -762,40 +761,21 @@ class _VocalPlayerScreenContentState
       midiHigh: _midiHigh,
     );
 
+    final preset = vocalRangePresets
+        .where((p) => p.minMidi == _midiLow && p.maxMidi == _midiHigh)
+        .firstOrNull;
+
     final leftCards = <Widget>[
-      // 1. Collapsible Visual Exercise Library (M21-UX1)
-      RepaintBoundary(
-        child: VocalExerciseLibrary(
-          catalogExercises: vocalExercises,
-          customExercises: customState.exercises,
-          selectedExerciseId: exercise.id,
-          isAuthenticated: authState.isAuthenticated,
-          isLoadingCustom: customState.isLoading,
-          customErrorMessage: customState.failure?.message,
-          onRetryLoadCustom: authState.user?.id != null
-              ? () => ref
-                    .read(customVocalExercisesNotifierProvider.notifier)
-                    .loadForUser(authState.user!.id, force: true)
-              : null,
-          onSelectExercise: (selected) {
-            _stop();
-            setState(() {
-              _selectedExerciseId = selected.id;
-              _completed = false;
-            });
-          },
-          onCreateCustom: () =>
-              _openCustomModal(CustomExerciseEditorMode.create),
-          onEditCustom: (target) =>
-              _openCustomModal(CustomExerciseEditorMode.edit, target),
-          onDuplicateExercise: (target) =>
-              _openCustomModal(CustomExerciseEditorMode.duplicate, target),
-          onDeleteCustom: _confirmDeleteCustomExercise,
+      Text(
+        'Sua extensão: ${preset == null ? '' : '${preset.label} · '}'
+        '${midiLabel(_midiLow)} a ${midiLabel(_midiHigh)}',
+        key: const ValueKey('vocal_range_subtitle'),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
       const SizedBox(height: 12),
-
-      // 2. Scoped Real-Time Active Note Monitor & Optional Synchronized Keyboard
+      // 1. Scoped Real-Time Active Note Monitor & Optional Synchronized Keyboard
       RepaintBoundary(
         child: AnimatedBuilder(
           animation: _monitorSignal,
@@ -835,6 +815,39 @@ class _VocalPlayerScreenContentState
               ],
             );
           },
+        ),
+      ),
+      const SizedBox(height: 12),
+      // 2. Collapsible Visual Exercise Library (M21-UX1)
+      RepaintBoundary(
+        child: VocalExerciseLibrary(
+          catalogExercises: vocalExercises,
+          customExercises: customState.exercises,
+          selectedExerciseId: exercise.id,
+          durationLabel: (item) =>
+              progressionLabel(item, _midiLow, _midiHigh, _bpm),
+          isAuthenticated: authState.isAuthenticated,
+          isLoadingCustom: customState.isLoading,
+          customErrorMessage: customState.failure?.message,
+          onRetryLoadCustom: authState.user?.id != null
+              ? () => ref
+                    .read(customVocalExercisesNotifierProvider.notifier)
+                    .loadForUser(authState.user!.id, force: true)
+              : null,
+          onSelectExercise: (selected) {
+            _stop();
+            setState(() {
+              _selectedExerciseId = selected.id;
+              _completed = false;
+            });
+          },
+          onCreateCustom: () =>
+              _openCustomModal(CustomExerciseEditorMode.create),
+          onEditCustom: (target) =>
+              _openCustomModal(CustomExerciseEditorMode.edit, target),
+          onDuplicateExercise: (target) =>
+              _openCustomModal(CustomExerciseEditorMode.duplicate, target),
+          onDeleteCustom: _confirmDeleteCustomExercise,
         ),
       ),
       const SizedBox(height: 12),
@@ -971,7 +984,22 @@ class _VocalPlayerScreenContentState
         : math.max(96.0, availableForAppAndBar);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aquecimento vocal')),
+      appBar: AppBar(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
+        title: const Text(
+          'Aquecimento vocal',
+          style: TextStyle(
+            fontFamily: AppFonts.display,
+            fontWeight: FontWeight.w400,
+            fontSize: 28,
+          ),
+        ),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
@@ -1042,6 +1070,26 @@ class _UiSignal extends ChangeNotifier {
   void ping() => notifyListeners();
 }
 
+/// Estimated length of one full progression, with the one-beat breath between
+/// phrases. Empty when the exercise does not fit the range.
+String progressionLabel(
+  VocalExercise exercise,
+  int midiLow,
+  int midiHigh,
+  int bpm,
+) {
+  if (!exercise.fitsRange(midiLow: midiLow, midiHigh: midiHigh)) return '';
+  final (low, high) = exercise.transposeBounds(
+    midiLow: midiLow,
+    midiHigh: midiHigh,
+  );
+  final repetitions = high - low + 1;
+  if (repetitions < 1) return '';
+  final phrase = exercise.noteDurations.fold<double>(0, (sum, v) => sum + v);
+  final seconds = (repetitions * phrase + repetitions - 1) * 60 / bpm;
+  return '${math.max(1, (seconds / 60).round())} min';
+}
+
 enum _VocalMonitorStatus { ready, playing, paused, completed }
 
 class _VocalNoteMonitorCard extends StatelessWidget {
@@ -1071,56 +1119,113 @@ class _VocalNoteMonitorCard extends StatelessWidget {
     required this.onToggleKeyboard,
   });
 
+  /// Dark scheme over the brand green, used inside the card in both themes.
+  ThemeData _heroTheme(ThemeData base) {
+    final brand = base.brightness == Brightness.dark
+        ? AppColors.darkBrand
+        : AppColors.green;
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.green,
+          brightness: Brightness.dark,
+        ).copyWith(
+          surface: brand,
+          onSurface: AppColors.cream,
+          onSurfaceVariant: AppColors.onBrandSecondary,
+          surfaceContainerHighest: const Color(0xFF3A5A4C),
+          primary: AppColors.accentOnBrand,
+          onPrimary: StudioColors.background,
+          primaryContainer: const Color(0xFF6B4A39),
+          secondaryContainer: const Color(0xFF3F6252),
+        );
+    return base.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: scheme,
+      dividerColor: AppColors.onBrandSecondary,
+      textTheme: base.textTheme.apply(
+        bodyColor: AppColors.cream,
+        displayColor: AppColors.cream,
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.cream,
+          minimumSize: const Size(0, AppShape.minTouchTarget),
+          side: BorderSide(color: AppColors.cream.withValues(alpha: 0.3)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: _heroTheme(Theme.of(context)),
+    child: Builder(builder: _buildCard),
+  );
+
+  Widget _buildCard(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final (statusLabel, statusIcon, pillBg, pillFg, pillBorder) =
-        switch (status) {
-          _VocalMonitorStatus.playing => (
-            'Tocando',
-            Icons.graphic_eq,
-            isDark ? const Color(0xFF1A3A2C) : const Color(0xFFE1EFE8),
-            isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
-            isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
-          ),
-          _VocalMonitorStatus.paused => (
-            'Pausa',
-            Icons.pause_circle_outline,
-            isDark ? const Color(0xFF3E2914) : const Color(0xFFFEF3E2),
-            isDark ? const Color(0xFFF5B874) : const Color(0xFF92400E),
-            isDark ? const Color(0xFFF5B874) : const Color(0xFFD97706),
-          ),
-          _VocalMonitorStatus.completed => (
-            'Concluído',
-            Icons.check_circle_outline,
-            isDark ? const Color(0xFF17362A) : const Color(0xFFE6F4EA),
-            isDark ? const Color(0xFF7CC4A4) : const Color(0xFF0F5132),
-            isDark ? const Color(0xFF529E7D) : const Color(0xFF198754),
-          ),
-          _VocalMonitorStatus.ready => (
-            'Pronto',
-            Icons.music_note_outlined,
-            theme.colorScheme.surfaceContainerHighest,
-            theme.colorScheme.onSurfaceVariant,
-            theme.dividerColor.withValues(alpha: 0.45),
-          ),
-        };
+    final phrase = exercise.notesAt(stepTranspose);
+    final (
+      statusLabel,
+      statusIcon,
+      pillBg,
+      pillFg,
+      pillBorder,
+    ) = switch (status) {
+      _VocalMonitorStatus.playing => (
+        'Tocando',
+        Icons.graphic_eq,
+        isDark ? const Color(0xFF1A3A2C) : const Color(0xFFE1EFE8),
+        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
+        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
+      ),
+      _VocalMonitorStatus.paused => (
+        'Pausa',
+        Icons.pause_circle_outline,
+        isDark ? const Color(0xFF3E2914) : const Color(0xFFFEF3E2),
+        isDark ? const Color(0xFFF5B874) : const Color(0xFF92400E),
+        isDark ? const Color(0xFFF5B874) : const Color(0xFFD97706),
+      ),
+      _VocalMonitorStatus.completed => (
+        'Concluído',
+        Icons.check_circle_outline,
+        isDark ? const Color(0xFF17362A) : const Color(0xFFE6F4EA),
+        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF0F5132),
+        isDark ? const Color(0xFF529E7D) : const Color(0xFF198754),
+      ),
+      _VocalMonitorStatus.ready => (
+        'Pronto',
+        Icons.music_note_outlined,
+        theme.colorScheme.surfaceContainerHighest,
+        theme.colorScheme.onSurfaceVariant,
+        theme.dividerColor.withValues(alpha: 0.45),
+      ),
+    };
 
     final displayBg = switch (status) {
-      _VocalMonitorStatus.playing => theme.colorScheme.primaryContainer
-          .withValues(alpha: isDark ? 0.45 : 0.35),
-      _VocalMonitorStatus.paused =>
-        Colors.amber.withValues(alpha: isDark ? 0.14 : 0.12),
-      _VocalMonitorStatus.completed => theme.colorScheme.secondaryContainer
-          .withValues(alpha: isDark ? 0.38 : 0.42),
+      _VocalMonitorStatus.playing =>
+        theme.colorScheme.primaryContainer.withValues(
+          alpha: isDark ? 0.45 : 0.35,
+        ),
+      _VocalMonitorStatus.paused => Colors.amber.withValues(
+        alpha: isDark ? 0.14 : 0.12,
+      ),
+      _VocalMonitorStatus.completed =>
+        theme.colorScheme.secondaryContainer.withValues(
+          alpha: isDark ? 0.38 : 0.42,
+        ),
       _VocalMonitorStatus.ready =>
         theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
     };
 
     final displayBorder = switch (status) {
-      _VocalMonitorStatus.playing =>
-        theme.colorScheme.primary.withValues(alpha: 0.55),
+      _VocalMonitorStatus.playing => theme.colorScheme.primary.withValues(
+        alpha: 0.55,
+      ),
       _VocalMonitorStatus.paused => pillBorder.withValues(alpha: 0.55),
       _VocalMonitorStatus.completed => pillBorder.withValues(alpha: 0.55),
       _VocalMonitorStatus.ready => theme.dividerColor.withValues(alpha: 0.3),
@@ -1179,13 +1284,12 @@ class _VocalNoteMonitorCard extends StatelessWidget {
 
     return Card(
       key: const ValueKey('vocal_monitor_card'),
+      color: theme.colorScheme.surface,
+      margin: EdgeInsets.zero,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.25)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1204,7 +1308,9 @@ class _VocalNoteMonitorCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: pillBg,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: pillBorder.withValues(alpha: 0.6)),
+                    border: Border.all(
+                      color: pillBorder.withValues(alpha: 0.6),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1247,14 +1353,27 @@ class _VocalNoteMonitorCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               exercise.title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontSize: 24,
+                height: 1.25,
+                color: AppColors.cream,
               ),
             ),
             if (exercise.description.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
                 exercise.description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (phrase.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                '${midiLabel(phrase.reduce(math.min))} → '
+                '${midiLabel(phrase.reduce(math.max))}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -1425,8 +1544,7 @@ class _VocalTempoCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (locked)
-                  _LockedSettingBadge(theme: theme),
+                if (locked) _LockedSettingBadge(theme: theme),
               ],
             ),
             const SizedBox(height: 10),
@@ -1441,8 +1559,9 @@ class _VocalTempoCard extends StatelessWidget {
                     selected: bpm == preset,
                     showCheckmark: true,
                     selectedColor: locked
-                        ? theme.colorScheme.primaryContainer
-                            .withValues(alpha: 0.85)
+                        ? theme.colorScheme.primaryContainer.withValues(
+                            alpha: 0.85,
+                          )
                         : null,
                     side: BorderSide(
                       color: bpm == preset
@@ -1473,11 +1592,13 @@ class _VocalTempoCard extends StatelessWidget {
               slider: true,
               child: Slider(
                 min: 40,
-                max: 160,
-                divisions: 24,
+                max: 300,
+                divisions: 52,
                 value: bpm.toDouble(),
                 label: '$bpm BPM',
-                onChanged: locked ? null : (value) => onSelectBpm(value.round()),
+                onChanged: locked
+                    ? null
+                    : (value) => onSelectBpm(value.round()),
               ),
             ),
             const Divider(height: 12),
@@ -1605,8 +1726,9 @@ class _VocalRangeCard extends StatelessWidget {
                         selected: isSelected,
                         showCheckmark: true,
                         selectedColor: locked
-                            ? theme.colorScheme.primaryContainer
-                                .withValues(alpha: 0.85)
+                            ? theme.colorScheme.primaryContainer.withValues(
+                                alpha: 0.85,
+                              )
                             : null,
                         side: BorderSide(
                           color: isSelected
@@ -1638,8 +1760,7 @@ class _VocalRangeCard extends StatelessWidget {
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
-                final scaledFont =
-                    MediaQuery.textScalerOf(context).scale(14.0);
+                final scaledFont = MediaQuery.textScalerOf(context).scale(14.0);
                 final stackVertically =
                     constraints.maxWidth < 340 || scaledFont > 17.5;
                 if (stackVertically) {
@@ -1772,8 +1893,7 @@ class _VocalProgressionCard extends StatelessWidget {
             const SizedBox(height: 10),
             LayoutBuilder(
               builder: (context, constraints) {
-                final scaledFont =
-                    MediaQuery.textScalerOf(context).scale(14.0);
+                final scaledFont = MediaQuery.textScalerOf(context).scale(14.0);
                 final sideBySide =
                     constraints.maxWidth >= 420 && scaledFont <= 16.8;
                 final ascendingTile = _VocalProgressionOptionTile(
