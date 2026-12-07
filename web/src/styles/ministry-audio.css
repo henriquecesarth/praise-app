@@ -1,0 +1,149 @@
+/* Importar multitrack — direção "Sereno" (docs/design/mockups/Importar.dc.html). */
+
+.lv-import {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  max-width: 720px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+.lv-import__back { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--text-secondary); }
+.lv-import__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+.lv-import__subtitle { margin: 4px 0 0; font-size: 0.875rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.lv-import__fields { display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 0; margin: 0; padding: 0; }
+.lv-import__scope { display: grid; }
+.lv-import__check { display: flex; align-items: center; gap: 8px; min-height: var(--touch-target-min); }
+
+.lv-import__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--shape-control);
+  background: var(--sereno-success-bg);
+  color: var(--sereno-success-text);
+  font-size: 0.8125rem;
+}
+.dark .lv-import__summary { background: var(--dusk-success-bg); color: var(--dusk-success-text); }
+.lv-import__summary span { flex: 1; min-width: 0; }
+
+.lv-import__tracks { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lv-import__track {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 2px solid transparent;
+  border-radius: var(--shape-control);
+  background: var(--surface-color);
+}
+.lv-import__track--target { border-color: var(--action-primary-bg); }
+.lv-import__dot {
+  --dot: var(--border-strong);
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--dot);
+}
+.lv-import__dot[data-instrument="vocals"] { --dot: var(--inst-light-vocals); }
+.lv-import__dot[data-instrument="drums"] { --dot: var(--inst-light-drums); }
+.lv-import__dot[data-instrument="bass"] { --dot: var(--inst-light-bass); }
+.lv-import__dot[data-instrument="acoustic"] { --dot: var(--inst-light-acoustic); }
+.lv-import__dot[data-instrument="electric"] { --dot: var(--inst-light-electric); }
+.lv-import__dot[data-instrument="keys"] { --dot: var(--inst-light-keys); }
+.lv-import__dot[data-instrument="click"] { --dot: var(--inst-light-click); }
+.lv-import__dot[data-instrument="guide"] { --dot: var(--inst-light-guide); }
+.dark .lv-import__dot[data-instrument="vocals"] { --dot: var(--inst-vocals); }
+.dark .lv-import__dot[data-instrument="drums"] { --dot: var(--inst-drums); }
+.dark .lv-import__dot[data-instrument="bass"] { --dot: var(--inst-bass); }
+.dark .lv-import__dot[data-instrument="acoustic"] { --dot: var(--inst-acoustic); }
+.dark .lv-import__dot[data-instrument="electric"] { --dot: var(--inst-electric); }
+.dark .lv-import__dot[data-instrument="keys"] { --dot: var(--inst-keys); }
+.dark .lv-import__dot[data-instrument="click"] { --dot: var(--inst-click); }
+.dark .lv-import__dot[data-instrument="guide"] { --dot: var(--inst-guide); }
+
+.lv-import__name { display: flex; flex-direction: column; min-width: 0; }
+.lv-import__name input {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.lv-import__name input:hover:not(:disabled) { border-color: var(--border-strong); }
+.lv-import__file { padding: 0 9px; font-size: 0.75rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.lv-import__handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  color: var(--text-secondary);
+  cursor: grab;
+}
+.lv-import__track-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+
+.lv-import__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  padding: 0 14px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--shape-control);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lv-import__add:focus-within { outline: 2px solid var(--action-primary-bg); outline-offset: 2px; }
+.lv-import__hint { margin: 0; font-size: 0.8125rem; color: var(--text-secondary); }
+/* Andamento e erro ficam no rodapé fixo, junto do botão que os causou. */
+.lv-import__footer > p,
+.lv-import__error { flex-basis: 100%; margin: 0; }
+.lv-import__error {
+  max-height: 30vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: var(--shape-control);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.lv-import__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--bg-color);
+}
+.lv-import__publish {
+  flex: 1 1 220px;
+  min-height: var(--button-height-mobile);
+  background: var(--sereno-brand);
+  color: var(--sereno-on-brand);
+}
+.dark .lv-import__publish { background: var(--dusk-accent); color: var(--dusk-on-accent); }
+/* No celular a barra inferior é fixa (some no detalhe da música): o rodapé encosta acima dela. */
+@media (max-width: 767px) {
+  body:has(.bottom-nav) .lv-import__footer { bottom: calc(64px + max(8px, var(--safe-area-bottom))); }
+}

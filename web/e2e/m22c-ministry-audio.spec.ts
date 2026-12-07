@@ -121,7 +121,7 @@ test('administrador publica uma multitrack de oito MP3 e outro membro a reproduz
       name: `Hino-${instrument}-G major-120bpm-440hz.mp3`, mimeType: 'audio/mpeg', buffer: mp3(index + 1),
     })));
     for (const [index, [, name]] of exported.entries()) await expect(page.getByTestId(`audio-track-name-${index}`)).toHaveValue(name);
-    const publish = page.getByRole('button', { name: 'Publicar gravação' });
+    const publish = page.getByRole('button', { name: 'Publicar para o ministério' });
     await expect(publish).toBeDisabled();
     await page.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }).check();
     await publish.click();

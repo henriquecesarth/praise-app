@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Check, ChevronLeft, GripVertical } from 'lucide-react';
 import { api, getFriendlyErrorMessage } from '../api';
 import {
   MAX_MINISTRY_TRACKS,
@@ -7,9 +8,11 @@ import {
   type MinistryAudioMetadata,
   type MinistryAudioTrackReservation,
 } from '../audio/ministry-audio-contract';
-import { describeMultitrackFiles } from '../audio/multitrack-files';
-import { TRACK_NAME_SUGGESTIONS, suggestTrackName, uniqueTrackName } from '../audio/multitrack-names';
-import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_FIELD, AUDIO_FORM_INPUT, AudioMetadataFields, clearPublicationKey, getPublicationKey, publicationStorageKey, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+import { describeMultitrackFiles, inspectTrackFile, summarizeTracks, type TrackFileInfo } from '../audio/multitrack-files';
+import { TRACK_NAME_SUGGESTIONS, suggestTrackName, trackInstrument, uniqueTrackName } from '../audio/multitrack-names';
+import { AudioMetadataFields, clearPublicationKey, getPublicationKey, publicationStorageKey, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+import '../styles/home-schedules.css';
+import '../styles/ministry-audio.css';
 
 interface TrackEntry {
   key: number;
@@ -46,6 +49,10 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
   const [ended, setEnded] = useState(false);
   const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<ReturnType<typeof summarizeTracks>>(null);
+  const [dropTarget, setDropTarget] = useState<number | null>(null);
+  const dragged = useRef<number | null>(null);
+  const inspected = useRef(new Map<File, Promise<TrackFileInfo | null>>());
   const nextKey = useRef(0);
   const inFlight = useRef(false);
   const runId = useRef(0);
@@ -67,11 +74,39 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
     setTracks(next);
   }
 
-  function moveTrack(index: number, offset: -1 | 1) {
+  function moveTrack(from: number, to: number) {
     const next = [...tracks];
-    [next[index], next[index + offset]] = [next[index + offset]!, next[index]!];
+    next.splice(to, 0, ...next.splice(from, 1));
     setTracks(next);
   }
+
+  function dropOn(index: number) {
+    const from = tracks.findIndex((track) => track.key === dragged.current);
+    dragged.current = null;
+    setDropTarget(null);
+    if (from >= 0 && from !== index && !busy && !locked) moveTrack(from, index);
+  }
+
+  // The preview line depends on which files are chosen, not on their order or names.
+  const fileSet = tracks.map((track) => track.key).sort((a, b) => a - b).join(',');
+  useEffect(() => {
+    let live = true;
+    setSummary(null);
+    void (async () => {
+      const infos = [];
+      for (const { file } of tracks) {
+        let info = inspected.current.get(file);
+        if (!info) {
+          info = inspectTrackFile(file);
+          inspected.current.set(file, info);
+        }
+        infos.push(await info);
+        if (!live) return;
+      }
+      setSummary(summarizeTracks(infos));
+    })();
+    return () => { live = false; };
+  }, [fileSet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,30 +186,103 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
     setError(locked ? 'Envio cancelado. Use “Retomar publicação” para continuar com os mesmos arquivos.' : 'Envio cancelado. Nada foi publicado.');
   }
 
+  const totalMiB = (tracks.reduce((sum, track) => sum + track.file.size, 0) / (1024 * 1024)).toFixed(1);
+  const scopeLabel = !song ? '' : !versionChoice ? song.version.name : wholeSong ? 'música inteira' : `versão ${song.version.name}`;
+
   return (
-    <form className={AUDIO_CARD} onSubmit={publish} aria-label="Publicar multitrack">
-      <h3 className="text-lg font-semibold">Nova gravação</h3>
-      <fieldset disabled={busy || locked} className="grid min-w-0 gap-3">
+    <form className="lv-import" onSubmit={publish} aria-label="Publicar multitrack">
+      {song && (
+        <div className="lv-import__back">
+          <button type="button" className="lv-btn lv-btn--ghost lv-btn--icon" aria-label="Voltar" disabled={busy} onClick={onCancel}>
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+          Biblioteca Ministerial
+        </div>
+      )}
+      <div>
+        <h3 className="lv-import__title">Importar multitrack</h3>
         {song && (
-          <p className="break-words text-sm" data-testid="audio-multitrack-song">Vinculada à música {song.title}.</p>
+          <p className="lv-import__subtitle" data-testid="audio-multitrack-song">
+            {[song.title, scopeLabel].filter(Boolean).join(' · ')}
+          </p>
         )}
+      </div>
+      <fieldset disabled={busy || locked} className="lv-import__fields">
         {song && versionChoice && (
-          <div className="grid" role="radiogroup" aria-label="Alcance do vínculo">
-            <label className="flex min-h-[44px] items-center gap-2">
+          <div className="lv-import__scope" role="radiogroup" aria-label="Alcance do vínculo">
+            <label className="lv-import__check">
               <input type="radio" name="audio-link-scope" checked={!wholeSong} onChange={() => setWholeSong(false)} />
               Somente a versão {song.version.name}
             </label>
-            <label className="flex min-h-[44px] items-center gap-2">
+            <label className="lv-import__check">
               <input type="radio" name="audio-link-scope" checked={wholeSong} onChange={() => setWholeSong(true)} />
               Música inteira (todas as versões)
             </label>
           </div>
         )}
         <AudioMetadataFields value={metadata} onChange={setMetadata} />
-        <label className={AUDIO_FORM_FIELD}>
-          Faixas já separadas
+        {summary && (
+          <div className="lv-import__summary" role="status" data-testid="audio-multitrack-summary">
+            <Check size={18} aria-hidden="true" />
+            <span>{summary.count} faixas {summary.format} · {summary.duration} · mesma duração</span>
+            <strong>{totalMiB} MiB</strong>
+          </div>
+        )}
+        <datalist id="audio-track-names">
+          {TRACK_NAME_SUGGESTIONS.map((name) => <option key={name} value={name} />)}
+        </datalist>
+        {tracks.length > 0 && (
+          <ol className="lv-import__tracks" aria-label="Faixas da gravação">
+            {tracks.map((track, index) => (
+              <li
+                key={track.key}
+                className={`lv-import__track${dropTarget === track.key ? ' lv-import__track--target' : ''}`}
+                onDragOver={(event) => {
+                  if (dragged.current === null || busy || locked) return;
+                  event.preventDefault();
+                  setDropTarget(track.key);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  dropOn(index);
+                }}
+              >
+                <span className="lv-import__dot" data-instrument={trackInstrument(track.name)} aria-hidden="true" />
+                <div className="lv-import__name">
+                  <input
+                    required list="audio-track-names" maxLength={MAX_MINISTRY_TRACK_NAME_LENGTH}
+                    aria-label={`Nome da faixa ${index + 1}`} data-testid={`audio-track-name-${index}`} value={track.name}
+                    onChange={(event) => setTracks(tracks.map((item) => item.key === track.key ? { ...item, name: event.target.value } : item))}
+                  />
+                  <span className="lv-import__file">{track.file.name} · {(track.file.size / (1024 * 1024)).toFixed(1)} MiB</span>
+                </div>
+                {/* Pointer shortcut only: keyboard and screen reader use Subir and Descer. */}
+                <span
+                  className="lv-import__handle" aria-hidden="true" title="Arraste para reordenar"
+                  data-testid={`audio-track-handle-${index}`}
+                  draggable={!busy && !locked}
+                  onDragStart={(event) => {
+                    dragged.current = track.key;
+                    // A private type: dropping on a text field must not paste anything into it.
+                    event.dataTransfer?.setData('application/x-louvaio-track', String(track.key));
+                  }}
+                  onDragEnd={() => { dragged.current = null; setDropTarget(null); }}
+                >
+                  <GripVertical size={18} />
+                </span>
+                <div className="lv-import__track-actions">
+                  <button type="button" className="lv-btn lv-btn--ghost" aria-label={`Subir faixa ${index + 1}`} disabled={index === 0} onClick={() => moveTrack(index, index - 1)}>Subir</button>
+                  <button type="button" className="lv-btn lv-btn--ghost" aria-label={`Descer faixa ${index + 1}`} disabled={index === tracks.length - 1} onClick={() => moveTrack(index, index + 1)}>Descer</button>
+                  <button type="button" className="lv-btn lv-btn--ghost" aria-label={`Remover faixa ${index + 1}`} onClick={() => setTracks(tracks.filter((item) => item.key !== track.key))}>Remover</button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        <label className="lv-import__add">
+          + Adicionar faixa (até {MAX_MINISTRY_TRACKS})
           <input
-            type="file" multiple accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" className={AUDIO_FORM_INPUT}
+            type="file" multiple accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" className="sr-only"
             data-testid="audio-multitrack-files"
             onChange={(event) => {
               addFiles(Array.from(event.target.files ?? []));
@@ -182,55 +290,30 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
             }}
           />
         </label>
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="lv-import__hint">
           Escolha de {MIN_MINISTRY_TRACKS} a {MAX_MINISTRY_TRACKS} arquivos MP3 (preferido) ou WAV de 16 bits em estéreo, todos no mesmo formato e na mesma taxa de amostragem, com a mesma duração e até 10 minutos. Os arquivos são publicados como estão.
         </p>
-        <datalist id="audio-track-names">
-          {TRACK_NAME_SUGGESTIONS.map((name) => <option key={name} value={name} />)}
-        </datalist>
-        {tracks.length > 0 && (
-          <ol className="grid gap-3" aria-label="Faixas da gravação">
-            {tracks.map((track, index) => (
-              <li key={track.key} className="grid min-w-0 gap-1">
-                <label className={AUDIO_FORM_FIELD}>
-                  Nome da faixa {index + 1}
-                  <input
-                    className={AUDIO_FORM_INPUT} required list="audio-track-names" maxLength={MAX_MINISTRY_TRACK_NAME_LENGTH}
-                    data-testid={`audio-track-name-${index}`} value={track.name}
-                    onChange={(event) => setTracks(tracks.map((item) => item.key === track.key ? { ...item, name: event.target.value } : item))}
-                  />
-                </label>
-                <div className={AUDIO_ACTIONS}>
-                  <span className="min-w-0 flex-1 break-all text-sm text-[var(--text-secondary)]">{track.file.name} · {(track.file.size / (1024 * 1024)).toFixed(1)} MiB</span>
-                  <button type="button" className="btn btn-secondary min-h-[44px]" aria-label={`Subir faixa ${index + 1}`} disabled={index === 0} onClick={() => moveTrack(index, -1)}>Subir</button>
-                  <button type="button" className="btn btn-secondary min-h-[44px]" aria-label={`Descer faixa ${index + 1}`} disabled={index === tracks.length - 1} onClick={() => moveTrack(index, 1)}>Descer</button>
-                  <button type="button" className="btn btn-secondary min-h-[44px]" aria-label={`Remover faixa ${index + 1}`} onClick={() => setTracks(tracks.filter((item) => item.key !== track.key))}>Remover</button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
       </fieldset>
-      <label className="flex min-h-[44px] items-center gap-2">
+      <label className="lv-import__check">
         <input type="checkbox" required disabled={busy || locked} checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
         Confirmo a publicação destas faixas no ministério
       </label>
-      {busy && <p role="status">{progress === null ? 'Validando arquivos e preparando o envio…' : `Faixas enviadas: ${progress.sent} de ${progress.total}`}</p>}
-      {error && (
-        <div className="grid gap-1" role="alert">
-          <p>{error}</p>
-          {locked && !ended && <p>Se atualizar esta página, selecione os mesmos arquivos e informe os mesmos dados para retomar o envio.</p>}
-        </div>
-      )}
-      <div className={AUDIO_ACTIONS}>
+      <div className="lv-import__footer">
+        {busy && <p role="status">{progress === null ? 'Validando arquivos e preparando o envio…' : `Faixas enviadas: ${progress.sent} de ${progress.total}`}</p>}
+        {error && (
+          <div className="lv-import__error" role="alert">
+            <p>{error}</p>
+            {locked && !ended && <p>Se atualizar esta página, selecione os mesmos arquivos e informe os mesmos dados para retomar o envio.</p>}
+          </div>
+        )}
         {!ended && (
-          <button type="submit" className="btn btn-primary min-h-[44px]" disabled={!confirmed || busy}>
-            {locked && error ? 'Retomar publicação' : 'Publicar gravação'}
+          <button type="submit" className="lv-btn lv-import__publish" disabled={!confirmed || busy}>
+            {locked && error ? 'Retomar publicação' : 'Publicar para o ministério'}
           </button>
         )}
-        {busy && <button type="button" className="btn btn-secondary min-h-[44px]" onClick={cancelUpload}>Cancelar envio</button>}
-        <button type="button" className="btn btn-secondary min-h-[44px]" disabled={busy} onClick={onCancel}>Fechar formulário</button>
+        {busy && <button type="button" className="lv-btn" onClick={cancelUpload}>Cancelar envio</button>}
       </div>
+      <button type="button" className="lv-btn lv-btn--ghost" disabled={busy} onClick={onCancel}>Fechar formulário</button>
     </form>
   );
 }

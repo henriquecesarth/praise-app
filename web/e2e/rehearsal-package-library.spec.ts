@@ -443,7 +443,7 @@ test.describe('Rehearsal Package Local Library (OPFS & Offline)', () => {
     await page.getByRole('button', { name: 'Voltar ao LouvAIO' }).click();
     await page.getByRole('button', { name: 'Abrir menu de perfil e ministério' }).click();
     await page.getByRole('menuitem', { name: /Sair da conta/i }).click();
-    await expect(page.getByRole('heading', { name: /Ministério de Louvor/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Seu ministério, em harmonia/i })).toBeVisible();
 
     // Login as user-2
     activeUser = user2;

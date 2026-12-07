@@ -44,7 +44,18 @@ export function suggestTrackName(fileName: string): string {
   return fallback.slice(0, MAX_MINISTRY_TRACK_NAME_LENGTH).trim() || 'Faixa';
 }
 
-export const trackNameKey = (name: string) => name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
+const INSTRUMENT_BY_SUGGESTION: Partial<Record<Suggestion, string>> = {
+  Voz: 'vocals', 'Backing vocal': 'vocals', Bateria: 'drums', Baixo: 'bass', 'Violão': 'acoustic',
+  Guitarra: 'electric', Teclado: 'keys', Piano: 'keys', Click: 'click', Guia: 'guide',
+};
+
+/** Colour family of a track, from the instrument word in its name; undefined keeps the neutral colour. */
+export function trackInstrument(name: string): string | undefined {
+  const found = instrumentIn(name);
+  return found ? INSTRUMENT_BY_SUGGESTION[found] : undefined;
+}
+
+export const trackNameKey =(name: string) => name.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
 
 /** `name`, or `name 2`, `name 3`… when it is already taken. */
 export function uniqueTrackName(name: string, taken: readonly string[]): string {

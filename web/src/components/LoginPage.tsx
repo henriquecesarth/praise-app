@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff, AlertCircle, Sparkles, Music, BookOpen, Layers } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { api } from '../api';
-import { louvaioTheme } from '../theme/louvaioTheme';
+import '../styles/login.css';
 
 interface LoginPageProps {
   onLoginSuccess: (user: { id: string; email: string; name: string }) => void;
@@ -42,239 +42,104 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  return (
-    <div className="login-page-container" style={{ paddingTop: 'max(16px, var(--safe-area-top))', paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Background Ambient Glows */}
-      <div className="login-bg-glow-1" aria-hidden="true" />
-      <div className="login-bg-glow-2" aria-hidden="true" />
+  const switchMode = () => {
+    setMode(mode === 'login' ? 'signup' : 'login');
+    setError(null);
+  };
 
-      {/* Top Navbar */}
-      <header className="login-header">
-        <div className="login-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <img
-            src={louvaioTheme.assets.logoPrimary}
-            alt="LouvAIO"
-            className="login-brand-logo light-only"
-            style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
-          />
-          <img
-            src={louvaioTheme.assets.logoInverse}
-            alt="LouvAIO"
-            className="login-brand-logo dark-only"
-            style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
-          />
-        </div>
-        <div className="login-header-badge">
-          Plataforma de Louvor & Escalas
-        </div>
+  return (
+    <div className="lv-auth">
+      <header className="lv-auth__brand">
+        <span className="lv-auth__mark">LouvAIO</span>
+        <h1 className="lv-auth__title">Seu ministério, em harmonia.</h1>
+        <p className="lv-auth__lead">Escalas, repertório, cifras e ensaio num só lugar.</p>
       </header>
 
-      {/* Main Content Area */}
-      <main className="login-main">
-        <div className="login-grid">
-          {/* Left Column: Hero & Value Proposition */}
-          <div className="login-hero">
-            <div className="login-tag">
-              <Sparkles size={14} />
-              Gestão inteligente para ministérios
+      <main className="lv-auth__sheet">
+        <div className="lv-auth__panel">
+          {mode === 'signup' && <h2 className="lv-auth__heading">Criar nova conta</h2>}
+
+          {error && (
+            <div className="lv-auth__error" role="alert">
+              <AlertCircle size={20} style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="lv-auth__form">
+            {mode === 'signup' && (
+              <div className="lv-auth__field">
+                <label htmlFor="signup-name">Seu Nome ou Nome do Ministério</label>
+                <input
+                  id="signup-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex: Pr. Gabriel Santos"
+                  className="lv-auth__input"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="lv-auth__field">
+              <label htmlFor="login-email">E-mail</label>
+              <input
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="lider@igreja.com"
+                className="lv-auth__input"
+                required
+              />
             </div>
 
-            <h1 className="login-title">
-              Organize seu <br />
-              <span className="login-title-highlight">Ministério de Louvor</span>
-            </h1>
-
-            <p className="login-desc">
-              Tudo o que sua equipe precisa em um só lugar: repertórios completos, transposição de cifras em tempo real, roteiros de culto e escalas com facilidade para todos os músicos.
-            </p>
-
-            {/* Feature Cards Grid */}
-            <div className="login-features-grid">
-              <div className="login-feature-card">
-                <div className="login-feature-icon" style={{ backgroundColor: 'rgba(184, 90, 60, 0.14)', color: 'var(--primary-light)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
-                  <Music size={20} />
-                </div>
-                <div className="login-feature-title">Repertórios & Pastas</div>
-                <div className="login-feature-desc">Organize músicas por tom, BPM, artista e momentos do culto.</div>
-              </div>
-
-              <div className="login-feature-card">
-                <div className="login-feature-icon" style={{ backgroundColor: 'var(--structural-subtle)', color: 'var(--structural-accent)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
-                  <BookOpen size={20} aria-hidden="true" />
-                </div>
-                <div className="login-feature-title">Roteiros & Escalas</div>
-                <div className="login-feature-desc">Monte escalas e roteiros completos para cada celebração.</div>
-              </div>
-
-              <div className="login-feature-card">
-                <div className="login-feature-icon" style={{ backgroundColor: 'rgba(30, 126, 85, 0.14)', color: 'var(--success-color)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}>
-                  <Layers size={20} />
-                </div>
-                <div className="login-feature-title">Cifras Inteligentes</div>
-                <div className="login-feature-desc">Transposição automática de tons para toda a equipe.</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Auth Box */}
-          <div className="login-card-container">
-            <div className="login-card">
-              {/* Card Title */}
-              <div className="login-card-title">
-                {mode === 'login' ? 'Acesse sua conta' : 'Criar nova conta'}
-              </div>
-              <div className="login-card-subtitle">
-                {mode === 'login'
-                  ? 'Digite suas credenciais para entrar no painel'
-                  : 'Cadastre-se como líder para gerenciar seu ministério'}
-              </div>
-
-              {/* Mode Toggle com Touch Targets de 44px */}
-              <div className="login-tabs" role="tablist" aria-label="Modo de autenticação" style={{ display: 'flex', gap: '6px', background: 'var(--surface-variant)', padding: '4px', borderRadius: '12px', minHeight: '44px' }}>
+            <div className="lv-auth__field">
+              <label htmlFor="login-password">Senha</label>
+              <div className="lv-auth__control">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="lv-auth__input lv-auth__input--password"
+                  required
+                />
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={mode === 'login'}
-                  onClick={() => {
-                    setMode('login');
-                    setError(null);
-                  }}
-                  className={`login-tab-btn ${mode === 'login' ? 'active' : ''}`}
-                  style={{ flex: 1, minHeight: '44px', padding: '10px 16px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' }}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="lv-auth__toggle"
                 >
-                  <LogIn size={18} />
-                  <span>Entrar</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signup'}
-                  onClick={() => {
-                    setMode('signup');
-                    setError(null);
-                  }}
-                  className={`login-tab-btn ${mode === 'signup' ? 'active' : ''}`}
-                  style={{ flex: 1, minHeight: '44px', padding: '10px 16px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' }}
-                >
-                  <UserPlus size={18} />
-                  <span>Criar Conta</span>
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-
-              {error && (
-                <div className="login-error-box animate-shake" style={{ minHeight: '44px', display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', borderRadius: '10px' }}>
-                  <AlertCircle size={20} style={{ flexShrink: 0 }} />
-                  <span style={{ fontSize: '0.88rem' }}>{error}</span>
-                </div>
-              )}
-
-              {/* Auth Form com Touch Targets de 44px */}
-              <form onSubmit={handleSubmit} className="login-form">
-                {mode === 'signup' && (
-                  <div className="form-group">
-                    <label htmlFor="signup-name" style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Seu Nome ou Nome do Ministério</label>
-                    <div className="login-input-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <User size={18} className="login-input-icon" style={{ position: 'absolute', left: '14px', color: 'var(--text-tertiary)' }} />
-                      <input
-                        id="signup-name"
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Ex: Pr. Gabriel Santos"
-                        className="login-input"
-                        style={{ width: '100%', minHeight: '44px', paddingLeft: '44px', paddingRight: '14px', fontSize: '0.95rem', borderRadius: '10px' }}
-                        required
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="form-group">
-                  <label htmlFor="login-email" style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Endereço de E-mail</label>
-                  <div className="login-input-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <Mail size={18} className="login-input-icon" style={{ position: 'absolute', left: '14px', color: 'var(--text-tertiary)' }} />
-                    <input
-                      id="login-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="lider@igreja.com"
-                      className="login-input"
-                      style={{ width: '100%', minHeight: '44px', paddingLeft: '44px', paddingRight: '14px', fontSize: '0.95rem', borderRadius: '10px' }}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="login-password" style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Senha</label>
-                  <div className="login-input-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <Lock size={18} className="login-input-icon" style={{ position: 'absolute', left: '14px', color: 'var(--text-tertiary)' }} />
-                    <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="login-input"
-                      style={{ width: '100%', minHeight: '44px', paddingLeft: '44px', paddingRight: '48px', fontSize: '0.95rem', borderRadius: '10px' }}
-                      required
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="login-input-toggle"
-                      style={{ position: 'absolute', right: '2px', width: '44px', height: '44px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary login-submit-btn"
-                  style={{ width: '100%', minHeight: '44px', padding: '12px 24px', fontSize: '0.95rem', fontWeight: 700, borderRadius: '10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', marginTop: '8px' }}
-                >
-                  {loading ? (
-                    <span>Autenticando...</span>
-                  ) : mode === 'login' ? (
-                    <>
-                      <LogIn size={18} />
-                      <span>Entrar no LouvAIO</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus size={18} />
-                      <span>Cadastrar Meu Ministério</span>
-                    </>
-                  )}
-                </button>
-              </form>
             </div>
-          </div>
+
+            <button type="submit" disabled={loading} className="lv-auth__submit">
+              {loading ? 'Autenticando...' : mode === 'login' ? 'Entrar' : 'Cadastrar Meu Ministério'}
+            </button>
+          </form>
+
+          <p className="lv-auth__switch">
+            <span>{mode === 'login' ? 'Novo por aqui?' : 'Já tenho conta'}</span>
+            <button type="button" onClick={switchMode}>
+              {mode === 'login' ? 'Criar conta' : 'Entrar na conta'}
+            </button>
+          </p>
+
+          <footer className="lv-auth__legal">
+            <nav aria-label="Informações legais">
+              <a href="/privacidade">Política de Privacidade</a>
+              <a href="/exclusao-conta">Exclusão de Conta</a>
+              <a href="/licencas">Licenças</a>
+            </nav>
+            <span>&copy; {new Date().getFullYear()} LouvAIO. Música e gestão para ministérios de louvor.</span>
+          </footer>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="login-footer" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
-        <div>&copy; {new Date().getFullYear()} LouvAIO. Música e gestão para ministérios de louvor.</div>
-        <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem' }}>
-          <a href="/privacidade" style={{ color: 'var(--text-tertiary)', textDecoration: 'underline' }}>
-            Política de Privacidade
-          </a>
-          <span>•</span>
-          <a href="/exclusao-conta" style={{ color: 'var(--text-tertiary)', textDecoration: 'underline' }}>
-            Exclusão de Conta
-          </a>
-          <span>•</span>
-          <a href="/licencas" style={{ color: 'var(--text-tertiary)', textDecoration: 'underline' }}>
-            Licenças
-          </a>
-        </div>
-      </footer>
     </div>
   );
 };

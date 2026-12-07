@@ -128,6 +128,44 @@ export function validateTrackNames(names: readonly string[]) {
   });
 }
 
+export type TrackFileInfo = Pick<Format, 'codec' | 'sampleRate' | 'frames'>;
+
+/** Format and length of one file for the preview of the import, without hashing it; null when it cannot be read. */
+export async function inspectTrackFile(file: File): Promise<TrackFileInfo | null> {
+  if (file.size < 48 || file.size > MAX_MINISTRY_WAV_TRACK_BYTES) return null;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (looksLikeWav(bytes)) return inspectTrackWav(bytes);
+    if ((looksLikeMp3(bytes) || bytes[0] === 0) && bytes.byteLength <= MAX_MINISTRY_MP3_TRACK_BYTES) return inspectTrackMp3(bytes);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Preview line of a set of tracks: only when every file was read and they share format, sample rate and length
+ * (same tolerance as the publication, which still validates everything again).
+ */
+export function summarizeTracks(infos: readonly (TrackFileInfo | null)[]) {
+  if (infos.length < MIN_MINISTRY_TRACKS || infos.length > MAX_MINISTRY_TRACKS) return null;
+  const read = infos.filter((info): info is TrackFileInfo => info !== null);
+  const first = read[0];
+  if (!first || read.length !== infos.length) return null;
+  if (read.some((info) => info.codec !== first.codec || info.sampleRate !== first.sampleRate)) return null;
+  const frames = read.map((info) => info.frames);
+  const longest = Math.max(...frames);
+  if (longest - Math.min(...frames) > Math.floor(MAX_MINISTRY_TRACK_SKEW_SECONDS * first.sampleRate)) return null;
+  const extra = first.codec === 'mp3' ? MINISTRY_MP3_EXTRA_FRAMES : 0;
+  if (longest > first.sampleRate * MAX_MINISTRY_AUDIO_SECONDS + extra) return null;
+  const seconds = Math.round(longest / first.sampleRate);
+  return {
+    count: read.length,
+    format: formatName(first.codec),
+    duration: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
+  };
+}
+
 /** Describes the tracks in the given order, one file at a time, and refuses a set that would not play together. */
 export async function describeMultitrackFiles(entries: readonly MultitrackFile[], signal: AbortSignal): Promise<MinistryAudioTrack[]> {
   validateTrackNames(entries.map((entry) => entry.name));

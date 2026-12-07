@@ -72,11 +72,11 @@ test('login, navigation, details, forms, history, and ministry remain usable', a
   await page.addInitScript(({ selectedTheme }) => localStorage.setItem('praise_theme_choice', selectedTheme), { selectedTheme: theme });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Organize seu/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Seu ministério, em harmonia/i })).toBeVisible();
   await capture(page, testInfo, 'login');
-  await page.getByLabel('Endereço de E-mail').fill('leitura@example.test');
+  await page.getByLabel('E-mail', { exact: true }).fill('leitura@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('somente-mock-local');
-  await page.getByRole('button', { name: /Entrar no/i }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Conta/ })).toBeVisible();
   await expect(page).toHaveURL('/');

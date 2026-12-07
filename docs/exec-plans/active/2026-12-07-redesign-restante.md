@@ -1,0 +1,54 @@
+# Redesenho restante (web e Android)
+
+Aberto em 2026-12-07. Completa o redesenho "Sereno + Estúdio" (`docs/design/direcao-visual.md`) depois de Início, Escalas, Repertório e Exercícios vocais (`c2a1ca2`, `7932f92`).
+
+## Regras
+- Só aparência e organização: mesmas ações, permissões e preferências. Item de mockup que não existe no app não é criado; é mostrado ao responsável.
+- Tokens existentes (`web/src/styles/tokens.css`, `louvaio-brand.css`, `home-schedules.css`; `mobile/lib/app/theme/app_theme.dart`, `sereno_widgets.dart`). Claro e escuro, celular, tablet e desktop.
+- Em todas as telas: cores, cantos e fontes pelos tokens, título em Fraunces, listas sem borda, toque de 44 px, contraste de 4,5:1.
+- Cada lote: testes, `feature-reviewer` sem bloqueios, um commit; o responsável confere no tablet antes do push. Capturas fora do repositório; e2e grava fora de `docs/`. Deploy não autorizado.
+
+## Decisões do responsável (2026-12-07)
+- Login sem "Esqueci a senha" e sem "Entrar com Google" (não existem).
+- Importação só na web (o Android não importa). Resumo calculado dos arquivos, cor por instrumento e arrastar para reordenar; sem "Usará X MB de 5 GB" (não há cota).
+- Não criar tela de Preferências nem assinatura no Android.
+- Lista abaixo aprovada.
+
+## Lotes
+Número entre parênteses: captura web da lista aprovada.
+
+### 1. Login, Importação e registro do CI — feito, falta a conferência no tablet e o push
+- [x] Login web e Android conforme `Login.dc.html`.
+- [x] Importar multitrack (web) conforme `Importar.dc.html`.
+- [x] CI de `7932f92` no `CURRENT_PROJECT_STATE.md`.
+
+Validação: web 1888 testes e build de teste PASS; e2e `mobile-audit` e `rehearsal-package-library` (390 claro e escuro, 320) PASS; Android análise e suíte completa em lotes PASS. `feature-reviewer`: 2 bloqueios (e2e com o título antigo; botão de mostrar senha fundido ao campo no TalkBack) e os apontamentos sobre rodapé fixo, resumo, arrasto, tela deitada e testes corrigidos e revalidados; sem teste de envio do formulário de login no Android. NOT_EXECUTED: e2e `m22c` (exigem emuladores).
+
+### 2. Biblioteca e mixer do Android no estilo Estúdio — pendente
+- [ ] Biblioteca (10). Web: gravações em lista, "Abrir mixer" em destaque e as demais ações em segundo plano. Android: nome do ministério ilegível na barra verde.
+- [ ] Mixer do Android no "Estúdio": sempre escuro, uma cor por instrumento (`StudioColors`).
+- [ ] No tablet: áudio e sincronismo sem mudança.
+
+### 3. Ministério e equipe — pendente
+- [ ] Ministério (20): ações agrupadas em listas; "Gravações de seis faixas" passa a "Gravações multitrack".
+- [ ] Equipes, Funções, Classificações, Administradores, Modelos (22–26): cabeçalho e lista das telas já redesenhadas.
+- [ ] Disponibilidade (27, 28): idem, filtros em chips.
+- [ ] Membros e convites (21, 41, 42): lista com avatar e selo de papel; modais e folhas no padrão.
+
+### 4. Conta e telas de apoio — pendente
+- [ ] Perfil (40). Android: cartão da conta e ações agrupadas. Web: menu de conta e rodapé lateral.
+- [ ] Exclusão de conta, Privacidade, Licenças (43–45): sem mudar o texto; o botão de excluir passa da borda no celular.
+- [ ] Notificações, "sem ministério" e pacotes de ensaio: só visual.
+
+### 5. Plano e assinatura (web) — pendente
+- [ ] Plano (30) e aviso de restrição: tokens; o cartão do plano atual parece desativado. Exige `billing-reviewer`.
+
+### 6. Cifras e editor — pendente
+- [ ] Biblioteca de cifras e editor (50, 51), importação e diagrama de acorde no Android. A fonte da cifra escolhida pelo usuário é preservada.
+
+### 7. Restante — pendente
+- [ ] Escala nova (60), música e versão (61, 62): só visual; abas, campos e passos iguais.
+- [ ] WhatsApp (31): só tokens.
+- [ ] Android: botões flutuantes e selos saem em verde-menta, fora da paleta; corrigir no tema.
+- [ ] Sobras de cores fixas em Início, Repertório e Vocal, sem mudar o layout.
+- [ ] Remover `web/src/components/AuthModal.tsx`, depois de confirmar que nada o usa.

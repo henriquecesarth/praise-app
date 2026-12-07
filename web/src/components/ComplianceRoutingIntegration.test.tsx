@@ -66,7 +66,7 @@ describe('Compliance Routing & App Integration (/privacidade & /exclusao-conta)'
 
     expect(screen.getByText('Política de Privacidade')).toBeInTheDocument();
     expect(screen.getByText(/1\. Informações Coletadas e Processadas/i)).toBeInTheDocument();
-    expect(screen.queryByText('Acesse sua conta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Seu ministério, em harmonia.')).not.toBeInTheDocument();
     expect(screen.queryByText('Painel')).not.toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('Compliance Routing & App Integration (/privacidade & /exclusao-conta)'
 
     expect(screen.getByText('Licenças de terceiros')).toBeInTheDocument();
     expect(screen.getByText(/Copyright \(c\) 2016 David Rubert/)).toBeInTheDocument();
-    expect(screen.queryByText('Acesse sua conta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Seu ministério, em harmonia.')).not.toBeInTheDocument();
   });
 
   it('renders /exclusao-conta publicly without authentication', async () => {
@@ -94,7 +94,7 @@ describe('Compliance Routing & App Integration (/privacidade & /exclusao-conta)'
     });
 
     expect(screen.getByRole('button', { name: /Excluir minha conta/i })).toBeInTheDocument();
-    expect(screen.queryByText('Acesse sua conta')).not.toBeInTheDocument();
+    expect(screen.queryByText('Seu ministério, em harmonia.')).not.toBeInTheDocument();
   });
 
   it('routes unauthenticated user from /exclusao-conta through login and returns to preflight', async () => {
@@ -127,12 +127,12 @@ describe('Compliance Routing & App Integration (/privacidade & /exclusao-conta)'
     await user.click(ctaBtn);
 
     // Now login page is displayed
-    expect(screen.getByText('Acesse sua conta')).toBeInTheDocument();
+    expect(screen.getByText('Seu ministério, em harmonia.')).toBeInTheDocument();
 
     // Fill login
-    const emailInput = screen.getByLabelText(/Endereço de E-mail/i);
+    const emailInput = screen.getByLabelText(/^E-mail$/i);
     const passwordInput = screen.getByLabelText(/^Senha$/i);
-    const submitBtn = screen.getByRole('button', { name: /Entrar no LouvAIO/i });
+    const submitBtn = screen.getByRole('button', { name: /^Entrar$/ });
 
     await user.type(emailInput, 'integrante@louvaio.test');
     await user.type(passwordInput, 'senha123');

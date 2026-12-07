@@ -1,0 +1,172 @@
+/* Login — direção "Sereno" (docs/design/mockups/Login.dc.html).
+   Celular: marca em cima, folha do formulário embaixo. A partir de 768px: duas colunas. */
+
+.lv-auth {
+  --lv-brand: var(--sereno-brand);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--lv-brand);
+}
+.dark .lv-auth { --lv-brand: var(--dusk-brand); }
+
+.lv-auth__brand {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: max(48px, var(--safe-area-top)) 32px 32px;
+  color: var(--sereno-on-brand);
+}
+.lv-auth__mark {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  color: var(--sereno-accent-on-brand);
+}
+.lv-auth__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.375rem;
+  line-height: 1.1;
+  max-width: 14ch;
+}
+.lv-auth__lead {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sereno-on-brand-2);
+}
+
+.lv-auth__sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 28px var(--gutter-mobile) max(28px, var(--safe-area-bottom));
+  background: var(--bg-color);
+  color: var(--text-primary);
+  border-radius: var(--shape-sheet) var(--shape-sheet) 0 0;
+}
+.lv-auth__panel {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lv-auth__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+.lv-auth__error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-target-min);
+  padding: 12px 16px;
+  border-radius: var(--shape-control);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-size: 0.875rem;
+}
+.lv-auth__form { display: flex; flex-direction: column; gap: 14px; }
+.lv-auth__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.lv-auth__control { position: relative; display: flex; }
+.lv-auth__input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--shape-control);
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.lv-auth__input--password { padding-right: 52px; }
+.lv-auth__input:focus-visible { outline: 2px solid var(--action-primary-bg); outline-offset: 1px; }
+.lv-auth__toggle {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--shape-control);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lv-auth__submit {
+  min-height: var(--button-height-mobile);
+  margin-top: var(--space-1);
+  border: 0;
+  border-radius: var(--shape-control);
+  background: var(--sereno-brand);
+  color: var(--sereno-on-brand);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dark .lv-auth__submit { background: var(--dusk-accent); color: var(--dusk-on-accent); }
+.lv-auth__submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.lv-auth__switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+.lv-auth__switch button {
+  min-height: var(--touch-target-min);
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--chord-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lv-auth__legal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.lv-auth__legal nav { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; }
+.lv-auth__legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  color: var(--text-secondary);
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  .lv-auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lv-auth__brand { justify-content: center; padding: var(--gutter-desktop); }
+  .lv-auth__title { font-size: 3rem; }
+  .lv-auth__sheet { border-radius: var(--shape-sheet) 0 0 var(--shape-sheet); padding: var(--gutter-desktop) 32px; }
+}

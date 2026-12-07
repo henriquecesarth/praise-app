@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MinistryAudioPlayback, MinistryAudioTrack } from './ministry-audio-contract';
 import { prepareMinistryMixerTracks } from './ministry-audio-files';
-import { describeMultitrackFiles, inspectTrackMp3, validateTrackNames } from './multitrack-files';
+import { describeMultitrackFiles, inspectTrackMp3, summarizeTracks, validateTrackNames } from './multitrack-files';
 import { suggestTrackName, uniqueTrackName } from './multitrack-names';
 import { SixStemWebAudioMixerController } from './separation/six-stem-mixer';
 import { computeSha256Hex, encodeStereoPcm16Wav } from './separation/demucs-onnx-separator';
@@ -29,6 +29,14 @@ describe('imported multitrack files', () => {
     polyfillBlobArrayBuffer();
     const described = await describeFiles([['Voz', bytes], ['Click', bytes]]);
     expect(described).toEqual([manifest, { ...manifest, id: 't2', name: 'Click' }]);
+  });
+
+  it('does not summarize a set that the publication would refuse', () => {
+    const track = (seconds: number) => ({ codec: 'pcm_s16le' as const, sampleRate: 8000, frames: 8000 * seconds });
+    expect(summarizeTracks([track(600), track(600)])).toMatchObject({ duration: '10:00' });
+    expect(summarizeTracks([track(660), track(660)])).toBeNull();
+    expect(summarizeTracks([track(10), null])).toBeNull();
+    expect(summarizeTracks([track(10)])).toBeNull();
   });
 
   it('suggests names from exported file names', () => {

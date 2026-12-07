@@ -73,7 +73,7 @@ test('importa uma multitrack a partir da música, ensaia na própria tela e vinc
   ]);
   await adminPage.getByRole('radio', { name: 'Música inteira (todas as versões)' }).check();
   await adminPage.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }).check();
-  await adminPage.getByRole('button', { name: 'Publicar gravação' }).click();
+  await adminPage.getByRole('button', { name: 'Publicar para o ministério' }).click();
   await expect(adminPage.getByText('Multitrack publicada nesta música.')).toBeVisible({ timeout: 30_000 });
   await expect(adminPage.getByRole('button', { name: 'Ensaiar com multitrack' })).toBeVisible();
   if (shots) await adminPage.screenshot({ path: `${shots}/web-song-admin.png` });

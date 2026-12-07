@@ -135,9 +135,9 @@ void main() {
 
     // Verify Login Screen rendered with real inputs
     expect(find.text('LouvAIO'), findsOneWidget);
-    expect(find.text('Acesse seu ministério de louvor'), findsOneWidget);
+    expect(find.text('Seu ministério, em harmonia.'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Entrar'), findsOneWidget);
-    expect(find.text('Cadastrar'), findsOneWidget);
+    expect(find.text('Criar conta'), findsOneWidget);
     expect(find.text('E-mail'), findsOneWidget);
     expect(find.text('Senha'), findsOneWidget);
 

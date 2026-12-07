@@ -25,7 +25,7 @@ function completePublicationForm(files = [wavFile('Hino-vocals-G-120bpm.wav'), w
     fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
   }
   fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files } });
-  const publish = screen.getByRole('button', { name: 'Publicar gravação' });
+  const publish = screen.getByRole('button', { name: 'Publicar para o ministério' });
   expect(publish).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }));
   expect(publish).toBeEnabled();
@@ -110,6 +110,60 @@ describe('Biblioteca Ministerial', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'Publicar multitrack' }));
     expect(await screen.findByText(/a taxa de amostragem é 16000 Hz/)).toBeInTheDocument();
     expect(audio.reserve).not.toHaveBeenCalled();
+  });
+
+  const trackNames = () => screen.getAllByTestId(/^audio-track-name-/).map((input) => (input as HTMLInputElement).value);
+  const addTracks = async (files: File[]) => {
+    renderAdmin();
+    await screen.findByRole('search');
+    fireEvent.click(screen.getByRole('button', { name: 'Nova gravação' }));
+    fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files } });
+  };
+
+  it('reorders tracks by dragging, in the same way as Subir and Descer', async () => {
+    await addTracks([wavFile('a-vocals.wav'), wavFile('b-drums.wav'), wavFile('c-bass.wav')]);
+    expect(trackNames()).toEqual(['Voz', 'Bateria', 'Baixo']);
+
+    const items = () => screen.getByRole('list', { name: 'Faixas da gravação' }).querySelectorAll('li');
+    fireEvent.dragStart(screen.getByTestId('audio-track-handle-2'));
+    fireEvent.dragOver(items()[0]!);
+    fireEvent.drop(items()[0]!);
+    expect(trackNames()).toEqual(['Baixo', 'Voz', 'Bateria']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descer faixa 1' }));
+    expect(trackNames()).toEqual(['Voz', 'Baixo', 'Bateria']);
+  });
+
+  it('publishes the files in the order chosen on screen and locks the order afterwards', async () => {
+    audio.reserve.mockResolvedValueOnce(reserved);
+    audio.uploadDirectStem.mockRejectedValueOnce(new Error('Conexão interrompida'));
+    const files = [wavFile('a-vocals.wav', 10), wavFile('b-drums.wav', 12)];
+    await addTracks(files);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Título' }), { target: { value: 'Gravação A' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Versão' }), { target: { value: 'Ao vivo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Descer faixa 1' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Confirmo a publicação destas faixas no ministério' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'Publicar multitrack' }));
+
+    expect(await screen.findByText('Conexão interrompida')).toBeInTheDocument();
+    expect(audio.reserve.mock.calls[0][1].stems).toMatchObject([{ id: 't1', name: 'Bateria', frames: 12 }, { id: 't2', name: 'Voz', frames: 10 }]);
+    expect(audio.uploadDirectStem.mock.calls[0]![3]).toBe(files[1]);
+
+    expect(screen.getByTestId('audio-track-handle-0')).toHaveAttribute('draggable', 'false');
+    const items = screen.getByRole('list', { name: 'Faixas da gravação' }).querySelectorAll('li');
+    fireEvent.dragStart(screen.getByTestId('audio-track-handle-1'));
+    fireEvent.drop(items[0]!);
+    expect(trackNames()).toEqual(['Bateria', 'Voz']);
+    expect(screen.getByRole('button', { name: 'Descer faixa 1' })).toBeDisabled();
+  });
+
+  it('summarizes format, duration and size only when the tracks would play together', async () => {
+    await addTracks([wavFile('a-vocals.wav', 8000 * 65), wavFile('b-drums.wav', 8000 * 65)]);
+    expect(await screen.findByTestId('audio-multitrack-summary')).toHaveTextContent('2 faixas WAV · 1:05 · mesma duração');
+    expect(screen.getByTestId('audio-multitrack-summary')).toHaveTextContent('MiB');
+
+    fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files: [wavFile('c-bass.wav', 8000)] } });
+    await waitFor(() => expect(screen.queryByTestId('audio-multitrack-summary')).not.toBeInTheDocument());
   });
 
   it('does not offer the discontinued browser separation', async () => {
