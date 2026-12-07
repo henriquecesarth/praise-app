@@ -1,6 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ScheduleRepository, encodeCommentCursor, decodeCommentCursor } from './ScheduleRepository';
 import { AppError } from '../middleware/error-handler';
+import { db } from '../lib/firebase';
+
+describe('ScheduleRepository.isScheduleParticipant', () => {
+  const members = [
+    { id: 'mem-active', data: () => ({ user_id: 'u1' }) },
+    { id: 'mem-removed', data: () => ({ user_id: 'u1', status: 'removed' }) },
+  ];
+  const check = async (participant: Record<string, unknown>) => {
+    const query: any = { where: () => query, limit: () => query, get: async () => ({ docs: members }) };
+    const spy = vi.spyOn(db, 'collection').mockReturnValue(query);
+    try {
+      return await new ScheduleRepository().isScheduleParticipant({ participants: [participant] } as any, 'min-1', 'u1');
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  it('reconhece o usuário por id, userId, user_id ou id de membro ativo', async () => {
+    for (const participant of [{ id: 'u1' }, { id: 'x', userId: 'u1' }, { id: 'x', user_id: 'u1' }, { id: 'mem-active' }]) {
+      await expect(check(participant)).resolves.toBe(true);
+    }
+  });
+
+  it('ignora vínculo removido, outra pessoa e coincidência só de nome', async () => {
+    for (const participant of [{ id: 'mem-removed' }, { id: 'u2', userId: 'u2' }, { id: 'x', name: 'u1' }]) {
+      await expect(check(participant)).resolves.toBe(false);
+    }
+  });
+});
 
 describe('ScheduleRepository Hardened Comments Pagination', () => {
   let repo: ScheduleRepository;

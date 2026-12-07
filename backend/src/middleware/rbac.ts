@@ -36,6 +36,7 @@ export function requireMinistryRole(requiredRole: MinistryRole = 'member') {
         );
       }
 
+      req.ministryRole = ministry.role;
       next();
     } catch (err) {
       next(err);

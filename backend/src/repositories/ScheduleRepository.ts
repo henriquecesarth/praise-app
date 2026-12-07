@@ -315,6 +315,25 @@ export class ScheduleRepository {
     });
   }
 
+  /** Same identity rule as the presence confirmation: user id or active member id. */
+  async isScheduleParticipant(schedule: ScheduleRecord, ministryId: string, userId: string): Promise<boolean> {
+    const memberSnap = await db
+      .collection('ministry_members')
+      .where('ministry_id', '==', ministryId)
+      .where('user_id', '==', userId)
+      .limit(10)
+      .get();
+    const ownIds = new Set<string>([userId]);
+    for (const doc of memberSnap.docs || []) {
+      if (doc.data()?.status !== 'removed') ownIds.add(doc.id);
+    }
+
+    return (schedule.participants || []).some((p) => {
+      const { id, userId: camelId, user_id: snakeId } = p as { id?: unknown; userId?: unknown; user_id?: unknown };
+      return (typeof id === 'string' && ownIds.has(id.trim())) || camelId === userId || snakeId === userId;
+    });
+  }
+
   async getScheduleComments(
     scheduleId: string,
     ministryId: string,

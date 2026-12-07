@@ -103,12 +103,28 @@ export class ScheduleService {
     return this.scheduleRepository.updateParticipantConfirmation(scheduleId, ministryId, userId, userName, confirmed);
   }
 
+  /** Comments belong to whoever is on the schedule, plus ministry admins. */
+  private async assertCommentAccess(
+    scheduleId: string,
+    ministryId: string,
+    viewer: { userId: string; isAdmin: boolean }
+  ): Promise<void> {
+    const schedule = await this.scheduleRepository.getScheduleById(scheduleId, ministryId);
+    if (viewer.isAdmin) return;
+    if (await this.scheduleRepository.isScheduleParticipant(schedule, ministryId, viewer.userId)) return;
+    throw new AppError(403, 'Os comentários são restritos a quem está na escala e aos administradores.', {
+      code: 'SCHEDULE_COMMENTS_FORBIDDEN',
+    });
+  }
+
   async getScheduleComments(
     scheduleId: string,
     ministryId: string,
+    viewer: { userId: string; isAdmin: boolean },
     limitCount = 50,
     olderCursor?: string
   ): Promise<ScheduleCommentRecord[]> {
+    await this.assertCommentAccess(scheduleId, ministryId, viewer);
     return this.scheduleRepository.getScheduleComments(scheduleId, ministryId, limitCount, olderCursor);
   }
 
@@ -117,8 +133,10 @@ export class ScheduleService {
     scheduleId: string,
     userId: string,
     userName: string,
-    content: string
+    content: string,
+    isAdmin: boolean
   ): Promise<ScheduleCommentRecord> {
+    await this.assertCommentAccess(scheduleId, ministryId, { userId, isAdmin });
     const comment = await this.scheduleRepository.addScheduleComment(ministryId, scheduleId, userId, userName, content);
 
     try {

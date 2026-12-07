@@ -100,7 +100,9 @@ export class ScheduleController extends BaseController {
       const query = req.query as { limit?: string; cursor?: string };
       const limitCount = query.limit ? parseInt(query.limit, 10) : 50;
 
-      const comments = await this.scheduleService.getScheduleComments(scheduleId, ministryId, limitCount, query.cursor);
+      const viewer = { userId: req.user!.id, isAdmin: req.ministryRole === 'admin' };
+
+      const comments = await this.scheduleService.getScheduleComments(scheduleId, ministryId, viewer, limitCount, query.cursor);
       this.handleSuccess(res, comments);
     } catch (err) {
       this.handleError(err, res, next);
@@ -120,7 +122,8 @@ export class ScheduleController extends BaseController {
         scheduleId,
         userId,
         userName,
-        req.body.content
+        req.body.content,
+        req.ministryRole === 'admin'
       );
       this.handleCreated(res, comment);
     } catch (err) {

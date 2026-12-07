@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ScheduleService } from './schedule.service';
+import { ScheduleController } from './schedule.controller';
 import { ScheduleRepository, ScheduleRecord } from '../../repositories/ScheduleRepository';
 import { createScheduleSchema, updateScheduleSchema } from './schedule.types';
 import scheduleRouter from './schedule.routes';
@@ -80,6 +81,47 @@ describe('Schedule Feature & Hardening Suite', () => {
 
       const result = updateScheduleSchema.safeParse(payload);
       expect(result.success).toBe(true);
+    });
+  });
+
+  describe('Comment access', () => {
+    const schedule = { id: 'sch_1', ministry_id: 'min_1', participants: [] } as unknown as ScheduleRecord;
+    const stub = (isParticipant: boolean) => {
+      vi.spyOn(repo, 'getScheduleById').mockResolvedValue(schedule);
+      vi.spyOn(repo, 'isScheduleParticipant').mockResolvedValue(isParticipant);
+      vi.spyOn(repo, 'getScheduleComments').mockResolvedValue([]);
+      return vi.spyOn(repo, 'addScheduleComment').mockResolvedValue({ id: 'c1' } as any);
+    };
+
+    it('nega leitura e escrita a quem não está na escala, sem gravar', async () => {
+      const write = stub(false);
+      const forbidden = { statusCode: 403 };
+
+      await expect(service.getScheduleComments('sch_1', 'min_1', { userId: 'u9', isAdmin: false })).rejects.toMatchObject(forbidden);
+      await expect(service.addScheduleComment('min_1', 'sch_1', 'u9', 'Fora', 'oi', false)).rejects.toMatchObject(forbidden);
+      expect(write).not.toHaveBeenCalled();
+      expect(repo.getScheduleComments).not.toHaveBeenCalled();
+    });
+
+    it('o controller deriva o papel da rota, não do pedido', async () => {
+      const getScheduleComments = vi.fn().mockResolvedValue([]);
+      const controller = new ScheduleController({ getScheduleComments } as any);
+      const res: any = { status: vi.fn().mockReturnThis(), json: vi.fn(), setHeader: vi.fn() };
+      for (const [ministryRole, isAdmin] of [['admin', true], ['member', false]] as const) {
+        const req: any = { params: { ministryId: 'min_1', scheduleId: 'sch_1' }, query: { isAdmin: 'true' }, user: { id: 'u1' }, ministryRole };
+        await controller.getScheduleComments(req, res, vi.fn());
+        expect(getScheduleComments.mock.lastCall?.[2]).toEqual({ userId: 'u1', isAdmin });
+      }
+    });
+
+    it('libera o participante e o administrador não escalado', async () => {
+      const write = stub(true);
+      await expect(service.getScheduleComments('sch_1', 'min_1', { userId: 'u1', isAdmin: false })).resolves.toEqual([]);
+
+      stub(false);
+      await expect(service.getScheduleComments('sch_1', 'min_1', { userId: 'adm', isAdmin: true })).resolves.toEqual([]);
+      await service.addScheduleComment('min_1', 'sch_1', 'adm', 'Líder', 'oi', true);
+      expect(write).toHaveBeenCalledOnce();
     });
   });
 

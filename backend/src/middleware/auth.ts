@@ -10,6 +10,8 @@ export interface AuthenticatedRequest extends Request {
     id: string;
     email?: string;
   };
+  /** Role in the ministry of the route, set by requireMinistryRole. */
+  ministryRole?: string;
 }
 
 const userRepository = new UserRepository();
