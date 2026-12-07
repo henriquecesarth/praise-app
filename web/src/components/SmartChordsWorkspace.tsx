@@ -2015,6 +2015,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
       <ChordPianoDiagramPanel
         chordSymbol={workspacePianoChord}
+        keyContext={currentKeyTransposed}
         neighbours={workspacePianoNeighbours}
         onClose={() => {
           setWorkspacePianoChord(null);

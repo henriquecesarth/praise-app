@@ -345,6 +345,8 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     expect(dialog).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: 'G' })).toBeInTheDocument();
     expect(within(dialog).getByTestId('chord-piano-live-region')).toHaveTextContent('Acorde G');
+    // The analysis key is the key on screen, with no selection needed.
+    expect(within(dialog).getByTestId('harmony-key-picker-btn')).toHaveTextContent('Tom de análise: G');
 
     // Close dialog
     const closeBtn = within(dialog).getByTestId('chord-piano-close-btn');

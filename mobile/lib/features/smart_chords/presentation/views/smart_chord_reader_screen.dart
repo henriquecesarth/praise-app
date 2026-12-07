@@ -147,6 +147,9 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
 
   ChordNeighbours? _tappedNeighbours;
 
+  /// Key shown on screen, used as the chord analysis key.
+  String? _diagramKey;
+
   void _openChordDiagram(String chord) {
     _stopAutoScroll();
     showChordPianoDiagramSheet(
@@ -154,6 +157,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
       chord,
       previousChord: _tappedNeighbours?.previous,
       nextChord: _tappedNeighbours?.next,
+      keyContext: _diagramKey,
     );
   }
 
@@ -623,6 +627,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
 
           final semitones = detailState.semitones;
           final currentKey = SmartChordParser.transposeKey(chord.originalKey, semitones);
+          _diagramKey = currentKey;
           final lines = chord.content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
 
           return Column(

@@ -872,6 +872,9 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
 
   ChordNeighbours? _tappedNeighbours;
 
+  /// Key shown on screen, used as the chord analysis key.
+  String? _diagramKey;
+
   void _openChordDiagram(String chord) {
     _stopAutoScroll();
     showChordPianoDiagramSheet(
@@ -879,6 +882,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
       chord,
       previousChord: _tappedNeighbours?.previous,
       nextChord: _tappedNeighbours?.next,
+      keyContext: _diagramKey,
     );
   }
 
@@ -2145,6 +2149,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                       widget.semitones,
                     )
                   : activeKey;
+              _diagramKey = transposedChordKey;
               final fontConfig =
                   ChordSheetFontResolver.resolve(authUser?.chordFontFamily);
               final monospaceFamily = ChordSheetFontResolver.monospaceFamily(
@@ -3130,6 +3135,9 @@ class _SongFullscreenStandScreenState
 
   ChordNeighbours? _tappedNeighbours;
 
+  /// Key shown on screen, used as the chord analysis key.
+  String? _diagramKey;
+
   void _openChordDiagram(String chord) {
     _stopAutoScroll();
     showChordPianoDiagramSheet(
@@ -3137,6 +3145,7 @@ class _SongFullscreenStandScreenState
       chord,
       previousChord: _tappedNeighbours?.previous,
       nextChord: _tappedNeighbours?.next,
+      keyContext: _diagramKey,
     );
   }
 
@@ -3235,6 +3244,7 @@ class _SongFullscreenStandScreenState
                     activeVersion!.key!.trim().isNotEmpty)
                 ? activeVersion.key!.trim()
                 : null);
+        _diagramKey = currentKey;
         final screenWidth = MediaQuery.sizeOf(context).width;
         final horizontalPadding = screenWidth >= 700 ? 28.0 : 16.0;
         final bottomPadding = hasSequence ? 136.0 : 96.0;

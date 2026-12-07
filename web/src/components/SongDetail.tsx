@@ -3037,6 +3037,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
 
       <ChordPianoDiagramPanel
         chordSymbol={activePianoChord}
+        keyContext={activeChord?.originalKey || displayKey || song.originalKey ? currentKeyTransposed : null}
         neighbours={pianoNeighbours}
         onClose={() => {
           setActivePianoChord(null);

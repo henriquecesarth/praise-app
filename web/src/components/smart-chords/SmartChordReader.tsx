@@ -1318,6 +1318,7 @@ export function SmartChordReader({
 
       <ChordPianoDiagramPanel
         chordSymbol={activePianoChord}
+        keyContext={currentKeyTransposed}
         neighbours={pianoNeighbours}
         onClose={() => {
           setActivePianoChord(null);

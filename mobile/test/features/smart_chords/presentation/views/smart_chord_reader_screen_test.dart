@@ -14,6 +14,7 @@ import 'package:louvaio_mobile/features/ministry_context/presentation/controller
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repository.dart';
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repertoire_link_repository.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord.dart';
+import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_parser.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_import.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_repertoire_link.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/views/smart_chord_reader_screen.dart';
@@ -1533,6 +1534,13 @@ void main() {
       expect(find.byType(ChordPianoDiagramSheet), findsOneWidget);
       expect(find.text('Maior'), findsOneWidget);
       expect(find.text('D — Fundamental (1ª)'), findsOneWidget);
+      // The analysis key is the key on screen, with no selection needed.
+      expect(
+        find.text(
+          'Tom de análise: ${SmartChordParser.transposeKey(sampleChord.originalKey, 2)}',
+        ),
+        findsOneWidget,
+      );
 
       // Dismiss modal
       final closeBtn = find.byTooltip('Fechar diagrama');

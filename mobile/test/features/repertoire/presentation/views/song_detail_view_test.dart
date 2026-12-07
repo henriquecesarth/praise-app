@@ -2646,6 +2646,7 @@ void main() {
         // Verify sheet opened
         expect(find.byType(ChordPianoDiagramSheet), findsOneWidget);
         expect(find.text('C — Fundamental (1ª)'), findsOneWidget);
+        expect(find.textContaining('Tom de análise: Não definido'), findsNothing);
 
         // Close sheet
         await tester.tap(find.byTooltip('Fechar diagrama'));
@@ -2668,6 +2669,7 @@ void main() {
 
         expect(find.byType(ChordPianoDiagramSheet), findsOneWidget);
         expect(find.text('G — Fundamental (1ª)'), findsOneWidget);
+        expect(find.textContaining('Tom de análise: Não definido'), findsNothing);
 
         await tester.tap(find.byTooltip('Fechar diagrama'));
         await tester.pumpAndSettle();
