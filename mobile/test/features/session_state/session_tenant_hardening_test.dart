@@ -1384,8 +1384,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // App successfully transitioned into AppShell WITHOUT requiring password re-entry!
-      expect(find.text('LouvAIO'), findsOneWidget);
-      expect(find.textContaining('Olá, User Alpha'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('dashboard_profile_button')),
+        findsOneWidget,
+      );
+      expect(find.textContaining(', User'), findsOneWidget);
       expect(find.text('Ministério Alfa'), findsWidgets);
       expect(find.text('Acesse seu ministério de louvor'), findsNothing);
     });

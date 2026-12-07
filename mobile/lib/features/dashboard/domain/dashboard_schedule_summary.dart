@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../schedules/domain/schedule_participant.dart';
+import '../../schedules/domain/schedule_presence.dart';
 
 /// Participant summary embedded in schedule payload.
 @immutable
@@ -8,9 +10,11 @@ class DashboardScheduleParticipant {
   final String name;
   final String role;
   final bool? confirmed;
+  final String? userId;
 
   const DashboardScheduleParticipant({
     required this.id,
+    this.userId,
     required this.name,
     required this.role,
     this.confirmed,
@@ -22,14 +26,24 @@ class DashboardScheduleParticipant {
       name: json['name'] as String? ?? '',
       role: json['role'] as String? ?? 'Integrante',
       confirmed: json['confirmed'] as bool?,
+      userId: (json['userId'] ?? json['user_id']) as String?,
     );
   }
+
+  ScheduleParticipant get asParticipant => ScheduleParticipant(
+        id: id,
+        userId: userId,
+        name: name,
+        role: role,
+        confirmed: confirmed,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'role': role,
         if (confirmed != null) 'confirmed': confirmed,
+        if (userId != null) 'userId': userId,
       };
 
   @override
@@ -40,11 +54,39 @@ class DashboardScheduleParticipant {
           id == other.id &&
           name == other.name &&
           role == other.role &&
-          confirmed == other.confirmed;
+          confirmed == other.confirmed &&
+          userId == other.userId;
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ role.hashCode ^ confirmed.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      role.hashCode ^
+      confirmed.hashCode ^
+      userId.hashCode;
+}
+
+/// The next schedule the user is on; otherwise the ministry's next one,
+/// without a participant. [upcoming] must already be in date order.
+({DashboardScheduleSummary schedule, ScheduleParticipant? participant})?
+    selectNextSchedule(
+  List<DashboardScheduleSummary> upcoming, {
+  String? userId,
+  String? userName,
+}) {
+  for (final schedule in upcoming) {
+    final participant = findUserParticipant(
+      schedule.participants.map((p) => p.asParticipant),
+      userId: userId,
+      userName: userName,
+    );
+    if (participant != null) {
+      return (schedule: schedule, participant: participant);
+    }
+  }
+  return upcoming.isEmpty
+      ? null
+      : (schedule: upcoming.first, participant: null);
 }
 
 /// Concise schedule model for dashboard display.

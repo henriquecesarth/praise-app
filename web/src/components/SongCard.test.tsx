@@ -301,9 +301,9 @@ describe('Repertoire Library integration (D2-B Delivery 1)', () => {
       expect(api.getSongs).toHaveBeenCalledWith('min-1', expect.objectContaining({ classificationId: 'c-min1' }));
     });
 
-    // Switch active ministry via sidebar selector
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: 'min-2' } });
+    // Switch active ministry via the sidebar ministry menu
+    fireEvent.click(document.querySelector('.app-sidebar__ministry-trigger') as HTMLElement);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Ministério Norte' }));
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Exclusiva Min 1' })).not.toBeInTheDocument();

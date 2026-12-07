@@ -1,6 +1,7 @@
 import React from 'react';
-import { Home, Calendar, Music, Building2, Edit3 } from 'lucide-react';
+import { AudioLines, Calendar, Home, Music } from 'lucide-react';
 import type { MainModuleType } from '../routing';
+import '../styles/app-nav.css';
 
 export type { MainModuleType } from '../routing';
 
@@ -8,12 +9,15 @@ interface BottomNavProps {
   currentModule: MainModuleType;
   onSelectModule: (module: MainModuleType) => void;
   upcomingSchedulesCount?: number;
+  /** The "Perfil" tab: the account menu with a tab-shaped trigger. */
+  profileTab: React.ReactNode;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   currentModule,
   onSelectModule,
   upcomingSchedulesCount = 0,
+  profileTab,
 }) => {
   const items: Array<{
     id: MainModuleType;
@@ -21,32 +25,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     icon: React.ReactNode;
     badge?: number;
   }> = [
-    {
-      id: 'dashboard',
-      label: 'Início',
-      icon: <Home size={20} />,
-    },
+    { id: 'dashboard', label: 'Início', icon: <Home size={22} strokeWidth={1.8} /> },
     {
       id: 'schedules',
       label: 'Escalas',
-      icon: <Calendar size={20} />,
+      icon: <Calendar size={22} strokeWidth={1.8} />,
       badge: upcomingSchedulesCount > 0 ? upcomingSchedulesCount : undefined,
     },
-    {
-      id: 'repertoire',
-      label: 'Repertório',
-      icon: <Music size={20} />,
-    },
-    {
-      id: 'cifrador',
-      label: 'Cifras',
-      icon: <Edit3 size={20} />,
-    },
-    {
-      id: 'ministry',
-      label: 'Ministério',
-      icon: <Building2 size={20} />,
-    },
+    { id: 'repertoire', label: 'Repertório', icon: <Music size={22} strokeWidth={1.8} /> },
+    // Vocal exercises work in production; this becomes the rehearsal hub once the audio library is on.
+    { id: 'vocal', label: 'Ensaio', icon: <AudioLines size={22} strokeWidth={1.8} /> },
   ];
 
   return (
@@ -60,7 +48,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               key={item.id}
               className={`bottom-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onSelectModule(item.id)}
-              aria-label={item.id === 'cifrador' ? 'Cifras Inteligentes' : item.label}
+              aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
             >
               <div className="bottom-nav-icon-wrapper">
@@ -73,6 +61,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             </button>
           );
         })}
+        {profileTab}
       </div>
     </nav>
   );

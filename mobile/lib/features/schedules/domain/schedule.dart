@@ -487,6 +487,7 @@ class ScheduleSummary {
   final int? durationMinutes;
   final List<ScheduleParticipant> participants;
   final int songsCount;
+  final bool requireConfirmation;
 
   const ScheduleSummary({
     required this.id,
@@ -497,6 +498,7 @@ class ScheduleSummary {
     this.durationMinutes,
     this.participants = const [],
     this.songsCount = 0,
+    this.requireConfirmation = false,
   });
 
   factory ScheduleSummary.fromJson(Map<String, dynamic> json) {
@@ -523,6 +525,7 @@ class ScheduleSummary {
       durationMinutes: duration,
       participants: parseParticipants(json['participants']),
       songsCount: songsCount,
+      requireConfirmation: json['requireConfirmation'] as bool? ?? false,
     );
   }
 

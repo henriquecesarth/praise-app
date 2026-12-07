@@ -108,11 +108,14 @@ async function installScheduleVersionOverrides(page: Page) {
   });
 }
 
-async function assertScheduleModalGeometryAndContrast(page: Page, expectDesktopGridRow: boolean) {
+// Text on the accent color, per docs/design/direcao-visual.md.
+const onAccent = { light: 'rgb(255, 255, 255)', dark: 'rgb(18, 28, 23)' };
+
+async function assertScheduleModalGeometryAndContrast(page: Page, theme: 'light' | 'dark', expectDesktopGridRow: boolean) {
   const modal = page.getByRole('dialog');
   await expect(modal).toBeVisible();
   const activeTabLocator = modal.locator('.schedule-modal-tabs-wrapper [role="tab"][aria-selected="true"]');
-  await expect(activeTabLocator).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(activeTabLocator).toHaveCSS('color', onAccent[theme]);
 
   const metrics = await modal.evaluate(async (dialogEl) => {
     await Promise.all(
@@ -244,18 +247,18 @@ test('schedule modal alignment/contrast, schedule song version navigation, and /
   await expect(page.getByRole('button', { name: /Abrir escala Culto de Celebração/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Criar Escala' }).click();
-  await assertScheduleModalGeometryAndContrast(page, false);
+  await assertScheduleModalGeometryAndContrast(page, theme, false);
 
   await page.getByRole('tab', { name: /Participantes/i }).click();
   await expect(page.getByRole('tab', { name: /Participantes/i })).toHaveAttribute('aria-selected', 'true');
-  await assertScheduleModalGeometryAndContrast(page, false);
+  await assertScheduleModalGeometryAndContrast(page, theme, false);
 
   if (testInfo.project.name.startsWith('390x844-')) {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await assertScheduleModalGeometryAndContrast(page, true);
+    await assertScheduleModalGeometryAndContrast(page, theme, true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await assertScheduleModalGeometryAndContrast(page, true);
+    await assertScheduleModalGeometryAndContrast(page, theme, true);
 
     await page.setViewportSize({ width: 390, height: 844 });
   }

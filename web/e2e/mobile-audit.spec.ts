@@ -78,9 +78,9 @@ test('login, navigation, details, forms, history, and ministry remain usable', a
   await page.getByLabel('Senha', { exact: true }).fill('somente-mock-local');
   await page.getByRole('button', { name: /Entrar no/i }).click();
 
-  await expect(page.getByRole('heading', { name: /Olá, Conta de Leitura/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Conta/ })).toBeVisible();
   await expect(page).toHaveURL('/');
-  for (const name of ['Início', 'Escalas', 'Repertório', 'Cifras Inteligentes', 'Ministério']) {
+  for (const name of ['Início', 'Escalas', 'Repertório', 'Ensaio', 'Perfil']) {
     const button = page.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
     const box = await button.boundingBox();
@@ -134,7 +134,7 @@ test('login, navigation, details, forms, history, and ministry remain usable', a
   await page.getByRole('button', { name: /Abrir escala Culto de Celebração/i }).click();
   await expect(page).toHaveURL('/escalas/schedule-1');
   await capture(page, testInfo, 'schedule-detail');
-  await expect(page.getByText('27/08/2027 às 19:30').first()).toBeVisible();
+  await expect(page.getByText('Sexta, 27 de agosto de 2027 · 19:30').first()).toBeVisible();
   await page.getByRole('button', { name: /Abrir chat da escala/i }).click();
   await expect(page.getByRole('heading', { name: 'Chat da Escala' })).toBeVisible();
   await page.getByRole('button', { name: 'Fechar chat da escala' }).click();
@@ -217,7 +217,7 @@ test('remaining repertoire, schedule, ministry, account, and modal surfaces fit 
   await page.goto('/escalas');
   await expect(page.getByRole('tab', { name: /Próximas/i })).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  await page.getByRole('tab', { name: /Anteriores/i }).click();
+  await page.getByRole('tab', { name: 'Passadas' }).click();
   await expect(page.getByText(/Nenhuma escala anterior registrada/i)).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.getByRole('button', { name: 'Criar Escala', exact: true }).click();

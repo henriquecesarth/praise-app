@@ -1370,7 +1370,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ confirmed }),
     });
-    return handleResponse<any>(response);
+    return mapScheduleFromApi(await handleResponse<any>(response));
   },
 
   // Contadores do Repertório

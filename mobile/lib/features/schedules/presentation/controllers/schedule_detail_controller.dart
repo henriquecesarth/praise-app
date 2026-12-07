@@ -313,6 +313,8 @@ class CommentsState {
       isCommerciallyRestricted.hashCode;
 }
 
+const _commentsForbiddenCode = 'SCHEDULE_COMMENTS_FORBIDDEN';
+
 // ─── Comments Notifier ────────────────────────────────────────────────────────
 
 class CommentsNotifier extends StateNotifier<CommentsState> {
@@ -350,6 +352,7 @@ class CommentsNotifier extends StateNotifier<CommentsState> {
     } on AppFailure catch (e) {
       if (!mounted || seq != _loadSequence || !_isActive(ministryId, scheduleId)) return;
       state = state.copyWith(
+        comments: e.code == _commentsForbiddenCode ? const [] : null,
         error: e.message,
         isLoading: false,
       );
@@ -402,11 +405,15 @@ class CommentsNotifier extends StateNotifier<CommentsState> {
         return false;
       }
 
-      final isRestricted = e.code == kSubscriptionRestrictedCode ||
-          e.code == kSubscriptionSuspendedCode ||
-          e.statusCode == 403;
+      // Off the schedule is not a commercial restriction: reading is gone too.
+      final isForbidden = e.code == _commentsForbiddenCode;
+      final isRestricted = !isForbidden &&
+          (e.code == kSubscriptionRestrictedCode ||
+              e.code == kSubscriptionSuspendedCode ||
+              e.statusCode == 403);
 
       state = state.copyWith(
+        comments: isForbidden ? const [] : null,
         isPosting: false,
         postError: e.message,
         isCommerciallyRestricted: isRestricted,

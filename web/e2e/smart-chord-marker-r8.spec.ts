@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
-const directory = resolve(process.env.MARKER_R8_EVIDENCE_DIR || '../docs/exec-plans/evidence/m20-c14-r8');
+const directory = resolve(process.env.MARKER_R8_EVIDENCE_DIR || 'test-results/evidence/m20-c14-r8');
 const cases = [
   { id: 'reported', marker: 'Min. Infantil IBBP', title: 'Meu universo', font: 'Arial', size: 13 },
   { id: 'short', marker: 'IBBP', title: 'Meu universo', font: 'Georgia', size: 10 },

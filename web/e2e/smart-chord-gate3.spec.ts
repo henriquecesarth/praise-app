@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installMockApi, seedAuthenticatedSession, mockUser } from './mock-api';
 
-const directory = resolve(process.env.SMART_CHORD_GATE3_EVIDENCE_DIR || '../docs/exec-plans/evidence/m20-c14-gate3');
+const directory = resolve(process.env.SMART_CHORD_GATE3_EVIDENCE_DIR || 'test-results/evidence/m20-c14-gate3');
 for (const theme of ['light', 'dark'] as const) for (const [width, height] of [[1366, 768], [1920, 1080], [768, 1024], [390, 844]]) {
   test(`PDF demand ${width} ${theme}`, async ({ page }) => {
     test.setTimeout(90000);

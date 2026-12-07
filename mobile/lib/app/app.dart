@@ -20,11 +20,8 @@ class LouvAioApp extends ConsumerWidget {
       themeMode: ThemeMode.system,
       routerConfig: router,
       builder: (context, child) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: isDark
-              ? AppTheme.darkSystemOverlayStyle
-              : AppTheme.lightSystemOverlayStyle,
+          value: AppTheme.systemOverlayFor(Theme.of(context).brightness),
           child: child ?? const SizedBox.shrink(),
         );
       },

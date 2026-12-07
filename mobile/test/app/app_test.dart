@@ -190,8 +190,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify AppShell rendered with user info and ministry context
-    expect(find.text('LouvAIO'), findsOneWidget);
-    expect(find.textContaining('Olá, Henrique Hermogenes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard_profile_button')),
+        findsOneWidget);
+    expect(find.textContaining(', Henrique'), findsOneWidget);
     expect(find.text('Ministério de Louvor'), findsWidgets);
     expect(find.text('ADMINISTRADOR'), findsOneWidget);
     // Explicitly verify raw UID is NOT exposed as normal UI

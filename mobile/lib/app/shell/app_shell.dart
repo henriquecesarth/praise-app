@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/availability/presentation/views/my_availability_screen.dart';
@@ -13,8 +14,11 @@ import '../../features/notifications/presentation/controllers/notification_provi
 import '../../features/notifications/presentation/views/notification_center_screen.dart';
 import '../../features/smart_chords/presentation/views/smart_chords_screen.dart';
 import '../../features/teams/presentation/views/teams_screen.dart';
+import '../../features/schedules/presentation/widgets/sereno_widgets.dart';
+import '../../features/vocal/presentation/vocal_player_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers.dart';
+import '../theme/app_theme.dart';
 
 /// Responsive native application shell for LouvAIO Mobile.
 ///
@@ -191,15 +195,70 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
 
+    void goTo(int index) =>
+        ref.read(appShellTabProvider.notifier).state = index;
+
+    final environmentBadge = environment.isProduction
+        ? null
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: environment.isDevelopment
+                  ? Colors.orange.shade800
+                  : Colors.blue.shade700,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              environment.env.name.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          );
+
+    final notificationsButton = Consumer(
+      builder: (context, ref, _) {
+        final unreadCount = ref.watch(unreadNotificationCountProvider);
+        return IconButton(
+          icon: unreadCount > 0
+              ? Badge.count(
+                  count: unreadCount,
+                  child: const Icon(Icons.notifications_outlined),
+                )
+              : const Icon(Icons.notifications_outlined),
+          tooltip: 'Notificações',
+          onPressed: () => NotificationCenterScreen.show(context),
+        );
+      },
+    );
+
+    final userName = ref.watch(authNotifierProvider).user?.name ?? '';
+    final profileButton = IconButton(
+      key: const ValueKey('dashboard_profile_button'),
+      tooltip: 'Perfil',
+      onPressed: () => goTo(4),
+      icon: SerenoAvatar(name: userName),
+    );
+
     final views = [
       DashboardView(
         selectedMinistry: selectedMinistry,
         hasMultipleMinistries: availableMinistries.length > 1,
-        onNavigateToTab: (index) =>
-            ref.read(appShellTabProvider.notifier).state = index,
+        onNavigateToTab: goTo,
+        headerActions: [
+          if (environmentBadge != null) environmentBadge,
+          notificationsButton,
+          profileButton,
+        ],
       ),
-      SchedulesView(ministryId: selectedMinistry?.id),
+      SchedulesView(
+        ministryId: selectedMinistry?.id,
+        headerActions: [notificationsButton],
+      ),
       RepertoireView(ministryId: selectedMinistry?.id),
+      const VocalPlayerScreen(),
       _ProfileView(
         selectedMinistry: selectedMinistry,
         hasMultipleMinistries: availableMinistries.length > 1,
@@ -218,44 +277,14 @@ class _AppShellState extends ConsumerState<AppShell> {
               style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
             ),
           ),
-          if (!environment.isProduction) ...[
+          if (environmentBadge != null) ...[
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: environment.isDevelopment
-                    ? Colors.orange.shade800
-                    : Colors.blue.shade700,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                environment.env.name.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
+            environmentBadge,
           ],
         ],
       ),
       actions: [
-        Consumer(
-          builder: (context, ref, _) {
-            final unreadCount = ref.watch(unreadNotificationCountProvider);
-            return IconButton(
-              icon: unreadCount > 0
-                  ? Badge.count(
-                      count: unreadCount,
-                      child: const Icon(Icons.notifications_outlined),
-                    )
-                  : const Icon(Icons.notifications_outlined),
-              tooltip: 'Notificações',
-              onPressed: () => NotificationCenterScreen.show(context),
-            );
-          },
-        ),
+        notificationsButton,
         if (selectedMinistry != null)
           Padding(
             padding: const EdgeInsets.only(right: 8.0),
@@ -316,93 +345,98 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     );
 
+    // Início and Escalas have their own serif header; Ensaio its own app bar.
+    final shellAppBar = currentIndex == 2 || currentIndex == 4 ? appBar : null;
+    final overlay = AppTheme.systemOverlayFor(theme.brightness);
+
     if (isTablet) {
+      final rail = NavigationRail(
+        extended: width >= 1000,
+        minExtendedWidth: 168,
+        groupAlignment: -1.0,
+        selectedIndex: currentIndex,
+        onDestinationSelected: goTo,
+        labelType: width >= 1000
+            ? NavigationRailLabelType.none
+            : NavigationRailLabelType.all,
+        destinations: [
+          for (final destination in _destinations)
+            NavigationRailDestination(
+              icon: Icon(destination.icon),
+              label: Text(destination.label),
+            ),
+        ],
+      );
+
       // Tablet layout: Side NavigationRail + Body
-      return Scaffold(
-        appBar: appBar,
-        body: Row(
-          children: [
-            NavigationRail(
-              extended: width >= 1000,
-              minExtendedWidth: 168,
-              groupAlignment: -1.0,
-              indicatorColor: theme.colorScheme.secondaryContainer,
-              selectedIndex: currentIndex,
-              onDestinationSelected: (index) {
-                ref.read(appShellTabProvider.notifier).state = index;
-              },
-              labelType: width >= 1000
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: Text('Início'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.calendar_today_outlined),
-                  selectedIcon: Icon(Icons.calendar_today),
-                  label: Text('Escalas'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.queue_music_outlined),
-                  selectedIcon: Icon(Icons.queue_music),
-                  label: Text('Repertório'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person),
-                  label: Text('Perfil'),
-                ),
-              ],
-            ),
-            const VerticalDivider(thickness: 1, width: 1),
-            Expanded(
-              child: views[currentIndex],
-            ),
-          ],
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlay,
+        child: Scaffold(
+          appBar: shellAppBar,
+          body: Row(
+            children: [
+              _FittingRail(rail: rail),
+              const VerticalDivider(thickness: 1, width: 1),
+              Expanded(
+                child: views[currentIndex],
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    // Phone layout: Body + Bottom NavigationBar
-    return Scaffold(
-      appBar: appBar,
-      body: views[currentIndex],
-      bottomNavigationBar: NavigationBar(
-        height: 72,
-        indicatorColor: theme.colorScheme.secondaryContainer,
-        selectedIndex: currentIndex,
-        onDestinationSelected: (index) {
-          ref.read(appShellTabProvider.notifier).state = index;
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Início',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: 'Escalas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.queue_music_outlined),
-            selectedIcon: Icon(Icons.queue_music),
-            label: 'Repertório',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Perfil',
-          ),
-        ],
+    // Phone layout: Body + Bottom NavigationBar. The system bar below takes the
+    // color of the navigation bar.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.systemOverlayFor(theme.brightness, aboveNavigation: true),
+      child: Scaffold(
+        appBar: shellAppBar,
+        body: views[currentIndex],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: currentIndex,
+          onDestinationSelected: goTo,
+          destinations: [
+            for (final destination in _destinations)
+              NavigationDestination(
+                icon: Icon(destination.icon),
+                label: destination.label,
+              ),
+          ],
+        ),
       ),
     );
   }
 }
+
+/// Five destinations do not fit a phone held sideways: there the rail scrolls.
+class _FittingRail extends StatelessWidget {
+  final NavigationRail rail;
+
+  const _FittingRail({required this.rail});
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    if (height >= 520) return rail;
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(child: rail),
+        ),
+      ),
+    );
+  }
+}
+
+const _destinations = [
+  (icon: Icons.home_outlined, label: 'Início'),
+  (icon: Icons.calendar_today_outlined, label: 'Escalas'),
+  (icon: Icons.music_note_outlined, label: 'Repertório'),
+  (icon: Icons.equalizer, label: 'Ensaio'),
+  (icon: Icons.person_outline, label: 'Perfil'),
+];
 
 /// Profile tab displaying authoritative identity, current ministry context, and logout.
 class _ProfileView extends ConsumerWidget {

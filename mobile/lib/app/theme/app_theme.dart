@@ -125,16 +125,102 @@ class AppTheme {
     systemNavigationBarColor: AppColors.darkSurface,
     systemNavigationBarDividerColor: AppColors.darkSurface,
     systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
   );
 
+  /// Default light bars, for screens without a colored app bar: dark icons and
+  /// a system navigation bar in the page color.
   static const SystemUiOverlayStyle lightSystemOverlayStyle = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.lightBackground,
+    systemNavigationBarDividerColor: AppColors.lightBackground,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
+
+  /// Light theme under the green app bar: only the status icons change.
+  static const SystemUiOverlayStyle lightAppBarOverlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
     systemNavigationBarColor: AppColors.lightBackground,
     systemNavigationBarDividerColor: AppColors.lightBackground,
     systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
   );
+
+  /// Bars for the current theme. [aboveNavigation] paints the system bar like
+  /// the app's bottom navigation, which sits right above it.
+  static SystemUiOverlayStyle systemOverlayFor(
+    Brightness brightness, {
+    bool aboveNavigation = false,
+  }) {
+    if (brightness == Brightness.dark) return darkSystemOverlayStyle;
+    return aboveNavigation
+        ? lightSystemOverlayStyle.copyWith(
+            systemNavigationBarColor: AppColors.lightCard,
+            systemNavigationBarDividerColor: AppColors.lightCard,
+          )
+        : lightSystemOverlayStyle;
+  }
+
+  static NavigationBarThemeData _navigationBar({
+    required Color background,
+    required Color accent,
+    required Color selected,
+    required Color unselected,
+  }) {
+    Color colorOf(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected) ? selected : unselected;
+    return NavigationBarThemeData(
+      height: 72,
+      backgroundColor: background,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: accent,
+      indicatorShape: const _TopBarIndicator(),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(size: 22, color: colorOf(states)),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.w500,
+          color: colorOf(states),
+        ),
+      ),
+    );
+  }
+
+  static NavigationRailThemeData _navigationRail({
+    required Color background,
+    required Color indicator,
+    required Color unselected,
+    required Color text,
+  }) {
+    return NavigationRailThemeData(
+      backgroundColor: background,
+      indicatorColor: indicator,
+      selectedIconTheme: const IconThemeData(color: AppColors.cream),
+      unselectedIconTheme: IconThemeData(color: unselected),
+      selectedLabelTextStyle: TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: text,
+      ),
+      unselectedLabelTextStyle: TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 12,
+        color: unselected,
+      ),
+    );
+  }
 
   /// Only families and weights: sizes stay at the Material 3 defaults.
   static const _serifTitle = TextStyle(
@@ -189,10 +275,22 @@ class AppTheme {
         foregroundColor: AppColors.cream,
         elevation: 0,
         centerTitle: false,
-        systemOverlayStyle: lightSystemOverlayStyle,
+        systemOverlayStyle: lightAppBarOverlayStyle,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         surfaceTintColor: Colors.transparent,
+      ),
+      navigationBarTheme: _navigationBar(
+        background: AppColors.lightCard,
+        accent: AppColors.terracotta,
+        selected: AppColors.lightText,
+        unselected: AppColors.lightTextSecondary,
+      ),
+      navigationRailTheme: _navigationRail(
+        background: AppColors.lightCard,
+        indicator: AppColors.green,
+        unselected: AppColors.lightTextSecondary,
+        text: AppColors.lightText,
       ),
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
@@ -259,9 +357,17 @@ class AppTheme {
         modalBackgroundColor: AppColors.darkSurface,
         surfaceTintColor: Colors.transparent,
       ),
-      navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: AppColors.darkSurface,
-        surfaceTintColor: Colors.transparent,
+      navigationBarTheme: _navigationBar(
+        background: AppColors.darkSurface,
+        accent: AppColors.darkAccent,
+        selected: AppColors.darkText,
+        unselected: AppColors.darkTextSecondary,
+      ),
+      navigationRailTheme: _navigationRail(
+        background: AppColors.darkSurface,
+        indicator: AppColors.darkBrand,
+        unselected: AppColors.darkTextSecondary,
+        text: AppColors.darkText,
       ),
       cardTheme: CardThemeData(
         color: AppColors.darkSurface,
@@ -282,4 +388,33 @@ class AppTheme {
       ),
     );
   }
+}
+
+/// Short terracotta bar above the selected icon, in place of Material's pill.
+class _TopBarIndicator extends ShapeBorder {
+  const _TopBarIndicator();
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final bar = Rect.fromCenter(
+      center: Offset(rect.center.dx, rect.top - 4),
+      width: 22,
+      height: 3,
+    );
+    return Path()
+      ..addRRect(RRect.fromRectAndRadius(bar, const Radius.circular(3)));
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
 }

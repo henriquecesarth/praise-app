@@ -379,12 +379,63 @@ void main() {
       expect(find.text('Início'), findsOneWidget);
       expect(find.text('Escalas'), findsOneWidget);
       expect(find.text('Repertório'), findsOneWidget);
+      expect(find.text('Ensaio'), findsOneWidget);
       expect(find.text('Perfil'), findsOneWidget);
 
       // Home shows greeting and selected ministry
-      expect(find.textContaining('Olá, Membro LouvAIO'), findsOneWidget);
+      expect(find.textContaining(', Membro'), findsOneWidget);
       expect(find.text('Ministério Principal'), findsWidgets);
       expect(find.text('ADMINISTRADOR'), findsOneWidget);
+    });
+
+    testWidgets(
+        'AppShell: celular deitado usa o trilho sem estourar a altura',
+        (tester) async {
+      tester.view.physicalSize = const Size(720, 360);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appEnvironmentProvider.overrideWithValue(
+              const AppEnvironment(
+                env: AppEnv.production,
+                apiBaseUrl: 'https://api.louvaio.com/api/v1',
+              ),
+            ),
+            preferencesStorageProvider.overrideWithValue(preferencesStorage),
+            authRepositoryProvider.overrideWithValue(authRepo),
+            dashboardRepositoryProvider.overrideWithValue(FakeDashboardRepo()),
+            scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepo()),
+            repertoireRepositoryProvider
+                .overrideWithValue(FakeRepertoireRepo()),
+            authNotifierProvider.overrideWith((ref) {
+              final n = AuthNotifier(authRepo);
+              n.state = const AuthState.authenticated(testUser);
+              return n;
+            }),
+            ministryContextNotifierProvider.overrideWith((ref) {
+              final n = MinistryContextNotifier(
+                repository: ministryRepo,
+                preferencesStorage: preferencesStorage,
+              );
+              n.state = const MinistryContextState(
+                status: MinistryBootstrapStatus.ready,
+                availableMinistries: [ministry1],
+                selectedMinistry: ministry1,
+              );
+              return n;
+            }),
+          ],
+          child: const MaterialApp(home: AppShell()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     for (final width in [800.0, 1333.0]) {
@@ -443,8 +494,8 @@ void main() {
       // Navigate to Escalas tab
       await tester.tap(find.text('Escalas'));
       await tester.pumpAndSettle();
-      expect(find.text('Próximas'), findsOneWidget);
-      expect(find.text('Anteriores'), findsOneWidget);
+      expect(find.textContaining('Próximas ('), findsOneWidget);
+      expect(find.textContaining('Passadas ('), findsOneWidget);
 
       // Navigate to Repertório tab
       await tester.tap(find.text('Repertório'));

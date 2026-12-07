@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_theme.dart';
+import '../sereno_widgets.dart';
 
 /// Shared LouvAIO-styled surface card used across Schedule Detail tabs.
 class ScheduleDetailSectionCard extends StatelessWidget {
@@ -16,21 +17,13 @@ class ScheduleDetailSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     return Card(
       key: cardKey,
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: isDark ? AppColors.darkCard : theme.colorScheme.surface,
+      color: SerenoTones.of(context).card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.28 : 0.45,
-          ),
-        ),
+        borderRadius: BorderRadius.circular(AppShape.list),
       ),
       child: Padding(
         padding: padding,
@@ -64,7 +57,8 @@ class ScheduleDetailCardHeading extends StatelessWidget {
           child: Text(
             title,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontFamily: AppFonts.display,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

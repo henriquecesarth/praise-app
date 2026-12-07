@@ -10,7 +10,9 @@ const {
   createAnnouncement,
   updateAnnouncement,
   deleteAnnouncement,
+  confirmSchedulePresence,
 } = vi.hoisted(() => ({
+  confirmSchedulePresence: vi.fn(),
   getMinistryMembers: vi.fn(),
   getAnnouncements: vi.fn(),
   createAnnouncement: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock('../api', () => ({
     createAnnouncement,
     updateAnnouncement,
     deleteAnnouncement,
+    confirmSchedulePresence,
   },
 }));
 
@@ -84,7 +87,7 @@ describe('DashboardView - Persisted Announcements', () => {
   it('1. Renderiza avisos persistidos da API no carregamento', async () => {
     render(<DashboardView {...defaultProps} />);
 
-    expect(screen.getByText(/Avisos Recentes/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Aviso da liderança' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText('Ensaio Geral')).toBeInTheDocument();
@@ -383,5 +386,74 @@ describe('DashboardView - Persisted Announcements', () => {
 
     await user.click(vocalButton);
     expect(onNavigateToVocal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DashboardView - próxima escala', () => {
+  const schedule = (overrides: Record<string, unknown> = {}) => ({
+    id: 'sch-1', title: 'Culto de Celebração', date: '2099-12-06', time: '18:00', isVisible: true,
+    colorPalette: '', clothingPieces: [], requireConfirmation: true, timeline: [],
+    participants: [
+      { id: 'user-admin', name: 'Pastor Henrique', role: 'Violão' },
+      { id: 'u2', name: 'Rafael', role: 'Voz', confirmed: true },
+    ],
+    songs: [{ id: 'song-1', title: 'Portas Abertas', artist: 'Banda Alvorada', originalKey: 'A', versionId: 'v1', versions: [] }],
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getMinistryMembers.mockResolvedValue([]);
+    getAnnouncements.mockResolvedValue([]);
+  });
+
+  it('resume a escala, confirma a presença e abre a música com o contexto da escala', async () => {
+    const user = userEvent.setup();
+    const updated = schedule();
+    confirmSchedulePresence.mockResolvedValue(updated);
+    const onUpdateSchedule = vi.fn();
+    const onSelectSong = vi.fn();
+    render(
+      <DashboardView {...defaultProps} schedules={[schedule()]} onUpdateSchedule={onUpdateSchedule} onSelectSong={onSelectSong} />,
+    );
+
+    expect(screen.getByText('Sua próxima escala')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2')).toBeInTheDocument();
+    expect(screen.queryByText('com multitrack')).not.toBeInTheDocument();
+    expect(screen.queryByText(/passagem de som/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar presença' }));
+    expect(confirmSchedulePresence).toHaveBeenCalledWith('min-1', 'sch-1', true);
+    await waitFor(() => expect(onUpdateSchedule).toHaveBeenCalledWith(updated));
+
+    await user.click(screen.getByRole('button', { name: 'Abrir música Portas Abertas' }));
+    expect(onSelectSong).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'song-1' }),
+      { versionId: 'v1', scheduleId: 'sch-1' },
+    );
+  });
+
+  it('não oferece confirmação a quem não está na escala', () => {
+    render(
+      <DashboardView
+        {...defaultProps}
+        schedules={[schedule({ participants: [{ id: 'u2', name: 'Rafael', role: 'Voz' }] })]}
+        onUpdateSchedule={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Próxima escala')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirmar presença' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Não poderei' })).not.toBeInTheDocument();
+  });
+
+  it('mostra "Nova escala" apenas ao administrador', async () => {
+    const user = userEvent.setup();
+    const onCreateSchedule = vi.fn();
+    const { rerender } = render(<DashboardView {...defaultProps} onCreateSchedule={onCreateSchedule} />);
+    await user.click(screen.getByRole('button', { name: 'Nova escala' }));
+    expect(onCreateSchedule).toHaveBeenCalledOnce();
+
+    rerender(<DashboardView {...defaultProps} userRole="member" onCreateSchedule={onCreateSchedule} />);
+    expect(screen.queryByRole('button', { name: 'Nova escala' })).not.toBeInTheDocument();
   });
 });

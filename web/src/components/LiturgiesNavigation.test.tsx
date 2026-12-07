@@ -25,17 +25,17 @@ describe('Liturgies Discontinuation & Navigation Matrix', () => {
     });
   });
 
-  it('keeps BottomNav with 5 primary destinations: Início, Escalas, Repertório, Cifras, Ministério', () => {
+  it('keeps BottomNav with 5 primary destinations and no standalone Liturgias', () => {
     const onSelectModule = vi.fn();
-    render(<BottomNav currentModule="dashboard" onSelectModule={onSelectModule} />);
+    render(<BottomNav currentModule="dashboard" onSelectModule={onSelectModule} profileTab={<button type="button">Perfil</button>} />);
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Escalas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Repertório' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cifras Inteligentes' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ministério' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ensaio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Liturgia/i })).not.toBeInTheDocument();
   });
 
   it('removes standalone Liturgias entry from MinistryView while keeping Modelos de Roteiro and Exercícios vocais', () => {

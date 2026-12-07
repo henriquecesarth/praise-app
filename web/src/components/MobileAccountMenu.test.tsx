@@ -18,6 +18,8 @@ describe('MobileAccountMenu', () => {
     const user = userEvent.setup();
     const onLogout = vi.fn();
     const onShowLicenses = vi.fn();
+    const onOpenCifras = vi.fn();
+    const onOpenMinistry = vi.fn();
     render(
       <MobileAccountMenu
         user={{ name: 'Maria', email: 'maria@example.test' }}
@@ -30,8 +32,17 @@ describe('MobileAccountMenu', () => {
         onGenerateInvite={vi.fn()}
         onLogout={onLogout}
         onShowLicenses={onShowLicenses}
+        onOpenCifras={onOpenCifras}
+        onOpenMinistry={onOpenMinistry}
       />,
     );
+
+    await user.click(screen.getByRole('button', { name: 'Abrir menu de perfil e ministério' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Cifras Inteligentes' }));
+    expect(onOpenCifras).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Abrir menu de perfil e ministério' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ministério' }));
+    expect(onOpenMinistry).toHaveBeenCalledOnce();
 
     await user.click(screen.getByRole('button', { name: 'Abrir menu de perfil e ministério' }));
     await user.click(screen.getByRole('menuitem', { name: /Licenças de terceiros/i }));

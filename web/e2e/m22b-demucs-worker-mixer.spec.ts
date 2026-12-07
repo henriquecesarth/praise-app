@@ -29,9 +29,8 @@ const M22A_EVIDENCE_PATH = path.join(
   'browser-benchmark-report.json'
 );
 const M22B_EVIDENCE_PATH = path.join(
-  REPO_DIR,
-  'docs',
-  'exec-plans',
+  WEB_DIR,
+  'test-results',
   'evidence',
   'm22-b',
   'worker-provider-benchmarks.json'

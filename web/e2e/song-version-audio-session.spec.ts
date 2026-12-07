@@ -473,7 +473,8 @@ test.describe('SongVersion Local Audio Binding & Global Mini-Player (Real OPFS +
     await expect.poll(async () => (await mediaObservation()).playingCount).toBe(1);
     await expect.poll(() => miniPlayer.getByTestId('mini-player-seek').inputValue()).not.toBe('0');
     await page.getByRole('button', { name: /Voltar para músicas/i }).click();
-    await page.locator('.bottom-nav').getByRole('button', { name: 'Ministério' }).click();
+    await page.locator('.bottom-nav').getByRole('button', { name: 'Perfil' }).click();
+    await page.getByRole('menuitem', { name: 'Ministério', exact: true }).click();
     await page.getByRole('button', { name: 'Abrir exercícios vocais' }).click();
     await expect(page).toHaveURL(/\/exercicios-vocais$/);
     await expect(page.getByRole('heading', { name: 'Exercícios vocais', exact: true })).toBeVisible();
@@ -580,7 +581,8 @@ test.describe('SongVersion Local Audio Binding & Global Mini-Player (Real OPFS +
     await page.getByRole('button', { name: 'Voltar para Escala' }).click();
     await page.getByRole('button', { name: /Voltar/i }).first().click();
     await expect(page.getByTestId('global-rehearsal-mini-player')).toBeVisible();
-    await page.locator('.bottom-nav').getByRole('button', { name: 'Ministério' }).click();
+    await page.locator('.bottom-nav').getByRole('button', { name: 'Perfil' }).click();
+    await page.getByRole('menuitem', { name: 'Ministério', exact: true }).click();
     await expect(page.getByTestId('global-rehearsal-mini-player')).toBeVisible();
     await page.getByTestId('navigate-rehearsal-packages-btn').click();
 

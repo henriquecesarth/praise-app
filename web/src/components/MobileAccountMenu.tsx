@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Building2, ChevronDown, KeyRound, LogOut, Plus, Scale, UserPlus } from 'lucide-react';
+import { Building2, ChevronDown, FilePenLine, KeyRound, LogOut, Plus, Scale, User, UserPlus } from 'lucide-react';
 import type { Group, GroupRole } from '../types';
 
 interface MobileAccountMenuProps {
@@ -13,6 +13,12 @@ interface MobileAccountMenuProps {
   onGenerateInvite: () => void;
   onLogout: () => void;
   onShowLicenses: () => void;
+  /** Areas without their own bottom tab. */
+  onOpenCifras: () => void;
+  onOpenMinistry: () => void;
+  /** "tab" renders the trigger as the bottom navigation's Perfil item. */
+  variant?: 'header' | 'tab';
+  active?: boolean;
 }
 
 export function MobileAccountMenu({
@@ -26,6 +32,10 @@ export function MobileAccountMenu({
   onGenerateInvite,
   onLogout,
   onShowLicenses,
+  onOpenCifras,
+  onOpenMinistry,
+  variant = 'header',
+  active = false,
 }: MobileAccountMenuProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -58,17 +68,27 @@ export function MobileAccountMenu({
     <div className="mobile-account-menu" ref={containerRef}>
       <button
         type="button"
-        className="mobile-profile-trigger"
-        aria-label="Abrir menu de perfil e ministério"
+        className={variant === 'tab' ? `bottom-nav-item ${active ? 'active' : ''}` : 'mobile-profile-trigger'}
+        aria-label={variant === 'tab' ? 'Perfil' : 'Abrir menu de perfil e ministério'}
+        aria-current={variant === 'tab' && active ? 'page' : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="mobile-profile-avatar" aria-hidden="true">
-          {user.name.charAt(0).toUpperCase()}
-        </span>
-        <ChevronDown size={15} aria-hidden="true" />
+        {variant === 'tab' ? (
+          <>
+            <span className="bottom-nav-icon-wrapper"><User size={22} strokeWidth={1.8} aria-hidden="true" /></span>
+            <span className="bottom-nav-label">Perfil</span>
+          </>
+        ) : (
+          <>
+            <span className="mobile-profile-avatar" aria-hidden="true">
+              {user.name.charAt(0).toUpperCase()}
+            </span>
+            <ChevronDown size={15} aria-hidden="true" />
+          </>
+        )}
       </button>
 
       {open && (
@@ -98,6 +118,12 @@ export function MobileAccountMenu({
           </select>
 
           <div className="mobile-profile-actions">
+            <button type="button" role="menuitem" onClick={() => runAndClose(onOpenCifras)}>
+              <FilePenLine size={18} aria-hidden="true" /> Cifras Inteligentes
+            </button>
+            <button type="button" role="menuitem" onClick={() => runAndClose(onOpenMinistry)}>
+              <Building2 size={18} aria-hidden="true" /> Ministério
+            </button>
             <button type="button" role="menuitem" onClick={() => runAndClose(onCreateGroup)}>
               <Plus size={18} aria-hidden="true" /> Criar ministério
             </button>

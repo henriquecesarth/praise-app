@@ -1,27 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../app/providers.dart';
+import '../../../../../app/theme/app_theme.dart';
 import '../../../../../core/utils/date_utils.dart';
 import '../../../domain/schedule.dart';
 import '../../../domain/schedule_actions.dart';
 import '../../../domain/schedule_participant.dart';
+import '../../../domain/schedule_presence.dart';
+import '../../../../repertoire/domain/song_summary.dart';
+import '../../controllers/schedule_overview_providers.dart';
+import '../sereno_widgets.dart';
 import '../../../domain/song_timeline.dart';
 import 'schedule_detail_header.dart';
 import 'schedule_detail_surface.dart';
 import 'schedule_detail_tabs.dart';
 
-/// Detalhes tab inside Schedule Detail:
-/// confirmation controls, quick actions (Share & Google Calendar),
-/// confirmed summary card, roteiro summary card, dress code, notes, and history.
-class ScheduleDetailsTabView extends StatelessWidget {
+/// Detalhes tab inside Schedule Detail: note, presence answer, songs, team,
+/// quick actions (Share & Google Calendar), roteiro summary, dress code and
+/// history.
+class ScheduleDetailsTabView extends ConsumerWidget {
   final ScheduleDetail schedule;
   final bool isConfirming;
   final String? confirmationError;
   final String? currentUserId;
   final String? currentUserName;
+  final Map<String, SongSummary> summariesById;
   final ValueChanged<bool> onConfirm;
   final VoidCallback onClearConfirmationError;
   final VoidCallback onShare;
   final VoidCallback? onOpenGoogleCalendar;
   final ValueChanged<ScheduleDetailSectionTab> onNavigateTab;
+  final void Function(int index, ScheduleSong song) onOpenSong;
 
   const ScheduleDetailsTabView({
     super.key,
@@ -30,79 +39,161 @@ class ScheduleDetailsTabView extends StatelessWidget {
     required this.confirmationError,
     required this.currentUserId,
     required this.currentUserName,
+    required this.summariesById,
     required this.onConfirm,
     required this.onClearConfirmationError,
     required this.onShare,
     required this.onOpenGoogleCalendar,
     required this.onNavigateTab,
+    required this.onOpenSong,
   });
 
-  ScheduleParticipant? _findMyParticipant() {
-    final userId = currentUserId?.trim();
-    if (userId == null || userId.isEmpty) return null;
-    final normalizedName = currentUserName?.trim().toLowerCase() ?? '';
-    for (final p in schedule.participants) {
-      if (p.userId == userId ||
-          p.id == userId ||
-          (p.userId == null &&
-              normalizedName.isNotEmpty &&
-              p.name.trim().toLowerCase() == normalizedName)) {
-        return p;
-      }
-    }
-    return null;
-  }
-
-  String _initialsFor(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final myParticipant = _findMyParticipant();
+    final tones = SerenoTones.of(context);
+    final myParticipant = findUserParticipant(
+      schedule.participants,
+      userId: currentUserId,
+      userName: currentUserName,
+    );
     final isAuthenticatedUser =
         currentUserId != null && currentUserId!.trim().isNotEmpty;
     final isExplicitlyUnscheduledUser =
         isAuthenticatedUser && myParticipant == null;
     final calendarUri = buildGoogleCalendarEventUri(schedule);
+    final functions = myParticipant == null
+        ? const <String, String>{}
+        : ref.watch(memberFunctionsProvider(schedule.ministryId)).valueOrNull ??
+            const <String, String>{};
+    final songs = schedule.songs;
+    final multitracks =
+        songs.isNotEmpty && ref.watch(ministryAudioLibraryEnabledProvider)
+            ? ref
+                .watch(
+                  multitrackSongsProvider(
+                    multitrackQuery(schedule.ministryId, songs),
+                  ),
+                )
+                .valueOrNull
+            : null;
 
     final confirmedCount = schedule.confirmedCount;
-    final declinedCount =
-        schedule.participants.where((p) => p.confirmed == false).length;
-    final pendingCount =
-        schedule.participants.where((p) => p.confirmed == null).length;
     final totalCount = schedule.totalParticipants;
-    final confirmedRatio = totalCount > 0 ? confirmedCount / totalCount : 0.0;
+    final notes = schedule.notes?.trim() ?? '';
 
     return SingleChildScrollView(
       key: const ValueKey('schedule_details_scroll'),
       padding: EdgeInsets.fromLTRB(
-        12,
-        4,
-        12,
+        AppShape.mobileGutter,
+        8,
+        AppShape.mobileGutter,
         100 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ConfirmationCard(
+          if (notes.isNotEmpty) ...[
+            Text(
+              notes,
+              style: TextStyle(fontSize: 15, height: 1.45, color: tones.muted),
+            ),
+            const SizedBox(height: 16),
+          ],
+          _PresenceBanner(
             schedule: schedule,
             myParticipant: myParticipant,
+            role: myParticipant == null
+                ? ''
+                : participantFunction(myParticipant, functions),
             isExplicitlyUnscheduledUser: isExplicitlyUnscheduledUser,
             isConfirming: isConfirming,
             error: confirmationError,
             onConfirm: onConfirm,
             onClearError: onClearConfirmationError,
           ),
-          const SizedBox(height: 12),
+
+          if (songs.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const SerenoSectionTitle('Roteiro de músicas'),
+            const SizedBox(height: 10),
+            SerenoList(
+              key: const ValueKey('schedule_details_songs_card'),
+              children: [
+                for (var i = 0; i < songs.length; i++)
+                  SerenoSongRow(
+                    number: i + 1,
+                    title: songs[i].title ??
+                        summariesById[songs[i].id]?.title ??
+                        'Música',
+                    artist: songs[i].artist,
+                    songKey: songs[i].key,
+                    hasMultitrack: multitracks?.contains(
+                          scheduleSongAudioKey(songs[i]),
+                        ) ??
+                        false,
+                    onTap: songs[i].id.isEmpty
+                        ? null
+                        : () => onOpenSong(i, songs[i]),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 24),
+
+          // Team: who confirmed and who is still pending
+          Column(
+            key: const ValueKey('schedule_details_confirmed_card'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      schedule.requireConfirmation
+                          ? 'Equipe · $confirmedCount de $totalCount confirmados'
+                          : 'Equipe',
+                      key: const ValueKey('schedule_details_confirmed_ratio'),
+                      style: const TextStyle(
+                        fontFamily: AppFonts.display,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 19,
+                      ),
+                    ),
+                  ),
+                  if (totalCount > 0)
+                    TextButton(
+                      onPressed: () =>
+                          onNavigateTab(ScheduleDetailSectionTab.participants),
+                      child: const Text('Ver todos'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (totalCount == 0)
+                Text(
+                  'Nenhum participante escalado até o momento.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: tones.muted,
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final p in schedule.participants)
+                      SerenoMemberChip(
+                        name: p.name,
+                        // Without a request there is nothing pending.
+                        confirmed:
+                            schedule.requireConfirmation ? p.confirmed : true,
+                      ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 24),
 
           // Quick actions row: Share + Google Calendar
           LayoutBuilder(
@@ -115,6 +206,9 @@ class ScheduleDetailsTabView extends StatelessWidget {
                 height: 44,
                 child: OutlinedButton.icon(
                   key: const ValueKey('schedule_share_button'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
                   onPressed: onShare,
                   icon: const Icon(Icons.share_outlined, size: 18),
                   label: const Text(
@@ -130,6 +224,9 @@ class ScheduleDetailsTabView extends StatelessWidget {
                       height: 44,
                       child: OutlinedButton.icon(
                         key: const ValueKey('schedule_google_calendar_button'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
                         onPressed: onOpenGoogleCalendar,
                         icon: const Icon(Icons.event_outlined, size: 18),
                         label: const Text(
@@ -161,118 +258,6 @@ class ScheduleDetailsTabView extends StatelessWidget {
                 ],
               );
             },
-          ),
-          const SizedBox(height: 12),
-
-          // Confirmados card (e.g. "4 de 7")
-          ScheduleDetailSectionCard(
-            cardKey: const ValueKey('schedule_details_confirmed_card'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ScheduleDetailCardHeading(
-                  icon: Icons.people_outline_rounded,
-                  title: 'Confirmados',
-                  trailing: Text(
-                    '$confirmedCount de $totalCount',
-                    key: const ValueKey('schedule_details_confirmed_ratio'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: confirmedRatio,
-                    minHeight: 7,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (totalCount == 0)
-                  Text(
-                    'Nenhum participante escalado até o momento.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  )
-                else ...[
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
-                    children: [
-                      _StatusDotLabel(
-                        color: Colors.green.shade500,
-                        label: '$confirmedCount confirmados',
-                      ),
-                      _StatusDotLabel(
-                        color: theme.colorScheme.outline,
-                        label: '$pendingCount pendentes',
-                      ),
-                      if (declinedCount > 0)
-                        _StatusDotLabel(
-                          color: theme.colorScheme.error,
-                          label: '$declinedCount recusados',
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final p in schedule.participants.take(5))
-                              Tooltip(
-                                message: p.name,
-                                child: CircleAvatar(
-                                  radius: 15,
-                                  backgroundColor: p.confirmed == true
-                                      ? Colors.green.withValues(alpha: 0.2)
-                                      : theme.colorScheme.surfaceContainerHighest,
-                                  child: Text(
-                                    _initialsFor(p.name),
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: p.confirmed == true
-                                          ? Colors.green.shade400
-                                          : theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (totalCount > 5)
-                              CircleAvatar(
-                                radius: 15,
-                                backgroundColor:
-                                    theme.colorScheme.primaryContainer,
-                                child: Text(
-                                  '+${totalCount - 5}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color:
-                                        theme.colorScheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            onNavigateTab(ScheduleDetailSectionTab.participants),
-                        child: const Text('Ver todos'),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
           ),
           const SizedBox(height: 12),
 
@@ -383,26 +368,6 @@ class ScheduleDetailsTabView extends StatelessWidget {
             palette: schedule.colorPalette,
           ),
 
-          // Notes
-          if (schedule.notes != null && schedule.notes!.trim().isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ScheduleDetailSectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ScheduleDetailCardHeading(
-                    icon: Icons.notes_outlined,
-                    title: 'Observações',
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    schedule.notes!.trim(),
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
 
           // History card (real createdAt / updatedAt timestamps only)
@@ -413,18 +378,22 @@ class ScheduleDetailsTabView extends StatelessWidget {
   }
 }
 
-class _ConfirmationCard extends StatelessWidget {
+/// Status strip of the user's own presence. Once answered, the buttons stay
+/// behind "Alterar".
+class _PresenceBanner extends StatefulWidget {
   final ScheduleDetail schedule;
   final ScheduleParticipant? myParticipant;
+  final String role;
   final bool isExplicitlyUnscheduledUser;
   final bool isConfirming;
   final String? error;
   final ValueChanged<bool> onConfirm;
   final VoidCallback onClearError;
 
-  const _ConfirmationCard({
+  const _PresenceBanner({
     required this.schedule,
     required this.myParticipant,
+    required this.role,
     required this.isExplicitlyUnscheduledUser,
     required this.isConfirming,
     required this.error,
@@ -433,163 +402,148 @@ class _ConfirmationCard extends StatelessWidget {
   });
 
   @override
+  State<_PresenceBanner> createState() => _PresenceBannerState();
+}
+
+class _PresenceBannerState extends State<_PresenceBanner> {
+  bool _changing = false;
+
+  @override
+  void didUpdateWidget(_PresenceBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.schedule.id != widget.schedule.id ||
+        oldWidget.myParticipant?.confirmed != widget.myParticipant?.confirmed) {
+      _changing = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (!schedule.isUpcoming()) {
-      return ScheduleDetailSectionCard(
-        child: Row(
-          children: [
-            Icon(
-              Icons.history_outlined,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Escala encerrada — confirmação não disponível.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
+    final tones = SerenoTones.of(context);
+    final participant = widget.myParticipant;
+    // Same rule as the web: no request, no presence strip.
+    if (!widget.schedule.requireConfirmation) return const SizedBox.shrink();
+    if (!widget.schedule.isUpcoming()) {
+      return Text(
+        'Escala encerrada — confirmação não disponível.',
+        style: theme.textTheme.bodySmall?.copyWith(color: tones.muted),
+      );
+    }
+    if (widget.isExplicitlyUnscheduledUser) {
+      return Text(
+        'Você não está escalado nesta escala.',
+        key: const ValueKey('not_scheduled_participant_notice'),
+        style: theme.textTheme.bodySmall?.copyWith(color: tones.muted),
       );
     }
 
-    return ScheduleDetailSectionCard(
-      cardKey: const ValueKey('schedule_details_confirmation_card'),
+    final answer = participant?.confirmed;
+    final (background, foreground, message) = switch (answer) {
+      true => (
+          tones.successContainer,
+          tones.onSuccessContainer,
+          'Você confirmou presença'
+        ),
+      false => (
+          tones.surface2,
+          theme.colorScheme.error,
+          'Você informou que não vai'
+        ),
+      null => (
+          tones.pendingContainer,
+          tones.onPendingContainer,
+          'Sua presença está pendente'
+        ),
+    };
+    final showButtons = answer == null || _changing || widget.error != null;
+
+    return Container(
+      key: const ValueKey('schedule_details_confirmation_card'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppShape.control),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.how_to_reg_outlined,
-                    size: 18,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Confirmação de Presença',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (myParticipant != null)
-                Container(
-                  key: const ValueKey('my_confirmation_status_badge'),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: myParticipant!.confirmed == true
-                        ? Colors.green.withValues(alpha: 0.16)
-                        : myParticipant!.confirmed == false
-                            ? theme.colorScheme.errorContainer
-                            : theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppShape.minTouchTarget,
+            ),
+            child: Row(
+              children: [
+                Expanded(
                   child: Text(
-                    myParticipant!.confirmed == true
-                        ? 'Confirmado'
-                        : myParticipant!.confirmed == false
-                            ? 'Recusado'
-                            : 'Pendente',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: myParticipant!.confirmed == true
-                          ? Colors.green.shade400
-                          : myParticipant!.confirmed == false
-                              ? theme.colorScheme.onErrorContainer
-                              : theme.colorScheme.onSurfaceVariant,
+                    widget.role.isEmpty ? message : '$message · ${widget.role}',
+                    key: const ValueKey('my_confirmation_status_badge'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: foreground,
                     ),
                   ),
                 ),
-            ],
+                if (answer != null)
+                  TextButton(
+                    key: const ValueKey('change_confirmation_button'),
+                    onPressed: () => setState(() => _changing = !_changing),
+                    style: TextButton.styleFrom(
+                      foregroundColor: foreground,
+                      textStyle: const TextStyle(
+                        fontFamily: AppFonts.body,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                    child: const Text('Alterar'),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          if (error != null) ...[
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.warning_amber_outlined,
+          if (widget.error != null)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Fechar aviso',
+                  icon: Icon(
+                    Icons.close,
                     size: 16,
                     color: theme.colorScheme.error,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      error!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: Icon(
-                      Icons.close,
-                      size: 16,
-                      color: theme.colorScheme.error,
-                    ),
-                    onPressed: onClearError,
-                  ),
-                ],
-              ),
+                  onPressed: widget.onClearError,
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
-          if (isExplicitlyUnscheduledUser)
-            Text(
-              'Você não está escalado nesta escala.',
-              key: const ValueKey('not_scheduled_participant_notice'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-              ),
-            )
-          else
+          if (showButtons) ...[
+            const SizedBox(height: 4),
             Row(
               children: [
                 Expanded(
                   child: SizedBox(
                     height: 44,
-                    child: OutlinedButton.icon(
-                      onPressed: isConfirming ? null : () => onConfirm(false),
-                      icon: const Icon(Icons.cancel_outlined, size: 17),
-                      label: const Text(
-                        'Não vou',
+                    child: FilledButton(
+                      onPressed: widget.isConfirming
+                          ? null
+                          : () => widget.onConfirm(true),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        backgroundColor: tones.accent,
+                        foregroundColor: tones.onAccent,
+                      ),
+                      child: Text(
+                        widget.isConfirming ? 'Confirmando...' : 'Confirmar',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        foregroundColor: theme.colorScheme.error,
-                        side: BorderSide(
-                          color: theme.colorScheme.error.withValues(alpha: 0.5),
-                        ),
                       ),
                     ),
                   ),
@@ -598,65 +552,30 @@ class _ConfirmationCard extends StatelessWidget {
                 Expanded(
                   child: SizedBox(
                     height: 44,
-                    child: FilledButton.icon(
-                      onPressed: isConfirming ? null : () => onConfirm(true),
-                      icon: isConfirming
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.check_circle_outline, size: 17),
-                      label: Text(
-                        isConfirming ? 'Confirmando...' : 'Confirmar',
+                    child: OutlinedButton(
+                      onPressed: widget.isConfirming
+                          ? null
+                          : () => widget.onConfirm(false),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        foregroundColor: foreground,
+                        side: BorderSide(
+                          color: foreground.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: const Text(
+                        'Não vou',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
                     ),
                   ),
                 ),
               ],
             ),
+          ],
         ],
       ),
-    );
-  }
-}
-
-class _StatusDotLabel extends StatelessWidget {
-  final Color color;
-  final String label;
-
-  const _StatusDotLabel({
-    required this.color,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }

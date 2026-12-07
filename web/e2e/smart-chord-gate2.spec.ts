@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
-const directory = resolve(process.env.SMART_CHORD_GATE2_EVIDENCE_DIR || '../docs/exec-plans/evidence/m20-c14-gate2');
+const directory = resolve(process.env.SMART_CHORD_GATE2_EVIDENCE_DIR || 'test-results/evidence/m20-c14-gate2');
 const sizes = [[1920, 1080], [1366, 768], [768, 1024], [390, 844]];
 for (const theme of ['light', 'dark'] as const) for (const [width, height] of sizes) {
   test(`Gate 2 ${width} ${theme}`, async ({ page }) => {

@@ -1,14 +1,21 @@
 import React, { useState, useRef } from 'react';
-import {
-  Building2, Plus, Calendar, Cake, ArrowRight, CheckCircle2, Clock,
-  Sparkles, Megaphone, ChevronRight, Users, XCircle, Music, Palette, CalendarDays,
-  AlertCircle, RefreshCw, X, Check, Pencil, Trash2, Loader2,
-} from 'lucide-react';
-import { Ministry, Announcement } from '../types';
+import { ChevronRight, Megaphone, AlertCircle, RefreshCw, X, Check, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Ministry, Announcement, Song } from '../types';
 import { ScheduleItem } from './CreateScheduleModal';
 import { formatScheduleDateTimePtBR, formatTimestampPtBR } from '../utils/locale';
 import { api } from '../api';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { scheduleSongKey, scheduleSongVersionId, useMemberFunctions, useMultitrackSongs } from './scheduleHooks';
+import {
+  compareSchedules,
+  daysUntilLabel,
+  formatLongScheduleDate,
+  greetingFor,
+  isUpcomingSchedule,
+  participantFunction,
+  selectNextSchedule,
+} from '../utils/scheduleSummary';
+import '../styles/home-schedules.css';
 
 interface UserState {
   id: string;
@@ -34,6 +41,12 @@ interface DashboardViewProps {
   onNavigateToSchedules: () => void;
   onNavigateToVocal?: () => void;
   onSelectSchedule: (schedule: ScheduleItem) => void;
+  /** Theme toggle and account menu, shown beside the greeting. */
+  headerActions?: React.ReactNode;
+  onCreateSchedule?: () => void;
+  onUpdateSchedule?: (schedule: ScheduleItem) => void;
+  onSelectSong?: (song: Song, context?: { versionId?: string; scheduleId?: string; slotIndex?: number }) => void;
+  multitrackEnabled?: boolean;
 }
 
 const formatAnnouncementDate = (isoString?: string) => {
@@ -63,38 +76,6 @@ const formatAnnouncementDate = (isoString?: string) => {
   }
 };
 
-const formatScheduleDate = (dateStr: string, timeStr: string) => {
-  return formatScheduleDateTimePtBR(dateStr, timeStr);
-};
-
-const isUpcoming = (dateStr: string) => {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const scheduleDate = new Date(year, month - 1, day);
-  scheduleDate.setHours(23, 59, 59);
-  return scheduleDate >= new Date();
-};
-
-const formatWeeksUntil = (dateStr: string) => {
-  try {
-    const [year, month, day] = dateStr.split('-').map(Number);
-    const scheduleDate = new Date(year, month - 1, day);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const diffTime = scheduleDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays <= 0) return 'Hoje';
-    if (diffDays < 7) return 'Nesta semana';
-
-    const weeks = Math.floor(diffDays / 7);
-    if (weeks === 1) return 'Falta 1 semana';
-    return `Faltam ${weeks} semanas`;
-  } catch {
-    return '';
-  }
-};
-
 export const DashboardView: React.FC<DashboardViewProps> = ({
   currentUser,
   ministries,
@@ -113,6 +94,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateToSchedules,
   onNavigateToVocal,
   onSelectSchedule,
+  headerActions,
+  onCreateSchedule,
+  onUpdateSchedule,
+  onSelectSong,
+  multitrackEnabled = false,
 }) => {
   const [showAllAnnouncements, setShowAllAnnouncements] = useState(false);
   const [showAllBirthdays, setShowAllBirthdays] = useState(false);
@@ -397,9 +383,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           let dateDisplay = `${day} de ${monthName} (${dayOfWeek})`;
           if (isToday) {
-            dateDisplay = `Hoje! 🎉 (${day} de ${monthName})`;
+            dateDisplay = `Hoje! (${day} de ${monthName})`;
           } else if (daysUntil === 1) {
-            dateDisplay = `Amanhã 🎂 (${day} de ${monthName})`;
+            dateDisplay = `Amanhã (${day} de ${monthName})`;
           }
 
           items.push({
@@ -432,395 +418,364 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
   }, [currentActive?.id]);
 
-  // Upcoming schedules sorted by date ascending
-  const upcomingSchedules = schedules
-    .filter((s) => isUpcoming(s.date))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const next = selectNextSchedule(schedules, currentUser.id, currentUser.name);
+  const nextSchedule = next?.schedule ?? null;
+  const participant = next?.participant ?? null;
+  const laterSchedules = schedules
+    .filter((s) => isUpcomingSchedule(s.date) && s.id !== nextSchedule?.id)
+    .sort(compareSchedules)
+    .slice(0, 2);
+  const functions = useMemberFunctions(currentActive?.id);
+  const multitracks = useMultitrackSongs(multitrackEnabled, currentActive?.id, nextSchedule?.songs ?? []);
 
-  const displayedSchedules = upcomingSchedules.slice(0, 3);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<{ scheduleId: string; message: string } | null>(null);
+
+  const handleConfirmation = async (scheduleId: string, confirmed: boolean) => {
+    const requestedGroupId = currentActive?.id;
+    if (!requestedGroupId) return;
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      const updated = await api.confirmSchedulePresence(requestedGroupId, scheduleId, confirmed);
+      if (updated && activeGroupIdRef.current === requestedGroupId) onUpdateSchedule?.(updated);
+    } catch (err: any) {
+      if (activeGroupIdRef.current === requestedGroupId) {
+        setConfirmError({ scheduleId, message: err?.message || 'Erro ao registrar confirmação.' });
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const now = new Date();
+  const firstName = currentUser.name.trim().split(/\s+/)[0] || currentUser.name;
+  const todayLabel = formatLongScheduleDate(
+    `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`,
+  );
+  const confirmedCount = nextSchedule?.participants.filter((p) => p.confirmed === true).length ?? 0;
+  const nextFunction = participant ? participantFunction(participant, functions) : '';
+  const canConfirm = Boolean(participant && nextSchedule?.requireConfirmation && onUpdateSchedule);
+  const multitrackCount = nextSchedule && multitracks
+    ? nextSchedule.songs.filter((song) => multitracks.has(scheduleSongKey(song))).length
+    : null;
 
   return (
-    <div className="dashboard-container pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] w-full max-w-full overflow-x-hidden box-border flex flex-col gap-6">
-      <div className="dashboard-welcome-card flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl w-full max-w-full box-border">
-        <div className="dashboard-welcome-text flex-1 min-w-0">
-          <div className="dashboard-welcome-tag inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full uppercase mb-2">
-            <Sparkles size={14} /> Painel do Integrante
-          </div>
-          <h1 className="dashboard-welcome-title text-xl sm:text-2xl md:text-3xl font-extrabold line-clamp-2 break-words">
-            Olá, {currentUser.name}! 👋
-          </h1>
-          <p className="dashboard-welcome-desc text-sm mt-1 text-muted line-clamp-2">
-            Acompanhe seus ministérios, escalas de domingo, avisos da equipe e aniversariantes do mês.
-          </p>
+    <div className="lv-page">
+      <header className="lv-head">
+        <div className="lv-head__titles">
+          <span className="lv-eyebrow lv-only-mobile">{currentActive?.name}</span>
+          <span className="lv-eyebrow lv-only-desktop">{todayLabel}</span>
+          <h1 className="lv-title">{greetingFor(now)}, {firstName}</h1>
         </div>
-        <div className="dashboard-welcome-actions flex flex-col sm:flex-row gap-2.5 w-full md:w-auto shrink-0 mt-2 md:mt-0">
-          {onNavigateToVocal && (
-            <button
-              type="button"
-              className="btn btn-secondary min-h-[44px] w-full md:w-auto px-4 py-2.5 rounded-xl inline-flex items-center justify-center gap-2 font-semibold"
-              onClick={onNavigateToVocal}
-            >
-              <Music size={18} aria-hidden="true" /> <span>Exercícios vocais</span>
+        <div className="lv-head__account">{headerActions}</div>
+        <div className="lv-head__actions">
+          {isAdmin && (
+            <button type="button" className="lv-btn" onClick={handleOpenCreateModal} aria-label="Criar novo aviso">
+              Novo aviso
             </button>
           )}
-          <button
-            className="btn btn-primary min-h-[44px] w-full md:w-auto px-5 py-2.5 rounded-xl inline-flex items-center justify-center gap-2 font-semibold"
-            onClick={onNavigateToRepertoire}
-          >
-            <span>Acessar Repertório</span> <ArrowRight size={18} />
-          </button>
-        </div>
-      </div>
-
-      <div className="dashboard-grid grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 w-full max-w-full box-border">
-        <div className="dashboard-card flex flex-col gap-4 p-4 md:p-5 rounded-2xl w-full max-w-full box-border min-h-[240px]">
-          <div className="dashboard-card-header flex items-center justify-between gap-3 pb-3 border-b border-[var(--divider-color)] w-full max-w-full box-border">
-            <div className="dashboard-card-title-group flex items-center gap-3 flex-1 min-w-0">
-              <div className="dashboard-card-icon purple w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0">
-                <Building2 size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="dashboard-card-title text-base font-bold truncate margin-0">Ministérios</h2>
-                <span className="dashboard-card-subtitle text-xs text-[var(--text-secondary)] truncate block">{ministryList.length} ministério(s) vinculado(s)</span>
-              </div>
-            </div>
-            <button
-              className="btn btn-primary min-h-[44px] px-3.5 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl shrink-0"
-              onClick={handleCreate}
-            >
-              <Plus size={18} /> <span>Adicionar</span>
+          {userRole === 'admin' && onCreateSchedule && (
+            <button type="button" className="lv-btn lv-btn--accent" onClick={onCreateSchedule}>
+              Nova escala
             </button>
-          </div>
+          )}
+        </div>
+      </header>
 
-          <div className="dashboard-card-body flex-1 w-full max-w-full min-w-0">
-            {ministryList.length > 0 ? (
-              <div className="dashboard-list flex flex-col gap-2.5 w-full max-w-full min-w-0">
-                {ministryList.map((m) => {
-                  const isActive = currentActive?.id === m.id;
-                  const isAdmin = m.role === 'admin';
-                  return (
-                    <div
-                      key={m.id}
-                      className={`dashboard-item-card flex items-center gap-3 p-3 rounded-xl min-h-[56px] min-w-0 w-full max-w-full box-border cursor-pointer ${isActive ? 'active' : ''}`}
-                      onClick={() => handleSelect(m)}
-                    >
-                      <div className="dashboard-item-avatar w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-xl text-base font-bold flex items-center justify-center shrink-0">
-                        {m.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="dashboard-item-info flex-1 min-w-0">
-                        <div className="dashboard-item-title-row flex items-center gap-2 min-w-0">
-                          <span className="dashboard-item-title font-bold text-sm truncate">{m.name}</span>
-                          {isActive && (
-                            <span className="inline-flex items-center justify-center text-[0.68rem] font-bold px-2 py-0.5 rounded-full leading-none bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                              Ativo
-                            </span>
-                          )}
-                        </div>
-                        <span className="dashboard-item-desc text-xs text-[var(--text-secondary)] truncate block mt-0.5">
-                          {isAdmin ? 'Administrador do Ministério' : 'Integrante / Músico'}
-                        </span>
-                      </div>
-                      <span className={`sidebar-role-badge shrink-0 ${isAdmin ? 'admin' : 'member'}`}>
-                        {isAdmin ? 'ADMIN' : 'MEMBRO'}
-                      </span>
-                    </div>
-                  );
-                })}
+      <div className="lv-home">
+        <div className="lv-home__main">
+          {nextSchedule ? (
+            <section className="lv-hero" aria-label="Próxima escala">
+              <div className="lv-hero__top">
+                <span className="lv-hero__label">{participant ? 'Sua próxima escala' : 'Próxima escala'}</span>
+                <span className="lv-hero__countdown">{daysUntilLabel(nextSchedule.date)}</span>
               </div>
-            ) : (
-              <div className="empty-state py-6 text-center w-full">
-                <p className="empty-desc text-sm text-[var(--text-secondary)] mb-4">Você ainda não pertence a nenhum ministério.</p>
-                <div className="flex gap-2.5 flex-wrap justify-center w-full">
-                  <button className="btn btn-primary min-h-[44px] px-4 py-2.5 text-xs sm:text-sm rounded-xl" onClick={handleCreate}>
-                    Criar Ministério
+              <button
+                type="button"
+                className="lv-hero__open"
+                onClick={() => onSelectSchedule(nextSchedule)}
+                aria-label={`Abrir escala ${nextSchedule.title}, ${formatScheduleDateTimePtBR(nextSchedule.date, nextSchedule.time)}`}
+              >
+                <span className="lv-hero__title">{nextSchedule.title}</span>
+                <span className="lv-hero__meta">
+                  {[formatLongScheduleDate(nextSchedule.date, nextSchedule.time), nextFunction].filter(Boolean).join(' · ')}
+                </span>
+              </button>
+              <ul className="lv-stats">
+                <li>
+                  <strong>{nextSchedule.songs.length}</strong>
+                  <span>{nextSchedule.songs.length === 1 ? 'música' : 'músicas'}</span>
+                </li>
+                {multitrackCount !== null && (
+                  <li><strong>{multitrackCount}</strong><span>com multitrack</span></li>
+                )}
+                {nextSchedule.requireConfirmation ? (
+                  <li>
+                    <strong>{confirmedCount} de {nextSchedule.participants.length}</strong>
+                    <span>membros confirmados</span>
+                  </li>
+                ) : (
+                  <li>
+                    <strong>{nextSchedule.participants.length}</strong>
+                    <span>{nextSchedule.participants.length === 1 ? 'participante' : 'participantes'}</span>
+                  </li>
+                )}
+              </ul>
+              {confirmError?.scheduleId === nextSchedule.id && (
+                <div className="lv-alert" role="alert">{confirmError.message}</div>
+              )}
+              {canConfirm && participant && (
+                <div className="lv-hero__actions">
+                  <button
+                    type="button"
+                    className="lv-btn lv-btn--accent"
+                    disabled={confirming}
+                    aria-pressed={participant.confirmed === true}
+                    onClick={() => handleConfirmation(nextSchedule.id, true)}
+                  >
+                    {participant.confirmed === true ? 'Presença confirmada' : 'Confirmar presença'}
                   </button>
-                  <button className="btn btn-secondary min-h-[44px] px-4 py-2.5 text-xs sm:text-sm rounded-xl" onClick={handleJoin}>
-                    Entrar com Código
+                  <button
+                    type="button"
+                    className="lv-btn lv-btn--on-brand"
+                    disabled={confirming}
+                    aria-pressed={participant.confirmed === false}
+                    onClick={() => handleConfirmation(nextSchedule.id, false)}
+                  >
+                    Não poderei
                   </button>
                 </div>
+              )}
+            </section>
+          ) : (
+            <section className="lv-card lv-empty">
+              <p className="lv-muted">
+                {schedules.length > 0 ? 'Nenhuma próxima escala agendada.' : 'Nenhuma escala criada ainda.'}
+              </p>
+              {userRole === 'admin' ? (
+                <button type="button" className="lv-btn lv-btn--accent" onClick={onNavigateToSchedules}>Criar Primeira Escala</button>
+              ) : (
+                <button type="button" className="lv-btn" onClick={onNavigateToSchedules}>Ver Escalas</button>
+              )}
+            </section>
+          )}
+
+          {nextSchedule && nextSchedule.songs.length > 0 && (
+            <section className="lv-section">
+              <div className="lv-section__head">
+                <h2 className="lv-section__title">Repertório do culto</h2>
               </div>
-            )}
-          </div>
+              <ul className="lv-list">
+                {nextSchedule.songs.map((song, index) => (
+                  <li key={`${song.id}-${index}`}>
+                    <button
+                      type="button"
+                      className="lv-row"
+                      disabled={!onSelectSong || !song.id?.trim()}
+                      aria-label={`Abrir música ${song.title}`}
+                      onClick={() => onSelectSong?.(song, {
+                        versionId: scheduleSongVersionId(song),
+                        scheduleId: nextSchedule.id,
+                        ...(nextSchedule.songs.length > 1 ? { slotIndex: index } : {}),
+                      })}
+                    >
+                      <span className="lv-row__number">{index + 1}</span>
+                      <span className="lv-row__text">
+                        <span className="lv-row__title">{song.title}</span>
+                        <span className="lv-row__meta">{song.artistName || song.artist}</span>
+                      </span>
+                      {multitracks?.has(scheduleSongKey(song)) && <span className="lv-tag">Multitrack</span>}
+                      {(song.originalKey || (song as any).key) && (
+                        <span className="lv-chip">{song.originalKey || (song as any).key}</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
-        <div className="dashboard-card flex flex-col gap-4 p-4 md:p-5 rounded-2xl w-full max-w-full box-border min-h-[240px]">
-          <div className="dashboard-card-header flex items-center justify-between gap-3 pb-3 border-b border-[var(--divider-color)] w-full max-w-full box-border">
-            <div className="dashboard-card-title-group flex items-center gap-3 flex-1 min-w-0">
-              <div className="dashboard-card-icon amber w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0">
-                <Megaphone size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="dashboard-card-title text-base font-bold truncate margin-0">Avisos Recentes</h2>
-                <span className="dashboard-card-subtitle text-xs text-[var(--text-secondary)] truncate block">Recados e orientações da equipe</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="btn btn-primary min-h-[44px] px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl shrink-0"
-                  onClick={handleOpenCreateModal}
-                  aria-label="Criar novo aviso"
-                >
-                  <Plus size={16} />
-                  <span className="hidden sm:inline">Novo Aviso</span>
-                  <span className="sm:hidden">Novo</span>
-                </button>
-              )}
+        <div className="lv-home__side">
+          <section className="lv-section">
+            <div className="lv-section__head">
+              <h2 className="lv-section__title">Aviso da liderança</h2>
               {announcements.length > 2 && (
-                <button
-                  type="button"
-                  className="btn btn-secondary min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl shrink-0"
-                  onClick={() => setShowAllAnnouncements(!showAllAnnouncements)}
-                >
+                <button type="button" className="lv-link" onClick={() => setShowAllAnnouncements(!showAllAnnouncements)}>
                   {showAllAnnouncements ? 'Ocultar' : 'Ver todos'}
                 </button>
               )}
             </div>
-          </div>
-
-          <div className="dashboard-card-body flex-1 w-full max-w-full min-w-0">
             {loadingAnnouncements ? (
-              <div className="empty-state py-6 text-center w-full flex flex-col items-center justify-center gap-2">
-                <Loader2 size={24} className="animate-spin text-amber-500" />
-                <p className="empty-desc text-sm text-[var(--text-secondary)]">Carregando avisos...</p>
+              <div className="lv-card lv-empty" role="status">
+                <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+                <p className="lv-muted">Carregando avisos...</p>
               </div>
             ) : announcementsError ? (
-              <div className="empty-state py-6 text-center w-full flex flex-col items-center justify-center gap-2">
-                <AlertCircle size={24} className="text-red-400" />
-                <p className="empty-desc text-sm text-[var(--text-secondary)]">{announcementsError}</p>
-                <button
-                  type="button"
-                  className="btn btn-secondary min-h-[44px] px-4 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 mt-2"
-                  onClick={loadAnnouncements}
-                >
-                  <RefreshCw size={14} />
-                  <span>Tentar novamente</span>
+              <div className="lv-card lv-empty">
+                <p className="lv-muted">{announcementsError}</p>
+                <button type="button" className="lv-btn" onClick={loadAnnouncements}>
+                  <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" /> Tentar novamente
                 </button>
               </div>
             ) : announcements.length > 0 ? (
-              <div className="dashboard-list flex flex-col gap-3 w-full max-w-full min-w-0">
-                {(showAllAnnouncements ? announcements : announcements.slice(0, 2)).map((ann) => (
-                  <div
-                    key={ann.id}
-                    className="dashboard-notice-card p-3.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] min-w-0 w-full max-w-full box-border"
-                  >
-                    <div className="dashboard-notice-header flex items-center justify-between gap-2 mb-2 min-w-0 w-full">
-                      <span className="dashboard-notice-title font-bold text-sm truncate flex-1 min-w-0">{ann.title}</span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {ann.important && (
-                          <span className="dashboard-badge-important text-[0.7rem] px-1.5 py-0.5 rounded font-bold shrink-0">
-                            Importante
-                          </span>
-                        )}
-                        {isAdmin && (
-                          <div className="flex items-center gap-1 ml-1">
-                            <button
-                              type="button"
-                              className="action-icon-btn min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] flex items-center justify-center p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-variant)] transition-colors"
-                              onClick={() => handleOpenEditModal(ann)}
-                              title="Editar aviso"
-                              aria-label={`Editar aviso ${ann.title}`}
-                            >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              className="action-icon-btn min-w-[44px] min-h-[44px] md:min-w-[36px] md:min-h-[36px] flex items-center justify-center p-1.5 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
-                              onClick={() => setDeletingAnnouncement(ann)}
-                              title="Excluir aviso"
-                              aria-label={`Excluir aviso ${ann.title}`}
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <p className="dashboard-notice-content text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mb-2.5 break-words whitespace-pre-line">
-                      {ann.content}
-                    </p>
-                    <div className="dashboard-notice-footer flex justify-between text-xs text-[var(--text-tertiary)]">
-                      <span>{ann.author}</span>
-                      <span>{formatAnnouncementDate(ann.createdAt)}</span>
-                    </div>
+              (showAllAnnouncements ? announcements : announcements.slice(0, 2)).map((ann) => (
+                <article key={ann.id} className="lv-card">
+                  <div className="lv-notice__head">
+                    <span className="lv-notice__title">{ann.title}</span>
+                    {ann.important && <span className="lv-pill lv-pill--pending">Importante</span>}
+                    {isAdmin && (
+                      <>
+                        <button type="button" className="lv-btn lv-btn--icon lv-btn--ghost" onClick={() => handleOpenEditModal(ann)} title="Editar aviso" aria-label={`Editar aviso ${ann.title}`}>
+                          <Pencil size={16} strokeWidth={1.8} />
+                        </button>
+                        <button type="button" className="lv-btn lv-btn--icon lv-btn--ghost" onClick={() => setDeletingAnnouncement(ann)} title="Excluir aviso" aria-label={`Excluir aviso ${ann.title}`}>
+                          <Trash2 size={16} strokeWidth={1.8} />
+                        </button>
+                      </>
+                    )}
                   </div>
-                ))}
-              </div>
+                  <p className="lv-notice__body">{ann.content}</p>
+                  <div className="lv-notice__meta">
+                    <span>{ann.author}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatAnnouncementDate(ann.createdAt)}</span>
+                  </div>
+                </article>
+              ))
             ) : (
-              <div className="empty-state py-6 text-center w-full">
-                <div className="text-3xl mb-3">📢</div>
-                <p className="empty-desc text-sm text-[var(--text-secondary)] mb-2">
-                  Nenhum aviso no momento.
-                </p>
-                <span className="text-xs text-[var(--text-tertiary)] block mb-4">
+              <div className="lv-card lv-empty">
+                <p className="lv-muted">Nenhum aviso no momento.</p>
+                <p className="lv-muted">
                   {isAdmin
                     ? 'Compartilhe recados, lembretes de ensaio e orientações com a equipe.'
                     : 'Fique atento para novidades e recados da equipe.'}
-                </span>
+                </p>
                 {isAdmin && (
-                  <button
-                    type="button"
-                    className="btn btn-primary min-h-[44px] px-4 py-2.5 text-xs sm:text-sm rounded-xl inline-flex items-center gap-1.5"
-                    onClick={handleOpenCreateModal}
-                  >
-                    <Plus size={16} />
-                    <span>Criar Primeiro Aviso</span>
+                  <button type="button" className="lv-btn lv-btn--accent" onClick={handleOpenCreateModal}>
+                    Criar Primeiro Aviso
                   </button>
                 )}
               </div>
             )}
-          </div>
+          </section>
+
+          {nextSchedule && nextSchedule.participants.length > 0 && (
+            <section className="lv-section lv-only-desktop">
+              <h2 className="lv-section__title">Equipe desta escala</h2>
+              <ul className="lv-list">
+                {nextSchedule.participants.map((member) => (
+                  <li key={member.id} className="lv-row">
+                    <span className="lv-avatar" aria-hidden="true">{member.name.charAt(0).toUpperCase()}</span>
+                    <span className="lv-row__text">
+                      <span className="lv-row__title">{member.name}</span>
+                      <span className="lv-row__meta">{participantFunction(member, functions)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
+      </div>
 
-        <div className="dashboard-card flex flex-col gap-4 p-4 md:p-5 rounded-2xl w-full max-w-full box-border min-h-[240px]">
-          <div className="dashboard-card-header flex items-center justify-between gap-3 pb-3 border-b border-[var(--divider-color)] w-full max-w-full box-border">
-            <div className="dashboard-card-title-group flex items-center gap-3 flex-1 min-w-0">
-              <div className="dashboard-card-icon cyan w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0">
-                <Calendar size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="dashboard-card-title text-base font-bold truncate margin-0">Minhas Escalas</h2>
-                <span className="dashboard-card-subtitle text-xs text-[var(--text-secondary)] truncate block">
-                  {upcomingSchedules.length > 0
-                    ? `${upcomingSchedules.length} escala(s) próxima(s)`
-                    : 'Nenhuma escala próxima'}
-                </span>
-              </div>
-            </div>
-            <button
-              className="btn btn-secondary min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl shrink-0"
-              onClick={onNavigateToSchedules}
-            >
-              Ver todas<span className="hidden sm:inline"> as escalas</span>
-            </button>
+      <div className="lv-grid">
+        <section className="lv-section">
+          <div className="lv-section__head">
+            <h2 className="lv-section__title">Depois desta</h2>
+            <button type="button" className="lv-link" onClick={onNavigateToSchedules}>Ver todas as escalas</button>
           </div>
+          {laterSchedules.length > 0 ? (
+            <ul className="lv-list">
+              {laterSchedules.map((schedule) => (
+                <li key={schedule.id}>
+                  <button
+                    type="button"
+                    className="lv-row"
+                    onClick={() => onSelectSchedule(schedule)}
+                    aria-label={`Abrir escala ${schedule.title}, ${formatScheduleDateTimePtBR(schedule.date, schedule.time)}`}
+                  >
+                    <span className="lv-row__text">
+                      <span className="lv-row__title">{schedule.title}</span>
+                      <span className="lv-row__meta">{formatLongScheduleDate(schedule.date, schedule.time)}</span>
+                    </span>
+                    {!schedule.isVisible && <span className="lv-chip">Privado</span>}
+                    <ChevronRight size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="lv-card lv-empty"><p className="lv-muted">Sem outras escalas agendadas.</p></div>
+          )}
+        </section>
 
-          <div className="dashboard-card-body flex-1 w-full max-w-full min-w-0">
-            {displayedSchedules.length > 0 ? (
-              <div className="dashboard-list flex flex-col gap-3 w-full max-w-full min-w-0">
-                {displayedSchedules.map((sch) => {
-                  const totalParticipants = sch.participants?.length || 0;
-                  const confirmedCount = sch.participants?.filter((p) => p.confirmed === true).length || 0;
-                  const declinedCount = sch.participants?.filter((p) => p.confirmed === false).length || 0;
-                  const songCount = sch.songs?.length || 0;
-                  const clothingColors = (sch.clothingPieces || []).flatMap((p) => p.colors || []);
-                  const paletteColor = sch.colorPalette || clothingColors[0];
-
-                  return (
-                    <button
-                      type="button"
-                      key={sch.id}
-                      className="dashboard-schedule-card enhanced p-3.5 rounded-xl border border-[var(--border-color)] bg-[var(--surface-color)] min-h-[72px] cursor-pointer min-w-0 w-full max-w-full box-border"
-                      onClick={() => onSelectSchedule(sch)}
-                      aria-label={`Abrir escala ${sch.title}, ${formatScheduleDate(sch.date, sch.time)}`}
-                    >
-                      {paletteColor && <div className="dashboard-schedule-accent-bar" style={{ backgroundColor: paletteColor }} />}
-                      <div className="dashboard-schedule-main flex flex-col gap-2.5 w-full min-w-0">
-                        <div className="dashboard-schedule-top-row flex items-center justify-between gap-2 min-w-0 w-full">
-                          <div className="flex-1 min-w-0">
-                            <div className="dashboard-schedule-event font-bold text-sm sm:text-base truncate">{sch.title}</div>
-                            <div className="dashboard-schedule-date text-xs text-[var(--text-secondary)] flex items-center gap-1 mt-0.5 truncate">
-                              <Clock size={13} /> {formatScheduleDate(sch.date, sch.time)}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className={`sidebar-role-badge ${sch.isVisible ? 'admin' : 'member'}`}>
-                              {sch.isVisible ? 'VISÍVEL' : 'PRIVADO'}
-                            </span>
-                            <div className="w-[36px] h-[36px] flex items-center justify-center">
-                              <ChevronRight size={18} style={{ color: 'var(--text-tertiary)' }} />
-                            </div>
-                          </div>
-                        </div>
-                        {totalParticipants > 0 && (
-                          <div className="dashboard-schedule-avatars-row mt-1 flex items-center">
-                            <div className="dashboard-avatar-stack flex items-center">
-                              {sch.participants.slice(0, 4).map((p, idx) => (
-                                <div key={p.id || idx} className="dashboard-avatar-bubble w-8 h-8 rounded-full border-2 border-[var(--surface-color)] flex items-center justify-center text-xs font-bold text-[var(--primary-light)] bg-[var(--primary-surface)]" title={`${p.name} (${p.role || 'Integrante'})`} style={{ marginLeft: idx > 0 ? '-8px' : '0' }}>
-                                  {p.name.charAt(0).toUpperCase()}
-                                </div>
-                              ))}
-                              {totalParticipants > 4 && <div className="dashboard-avatar-bubble more w-8 h-8 rounded-full border-2 border-[var(--surface-color)] flex items-center justify-center text-[0.75rem] font-bold text-[var(--text-secondary)] bg-[var(--surface-variant)] -ml-2">+{totalParticipants - 4}</div>}
-                            </div>
-                          </div>
-                        )}
-                        <div className="dashboard-schedule-stats-grid flex flex-wrap items-center gap-1.5 mt-2 min-w-0 w-full">
-                          <div className="dashboard-stat-chip"><Users size={13} style={{ color: 'var(--primary-light)' }} /><span><strong>{totalParticipants}</strong> participante{totalParticipants !== 1 ? 's' : ''}</span></div>
-                          <div className="dashboard-stat-chip success"><CheckCircle2 size={13} style={{ color: '#10B981' }} /><span><strong>{confirmedCount}</strong> confirmado{confirmedCount !== 1 ? 's' : ''}</span></div>
-                          {declinedCount > 0 && <div className="dashboard-stat-chip danger"><XCircle size={13} style={{ color: '#EF4444' }} /><span><strong>{declinedCount}</strong> indisponíve{declinedCount !== 1 ? 'is' : 'l'}</span></div>}
-                          <div className="dashboard-stat-chip purple"><Music size={13} style={{ color: '#A855F7' }} /><span><strong>{songCount}</strong> música{songCount !== 1 ? 's' : ''}</span></div>
-                          {paletteColor && (
-                            <div className="dashboard-stat-chip palette"><Palette size={13} style={{ color: '#F59E0B' }} /><span>Paleta</span><div className="palette-swatch-dot w-2.5 h-2.5 rounded-full" style={{ backgroundColor: paletteColor }} title="Cor de vestimenta" /></div>
-                          )}
-                          {formatWeeksUntil(sch.date) && <div className="dashboard-stat-chip blue"><CalendarDays size={13} style={{ color: '#3B82F6' }} /><span><strong>{formatWeeksUntil(sch.date)}</strong></span></div>}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="empty-state py-6 text-center w-full">
-                <div className="text-3xl mb-3">📅</div>
-                <p className="empty-desc text-sm text-[var(--text-secondary)] mb-4">
-                  {schedules.length > 0 ? 'Nenhuma próxima escala agendada.' : 'Nenhuma escala criada ainda.'}
-                </p>
-                {userRole === 'admin' ? (
-                  <button className="btn btn-primary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm rounded-xl" onClick={onNavigateToSchedules}>Criar Primeira Escala</button>
-                ) : (
-                  <button className="btn btn-secondary min-h-[44px] px-5 py-2.5 text-xs sm:text-sm rounded-xl" onClick={onNavigateToSchedules}>Ver Escalas</button>
-                )}
-              </div>
-            )}
+        <section className="lv-section">
+          <div className="lv-section__head">
+            <h2 className="lv-section__title">Ministérios</h2>
+            <button type="button" className="lv-link" onClick={handleCreate}>Adicionar</button>
           </div>
-        </div>
-
-        <div className="dashboard-card flex flex-col gap-4 p-4 md:p-5 rounded-2xl w-full max-w-full box-border min-h-[240px]">
-          <div className="dashboard-card-header flex items-center justify-between gap-3 pb-3 border-b border-[var(--divider-color)] w-full max-w-full box-border">
-            <div className="dashboard-card-title-group flex items-center gap-3 flex-1 min-w-0">
-              <div className="dashboard-card-icon rose w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0">
-                <Cake size={20} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="dashboard-card-title text-base font-bold truncate margin-0">Aniversariantes</h2>
-                <span className="dashboard-card-subtitle text-xs text-[var(--text-secondary)] truncate block">Aniversários deste mês</span>
-              </div>
+          {ministryList.length > 0 ? (
+            <ul className="lv-list">
+              {ministryList.map((ministry) => (
+                <li key={ministry.id}>
+                  <button type="button" className="lv-row" onClick={() => handleSelect(ministry)}>
+                    <span className="lv-avatar" aria-hidden="true">{ministry.name.charAt(0).toUpperCase()}</span>
+                    <span className="lv-row__text">
+                      <span className="lv-row__title">{ministry.name}</span>
+                      <span className="lv-row__meta">{ministry.role === 'admin' ? 'Administrador' : 'Integrante'}</span>
+                    </span>
+                    {currentActive?.id === ministry.id && <span className="lv-pill lv-pill--confirmed">Ativo</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="lv-card lv-empty">
+              <p className="lv-muted">Você ainda não pertence a nenhum ministério.</p>
+              <button type="button" className="lv-btn lv-btn--accent" onClick={handleCreate}>Criar Ministério</button>
+              <button type="button" className="lv-btn" onClick={handleJoin}>Entrar com Código</button>
             </div>
-            <button className="btn btn-secondary min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl shrink-0" onClick={() => setShowAllBirthdays(!showAllBirthdays)}>
+          )}
+        </section>
+
+        <section className="lv-section">
+          <div className="lv-section__head">
+            <h2 className="lv-section__title">Aniversariantes</h2>
+            <button type="button" className="lv-link" onClick={() => setShowAllBirthdays(!showAllBirthdays)}>
               {showAllBirthdays ? 'Ocultar' : 'Ver todos'}
             </button>
           </div>
+          {loadingBirthdays ? (
+            <div className="lv-card lv-empty"><p className="lv-muted">Carregando aniversariantes...</p></div>
+          ) : birthdays.length > 0 ? (
+            <ul className="lv-list">
+              {(showAllBirthdays ? birthdays : birthdays.slice(0, 3)).map((bday) => (
+                <li key={bday.id} className="lv-row">
+                  <span className="lv-avatar" aria-hidden="true">{bday.avatar}</span>
+                  <span className="lv-row__text">
+                    <span className="lv-row__title">{bday.name}</span>
+                    <span className="lv-row__meta">{bday.dateDisplay}</span>
+                  </span>
+                  {bday.isToday && <span className="lv-pill lv-pill--pending">Hoje</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="lv-card lv-empty">
+              <p className="lv-muted">Nenhum aniversariante encontrado.</p>
+              <p className="lv-muted">Cadastre as datas de nascimento na aba Membros.</p>
+            </div>
+          )}
+        </section>
+      </div>
 
-          <div className="dashboard-card-body flex-1 w-full max-w-full min-w-0">
-            {loadingBirthdays ? (
-              <div className="empty-state py-6 text-center w-full"><p className="empty-desc text-sm text-[var(--text-secondary)]">Carregando aniversariantes...</p></div>
-            ) : birthdays.length > 0 ? (
-              <div className="dashboard-list flex flex-col gap-2.5 w-full max-w-full min-w-0">
-                {(showAllBirthdays ? birthdays : birthdays.slice(0, 3)).map((bday) => (
-                  <div key={bday.id} className={`dashboard-birthday-card flex items-center gap-3 p-3 rounded-xl min-h-[56px] min-w-0 w-full max-w-full box-border ${bday.isToday ? 'today' : ''}`}>
-                    <div className="dashboard-item-avatar w-[40px] h-[40px] min-w-[40px] min-h-[40px] rounded-xl text-sm font-bold text-white flex items-center justify-center shrink-0" style={bday.isToday ? { background: 'linear-gradient(135deg, #BE185D, #9D174D)', color: '#FFFFFF' } : { background: 'linear-gradient(135deg, var(--primary-brand), var(--primary-hover))' }}>
-                      {bday.avatar}
-                    </div>
-                    <div className="dashboard-item-info flex-1 min-w-0">
-                      <div className="dashboard-item-title-row flex items-center gap-1.5 min-w-0">
-                        <span className="dashboard-item-title font-bold text-sm truncate flex-1 min-w-0">{bday.name}</span>
-                        {bday.isToday && <span className="dashboard-badge-important text-[0.7rem] px-1.5 py-0.5 rounded font-bold shrink-0 bg-pink-500/20 text-pink-500">Hoje! 🎂</span>}
-                      </div>
-                      <div className="dashboard-item-desc text-xs text-[var(--text-secondary)] mt-0.5 truncate block">{bday.dateDisplay}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="empty-state py-6 text-center w-full">
-                <div className="text-3xl mb-3">🎂</div>
-                <p className="empty-desc text-sm text-[var(--text-secondary)] mb-1">Nenhum aniversariante encontrado.</p>
-                <span className="text-xs text-[var(--text-tertiary)]">Cadastre as datas de nascimento na aba Membros.</span>
-              </div>
-            )}
-          </div>
-        </div>
+      <div className="lv-section__head">
+        <button type="button" className="lv-link" onClick={onNavigateToRepertoire}>Acessar repertório</button>
+        {onNavigateToVocal && (
+          <button type="button" className="lv-link" onClick={onNavigateToVocal}>Exercícios vocais</button>
+        )}
       </div>
 
       {/* Modal de Criação / Edição de Aviso */}

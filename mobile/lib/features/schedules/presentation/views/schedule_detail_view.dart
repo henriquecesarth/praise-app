@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/views/song_detail_view.dart';
 import '../../domain/schedule.dart';
+import '../../domain/schedule_presence.dart';
 import '../../domain/schedule_actions.dart';
 import '../../domain/schedule_song_sequence.dart';
 import '../widgets/detail/schedule_comments_fab.dart';
@@ -74,6 +76,35 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
     ref
         .read(scheduleDetailNotifierProvider.notifier)
         .load(widget.ministryId, widget.scheduleId);
+    _commentsRequestedFor = null;
+    _loadComments();
+  }
+
+  /// Schedule whose comments this screen already asked for.
+  String? _commentsRequestedFor;
+
+  /// Comments belong to whoever is on the schedule, plus admins. The API
+  /// enforces it; this only avoids offering what would be refused.
+  bool _canComment(ScheduleDetail? schedule) {
+    if (schedule == null) return false;
+    final ministry = ref.read(ministryContextNotifierProvider).selectedMinistry;
+    if (ministry?.id != widget.ministryId) return false;
+    final user = ref.read(authNotifierProvider).user;
+    return ministry!.isAdmin ||
+        findUserParticipant(
+              schedule.participants,
+              userId: user?.id,
+              userName: user?.name,
+            ) !=
+            null;
+  }
+
+  void _loadComments() {
+    final detail = ref.read(scheduleDetailNotifierProvider);
+    final isThisSchedule = detail.ministryId == widget.ministryId &&
+        detail.scheduleId == widget.scheduleId;
+    if (!isThisSchedule || !_canComment(detail.schedule)) return;
+    _commentsRequestedFor = '${widget.ministryId}:${widget.scheduleId}';
     ref
         .read(commentsNotifierProvider.notifier)
         .load(widget.ministryId, widget.scheduleId);
@@ -165,9 +196,7 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
             widget.ministryId) {
       return;
     }
-    ref
-        .read(commentsNotifierProvider.notifier)
-        .load(widget.ministryId, widget.scheduleId);
+    _loadComments();
   }
 
   Future<void> _shareSchedule(ScheduleDetail schedule) async {
@@ -324,6 +353,14 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
       _maybeEnrichSongMetadata(schedule);
     }
 
+    // The schedule arrives after _load(): fetch comments once access is known.
+    final canComment = _canComment(schedule);
+    if (canComment && _commentsRequestedFor != myKey) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _commentsRequestedFor != myKey) _loadComments();
+      });
+    }
+
     final mergedSummaries = <String, SongSummary>{
       ..._repertoireSummariesById,
       for (final s in repSongsForMinistry) s.id: s,
@@ -355,6 +392,12 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
             confirmationError: detailState.confirmationError,
             currentUserId: authUser?.id,
             currentUserName: authUser?.name,
+            summariesById: mergedSummaries,
+            onOpenSong: (slotIdx, song) => _openScheduleSongDetail(
+              schedule,
+              scheduleSlotIndex: slotIdx,
+              song: song,
+            ),
             onConfirm: (confirmed) => ref
                 .read(scheduleDetailNotifierProvider.notifier)
                 .confirm(widget.ministryId, widget.scheduleId, confirmed),
@@ -438,9 +481,15 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
       body = const Center(child: CircularProgressIndicator());
     }
 
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
+        // The page color, as in the design: the serif header is the highlight.
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: theme.colorScheme.onSurface,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
         title: const Text('Escala'),
         actions: [
           if (schedule != null)
@@ -495,7 +544,7 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
                       title: Text('Google Agenda'),
                     ),
                   ),
-                if (isMatchingTenant)
+                if (canComment)
                   PopupMenuItem<String>(
                     key: const ValueKey('menu_comments_schedule'),
                     value: 'comments',
@@ -555,10 +604,10 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
         ],
       ),
       body: SafeArea(bottom: false, child: body),
-      floatingActionButton: schedule != null
+      floatingActionButton: canComment
           ? ScheduleCommentsFab(
               commentsCount: visibleCommentsCount,
-              onPressed: isMatchingTenant ? _openComments : null,
+              onPressed: _openComments,
             )
           : null,
     );

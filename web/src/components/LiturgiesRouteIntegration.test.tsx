@@ -58,7 +58,7 @@ describe('Liturgies Legacy Route Redirect & Discontinuation Integration', () => 
     vi.mocked(api.getAnnouncements).mockResolvedValue([]);
   });
 
-  it('redirects legacy /liturgias deep link directly to /escalas and renders Escalas do Louvor', async () => {
+  it('redirects legacy /liturgias deep link directly to /escalas and renders Escalas', async () => {
     render(
       <MemoryRouter initialEntries={['/liturgias']}>
         <App />
@@ -68,7 +68,7 @@ describe('Liturgies Legacy Route Redirect & Discontinuation Integration', () => 
 
     await waitFor(() => {
       expect(screen.getByTestId('current-pathname')).toHaveTextContent('/escalas');
-      expect(screen.getByText('Escalas do Louvor')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Escalas' })).toBeInTheDocument();
       expect(screen.getAllByText('Comunidade da Graça').length).toBeGreaterThanOrEqual(1);
     });
 

@@ -112,7 +112,7 @@ class _SegmentButton extends StatelessWidget {
     final theme = Theme.of(context);
     final activeBg = theme.brightness == Brightness.dark
         ? AppColors.darkCard
-        : theme.colorScheme.primaryContainer;
+        : AppColors.lightCard;
     final activeBorder = theme.colorScheme.primary.withValues(alpha: 0.45);
     final foreground = selected
         ? theme.colorScheme.primary

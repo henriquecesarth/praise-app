@@ -40,14 +40,14 @@ import { LicensesView } from './components/LicensesView';
 import { AccountDeletionView } from './components/AccountDeletionView';
 import { RestrictedBanner } from './components/RestrictedBanner';
 import { BottomNav } from './components/BottomNav';
+import { AppSidebar } from './components/AppSidebar';
 import { InstallPWAPrompt } from './components/InstallPWAPrompt';
 import { Header } from './components/Header';
 import { MobileAccountMenu } from './components/MobileAccountMenu';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { useRepertoireDialog } from './components/useRepertoireDialog';
-import { louvaioTheme } from './theme/louvaioTheme';
 import { useThemePreference } from './theme/themePreference';
-import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, Menu, Music, HardDrive, Edit3, KeyRound, UserPlus, LogOut, Building2, Home, Calendar as CalendarIcon, Sun, Moon } from 'lucide-react';
+import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, KeyRound, Building2, Sun, Moon } from 'lucide-react';
 
 const MinistryAudioLibraryView = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
   (import.meta.env.DEV || import.meta.env.MODE === 'test')
@@ -1164,320 +1164,76 @@ export default function App() {
     );
   }
 
+  const handlePresenceSaved = (updatedSchedule: any) => {
+    setSchedules((prev) => prev.map((s) => (s.id === updatedSchedule.id ? updatedSchedule : s)));
+    showToast('Sua resposta de presença foi salva com sucesso!');
+  };
+
+  const accountMenuProps = {
+    user: currentUser,
+    groups,
+    activeGroup,
+    userRole,
+    onSelectGroup: (group: Group) => {
+      if (!allowContextChange()) return;
+      clearDetailSelection();
+      setActiveGroup(group);
+      if (!ministryAudioRoute) navigate(MODULE_PATHS[mainModule]);
+    },
+    onCreateGroup: () => setShowCreateGroupModal(true),
+    onJoinGroup: () => setShowJoinModal(true),
+    onGenerateInvite: () => setShowInviteModal(true),
+    onLogout: handleLogout,
+    onShowLicenses: () => navigate('/licencas'),
+    onOpenCifras: () => setMainModule('cifrador'),
+    onOpenMinistry: () => setMainModule('ministry'),
+  };
+
+  const headerActions = (
+    <>
+      <button
+        className="action-icon-btn"
+        onClick={toggleDarkMode}
+        title={darkMode ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
+        aria-label={darkMode ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
+      >
+        {darkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+      </button>
+      <MobileAccountMenu {...accountMenuProps} />
+    </>
+  );
+
   return (
     <div className="app-shell" style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>
       {/* Sidebar */}
-      <aside
-        className="no-print"
-        style={{
-          width: sidebarOpen ? '260px' : '72px',
-          backgroundColor: 'var(--surface-sidebar)',
-          color: 'var(--surface-sidebar-text)',
-          borderRight: '1px solid var(--border-color)',
-          padding: '20px 12px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '20px',
-          transition: 'width 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-          zIndex: 10,
+      <AppSidebar
+        open={sidebarOpen}
+        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        user={currentUser}
+        groups={groups}
+        activeGroup={activeGroup}
+        userRole={userRole}
+        current={routeState.isRehearsalPackages ? 'packages' : mainModule}
+        onNavigate={(destination) => {
+          if (destination === 'packages') {
+            navigate('/pacotes-ensaio');
+            return;
+          }
+          setMainModule(destination);
+          if (destination === 'repertoire') setActiveTab('songs');
         }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: sidebarOpen ? 'space-between' : 'center',
-            padding: sidebarOpen ? '0 4px' : '0',
-            width: '100%',
-            minHeight: '44px',
-          }}
-        >
-          {sidebarOpen ? (
-            <div className="brand-title" style={{ fontSize: '1.2rem', display: 'flex', alignItems: 'center' }}>
-              <img
-                src={louvaioTheme.assets.logoInverse}
-                alt="LouvAIO"
-                style={{ height: '30px', width: 'auto', objectFit: 'contain' }}
-              />
-            </div>
-          ) : (
-            <img
-              src={louvaioTheme.assets.logoCompact}
-              alt="LouvAIO"
-              style={{ height: '26px', width: 'auto', objectFit: 'contain' }}
-            />
-          )}
-          <button
-            className="action-icon-btn"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            title={sidebarOpen ? 'Recolher Menu' : 'Expandir Menu'}
-            aria-label={sidebarOpen ? 'Recolher menu lateral' : 'Expandir menu lateral'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '44px',
-              height: '44px',
-              margin: sidebarOpen ? 0 : '0 auto',
-              color: 'var(--surface-sidebar-text)',
-            }}
-          >
-            <Menu size={20} />
-          </button>
-        </div>
-
-        {/* User Account Widget */}
-        {sidebarOpen && currentUser && (
-          <div className="sidebar-user-widget">
-            <div className="sidebar-user-header">
-              <div className="sidebar-user-avatar">
-                {currentUser.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="sidebar-user-info">
-                <div className="sidebar-user-name">{currentUser.name}</div>
-                <div className="sidebar-user-email">{currentUser.email}</div>
-              </div>
-            </div>
-            <button onClick={handleLogout} className="sidebar-logout-btn">
-              <LogOut size={14} />
-              Sair da Conta
-            </button>
-            <a
-              href="/licencas"
-              onClick={(event) => {
-                // Modified clicks keep opening a new tab or window.
-                if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                event.preventDefault();
-                navigate('/licencas');
-              }}
-              style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', fontSize: '0.75rem', color: 'var(--text-secondary)', textDecoration: 'underline' }}
-            >
-              Licenças de terceiros
-            </a>
-          </div>
-        )}
-
-        {/* Group Selection Card */}
-        {sidebarOpen && activeGroup && (
-          <div className="sidebar-group-card">
-            <div className="sidebar-group-header">
-              <span className="sidebar-group-label">Ministério</span>
-              <span className={`sidebar-role-badge ${userRole === 'admin' ? 'admin' : 'member'}`}>
-                {userRole.toUpperCase()}
-              </span>
-            </div>
-            <select
-              value={activeGroup.id}
-              onChange={(e) => {
-                const selected = groups.find((g) => g.id === e.target.value);
-                if (selected && allowContextChange()) setActiveGroup(selected);
-              }}
-              className="sidebar-group-select"
-            >
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {/* Group Action Buttons */}
-        {sidebarOpen && (
-          <div className="sidebar-actions-group">
-            <button
-              onClick={() => setShowCreateGroupModal(true)}
-              className="sidebar-action-btn primary"
-            >
-              <Plus size={14} />
-              <span>Criar Ministério</span>
-            </button>
-            <button
-              onClick={() => setShowJoinModal(true)}
-              className="sidebar-action-btn secondary"
-            >
-              <KeyRound size={14} />
-              <span>Entrar com Código</span>
-            </button>
-            {activeGroup && userRole === 'admin' && (
-              <button
-                onClick={() => setShowInviteModal(true)}
-                className="sidebar-action-btn secondary"
-              >
-                <UserPlus size={14} />
-                <span>Gerar Convite</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
-          <button
-            onClick={() => {
-              setMainModule('dashboard');
-            }}
-            title={sidebarOpen ? undefined : 'Início'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px',
-              padding: sidebarOpen ? '10px 14px' : '10px 0',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mainModule === 'dashboard' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'dashboard' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              textAlign: 'left',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <Home size={20} />
-            {sidebarOpen && <span>Início</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              setMainModule('repertoire');
-              setActiveTab('songs');
-            }}
-            title={sidebarOpen ? undefined : 'Repertório'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px',
-              padding: sidebarOpen ? '10px 14px' : '10px 0',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mainModule === 'repertoire' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'repertoire' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              textAlign: 'left',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <Music size={20} />
-            {sidebarOpen && <span>Repertório</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              setMainModule('cifrador');
-            }}
-            title={sidebarOpen ? undefined : 'Cifras Inteligentes'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px',
-              padding: sidebarOpen ? '10px 14px' : '10px 0',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mainModule === 'cifrador' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'cifrador' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              textAlign: 'left',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <Edit3 size={20} />
-            {sidebarOpen && <span>Cifras Inteligentes</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              setMainModule('schedules');
-            }}
-            title={sidebarOpen ? undefined : 'Escalas'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px',
-              padding: sidebarOpen ? '10px 14px' : '10px 0',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mainModule === 'schedules' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'schedules' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              textAlign: 'left',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <CalendarIcon size={20} />
-            {sidebarOpen && <span>Escalas</span>}
-          </button>
-
-          <button
-            onClick={() => setMainModule('vocal')}
-            title={sidebarOpen ? undefined : 'Exercícios vocais'}
-            aria-current={mainModule === 'vocal' ? 'page' : undefined}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px', padding: sidebarOpen ? '10px 14px' : '10px 0', borderRadius: '8px', border: 'none',
-              backgroundColor: mainModule === 'vocal' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'vocal' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
-            }}
-          >
-            <Music size={20} />
-            {sidebarOpen && <span>Exercícios vocais</span>}
-          </button>
-
-          <button
-            type="button"
-            data-testid="sidebar-rehearsal-packages-btn"
-            onClick={() => navigate('/pacotes-ensaio')}
-            title={sidebarOpen ? undefined : 'Pacotes de ensaio locais'}
-            aria-current={routeState.isRehearsalPackages ? 'page' : undefined}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px', padding: sidebarOpen ? '10px 14px' : '10px 0', borderRadius: '8px', border: 'none',
-              minHeight: '44px',
-              backgroundColor: routeState.isRehearsalPackages ? 'var(--primary-color)' : 'transparent',
-              color: routeState.isRehearsalPackages ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)', cursor: 'pointer', fontWeight: 600, textAlign: 'left',
-            }}
-          >
-            <HardDrive size={20} />
-            {sidebarOpen && <span>Pacotes de ensaio</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              setMainModule('ministry');
-            }}
-            title={sidebarOpen ? undefined : 'Ministério'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              gap: '12px',
-              padding: sidebarOpen ? '10px 14px' : '10px 0',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: mainModule === 'ministry' ? 'var(--primary-color)' : 'transparent',
-              color: mainModule === 'ministry' ? 'var(--text-on-accent)' : 'var(--surface-sidebar-text)',
-              cursor: 'pointer',
-              fontWeight: 600,
-              textAlign: 'left',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <Building2 size={20} />
-            {sidebarOpen && <span>Ministério</span>}
-          </button>
-        </nav>
-      </aside>
+        onSelectGroup={(group) => { if (allowContextChange()) setActiveGroup(group); }}
+        onCreateGroup={() => setShowCreateGroupModal(true)}
+        onJoinGroup={() => setShowJoinModal(true)}
+        onGenerateInvite={() => setShowInviteModal(true)}
+        onLogout={handleLogout}
+        onShowLicenses={() => navigate('/licencas')}
+      />
 
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Module Header Bar */}
-        {!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {/* Module Header Bar; Início and Escalas draw their own title. */}
+        {!(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules')) && !selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1486,35 +1242,7 @@ export default function App() {
                     mainModule === 'schedules' ? 'Escalas do Louvor' : 'Ministério'
             }
             subtitle={activeGroup ? activeGroup.name : 'Nenhum ministério selecionado'}
-            rightActions={
-              <>
-                <button
-                  className="action-icon-btn"
-                  onClick={toggleDarkMode}
-                  title={darkMode ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'}
-                  aria-label={darkMode ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
-                >
-                  {darkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-                </button>
-                <MobileAccountMenu
-                  user={currentUser}
-                  groups={groups}
-                  activeGroup={activeGroup}
-                  userRole={userRole}
-                  onSelectGroup={(group) => {
-                    if (!allowContextChange()) return;
-                    clearDetailSelection();
-                    setActiveGroup(group);
-                    if (!ministryAudioRoute) navigate(MODULE_PATHS[mainModule]);
-                  }}
-                  onCreateGroup={() => setShowCreateGroupModal(true)}
-                  onJoinGroup={() => setShowJoinModal(true)}
-                  onGenerateInvite={() => setShowInviteModal(true)}
-                  onLogout={handleLogout}
-                  onShowLicenses={() => navigate('/licencas')}
-                />
-              </>
-            }
+            rightActions={headerActions}
           />
         )}
 
@@ -1662,6 +1390,20 @@ export default function App() {
                     setSelectedSchedule(schedule);
                     navigate(pathForSchedule(schedule.id));
                   }}
+                  headerActions={headerActions}
+                  onCreateSchedule={userRole === 'admin' ? () => {
+                    setScheduleToEdit(null);
+                    setShowCreateScheduleModal(true);
+                  } : undefined}
+                  onUpdateSchedule={handlePresenceSaved}
+                  onSelectSong={(song, ctx) =>
+                    handleSelectSong(song, {
+                      versionId: ctx?.versionId,
+                      fromScheduleId: ctx?.scheduleId,
+                      slotIndex: ctx?.slotIndex,
+                    })
+                  }
+                  multitrackEnabled={ministryAudioEnabled}
                 />
               )}
               {mainModule === 'repertoire' && (
@@ -1959,9 +1701,9 @@ export default function App() {
                     } : undefined}
                     onUpdateSchedule={(updatedSchedule) => {
                       setSelectedSchedule(updatedSchedule);
-                      setSchedules((prev) => prev.map((s) => (s.id === updatedSchedule.id ? updatedSchedule : s)));
-                      showToast('Sua resposta de presença foi salva com sucesso!');
+                      handlePresenceSaved(updatedSchedule);
                     }}
+                    multitrackEnabled={ministryAudioEnabled}
                   />
                 ) : (
                   <SchedulesView
@@ -1969,6 +1711,9 @@ export default function App() {
                     userRole={userRole}
                     allSongs={songs}
                     schedules={schedules}
+                    currentUserId={currentUser?.id}
+                    currentUserName={currentUser?.name}
+                    headerActions={headerActions}
                     onCreateSchedule={() => {
                       setScheduleToEdit(null);
                       setShowCreateScheduleModal(true);
@@ -2187,6 +1932,13 @@ export default function App() {
           onSelectModule={(module) => {
             setMainModule(module);
           }}
+          profileTab={
+            <MobileAccountMenu
+              {...accountMenuProps}
+              variant="tab"
+              active={mainModule === 'cifrador' || mainModule === 'ministry'}
+            />
+          }
           upcomingSchedulesCount={schedules.filter((s) => {
             try {
               const [y, m, d] = s.date.split('-').map(Number);

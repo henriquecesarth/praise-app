@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:louvaio_mobile/app/theme/app_theme.dart';
 import 'package:louvaio_mobile/core/music/guitar_generator.dart';
 import 'package:louvaio_mobile/core/music/guitar_voicings.dart';
@@ -412,7 +413,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
     final theme = _chordPanelTheme(Theme.of(context).brightness);
     final analysis = chordTones(widget.chordSymbol);
 
-    return Theme(
+    final sheet = Theme(
       data: theme,
       child: Material(
         color: theme.colorScheme.surface,
@@ -442,6 +443,15 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
           ),
         ),
       ),
+    );
+
+    // The panel reaches the bottom edge, so the system bar takes its color.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.darkSystemOverlayStyle.copyWith(
+        systemNavigationBarColor: theme.colorScheme.surface,
+        systemNavigationBarDividerColor: theme.colorScheme.surface,
+      ),
+      child: sheet,
     );
   }
 

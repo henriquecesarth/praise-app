@@ -219,6 +219,7 @@ void main() {
       time: '19:30',
       durationMinutes: 120,
       notes: 'Chegar com 30min de antecedência para aquecimento.',
+      requireConfirmation: true,
       participants: [
         ScheduleParticipant(
           id: 'p1',
@@ -358,7 +359,7 @@ void main() {
       expect(find.text('Comentários (1)'), findsOneWidget);
 
       // Default tab (Detalhes): confirmation, confirmed summary, roteiro preview, clothing, notes, history
-      expect(find.text('1 de 2'), findsOneWidget);
+      expect(find.text('Equipe · 1 de 2 confirmados'), findsOneWidget);
       expect(find.text('Chegar com 30min de antecedência para aquecimento.'),
           findsOneWidget);
       expect(find.text('Camisa Preta e Calça Jeans Escura'), findsOneWidget);
@@ -392,6 +393,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       fakeRepo.detail = const ScheduleDetail(
+        requireConfirmation: true,
         id: 'sch_1',
         ministryId: 'min_1',
         title: 'Escala Vazia',
@@ -399,11 +401,11 @@ void main() {
       );
       fakeRepo.comments = const [];
 
-      await tester.pumpWidget(createSubject());
+      await tester.pumpWidget(createSubject(role: 'admin'));
       await tester.pumpAndSettle();
 
       expect(find.text('Comentários (0)'), findsOneWidget);
-      expect(find.text('0 de 0'), findsOneWidget);
+      expect(find.text('Equipe · 0 de 0 confirmados'), findsOneWidget);
       expect(find.text('Nenhum momento no roteiro desta escala.'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('schedule_detail_tab_songs')));
@@ -434,6 +436,67 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeRepo.lastConfirmed, isTrue);
+    });
+
+    testWidgets('hides the presence strip when no confirmation is requested',
+        (tester) async {
+      fakeRepo.detail = const ScheduleDetail(
+        id: 'sch_1',
+        ministryId: 'min_1',
+        title: 'Ensaio aberto',
+        date: '2099-10-01',
+        participants: [
+          ScheduleParticipant(
+              id: 'p1', userId: 'user_1', name: 'Membro Teste', role: 'Vocal'),
+        ],
+      );
+
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('schedule_details_confirmation_card')),
+          findsNothing);
+      expect(find.text('Confirmar'), findsNothing);
+      expect(find.text('Não vou'), findsNothing);
+    });
+
+    testWidgets('comments are hidden from a member who is not scheduled',
+        (tester) async {
+      fakeRepo.detail = const ScheduleDetail(
+        id: 'sch_1',
+        ministryId: 'min_1',
+        title: 'Culto sem você',
+        date: '2099-10-01',
+        participants: [
+          ScheduleParticipant(id: 'p2', name: 'Ana Teclado', role: 'Teclado'),
+        ],
+      );
+
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('open_schedule_chat')), findsNothing);
+      await tester.tap(
+          find.byKey(const ValueKey('schedule_detail_actions_menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('menu_comments_schedule')), findsNothing);
+      expect(fakeRepo.commentReads, 0);
+    });
+
+    testWidgets('an admin who is not scheduled keeps the comments',
+        (tester) async {
+      fakeRepo.detail = const ScheduleDetail(
+        id: 'sch_1',
+        ministryId: 'min_1',
+        title: 'Culto sem você',
+        date: '2099-10-01',
+      );
+
+      await tester.pumpWidget(createSubject(role: 'admin'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('open_schedule_chat')), findsOneWidget);
+      expect(find.text('Comentários (1)'), findsOneWidget);
     });
 
     testWidgets('decline action calls server with false', (tester) async {
@@ -497,6 +560,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ScheduleDetailView), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('losing access to the comments is not shown as a billing limit',
+        (tester) async {
+      tester.view.physicalSize = const Size(1024, 2048);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      fakeRepo.commentPostError = const AppFailure(
+        message: 'Os comentários são restritos a quem está na escala.',
+        code: 'SCHEDULE_COMMENTS_FORBIDDEN',
+        statusCode: 403,
+      );
+
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('open_schedule_chat')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Ainda estou aqui?');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Enviar comentário'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('temporariamente indisponível'), findsNothing);
+      expect(find.text('Qual o tom da primeira música?'), findsNothing);
     });
 
     testWidgets(
@@ -722,7 +809,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('schedule_details_confirmed_card')), findsOneWidget);
-      expect(find.text('1 de 2'), findsOneWidget);
+      expect(find.text('Equipe · 1 de 2 confirmados'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('schedule_detail_tab_songs')));
       await tester.pumpAndSettle();
@@ -779,7 +866,8 @@ void main() {
           lessThanOrEqualTo(vp.size.height - 24),
         );
 
-        await tester.ensureVisible(find.text('Observações').last);
+        await tester.ensureVisible(find
+            .byKey(const ValueKey('schedule_details_history_card')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull,
             reason: 'No overflow scrolling Detalhes at ${vp.size}');
@@ -1098,6 +1186,7 @@ void main() {
           '${inSixDays.year.toString().padLeft(4, '0')}-${inSixDays.month.toString().padLeft(2, '0')}-${inSixDays.day.toString().padLeft(2, '0')}';
 
       fakeRepo.detail = ScheduleDetail(
+        requireConfirmation: true,
         id: 'sch_1',
         ministryId: 'min_1',
         title: 'Culto de adoração',
@@ -1194,7 +1283,7 @@ void main() {
         find.byKey(const ValueKey('schedule_google_calendar_button')),
         findsOneWidget,
       );
-      expect(find.text('2 de 4'), findsOneWidget);
+      expect(find.text('Equipe · 2 de 4 confirmados'), findsOneWidget);
       expect(find.textContaining('Escala criada em'), findsOneWidget);
       expect(find.textContaining('Última atualização em'), findsOneWidget);
 

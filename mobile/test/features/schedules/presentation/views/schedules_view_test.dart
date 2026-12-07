@@ -13,6 +13,7 @@ import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
 import 'package:louvaio_mobile/features/schedules/domain/schedule.dart';
 import 'package:louvaio_mobile/features/schedules/domain/schedule_comment.dart';
+import 'package:louvaio_mobile/features/schedules/domain/schedule_participant.dart';
 import 'package:louvaio_mobile/features/schedules/presentation/controllers/schedule_list_controller.dart';
 import 'package:louvaio_mobile/features/schedules/presentation/views/schedules_view.dart';
 import 'package:louvaio_mobile/features/schedules/presentation/widgets/schedule_card.dart';
@@ -170,12 +171,12 @@ void main() {
   }
 
   group('SchedulesView Presentation', () {
-    testWidgets('renders tabs Próximas and Anteriores', (tester) async {
+    testWidgets('renders tabs Próximas and Passadas', (tester) async {
       await tester.pumpWidget(createSubject());
       await tester.pumpAndSettle();
 
-      expect(find.text('Próximas'), findsOneWidget);
-      expect(find.text('Anteriores'), findsOneWidget);
+      expect(find.text('Próximas (0)'), findsOneWidget);
+      expect(find.text('Passadas (0)'), findsOneWidget);
     });
 
     testWidgets('renders empty state when there are no schedules',
@@ -186,13 +187,13 @@ void main() {
 
       expect(find.text('Nenhuma escala próxima encontrada.'), findsOneWidget);
 
-      // Switch to Anteriores
-      await tester.tap(find.text('Anteriores'));
+      // Switch to Passadas
+      await tester.tap(find.textContaining('Passadas'));
       await tester.pumpAndSettle();
       expect(find.text('Nenhuma escala anterior registrada.'), findsOneWidget);
     });
 
-    testWidgets('renders upcoming in Próximas and past in Anteriores',
+    testWidgets('renders upcoming in Próximas and past in Passadas',
         (tester) async {
       fakeRepo.schedules = [
         const ScheduleSummary(
@@ -218,12 +219,45 @@ void main() {
       expect(find.text('Culto Próximo'), findsOneWidget);
       expect(find.text('Culto Passado'), findsNothing);
 
-      // Switch to Anteriores
-      await tester.tap(find.text('Anteriores'));
+      // Switch to Passadas
+      await tester.tap(find.textContaining('Passadas'));
       await tester.pumpAndSettle();
 
       expect(find.text('Culto Passado'), findsOneWidget);
       expect(find.text('Culto Próximo'), findsNothing);
+    });
+
+    testWidgets('shows tab counts and the confirmed total when requested',
+        (tester) async {
+      const team = [
+        ScheduleParticipant(
+            id: 'p1', name: 'Marina', role: 'Violão', confirmed: true),
+        ScheduleParticipant(id: 'p2', name: 'Pedro', role: 'Bateria'),
+      ];
+      fakeRepo.schedules = const [
+        ScheduleSummary(
+          id: 's_asked',
+          ministryId: 'min_1',
+          title: 'Com confirmação',
+          date: '2099-01-01',
+          participants: team,
+          requireConfirmation: true,
+        ),
+        ScheduleSummary(
+          id: 's_not_asked',
+          ministryId: 'min_1',
+          title: 'Sem confirmação',
+          date: '2099-01-02',
+          participants: team,
+        ),
+      ];
+
+      await tester.pumpWidget(createSubject());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Próximas (2)'), findsOneWidget);
+      expect(find.text('Passadas (0)'), findsOneWidget);
+      expect(find.text('1/2 confirmados'), findsOneWidget);
     });
 
     testWidgets('displays error state and retry triggers reload',

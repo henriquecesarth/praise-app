@@ -64,10 +64,30 @@ describe('ScheduleDetailView — Phase B Security & Stale Race Guards', () => {
 
     expect(screen.getByText('Culto de Domingo')).toBeInTheDocument();
     await waitFor(() => {
-      expect(getScheduleComments).toHaveBeenCalled();
+      expect(getGroupMembers).toHaveBeenCalled();
     });
-    expect(screen.queryByText('Confirmação de Presença na Escala')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Sua presença' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Confirmar Presença/i })).not.toBeInTheDocument();
+    // Fora da escala: sem chat e sem leitura dos comentários.
+    expect(screen.queryByRole('button', { name: /Abrir chat da escala/ })).not.toBeInTheDocument();
+    expect(getScheduleComments).not.toHaveBeenCalled();
+  });
+
+  it('o administrador não escalado mantém o chat', async () => {
+    render(
+      <ScheduleDetailView
+        schedule={buildSchedule()}
+        groupId="min-1"
+        userRole="admin"
+        currentUserId="usr-999"
+        onBack={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(getScheduleComments).toHaveBeenCalledWith('min-1', 'sch-1');
+    });
+    expect(screen.getByRole('button', { name: /Abrir chat da escala/ })).toBeInTheDocument();
   });
 
   it('NÃO realiza correspondência parcial por substring de ID ou nome (.includes)', async () => {
@@ -83,9 +103,9 @@ describe('ScheduleDetailView — Phase B Security & Stale Race Guards', () => {
     );
 
     await waitFor(() => {
-      expect(getScheduleComments).toHaveBeenCalled();
+      expect(getGroupMembers).toHaveBeenCalled();
     });
-    expect(screen.queryByText('Confirmação de Presença na Escala')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Sua presença' })).not.toBeInTheDocument();
   });
 
   it('Exibe painel de confirmação apenas para o participante exato', async () => {
@@ -106,7 +126,7 @@ describe('ScheduleDetailView — Phase B Security & Stale Race Guards', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Confirmação de Presença na Escala')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Sua presença' })).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: /Confirmar Presença/i })).toBeInTheDocument();
   });
@@ -206,10 +226,6 @@ describe('ScheduleDetailView — Phase B Security & Stale Race Guards', () => {
         onSelectSong={onSelectSong}
       />
     );
-
-    await waitFor(() => {
-      expect(getScheduleComments).toHaveBeenCalled();
-    });
 
     const songButton = screen.getByRole('button', { name: /Abrir música Bondade de Deus, versão Acústico/i });
     expect(songButton).toHaveTextContent('Acústico');

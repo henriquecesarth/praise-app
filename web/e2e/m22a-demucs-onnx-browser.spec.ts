@@ -18,11 +18,9 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const WEB_DIR = path.resolve(__dirname, '..');
-const REPO_DIR = path.resolve(WEB_DIR, '..');
 const EVIDENCE_PATH = path.join(
-  REPO_DIR,
-  'docs',
-  'exec-plans',
+  WEB_DIR,
+  'test-results',
   'evidence',
   'm22-a',
   'browser-benchmark-report.json'

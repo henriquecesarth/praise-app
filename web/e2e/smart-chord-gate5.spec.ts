@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
-const directory = resolve('../docs/exec-plans/evidence/m20-c14-gate5');
+const directory = resolve('test-results/evidence/m20-c14-gate5');
 const remote = 'https://praise-qvjml6wfi-henriquecesarths-projects.vercel.app';
 test('SIMULATED API delayed save cannot navigate back into an abandoned editor', async ({ page }) => {
   await seedAuthenticatedSession(page, 'light'); await installMockApi(page);

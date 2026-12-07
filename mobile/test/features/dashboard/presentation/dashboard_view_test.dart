@@ -13,6 +13,12 @@ import 'package:louvaio_mobile/features/dashboard/domain/announcement.dart';
 import 'package:louvaio_mobile/features/dashboard/domain/dashboard_schedule_summary.dart';
 import 'package:louvaio_mobile/features/dashboard/presentation/dashboard_view.dart';
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
+import 'package:louvaio_mobile/features/members/data/members_repository.dart';
+import 'package:louvaio_mobile/features/schedules/data/schedule_repository.dart';
+import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
+import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
+import 'package:louvaio_mobile/features/schedules/domain/schedule.dart';
+import 'package:louvaio_mobile/features/schedules/domain/schedule_participant.dart';
 
 class FakeDashboardRepo implements DashboardRepository {
   List<DashboardScheduleSummary> schedules = [];
@@ -55,6 +61,66 @@ class FakeDashboardRepo implements DashboardRepository {
           important: data['important'] as bool? ?? false,
         );
   }
+}
+
+class FakeScheduleRepo implements ScheduleRepository {
+  bool requireConfirmation = true;
+  bool failDetail = false;
+  bool? answer;
+  final confirmations = <(String, String, bool)>[];
+
+  ScheduleDetail _detail(String ministryId, String scheduleId) =>
+      ScheduleDetail(
+        id: scheduleId,
+        ministryId: ministryId,
+        title: 'Culto de Domingo',
+        date: '2099-10-24',
+        time: '19:00',
+        requireConfirmation: requireConfirmation,
+        participants: [
+          ScheduleParticipant(
+            id: 'p1',
+            userId: 'user_1',
+            name: 'Henrique Teixeira',
+            role: 'member',
+            confirmed: answer,
+          ),
+        ],
+        songs: const [
+          ScheduleSong(id: 's1', title: 'Bondade de Deus', key: 'G', rawJson: {}),
+        ],
+        createdAt: '',
+        updatedAt: '',
+      );
+
+  @override
+  Future<ScheduleDetail> getScheduleDetail(
+      String ministryId, String scheduleId) async {
+    if (failDetail) throw Exception('offline');
+    return _detail(ministryId, scheduleId);
+  }
+
+  @override
+  Future<ScheduleDetail> confirmParticipation(
+      String ministryId, String scheduleId, bool confirmed) async {
+    confirmations.add((ministryId, scheduleId, confirmed));
+    answer = confirmed;
+    return _detail(ministryId, scheduleId);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeMembersRepo implements MembersRepository {
+  @override
+  Future<List<MinistryMember>> getMembers(String ministryId) async => const [];
+
+  @override
+  Future<List<MinistryRole>> getRoles(String ministryId) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class FakeAuthRepo implements AuthRepository {
@@ -109,6 +175,7 @@ void main() {
     ValueChanged<int>? onNavigateToTab,
     Size size = const Size(400, 800),
     bool dark = false,
+    FakeScheduleRepo? schedules,
   }) {
     final authRepo = FakeAuthRepo();
     final authNotifier = AuthNotifier(authRepo)
@@ -125,6 +192,9 @@ void main() {
         authRepositoryProvider.overrideWithValue(authRepo),
         authNotifierProvider.overrideWith((ref) => authNotifier),
         dashboardRepositoryProvider.overrideWithValue(repo),
+        scheduleRepositoryProvider
+            .overrideWithValue(schedules ?? FakeScheduleRepo()),
+        membersRepositoryProvider.overrideWithValue(FakeMembersRepo()),
       ],
       child: MaterialApp(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -155,8 +225,9 @@ void main() {
       await tester.pumpWidget(createWidget(repo: repo));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('PAINEL DO INTEGRANTE'), findsOneWidget);
-      expect(find.textContaining('Ministério Central'), findsOneWidget);
+      expect(find.textContaining(', Henrique'), findsOneWidget);
+      expect(find.text('Ministério Central'), findsOneWidget);
+      expect(find.text('MINISTÉRIO CENTRAL'), findsOneWidget);
       expect(find.text('ADMINISTRADOR'), findsOneWidget);
       expect(find.text('Nenhuma próxima escala agendada.'), findsOneWidget);
       expect(find.text('Nenhum aviso publicado no momento.'), findsOneWidget);
@@ -213,7 +284,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      final verTodasBtn = find.text('Ver todas');
+      final verTodasBtn = find.text('Ver todas as escalas');
       expect(verTodasBtn, findsOneWidget);
 
       await tester.tap(verTodasBtn);
@@ -269,8 +340,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Próximas Escalas'), findsOneWidget);
-      expect(find.text('Avisos da Equipe'), findsOneWidget);
+      expect(find.text('Aviso da liderança'), findsOneWidget);
       expect(find.text('Aviso Tablet'), findsOneWidget);
     });
 
@@ -436,6 +506,81 @@ void main() {
 
       addTearDown(tester.view.resetPhysicalSize);
     });
+    DashboardScheduleSummary nextSchedule({String userId = 'user_1'}) =>
+        DashboardScheduleSummary(
+          id: 'sch_next',
+          ministryId: 'min_test_1',
+          title: 'Culto de Domingo',
+          date: '2099-10-24',
+          participants: [
+            DashboardScheduleParticipant(
+              id: 'p1',
+              userId: userId,
+              name: 'Pessoa',
+              role: 'Violão',
+            ),
+          ],
+          songsCount: 1,
+        );
+
+    testWidgets('próxima escala: confirma presença e mostra o repertório',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      repo.schedules = [nextSchedule()];
+      final schedules = FakeScheduleRepo();
+
+      await tester.pumpWidget(createWidget(repo: repo, schedules: schedules));
+      await tester.pumpAndSettle();
+
+      expect(find.text('SUA PRÓXIMA ESCALA'), findsOneWidget);
+      expect(find.text('Repertório do culto'), findsOneWidget);
+      expect(find.text('Bondade de Deus'), findsOneWidget);
+      expect(find.text('com multitrack'), findsNothing);
+
+      await tester.tap(find.text('Confirmar presença'));
+      await tester.pumpAndSettle();
+
+      expect(schedules.confirmations, [('min_test_1', 'sch_next', true)]);
+      expect(find.text('Presença confirmada'), findsOneWidget);
+    });
+
+    testWidgets('próxima escala sem o usuário ou sem pedido de confirmação '
+        'não oferece resposta', (tester) async {
+      repo.schedules = [nextSchedule()];
+      await tester.pumpWidget(createWidget(
+        repo: repo,
+        schedules: FakeScheduleRepo()..requireConfirmation = false,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirmar presença'), findsNothing);
+      expect(find.text('Não poderei'), findsNothing);
+    });
+
+    testWidgets('falha no detalhe da próxima escala avisa e tenta de novo',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      repo.schedules = [nextSchedule()];
+      final schedules = FakeScheduleRepo()..failDetail = true;
+
+      await tester.pumpWidget(createWidget(repo: repo, schedules: schedules));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Não foi possível carregar os detalhes da escala.'),
+        findsOneWidget,
+      );
+
+      schedules.failDetail = false;
+      await tester.tap(find.text('Tentar novamente'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirmar presença'), findsOneWidget);
+    });
+
     for (final dark in [false, true]) {
       for (final size in [
         const Size(390, 844),
