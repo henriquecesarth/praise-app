@@ -300,6 +300,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _LabeledField(
             label: 'E-mail',
             child: TextFormField(
+              key: const ValueKey('login_email'),
               controller: _emailController,
               enabled: !isLoading,
               keyboardType: TextInputType.emailAddress,
@@ -323,6 +324,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _LabeledField(
             label: 'Senha',
             child: TextFormField(
+              key: const ValueKey('login_password'),
               controller: _passwordController,
               enabled: !isLoading,
               obscureText: _obscurePassword,

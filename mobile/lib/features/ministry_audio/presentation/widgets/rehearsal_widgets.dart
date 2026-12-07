@@ -7,6 +7,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../domain/ministry_audio_models.dart';
 import '../controllers/ministry_audio_playback_controller.dart';
 import '../views/ministry_audio_mixer_screen.dart' show ministryAudioErrorText;
+import 'studio.dart';
 
 const _stemNames = <MinistryStemId, String>{
   MinistryStemId.vocals: 'Voz',
@@ -16,25 +17,6 @@ const _stemNames = <MinistryStemId, String>{
   MinistryStemId.piano: 'Piano',
   MinistryStemId.other: 'Outros',
 };
-
-/// Studio instrument colour by track name; other names cycle through the same palette.
-final _instruments = <(RegExp, Color)>[
-  (RegExp('voz|vocal|coro|back', caseSensitive: false), StudioColors.vocals),
-  (RegExp('bateria|drum|percu', caseSensitive: false), StudioColors.drums),
-  (RegExp('baixo|bass', caseSensitive: false), StudioColors.bass),
-  (RegExp('viol[aã]o|acoustic', caseSensitive: false), StudioColors.acousticGuitar),
-  (RegExp('guitar', caseSensitive: false), StudioColors.electricGuitar),
-  (RegExp('tecl|piano|key|pad', caseSensitive: false), StudioColors.keys),
-  (RegExp('click|metr[oô]nomo', caseSensitive: false), StudioColors.click),
-  (RegExp('guia|guide', caseSensitive: false), StudioColors.guide),
-];
-
-Color _trackColor(String name, int index) {
-  for (final (pattern, color) in _instruments) {
-    if (pattern.hasMatch(name)) return color;
-  }
-  return StudioColors.instrumentCycle[index % StudioColors.instrumentCycle.length];
-}
 
 String _trackName(MinistryAudioChannelInfo track) =>
     track.name ?? _stemNames[track.id] ?? track.id.name;
@@ -69,26 +51,6 @@ bool _hasTracks(MinistryAudioPlaybackPhase phase) =>
     phase != MinistryAudioPlaybackPhase.loading &&
     phase != MinistryAudioPlaybackPhase.error;
 
-ThemeData _studioTheme(BuildContext context) {
-  final base = Theme.of(context);
-  return base.copyWith(
-    colorScheme: const ColorScheme.dark(
-      primary: StudioColors.accent,
-      onPrimary: StudioColors.background,
-      surface: StudioColors.background,
-      onSurface: StudioColors.text,
-      onSurfaceVariant: StudioColors.textSecondary,
-    ),
-    textTheme: base.textTheme.apply(bodyColor: StudioColors.text, displayColor: StudioColors.text),
-    iconTheme: const IconThemeData(color: StudioColors.text),
-    sliderTheme: base.sliderTheme.copyWith(
-      inactiveTrackColor: StudioColors.rail,
-      activeTrackColor: StudioColors.accent,
-      thumbColor: StudioColors.accent,
-    ),
-  );
-}
-
 Future<void> _run(BuildContext context, Future<void> Function() action) async {
   try {
     await action();
@@ -122,6 +84,7 @@ class _PlayButton extends ConsumerWidget {
       _ => null,
     };
     return IconButton.filled(
+      style: studioPlayStyle(),
       tooltip: playing ? 'Pausar' : 'Tocar',
       constraints: BoxConstraints(minWidth: size, minHeight: size),
       onPressed: action,
@@ -160,7 +123,7 @@ class _RehearsalSheetState extends ConsumerState<RehearsalSheet> {
         ? 0.0
         : (state.positionFrames / state.durationFrames).clamp(0.0, 1.0);
     return Theme(
-      data: _studioTheme(context),
+      data: studioTheme(context),
       child: Builder(
         builder: (context) => Material(
           color: StudioColors.background,
@@ -272,7 +235,7 @@ class _TrackRow extends ConsumerWidget {
         .select((s) => (s.gains[index], s.muted[index], s.solo[index], _silent(s, index))));
     final controller = ref.read(ministryAudioPlaybackControllerProvider.notifier);
     final name = _trackName(track);
-    final color = _trackColor(name, position);
+    final color = studioTrackColor(name, position);
     Widget toggle(String key, String letter, String tooltip, bool on, VoidCallback action) =>
         Padding(
           padding: const EdgeInsets.only(left: 6),
@@ -280,14 +243,10 @@ class _TrackRow extends ConsumerWidget {
             key: ValueKey(key),
             tooltip: tooltip,
             isSelected: on,
-            style: IconButton.styleFrom(
-              backgroundColor: on ? StudioColors.accent : StudioColors.control,
-              foregroundColor: on ? StudioColors.background : StudioColors.text,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
+            style: studioToggleStyle(on),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: action,
-            icon: Text(letter, style: const TextStyle(fontWeight: FontWeight.bold)),
+            icon: StudioToggleLetter(letter),
           ),
         );
     return Padding(
@@ -359,7 +318,7 @@ class RehearsalMiniBar extends ConsumerWidget {
         ? 0.0
         : (state.positionFrames / state.durationFrames).clamp(0.0, 1.0);
     return Theme(
-      data: _studioTheme(context),
+      data: studioTheme(context),
       child: Material(
         key: const ValueKey('rehearsal_mini'),
         color: StudioColors.background,

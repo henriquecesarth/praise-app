@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:louvaio_mobile/app/environment/app_environment.dart';
+import 'package:louvaio_mobile/app/theme/app_theme.dart';
 import 'package:louvaio_mobile/app/providers.dart';
 import 'package:louvaio_mobile/core/errors/app_failure.dart';
 import 'package:louvaio_mobile/core/http/api_client.dart';
@@ -834,6 +835,40 @@ void main() {
         expect(s.width, greaterThanOrEqualTo(48), reason: k);
         expect(s.height, greaterThanOrEqualTo(48), reason: k);
       }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('estúdio: dark on a light app, one color per instrument', (tester) async {
+      await openMixer(tester, size: const Size(360, 900));
+      final title = tester.element(find.byKey(const ValueKey('mixer_title')));
+      expect(Theme.of(title).brightness, Brightness.dark);
+      expect(Theme.of(title).scaffoldBackgroundColor, StudioColors.background);
+      Color? colorOf(String stem) =>
+          tester.widget<Slider>(find.byKey(ValueKey('gain_$stem'))).activeColor;
+      expect(colorOf('vocals'), StudioColors.vocals);
+      expect(colorOf('drums'), StudioColors.drums);
+      expect(colorOf('bass'), StudioColors.bass);
+      expect(colorOf('guitar'), StudioColors.electricGuitar);
+      expect(colorOf('piano'), StudioColors.keys);
+
+      // Dark glyph on the accent: play button and a toggle that is on.
+      Color? glyph(Finder f) => IconTheme.of(tester.element(f)).color;
+      Finder inside(String key, Type type) => find.descendant(
+          of: find.byKey(ValueKey(key)), matching: find.byType(type));
+      expect(glyph(inside('mixer_play', Icon)), StudioColors.background);
+      expect(tester.widget<Text>(inside('mute_drums', Text)).style?.color,
+          StudioColors.text);
+      await tester.tap(find.byKey(const ValueKey('mute_drums')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(inside('mute_drums', Text)).style?.color,
+          StudioColors.background);
+    });
+
+    testWidgets('wide tablet: still two channels per row', (tester) async {
+      await openMixer(tester, size: const Size(1333, 800));
+      final a = tester.getTopLeft(find.byKey(const ValueKey('channel_vocals')));
+      final b = tester.getTopLeft(find.byKey(const ValueKey('channel_drums')));
+      expect(b.dy, a.dy);
       expect(tester.takeException(), isNull);
     });
 

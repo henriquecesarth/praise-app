@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../domain/ministry_audio_models.dart';
 import '../controllers/ministry_audio_library_controller.dart';
 
@@ -47,9 +49,21 @@ class _MinistryAudioLibraryScreenState
       ministryContextNotifierProvider.select((s) => s.selectedMinistry),
     );
 
+    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Biblioteca de Áudio'),
+        // Sereno: the page color, not the green bar.
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
+        title: const Text(
+          'Biblioteca de Áudio',
+          style: TextStyle(fontFamily: AppFonts.display, fontSize: 22),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(28),
           child: Padding(
@@ -59,7 +73,9 @@ class _MinistryAudioLibraryScreenState
               child: Text(
                 ministry == null ? 'Nenhum ministério' : 'Ministério: ${ministry.name}',
                 key: const ValueKey('audio_library_ministry'),
-                style: Theme.of(context).textTheme.labelLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(color: tones.muted),
               ),
             ),
           ),
@@ -100,7 +116,16 @@ class _MinistryAudioLibraryScreenState
                                 setState(() {});
                               },
                             ),
-                      border: const OutlineInputBorder(),
+                      filled: true,
+                      fillColor: tones.card,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppShape.control),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppShape.control),
+                        borderSide: BorderSide(color: theme.colorScheme.secondary, width: 2),
+                      ),
                     ),
                     onChanged: (v) {
                       controller.setQuery(v);
@@ -182,16 +207,25 @@ class _MinistryAudioLibraryScreenState
         itemBuilder: (context, i) {
           if (i == state.items.length) return _more(state, controller);
           final r = state.items[i];
-          return ListTile(
-            key: ValueKey('audio_recording_${r.id}'),
-            minVerticalPadding: 12,
-            leading: const Icon(Icons.library_music_outlined),
-            title: Text(r.title),
-            subtitle: Text(_subtitle(r)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(
-              '${MinistryAudioLibraryScreen.routePath}/mixer/${r.id}',
-              extra: r,
+          final tones = SerenoTones.of(context);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Material(
+              color: tones.card,
+              borderRadius: BorderRadius.circular(AppShape.list),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                key: ValueKey('audio_recording_${r.id}'),
+                minVerticalPadding: 12,
+                leading: Icon(Icons.library_music_outlined, color: tones.accentText),
+                title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: Text(_subtitle(r), style: TextStyle(color: tones.muted)),
+                trailing: Icon(Icons.chevron_right, color: tones.muted),
+                onTap: () => context.push(
+                  '${MinistryAudioLibraryScreen.routePath}/mixer/${r.id}',
+                  extra: r,
+                ),
+              ),
             ),
           );
         },

@@ -71,8 +71,8 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const LouvAioApp()));
     await tester.pump(const Duration(seconds: 2));
     await until('login form', () => find.text('Entrar').evaluate().isNotEmpty);
-    await tester.enterText(find.widgetWithText(TextFormField, 'E-mail'), _memberEmail);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Senha'), _password);
+    await tester.enterText(find.byKey(const ValueKey('login_email')), _memberEmail);
+    await tester.enterText(find.byKey(const ValueKey('login_password')), _password);
     await tester.pump();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Entrar').first);
     await until('authenticated', () => container.read(authNotifierProvider).isAuthenticated);

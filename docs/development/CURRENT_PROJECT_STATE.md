@@ -3,7 +3,7 @@
 Atualizado em 2026-12-07. Atualize ao fim de cada marco.
 
 ## Em andamento: redesenho restante, 2026-12-07
-Plano em `docs/exec-plans/active/2026-12-07-redesign-restante.md` (7 lotes). Lote 1 (Login web e Android, Importar multitrack na web) feito e validado localmente; **falta a conferência do responsável no tablet; push não autorizado.**
+Plano em `docs/exec-plans/active/2026-12-07-redesign-restante.md` (7 lotes). Lotes 1 (Login web e Android, Importar multitrack na web) e 2 (Biblioteca web e Android, mixer do Android no estilo Estúdio) feitos, validados localmente e commitados. **Falta: conferir no tablet que áudio e sincronismo não mudaram (tablet não conectado), a conferência do responsável e o push (não autorizado).** Lotes 3 a 7 não iniciados.
 
 ## Concluído: redesenho de Repertório e Exercícios vocais, 2026-12-07 (conferido no tablet)
 Web e Android conforme `Repertorio.dc.html` e `Vocal.dc.html`: título próprio, busca, chips de classificação, total do resultado, lista única com o tom, botão "+" para administradores; cartão do exercício, o teclado que já existia agora aberto por padrão (decisão do responsável: o piano do mockup dentro do cartão duplicava o teclado e foi retirado), Catálogo e "Meus exercícios", com duração estimada pela extensão e pelo andamento. Player, metrônomo, extensão e criação de exercícios sem mudança de comportamento, exceto o andamento máximo, agora 300 BPM (pedido do responsável; antes 180 na web, 160 no controle do Android e 220 no iOS; iOS não testado). A rota web `/exercicios-vocais` passou a ficar dentro do app, com a navegação.

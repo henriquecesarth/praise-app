@@ -1,14 +1,17 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../data/ministry_audio_player_port.dart';
 import '../../domain/ministry_audio_models.dart';
 import '../controllers/ministry_audio_playback_controller.dart';
 import '../controllers/ministry_audio_playback_poller.dart';
+import '../widgets/studio.dart';
 
 const _stemLabels = <MinistryStemId, String>{
   MinistryStemId.vocals: 'Voz',
@@ -18,29 +21,6 @@ const _stemLabels = <MinistryStemId, String>{
   MinistryStemId.piano: 'Piano',
   MinistryStemId.other: 'Outros',
 };
-
-const _stemColors = <MinistryStemId, Color>{
-  MinistryStemId.vocals: Color(0xFFD81B60),
-  MinistryStemId.drums: Color(0xFFF4511E),
-  MinistryStemId.bass: Color(0xFF3949AB),
-  MinistryStemId.guitar: Color(0xFF00897B),
-  MinistryStemId.piano: Color(0xFF8E24AA),
-  MinistryStemId.other: Color(0xFF6D4C41),
-};
-
-/// Colors of imported tracks, by position.
-const _trackColors = <Color>[
-  Color(0xFFD81B60),
-  Color(0xFFF4511E),
-  Color(0xFF3949AB),
-  Color(0xFF00897B),
-  Color(0xFF8E24AA),
-  Color(0xFF6D4C41),
-  Color(0xFF1E88E5),
-  Color(0xFF7CB342),
-  Color(0xFFFFB300),
-  Color(0xFF546E7A),
-];
 
 /// User-facing text for a failure code (never raw native/exception text).
 String ministryAudioErrorText(String? code) {
@@ -91,7 +71,7 @@ String _clock(int frames, int sampleRate) {
 /// Two columns of channels, or one where half the room cannot hold a channel.
 double _channelWidth(double room) {
   final half = (room - 12) / 2 - 1;
-  return half >= 260 ? half : room;
+  return half >= 280 ? half : room;
 }
 
 /// Mixer for ONE recording. All commands go through
@@ -179,12 +159,26 @@ class _MinistryAudioMixerScreenState
       },
     );
     final title = widget.title ?? 'Gravação';
-    return Scaffold(
+    return Theme(
+      data: studioTheme(context),
+      child: Scaffold(
       appBar: AppBar(
+        backgroundColor: StudioColors.background,
+        foregroundColor: StudioColors.text,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: AppTheme.darkSystemOverlayStyle.copyWith(
+          systemNavigationBarColor: StudioColors.background,
+          systemNavigationBarDividerColor: StudioColors.background,
+        ),
         leading: widget.attached
             ? const BackButton(key: ValueKey('mixer_back_to_chords'))
             : null,
-        title: Text(title, key: const ValueKey('mixer_title')),
+        title: Text(
+          title,
+          key: const ValueKey('mixer_title'),
+          style: const TextStyle(fontFamily: AppFonts.display, fontSize: 20),
+        ),
         actions: [
           if (widget.attached)
             TextButton(
@@ -200,7 +194,15 @@ class _MinistryAudioMixerScreenState
                   padding: const EdgeInsets.only(left: 16, right: 16, bottom: 6),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(widget.subtitle!),
+                    child: Text(
+                      widget.subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: StudioColors.textSecondary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -240,10 +242,11 @@ class _MinistryAudioMixerScreenState
               builder: (context, box) {
                 final wide = box.maxWidth >= 720;
                 final channels = [
-                  for (final track in tracks)
+                  for (final (position, track) in tracks.indexed)
                     _ChannelStrip(
                       key: ValueKey('channel_${track.id.name}'),
                       stem: track.id,
+                      position: position,
                       name: track.name,
                       onError: _run,
                     ),
@@ -273,7 +276,9 @@ class _MinistryAudioMixerScreenState
                                     children: [
                                       for (final c in channels)
                                         SizedBox(
-                                          width: _channelWidth(box.maxWidth - 340 - 32 - 24),
+                                          // The content is capped at 1000, so measure inside it.
+                                          width: _channelWidth(
+                                              math.min(box.maxWidth - 32, 1000) - 340 - 24),
                                           child: c,
                                         ),
                                     ],
@@ -304,6 +309,7 @@ class _MinistryAudioMixerScreenState
             );
           },
         ),
+      ),
       ),
     );
   }
@@ -400,7 +406,12 @@ class _Transport extends ConsumerWidget {
           ready ? () => onRun(c.play) : null);
     }
 
-    return Column(
+    return Material(
+      color: StudioColors.surface,
+      borderRadius: BorderRadius.circular(AppShape.list),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Progress(),
@@ -465,8 +476,14 @@ class _Transport extends ConsumerWidget {
             ),
           ],
         ),
-        const Text('Volume geral', textAlign: TextAlign.center),
+        const Text(
+          'Volume geral',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: StudioColors.textSecondary),
+        ),
       ],
+        ),
+      ),
     );
   }
 
@@ -476,6 +493,7 @@ class _Transport extends ConsumerWidget {
       button: true,
       child: IconButton.filled(
         key: ValueKey(key),
+        style: studioPlayStyle(),
         tooltip: label,
         iconSize: 36,
         constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
@@ -495,11 +513,16 @@ class _Progress extends ConsumerWidget {
     final t = ref.watch(ministryAudioPlaybackControllerProvider.select(
       (s) => (_clock(s.positionFrames, s.sampleRate), _clock(s.durationFrames, s.sampleRate)),
     ));
+    const style = TextStyle(
+      fontSize: 12,
+      color: StudioColors.textSecondary,
+      fontFeatures: [FontFeature.tabularFigures()],
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(t.$1, key: const ValueKey('mixer_position')),
-        Text(t.$2, key: const ValueKey('mixer_duration')),
+        Text(t.$1, key: const ValueKey('mixer_position'), style: style),
+        Text(t.$2, key: const ValueKey('mixer_duration'), style: style),
       ],
     );
   }
@@ -511,11 +534,15 @@ class _ChannelStrip extends ConsumerWidget {
   const _ChannelStrip({
     super.key,
     required this.stem,
+    required this.position,
     required this.name,
     required this.onError,
   });
 
   final MinistryStemId stem;
+
+  /// Place in the track list, for names without an instrument color.
+  final int position;
 
   /// Only for an imported track.
   final String? name;
@@ -537,24 +564,48 @@ class _ChannelStrip extends ConsumerWidget {
     ));
     final c = ref.read(ministryAudioPlaybackControllerProvider.notifier);
     final label = name ?? _stemLabels[stem] ?? stem.name;
-    final color = _stemColors[stem] ?? _trackColors[i % _trackColors.length];
+    final color = studioTrackColor(label, position);
     final enabled = v.$4;
 
-    return Card(
-      margin: EdgeInsets.zero,
+    Widget toggle({
+      required String key,
+      required String letter,
+      required String label,
+      required bool on,
+      required VoidCallback action,
+    }) =>
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: MergeSemantics(
+            child: Semantics(
+            label: label,
+            toggled: on,
+            child: IconButton(
+              key: ValueKey(key),
+              tooltip: label,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              isSelected: on,
+              style: studioToggleStyle(on),
+              icon: StudioToggleLetter(letter),
+              onPressed: enabled ? action : null,
+            ),
+            ),
+          ),
+        );
+
+    return Material(
+      color: StudioColors.trackRow,
+      borderRadius: BorderRadius.circular(AppShape.control),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Row(
           children: [
             Container(
-              width: 6,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
-              ),
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             SizedBox(
               width: 72,
               child: Text(
@@ -569,43 +620,26 @@ class _ChannelStrip extends ConsumerWidget {
                 key: ValueKey('gain_${stem.name}'),
                 value: v.$1,
                 activeColor: color,
+                thumbColor: color,
                 semanticFormatterCallback: (g) => 'Volume $label ${(g * 100).round()}%',
                 onChanged: enabled
                     ? (g) => onError(() => c.setTrackGain(stem, g))
                     : null,
               ),
             ),
-            Semantics(
+            toggle(
+              key: 'mute_${stem.name}',
+              letter: 'M',
               label: 'Silenciar $label',
-              toggled: v.$2,
-              child: IconButton(
-                key: ValueKey('mute_${stem.name}'),
-                tooltip: 'Silenciar $label',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                isSelected: v.$2,
-                selectedIcon: const Icon(Icons.volume_off),
-                icon: const Icon(Icons.volume_up_outlined),
-                onPressed: enabled ? () => onError(() => c.setTrackMuted(stem, !v.$2)) : null,
-              ),
+              on: v.$2,
+              action: () => onError(() => c.setTrackMuted(stem, !v.$2)),
             ),
-            Semantics(
+            toggle(
+              key: 'solo_${stem.name}',
+              letter: 'S',
               label: 'Solo $label',
-              toggled: v.$3,
-              child: IconButton(
-                key: ValueKey('solo_${stem.name}'),
-                tooltip: 'Solo $label',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                isSelected: v.$3,
-                style: v.$3
-                    ? IconButton.styleFrom(
-                        backgroundColor: color.withValues(alpha: 0.25),
-                      )
-                    : null,
-                icon: const Text('S', style: TextStyle(fontWeight: FontWeight.bold)),
-                selectedIcon: Text('S',
-                    style: TextStyle(fontWeight: FontWeight.bold, color: color)),
-                onPressed: enabled ? () => onError(() => c.setTrackSolo(stem, !v.$3)) : null,
-              ),
+              on: v.$3,
+              action: () => onError(() => c.setTrackSolo(stem, !v.$3)),
             ),
           ],
         ),

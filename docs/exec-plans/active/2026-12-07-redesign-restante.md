@@ -24,10 +24,14 @@ Número entre parênteses: captura web da lista aprovada.
 
 Validação: web 1888 testes e build de teste PASS; e2e `mobile-audit` e `rehearsal-package-library` (390 claro e escuro, 320) PASS; Android análise e suíte completa em lotes PASS. `feature-reviewer`: 2 bloqueios (e2e com o título antigo; botão de mostrar senha fundido ao campo no TalkBack) e os apontamentos sobre rodapé fixo, resumo, arrasto, tela deitada e testes corrigidos e revalidados; sem teste de envio do formulário de login no Android. NOT_EXECUTED: e2e `m22c` (exigem emuladores).
 
-### 2. Biblioteca e mixer do Android no estilo Estúdio — pendente
-- [ ] Biblioteca (10). Web: gravações em lista, "Abrir mixer" em destaque e as demais ações em segundo plano. Android: nome do ministério ilegível na barra verde.
-- [ ] Mixer do Android no "Estúdio": sempre escuro, uma cor por instrumento (`StudioColors`).
-- [ ] No tablet: áudio e sincronismo sem mudança.
+### 2. Biblioteca e mixer do Android no estilo Estúdio — feito, falta o tablet e o push
+- [x] Biblioteca (10). Web: gravações em lista, "Abrir mixer" em destaque e as demais ações em segundo plano. Android: nome do ministério ilegível na barra verde.
+- [x] Mixer do Android no "Estúdio": sempre escuro, uma cor por instrumento (`StudioColors`), mudo e solo como "M" e "S", igual à folha de ensaio. Tema e cores em `widgets/studio.dart`.
+- [ ] No tablet: áudio e sincronismo sem mudança. **BLOCKED** em 2026-12-07: tablet não conectado. Nada em `data/`, nos controllers nem no motor nativo mudou. Roteiro: `m22f_multitrack_open_test` (abrir, tocar, pausar, saltar, fim) e `m22g_formats_regression_test`; depois, sessão manual com `m22f_multitrack_manual_test` (conferir antes que os toques chegam).
+
+Validação: web 1888 testes e build de teste PASS; Android análise PASS e `app`, `auth`, `ministry_audio` (448) PASS; capturas da biblioteca web. `feature-reviewer`: 2 bloqueios de contraste (botão de tocar e "M"/"S" ligados, também na folha de ensaio) corrigidos e cobertos por teste, junto da grade em tablet largo, da trilha de carregamento e da leitura do "M" no TalkBack.
+Inclui correção do lote 1: os testes de dispositivo `m22f`/`m22g` localizavam os campos do login pelo rótulo; agora usam chaves. Os `m22_*` não versionados e o `m22_e1` (alterado localmente) não foram tocados e ainda usam o rótulo.
+Observado, anterior a este trabalho e não corrigido: no mixer do Android a barra de posição não acompanha o dedo (só salta ao soltar); com fonte muito grande os subtítulos apertam a barra de topo.
 
 ### 3. Ministério e equipe — pendente
 - [ ] Ministério (20): ações agrupadas em listas; "Gravações de seis faixas" passa a "Gravações multitrack".

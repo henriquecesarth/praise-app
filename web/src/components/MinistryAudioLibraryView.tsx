@@ -15,7 +15,9 @@ import { MinistryAudioPublicationForm } from './MinistryAudioPublicationForm';
 import { MinistryAudioMultitrackForm } from './MinistryAudioMultitrackForm';
 import { MinistryAudioSongLink } from './MinistryAudioSongLink';
 import type { SeparationDraft } from '../audio/local-separation-draft';
-import { AUDIO_ACTIONS, AUDIO_CARD, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+import { AUDIO_ACTIONS, AUDIO_FORM_INPUT, AudioMetadataFields, trimAudioMetadata, useAudioRequest } from './ministry-audio-form';
+import '../styles/home-schedules.css';
+import '../styles/ministry-audio.css';
 
 // Browser separation is discontinued and kept behind a flag that is off by default (see vite.config.ts). With the flag
 // off the screen is never loaded, so neither its code nor the ONNX model is requested.
@@ -185,23 +187,23 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
   }
 
   return (
-    <section aria-labelledby="ministry-audio-heading" className="mx-auto grid max-w-5xl min-w-0 gap-4">
-      <header className="grid gap-2">
-        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" onClick={onBack}>Voltar ao ministério</button>
-        <h2 className="text-2xl font-bold" id="ministry-audio-heading">Biblioteca Ministerial</h2>
-        <p className="text-[var(--text-secondary)]">Gravações de {ministryName}</p>
+    <section aria-labelledby="ministry-audio-heading" className="lv-page lv-library">
+      <header className="lv-library__head">
+        <button type="button" className="lv-btn lv-btn--ghost lv-library__back" onClick={onBack}>Voltar ao ministério</button>
+        <h2 className="lv-title" id="ministry-audio-heading">Biblioteca Ministerial</h2>
+        <p className="lv-library__sub">Gravações de {ministryName}</p>
       </header>
 
       <div className={AUDIO_ACTIONS}>
-        <form className={`${AUDIO_ACTIONS} min-w-0 flex-1`} role="search" onSubmit={(event) => { event.preventDefault(); void loadRecordings(search.trim()); }}>
+        <form className={`${AUDIO_ACTIONS} lv-library__search`} role="search" onSubmit={(event) => { event.preventDefault(); void loadRecordings(search.trim()); }}>
           <input className={`${AUDIO_FORM_INPUT} flex-1`} type="search" aria-label="Buscar gravações" placeholder="Título, artista ou versão" maxLength={160} value={search} onChange={(event) => setSearch(event.target.value)} />
-          <button className="btn btn-secondary min-h-[44px]" type="submit">Buscar</button>
+          <button className="lv-btn" type="submit">Buscar</button>
         </form>
         {isAdmin && !showPublisher && !showSeparation && (
           <>
-            <button className="btn btn-primary min-h-[44px]" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowPublisher(true); }}>Nova gravação</button>
+            <button className="lv-btn lv-btn--accent" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowPublisher(true); }}>Nova gravação</button>
             {import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION === 'true' && (
-              <button className="btn btn-secondary min-h-[44px]" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowSeparation(true); }}>Separar uma música localmente</button>
+              <button className="lv-btn" type="button" onClick={() => { setNotice(null); setFlowScope(scope); setShowSeparation(true); }}>Separar uma música localmente</button>
             )}
           </>
         )}
@@ -224,10 +226,10 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
       {mutationError && <p role="alert">{mutationError}</p>}
 
       {playback && (
-        <section className={AUDIO_CARD} aria-label="Reprodução da gravação">
+        <section className="lv-card lv-library__player" aria-label="Reprodução da gravação">
           <div className={`${AUDIO_ACTIONS} justify-between`}>
             <h3 className="font-semibold">{playback.recording.title} · {playback.recording.version}</h3>
-            <button type="button" className="btn btn-secondary min-h-[44px]" onClick={closePlayback}>Fechar mixer</button>
+            <button type="button" className="lv-btn" onClick={closePlayback}>Fechar mixer</button>
           </div>
           {fullDecodeOnly.current.has(playback.recording.id) && (
             <p className="text-sm text-[var(--text-secondary)]" role="status" data-testid="ministry-audio-fallback-notice">
@@ -240,7 +242,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
           {playback.state === 'error' && (
             <div className={AUDIO_ACTIONS} role="alert">
               <span>{playback.error}</span>
-              <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => void openPlayback(playback.recording)}>Tentar reprodução novamente</button>
+              <button type="button" className="lv-btn" onClick={() => void openPlayback(playback.recording)}>Tentar reprodução novamente</button>
             </div>
           )}
           {playback.state === 'ready' && (
@@ -276,28 +278,28 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
       {page.error && (
         <div className={AUDIO_ACTIONS} role="alert">
           <span>{page.error}</span>
-          <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => void loadRecordings(page.query, page.nextCursor ?? undefined)}>Tentar novamente</button>
+          <button type="button" className="lv-btn" onClick={() => void loadRecordings(page.query, page.nextCursor ?? undefined)}>Tentar novamente</button>
         </div>
       )}
       {!page.loading && !page.error && !page.items.length && <p>{page.nextCursor ? 'Nenhuma gravação nesta página.' : 'Nenhuma gravação encontrada.'}</p>}
       {page.items.length > 0 && (
-        <ul className="grid gap-3" aria-label="Gravações do ministério">
+        <ul className="lv-list" aria-label="Gravações do ministério">
           {page.items.map((recording) => (
-            <li key={recording.id} className={AUDIO_CARD}>
-              <div className="min-w-0 break-words">
-                <h3 className="text-lg font-semibold">{recording.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)]">{[recording.artist, recording.version].filter(Boolean).join(' · ')}</p>
+            <li key={recording.id} className="lv-library__item">
+              <div className="lv-library__row">
+                <div className="lv-library__titles">
+                  <h3>{recording.title}</h3>
+                  <p>{[recording.artist, recording.version].filter(Boolean).join(' · ')}</p>
+                </div>
+                <button className="lv-btn lv-btn--accent" type="button" onClick={() => { pendingResume.current = null; void openPlayback(recording); }}>Abrir mixer</button>
               </div>
-              <div className={AUDIO_ACTIONS}>
-                <button className="btn btn-primary min-h-[44px]" type="button" onClick={() => { pendingResume.current = null; void openPlayback(recording); }}>Abrir mixer</button>
                 {isAdmin && (
-                  <>
-                    <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setMutationError(null); setEdit({ recording, metadata: trimAudioMetadata(recording) }); }}>Editar metadados</button>
-                    <button className="btn btn-secondary min-h-[44px]" type="button" onClick={() => setLinking({ scope, id: recording.id })}>Vincular a uma música</button>
-                    <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setMutationError(null); setArchive(recording); }}>Arquivar gravação</button>
-                  </>
+                  <div className="lv-library__secondary">
+                    <button className="lv-btn lv-btn--ghost" type="button" disabled={mutating} onClick={() => { setMutationError(null); setEdit({ recording, metadata: trimAudioMetadata(recording) }); }}>Editar metadados</button>
+                    <button className="lv-btn lv-btn--ghost" type="button" onClick={() => setLinking({ scope, id: recording.id })}>Vincular a uma música</button>
+                    <button className="lv-btn lv-btn--ghost" type="button" disabled={mutating} onClick={() => { setMutationError(null); setArchive(recording); }}>Arquivar gravação</button>
+                  </div>
                 )}
-              </div>
               {isAdmin && linking?.scope === scope && linking.id === recording.id && (
                 <MinistryAudioSongLink key={`${scope}:${recording.id}`} ministryId={ministryId} recordingId={recording.id} onClose={() => setLinking(null)} />
               )}
@@ -305,8 +307,8 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
                 <form className="grid gap-3" onSubmit={(event) => void updateRecording('edit', event)} aria-label="Editar metadados">
                   <fieldset disabled={mutating}><AudioMetadataFields value={edit.metadata} onChange={(metadata) => setEdit({ recording, metadata })} /></fieldset>
                   <div className={AUDIO_ACTIONS}>
-                    <button className="btn btn-primary min-h-[44px]" type="submit" disabled={mutating}>Salvar metadados</button>
-                    <button className="btn btn-secondary min-h-[44px]" type="button" disabled={mutating} onClick={() => { setEdit(null); setMutationError(null); }}>Cancelar edição</button>
+                    <button className="lv-btn lv-btn--accent" type="submit" disabled={mutating}>Salvar metadados</button>
+                    <button className="lv-btn" type="button" disabled={mutating} onClick={() => { setEdit(null); setMutationError(null); }}>Cancelar edição</button>
                   </div>
                 </form>
               )}
@@ -315,7 +317,7 @@ export default function MinistryAudioLibraryView({ ministryId, ministryName, use
         </ul>
       )}
       {page.nextCursor && !page.error && (
-        <button type="button" className="btn btn-secondary min-h-[44px] justify-self-start" disabled={page.loading} onClick={() => void loadRecordings(page.query, page.nextCursor ?? undefined)}>Carregar mais</button>
+        <button type="button" className="lv-btn lv-library__more" disabled={page.loading} onClick={() => void loadRecordings(page.query, page.nextCursor ?? undefined)}>Carregar mais</button>
       )}
       {isAdmin && archive && <ConfirmDialog isOpen title="Arquivar gravação" message={`Arquivar “${archive.title}” e encerrar o acesso às faixas da biblioteca?`} confirmLabel="Confirmar arquivamento" busy={mutating} onConfirm={() => updateRecording('archive')} onCancel={() => setArchive(null)} />}
     </section>

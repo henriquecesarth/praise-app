@@ -147,3 +147,21 @@
 @media (max-width: 767px) {
   body:has(.bottom-nav) .lv-import__footer { bottom: calc(64px + max(8px, var(--safe-area-bottom))); }
 }
+
+/* ── Biblioteca Ministerial ──────────────────── */
+.lv-library { max-width: 980px; gap: 16px; }
+.lv-library__head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lv-library__back { padding: 0 4px; }
+.lv-library__sub { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+/* No celular a busca ocupa a linha toda e "Nova gravação" desce. */
+.lv-library__search { flex: 1 1 300px; min-width: 0; }
+.lv-library__search input { flex: 1 1 0; min-width: 0; }
+.lv-library__player { gap: 12px; }
+.lv-library__item { display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; min-width: 0; }
+.lv-library__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lv-library__titles { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.lv-library__titles h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.lv-library__titles p { margin: 2px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+.lv-library__secondary { display: flex; flex-wrap: wrap; gap: 0 4px; }
+.lv-library__secondary .lv-btn { padding: 0 10px; font-size: 0.8125rem; font-weight: 500; }
+.lv-library__more { align-self: flex-start; }
