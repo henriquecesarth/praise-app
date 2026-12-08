@@ -869,6 +869,9 @@ void main() {
       final a = tester.getTopLeft(find.byKey(const ValueKey('channel_vocals')));
       final b = tester.getTopLeft(find.byKey(const ValueKey('channel_drums')));
       expect(b.dy, a.dy);
+      // Room to actually move the volume.
+      expect(tester.getSize(find.byKey(const ValueKey('gain_vocals'))).width,
+          greaterThanOrEqualTo(150));
       expect(tester.takeException(), isNull);
     });
 

@@ -17,17 +17,22 @@ Aberto em 2026-12-07. Completa o redesenho "Sereno + Estúdio" (`docs/design/dir
 ## Lotes
 Número entre parênteses: captura web da lista aprovada.
 
-### 1. Login, Importação e registro do CI — feito, falta a conferência no tablet e o push
+### 1. Login, Importação e registro do CI — concluído
 - [x] Login web e Android conforme `Login.dc.html`.
 - [x] Importar multitrack (web) conforme `Importar.dc.html`.
 - [x] CI de `7932f92` no `CURRENT_PROJECT_STATE.md`.
 
 Validação: web 1888 testes e build de teste PASS; e2e `mobile-audit` e `rehearsal-package-library` (390 claro e escuro, 320) PASS; Android análise e suíte completa em lotes PASS. `feature-reviewer`: 2 bloqueios (e2e com o título antigo; botão de mostrar senha fundido ao campo no TalkBack) e os apontamentos sobre rodapé fixo, resumo, arrasto, tela deitada e testes corrigidos e revalidados; sem teste de envio do formulário de login no Android. NOT_EXECUTED: e2e `m22c` (exigem emuladores).
 
-### 2. Biblioteca e mixer do Android no estilo Estúdio — feito, falta o tablet e o push
+### 2. Biblioteca e mixer do Android no estilo Estúdio — concluído
 - [x] Biblioteca (10). Web: gravações em lista, "Abrir mixer" em destaque e as demais ações em segundo plano. Android: nome do ministério ilegível na barra verde.
 - [x] Mixer do Android no "Estúdio": sempre escuro, uma cor por instrumento (`StudioColors`), mudo e solo como "M" e "S", igual à folha de ensaio. Tema e cores em `widgets/studio.dart`.
-- [ ] No tablet: áudio e sincronismo sem mudança. **BLOCKED** em 2026-12-07: tablet não conectado. Nada em `data/`, nos controllers nem no motor nativo mudou. Roteiro: `m22f_multitrack_open_test` (abrir, tocar, pausar, saltar, fim) e `m22g_formats_regression_test`; depois, sessão manual com `m22f_multitrack_manual_test` (conferir antes que os toques chegam).
+- [x] No tablet: áudio e sincronismo sem mudança (2026-12-08, Lenovo TB-J616F, emuladores e simulador locais, sintética de 8 × 600 s MP3). Diff vazio contra `7932f92` em `android/`, `data/`, `domain/` e controllers.
+  - `m22f_multitrack_open_test` PASS: abertura em cache 4,66–4,86 s (referência 4,64–4,89), download 11,3 s (igual), pausa mantém a posição, saltos retomam, chega a `completed`, sem `buffering`. CPU 10,3% parado e 56,6% tocando (referência 7,8% e 48,3%), pico de RSS 514 MB (455): esse teste não desenha a biblioteca nem o mixer; causa **Unknown / Not yet verified**.
+  - `ImportedMp3DeviceTest` PASS: saída idêntica amostra a amostra à decodificação integral, inclusive após saltos; cliques em 1, 300 e 599 s com dispersão de 0 amostra. O conjunto de outras codificações não foi enviado (pulado).
+  - Pela tela nova: tocar, mudo e solo respondem e a posição avança em tempo real. Achado e corrigido: os volumes ficaram curtos em tela larga (conteúdo agora até 1200).
+  - NOT_EXECUTED: `m22g_formats_regression_test` (formatos antigos; caminho não alterado).
+  - Responsável testou no tablet em 2026-12-08, aprovou e autorizou commit e push dos lotes 1 e 2.
 
 Validação: web 1888 testes e build de teste PASS; Android análise PASS e `app`, `auth`, `ministry_audio` (448) PASS; capturas da biblioteca web. `feature-reviewer`: 2 bloqueios de contraste (botão de tocar e "M"/"S" ligados, também na folha de ensaio) corrigidos e cobertos por teste, junto da grade em tablet largo, da trilha de carregamento e da leitura do "M" no TalkBack.
 Inclui correção do lote 1: os testes de dispositivo `m22f`/`m22g` localizavam os campos do login pelo rótulo; agora usam chaves. Os `m22_*` não versionados e o `m22_e1` (alterado localmente) não foram tocados e ainda usam o rótulo.

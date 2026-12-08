@@ -261,7 +261,7 @@ class _MinistryAudioMixerScreenState
                   padding: const EdgeInsets.all(16),
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1000),
+                      constraints: const BoxConstraints(maxWidth: 1200),
                       child: wide
                           ? Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,9 +276,9 @@ class _MinistryAudioMixerScreenState
                                     children: [
                                       for (final c in channels)
                                         SizedBox(
-                                          // The content is capped at 1000, so measure inside it.
+                                          // The content is capped at 1200, so measure inside it.
                                           width: _channelWidth(
-                                              math.min(box.maxWidth - 32, 1000) - 340 - 24),
+                                              math.min(box.maxWidth - 32, 1200) - 340 - 24),
                                           child: c,
                                         ),
                                     ],
