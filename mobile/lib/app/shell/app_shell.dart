@@ -270,6 +270,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final appBar = AppBar(
       titleSpacing: 12,
+      backgroundColor: theme.scaffoldBackgroundColor,
+      foregroundColor: theme.colorScheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -277,7 +282,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: Text(
               'LouvAIO',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+              style: TextStyle(fontFamily: AppFonts.display, fontSize: 22),
             ),
           ),
           if (environmentBadge != null) ...[
@@ -298,11 +303,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                         horizontal: 10,
                         vertical: 6,
                       ),
+                      backgroundColor: SerenoTones.of(context).card,
+                      foregroundColor: theme.colorScheme.onSurface,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        side: BorderSide(
-                          color: theme.dividerColor.withValues(alpha: 0.3),
-                        ),
+                        borderRadius:
+                            BorderRadius.circular(AppShape.control),
                       ),
                     ),
                     onPressed: () => MinistrySwitcherSheet.show(context),
@@ -470,24 +475,19 @@ class _ProfileView extends ConsumerWidget {
           // User Card
           Card(
             elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.2),
-              ),
-            ),
+            margin: EdgeInsets.zero,
+            color: SerenoTones.of(context).card,
+            shape: serenoCardShape,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor:
-                        theme.colorScheme.secondary.withValues(alpha: 0.15),
-                    child: Icon(
-                      Icons.person,
-                      size: 28,
-                      color: theme.colorScheme.secondary,
+                  // Decorative: TalkBack reads the name beside it.
+                  ExcludeSemantics(
+                    child: SerenoInitials(
+                      _initials(user?.name),
+                      highlighted: true,
+                      radius: 28,
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -508,8 +508,7 @@ class _ProfileView extends ConsumerWidget {
                           Text(
                             user!.email,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.7),
+                              color: SerenoTones.of(context).muted,
                             ),
                           ),
                         ],
@@ -526,12 +525,9 @@ class _ProfileView extends ConsumerWidget {
           if (selectedMinistry != null)
             Card(
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.2),
-                ),
-              ),
+              margin: EdgeInsets.zero,
+              color: SerenoTones.of(context).card,
+              shape: serenoCardShape,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                 child: Column(
@@ -541,7 +537,7 @@ class _ProfileView extends ConsumerWidget {
                       'Contexto do Ministério',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
+                        color: SerenoTones.of(context).muted,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -549,9 +545,14 @@ class _ProfileView extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Ministério:'),
-                        Text(
-                          selectedMinistry!.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            selectedMinistry!.name,
+                            textAlign: TextAlign.end,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                     ),
@@ -560,13 +561,15 @@ class _ProfileView extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Função:'),
-                        Text(
-                          selectedMinistry!.roleLabel,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: selectedMinistry!.isAdmin
-                                ? theme.colorScheme.secondary
-                                : theme.colorScheme.primary,
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            selectedMinistry!.roleLabel,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: SerenoTones.of(context).accentText,
+                            ),
                           ),
                         ),
                       ],
@@ -590,11 +593,12 @@ class _ProfileView extends ConsumerWidget {
 
           // Actions
           if (selectedMinistry != null) ...[
+            SerenoList(children: [
             ListTile(
-              contentPadding: EdgeInsets.zero,
+              contentPadding: _tilePadding,
               leading: Icon(
                 Icons.event_busy_outlined,
-                color: theme.colorScheme.primary,
+                color: SerenoTones.of(context).accentText,
               ),
               title: const Text('Minha Indisponibilidade'),
               subtitle: const Text(
@@ -610,14 +614,13 @@ class _ProfileView extends ConsumerWidget {
                 );
               },
             ),
-            const Divider(),
             if (selectedMinistry!.isAdmin) ...[
               ListTile(
                 key: const ValueKey('admin_availability_tile'),
-                contentPadding: EdgeInsets.zero,
+                contentPadding: _tilePadding,
                 leading: Icon(
                   Icons.event_available_outlined,
-                  color: theme.colorScheme.secondary,
+                  color: SerenoTones.of(context).accentText,
                 ),
                 title: const Text('Disponibilidade da Equipe'),
                 subtitle: const Text(
@@ -634,13 +637,12 @@ class _ProfileView extends ConsumerWidget {
                   );
                 },
               ),
-              const Divider(),
               ListTile(
                 key: const ValueKey('profile_teams_tile'),
-                contentPadding: EdgeInsets.zero,
+                contentPadding: _tilePadding,
                 leading: Icon(
                   Icons.groups_outlined,
-                  color: theme.colorScheme.secondary,
+                  color: SerenoTones.of(context).accentText,
                 ),
                 title: const Text('Equipes'),
                 subtitle: const Text(
@@ -657,14 +659,16 @@ class _ProfileView extends ConsumerWidget {
                   );
                 },
               ),
-              const Divider(),
             ],
+            ]),
+            const SizedBox(height: 12),
+            SerenoList(children: [
             ListTile(
               key: const ValueKey('profile_smart_chords_tile'),
-              contentPadding: EdgeInsets.zero,
+              contentPadding: _tilePadding,
               leading: Icon(
                 Icons.queue_music_outlined,
-                color: theme.colorScheme.primary,
+                color: SerenoTones.of(context).accentText,
               ),
               title: const Text('Cifras Inteligentes'),
               subtitle: const Text(
@@ -678,13 +682,12 @@ class _ProfileView extends ConsumerWidget {
                 );
               },
             ),
-            const Divider(),
             ListTile(
               key: const ValueKey('profile_vocal_exercises_tile'),
-              contentPadding: EdgeInsets.zero,
+              contentPadding: _tilePadding,
               leading: Icon(
                 Icons.mic_outlined,
-                color: theme.colorScheme.primary,
+                color: SerenoTones.of(context).accentText,
               ),
               title: const Text('Exercícios Vocais'),
               subtitle: const Text(
@@ -693,13 +696,12 @@ class _ProfileView extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => GoRouter.of(context).push('/vocal'),
             ),
-            const Divider(),
             ListTile(
               key: const ValueKey('profile_rehearsal_packages_tile'),
-              contentPadding: EdgeInsets.zero,
+              contentPadding: _tilePadding,
               leading: Icon(
                 Icons.folder_zip_outlined,
-                color: theme.colorScheme.primary,
+                color: SerenoTones.of(context).accentText,
               ),
               title: const Text('Pacotes de Ensaio Offline'),
               subtitle: const Text(
@@ -708,10 +710,12 @@ class _ProfileView extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => GoRouter.of(context).push('/rehearsal-packages'),
             ),
-            const Divider(),
+            ]),
+            const SizedBox(height: 12),
           ],
+          SerenoList(children: [
           ListTile(
-            contentPadding: EdgeInsets.zero,
+            contentPadding: _tilePadding,
             leading: const Icon(Icons.refresh),
             title: const Text('Atualizar Dados'),
             subtitle:
@@ -731,7 +735,7 @@ class _ProfileView extends ConsumerWidget {
             },
           ),
           ListTile(
-            contentPadding: EdgeInsets.zero,
+            contentPadding: _tilePadding,
             leading: Icon(
               Icons.delete_forever_outlined,
               color: theme.colorScheme.error,
@@ -750,7 +754,7 @@ class _ProfileView extends ConsumerWidget {
             onTap: () => _showAccountDeletionDialog(context),
           ),
           ListTile(
-            contentPadding: EdgeInsets.zero,
+            contentPadding: _tilePadding,
             leading: const Icon(Icons.description_outlined),
             title: const Text('Licenças de terceiros'),
             subtitle: const Text('Avisos de copyright do software usado no app'),
@@ -760,8 +764,8 @@ class _ProfileView extends ConsumerWidget {
               applicationName: 'LouvAIO',
             ),
           ),
-          const Divider(),
-          const SizedBox(height: 8),
+          ]),
+          const SizedBox(height: 16),
 
           // Logout
           SizedBox(
@@ -887,6 +891,17 @@ class _ProfileView extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static const _tilePadding = EdgeInsets.symmetric(horizontal: 16);
+
+  static String _initials(String? name) {
+    final words = (name ?? '').trim().split(RegExp(r'\s+'))
+      ..removeWhere((word) => word.isEmpty);
+    if (words.isEmpty) return 'L';
+    final first = words.first.characters.first;
+    final last = words.length > 1 ? words.last.characters.first : '';
+    return '$first$last'.toUpperCase();
   }
 
   Future<void> _showAccountDeletionDialog(BuildContext context) async {

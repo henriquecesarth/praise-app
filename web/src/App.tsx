@@ -8,6 +8,7 @@ import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
 import './styles/home-schedules.css';
 import './styles/ministry.css';
+import './styles/account.css';
 import { MinistryAccountActions } from './components/MinistrySubHeader';
 import { LoadMoreSongs } from './components/LoadMoreSongs';
 import { FolderCard } from './components/FolderCard';
@@ -51,7 +52,7 @@ import { MobileAccountMenu } from './components/MobileAccountMenu';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { useRepertoireDialog } from './components/useRepertoireDialog';
 import { useThemePreference } from './theme/themePreference';
-import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, KeyRound, Building2, Sun, Moon, Folder as FolderIcon, Mic2, Music2 } from 'lucide-react';
+import { Search, SlidersHorizontal, Plus, CheckCircle, XCircle, KeyRound, Building2, Sun, Moon, Folder as FolderIcon, Mic2, Music2, Users } from 'lucide-react';
 
 const MinistryAudioLibraryView = import.meta.env.VITE_MINISTRY_AUDIO_EMULATOR === '1' &&
   (import.meta.env.DEV || import.meta.env.MODE === 'test')
@@ -1405,18 +1406,18 @@ export default function App() {
           )}
 
           {!isVocal && !selectedSong && !selectedFolder && !activeGroup && (
-            <div className="empty-state" style={{ minHeight: '240px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '28px 20px' }}>
-              <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>👥</div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>Nenhum Ministério Selecionado</h2>
-              <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginBottom: '24px', lineHeight: 1.5 }}>
+            <div className="no-ministry">
+              <span className="no-ministry__icon" aria-hidden="true"><Users size={28} strokeWidth={1.8} /></span>
+              <h2>Nenhum Ministério Selecionado</h2>
+              <p>
                 Você ainda não faz parte de nenhum ministério cadastrado. Crie o seu ministério como líder ou digite um código de convite (ex: PR-8X2K) para ingressar.
               </p>
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <button className="btn btn-primary" onClick={() => setShowCreateGroupModal(true)} style={{ padding: '12px 24px' }}>
-                  <Building2 size={18} /> Criar Meu Ministério
+              <div className="no-ministry__actions">
+                <button type="button" className="lv-btn lv-btn--accent" onClick={() => setShowCreateGroupModal(true)}>
+                  <Building2 size={18} aria-hidden="true" /> Criar Meu Ministério
                 </button>
-                <button className="btn btn-secondary" onClick={() => setShowJoinModal(true)} style={{ padding: '12px 24px' }}>
-                  <KeyRound size={18} /> Entrar com Código de Convite
+                <button type="button" className="lv-btn" onClick={() => setShowJoinModal(true)}>
+                  <KeyRound size={18} aria-hidden="true" /> Entrar com Código de Convite
                 </button>
               </div>
             </div>

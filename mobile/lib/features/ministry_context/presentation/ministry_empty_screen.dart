@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import 'widgets/create_ministry_sheet.dart';
 import 'widgets/join_ministry_sheet.dart';
+import '../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../app/theme/app_theme.dart';
 
 /// Screen displayed when an authenticated user has zero ministry memberships.
 class MinistryEmptyScreen extends ConsumerWidget {
@@ -15,11 +17,9 @@ class MinistryEmptyScreen extends ConsumerWidget {
     final isLoading = ministryState.isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'LouvAIO',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'LouvAIO',
         actions: [
           IconButton(
             tooltip: 'Sair da conta',
@@ -43,20 +43,20 @@ class MinistryEmptyScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      color: SerenoTones.of(context).surface2,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.groups_outlined,
-                      size: 64,
-                      color: theme.colorScheme.primary,
+                      size: 48,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 24),
                   Text(
                     'Nenhum ministério vinculado',
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontFamily: AppFonts.display,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -64,7 +64,7 @@ class MinistryEmptyScreen extends ConsumerWidget {
                   Text(
                     'Sua conta foi autenticada, mas ainda não está associada a nenhum ministério de louvor. Crie o seu ministério como líder ou digite um código de convite para ingressar na equipe.',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: SerenoTones.of(context).muted,
                       height: 1.5,
                     ),
                     textAlign: TextAlign.center,

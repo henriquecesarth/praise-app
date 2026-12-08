@@ -34,7 +34,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
 
   return (
     <div
-      className="privacy-page-container min-h-screen text-[var(--text-primary)]"
+      className="privacy-page-container legal-page"
       style={{
         backgroundColor: 'var(--bg-color)',
         paddingTop: 'max(20px, var(--safe-area-top))',
@@ -43,29 +43,27 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
     >
       {/* Top Navbar */}
       <header
-        className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between border-b border-[var(--border-color)]"
-        style={{ minHeight: '64px' }}
+        className="legal-bar"
       >
-        <div className="flex items-center gap-3">
+        <div className="legal-bar__brand">
           <button
             type="button"
             onClick={handleBack}
-            className="action-icon-btn flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            style={{ width: '44px', height: '44px' }}
+            className="action-icon-btn legal-back"
             aria-label="Voltar para a página inicial"
           >
             <ArrowLeft size={20} />
           </button>
-          <div className="flex items-center gap-2 cursor-pointer" onClick={handleBack}>
+          <div className="legal-logo" onClick={handleBack}>
             <img
               src={louvaioTheme.assets.logoPrimary}
               alt="LouvAIO"
-              className="light-only h-8 w-auto object-contain"
+              className="light-only legal-logo__img"
             />
             <img
               src={louvaioTheme.assets.logoInverse}
               alt="LouvAIO"
-              className="dark-only h-8 w-auto object-contain"
+              className="dark-only legal-logo__img"
             />
           </div>
         </div>
@@ -73,7 +71,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
         <button
           type="button"
           onClick={handleGoToDeletion}
-          className="btn btn-secondary min-h-[44px] px-4 py-2 text-sm font-semibold rounded-lg inline-flex items-center gap-2"
+          className="lv-btn"
         >
           <Trash2 size={16} />
           <span>Exclusão de Conta</span>
@@ -81,33 +79,33 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
       </header>
 
       {/* Main Content Area */}
-      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <article className="space-y-8">
+      <main className="legal-main">
+        <article className="legal-article">
           {/* Header Title */}
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[rgba(15,42,31,0.12)] text-[var(--louvaio-green)] dark:bg-[rgba(30,126,85,0.2)] dark:text-emerald-400">
+          <div className="legal-intro">
+            <div className="legal-badge">
               <Shield size={14} />
               <span>Transparência e Privacidade</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
+            <h1 className="lv-title">
               Política de Privacidade
             </h1>
-            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-lead">
               Esta política descreve como o <strong className="text-[var(--text-primary)]">{controllerName}</strong>{' '}
               trata e protege as informações de usuários, integrantes e líderes no aplicativo e plataforma web LouvAIO.
             </p>
           </div>
 
           {/* Section 1: Dados Pessoais Coletados */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <CheckCircle2 size={20} className="text-[var(--primary-light)]" />
               1. Informações Coletadas e Processadas
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               O LouvAIO processa exclusivamente as informações necessárias para viabilizar a organização de equipes musicais, cultos e liturgias:
             </p>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-[var(--text-secondary)]">
+            <ul className="legal-list">
               <li>
                 <strong className="text-[var(--text-primary)]">Dados de cadastro e identificação:</strong> Nome de exibição, endereço de e-mail e identificador de usuário exclusivo (Firebase UID).
               </li>
@@ -130,39 +128,39 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </section>
 
           {/* Section 2: Infraestrutura e Serviços de Terceiros */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <Server size={20} className="text-[var(--primary-light)]" />
               2. Infraestrutura e Compartilhamento Operacional
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               O LouvAIO não comercializa nem vende dados pessoais. Para operar com confiabilidade, a plataforma utiliza serviços de tecnologia consolidados:
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-xl bg-[var(--surface-variant,#1e293b)]/40 border border-[var(--border-color)]">
-                <h3 className="font-semibold text-sm text-[var(--text-primary)] mb-1">Firebase & Google Cloud</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <div className="legal-grid">
+              <div className="legal-tile">
+                <h3 className="legal-tile__title">Firebase & Google Cloud</h3>
+                <p className="legal-tile__text">
                   Autenticação criptográfica de usuários (Firebase Authentication) e armazenamento persistente dos dados da plataforma (Cloud Firestore).
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[var(--surface-variant,#1e293b)]/40 border border-[var(--border-color)]">
-                <h3 className="font-semibold text-sm text-[var(--text-primary)] mb-1">Hospedagem & Execução Web</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <div className="legal-tile">
+                <h3 className="legal-tile__title">Hospedagem & Execução Web</h3>
+                <p className="legal-tile__text">
                   Infraestrutura de nuvem segura (Vercel) para entrega da aplicação web, Progressive Web App (PWA) e rotas da API REST.
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[var(--surface-variant,#1e293b)]/40 border border-[var(--border-color)]">
-                <h3 className="font-semibold text-sm text-[var(--text-primary)] mb-1">Processamento de Faturamento (Asaas)</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <div className="legal-tile">
+                <h3 className="legal-tile__title">Processamento de Faturamento (Asaas)</h3>
+                <p className="legal-tile__text">
                   Para ministérios assinantes de planos pagos, transações, cobranças e notas são processadas pelo gateway financeiro Asaas sob padrões bancários seguros.
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[var(--surface-variant,#1e293b)]/40 border border-[var(--border-color)]">
-                <h3 className="font-semibold text-sm text-[var(--text-primary)] mb-1">Mensageria WhatsApp (Integração Condicional: Meta / Zernio)</h3>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <div className="legal-tile">
+                <h3 className="legal-tile__title">Mensageria WhatsApp (Integração Condicional: Meta / Zernio)</h3>
+                <p className="legal-tile__text">
                   O envio de notificações operacionais via WhatsApp é um recurso estritamente condicional: só ocorre quando ativado e configurado pela liderança da organização (conforme plano contratado). Conforme as credenciais e provedores homologados habilitados no ambiente, o disparo pode utilizar a API oficial WhatsApp Cloud (Meta Platforms) ou o provedor parceiro Zernio. Se a organização não ativar a integração, nenhum dado é transmitido ou processado por esses provedores.
                 </p>
               </div>
@@ -170,15 +168,15 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </section>
 
           {/* Section 3: Segurança */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <Lock size={20} className="text-[var(--primary-light)]" />
               3. Práticas de Segurança e Proteção
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               Adotamos práticas técnicas comprovadas para manter suas informações protegidas:
             </p>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-[var(--text-secondary)]">
+            <ul className="legal-list">
               <li>Tráfego de rede com o backend em produção protegido por conexões criptografadas HTTPS / TLS.</li>
               <li>Autenticação de usuários gerenciada via Firebase Authentication com verificação criptográfica de identidade.</li>
               <li>Controle de acesso por permissões (administradores e integrantes) e isolamento estrito entre ministérios e organizações (multi-tenant boundary) no servidor.</li>
@@ -188,19 +186,19 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </section>
 
           {/* Section 4: Exclusão de Conta */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <Trash2 size={20} className="text-[var(--primary-light)]" />
               4. Exclusão de Conta e Direitos do Titular
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               Você tem total autonomia para encerrar seu vínculo e solicitar a exclusão definitiva da sua conta LouvAIO a qualquer momento.
             </p>
-            <div className="p-4 rounded-xl bg-[rgba(184,90,60,0.08)] border border-[rgba(184,90,60,0.25)] space-y-2">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
+            <div className="legal-callout">
+              <p className="legal-tile__title">
                 Como solicitar a exclusão:
               </p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="legal-text">
                 Acesse nossa página dedicada de exclusão em{' '}
                 <a
                   href="/exclusao-conta"
@@ -219,15 +217,15 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </section>
 
           {/* Section 5: Retenção e Anonimização */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-4">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <Shield size={20} className="text-[var(--primary-light)]" />
               5. Ressalvas de Retenção e Anonimização
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               Ao concluir a exclusão de uma conta:
             </p>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-[var(--text-secondary)]">
+            <ul className="legal-list">
               <li>
                 <strong className="text-[var(--text-primary)]">Dados pessoais e comentários:</strong> Seu perfil, credenciais de acesso, dados de contato, indisponibilidades cadastradas e todos os comentários de escalas de louvor de sua autoria são permanentemente excluídos.
               </li>
@@ -244,18 +242,18 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
           </section>
 
           {/* Section 6: Contato */}
-          <section className="p-6 rounded-2xl bg-[var(--surface-color)] border border-[var(--border-color)] shadow-sm space-y-3">
-            <h2 className="text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+          <section className="legal-card">
+            <h2 className="legal-card__title">
               <Mail size={20} className="text-[var(--primary-light)]" />
               6. Canal de Atendimento e Privacidade
             </h2>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p className="legal-text">
               Dúvidas sobre o tratamento dos seus dados ou sobre esta política podem ser enviadas diretamente para a equipe LouvAIO:
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="legal-contacts">
               <a
                 href={`mailto:${privacyEmail}`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--surface-variant,#1e293b)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--primary-color)] transition-colors min-h-[44px]"
+                className="legal-contact"
               >
                 <Mail size={16} className="text-[var(--primary-light)]" />
                 <span>Privacidade: {privacyEmail}</span>
@@ -263,7 +261,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               {supportEmail !== privacyEmail && (
                 <a
                   href={`mailto:${supportEmail}`}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--surface-variant,#1e293b)] border border-[var(--border-color)] text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--primary-color)] transition-colors min-h-[44px]"
+                  className="legal-contact"
                 >
                   <Mail size={16} className="text-[var(--primary-light)]" />
                   <span>Suporte: {supportEmail}</span>
@@ -275,7 +273,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-8 border-t border-[var(--border-color)] text-center text-xs text-[var(--text-tertiary,#64748b)]">
+      <footer className="legal-footer">
         &copy; {new Date().getFullYear()} {controllerName}. Todos os direitos reservados.
       </footer>
     </div>

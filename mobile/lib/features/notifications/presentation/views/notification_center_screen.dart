@@ -5,6 +5,8 @@ import '../../../push_notifications/domain/push_notification_payload.dart';
 import '../../../push_notifications/presentation/controllers/push_notification_providers.dart';
 import '../../domain/user_notification.dart';
 import '../controllers/notification_providers.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Notification Center screen for LouvAIO Mobile.
 ///
@@ -35,11 +37,9 @@ class NotificationCenterScreen extends ConsumerWidget {
     final unreadCount = state.items.where((n) => !n.isRead).length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Notificações',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'Notificações',
         actions: [
           if (state.items.isNotEmpty)
             TextButton.icon(
@@ -116,13 +116,13 @@ class NotificationCenterScreen extends ConsumerWidget {
                       Icon(
                         Icons.notifications_none_rounded,
                         size: 64,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                        color: SerenoTones.of(context).muted,
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'Nenhuma notificação por aqui ainda.',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                          color: SerenoTones.of(context).muted,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -139,9 +139,9 @@ class NotificationCenterScreen extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => notifier.refresh(),
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         itemCount: state.items.length + (state.hasMore || state.hasLoadMoreError ? 1 : 0),
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (ctx, index) {
           if (index == state.items.length) {
             if (state.isLoadingMore) {
@@ -242,15 +242,15 @@ class _NotificationTile extends StatelessWidget {
       case UserNotificationType.scheduleAssigned:
       case UserNotificationType.scheduleUpdated:
         icon = Icons.calendar_today_rounded;
-        iconColor = theme.colorScheme.primary;
+        iconColor = theme.colorScheme.onSurface;
         break;
       case UserNotificationType.scheduleComment:
         icon = Icons.chat_bubble_outline_rounded;
-        iconColor = theme.colorScheme.secondary;
+        iconColor = theme.colorScheme.onSurface;
         break;
       case UserNotificationType.announcement:
         icon = Icons.campaign_outlined;
-        iconColor = Colors.orange.shade700;
+        iconColor = SerenoTones.of(context).accentText;
         break;
       case UserNotificationType.unknown:
         icon = Icons.notifications_outlined;
@@ -260,12 +260,16 @@ class _NotificationTile extends StatelessWidget {
 
     final formattedDate = AppDateUtils.formatAnnouncementDate(notification.createdAt);
 
-    return InkWell(
+    final tones = SerenoTones.of(context);
+
+    // Unread notifications stand on a card; read ones sit on the page.
+    return Material(
+      color: isUnread ? tones.card : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppShape.list),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
       onTap: onTap,
       child: Container(
-        color: isUnread
-            ? theme.colorScheme.primary.withValues(alpha: 0.06)
-            : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         constraints: const BoxConstraints(minHeight: 56), // Touch target >= 44px
         child: Row(
@@ -273,7 +277,7 @@ class _NotificationTile extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: iconColor.withValues(alpha: 0.12),
+              backgroundColor: tones.surface2,
               child: Icon(icon, size: 20, color: iconColor),
             ),
             const SizedBox(width: 14),
@@ -300,7 +304,7 @@ class _NotificationTile extends StatelessWidget {
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: theme.colorScheme.primary,
+                            color: tones.accent,
                           ),
                         ),
                       ],
@@ -311,9 +315,9 @@ class _NotificationTile extends StatelessWidget {
                     notification.body,
                     style: TextStyle(
                       fontSize: 13,
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: isUnread ? 0.85 : 0.65,
-                      ),
+                      color: isUnread
+                          ? theme.colorScheme.onSurface
+                          : tones.muted,
                       height: 1.3,
                     ),
                   ),
@@ -323,7 +327,7 @@ class _NotificationTile extends StatelessWidget {
                       formattedDate,
                       style: TextStyle(
                         fontSize: 11,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                        color: tones.muted,
                       ),
                     ),
                   ],
@@ -332,6 +336,7 @@ class _NotificationTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -279,7 +279,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
   // State: SUCCESS (Conta Excluída)
   if (isDeleted) {
     return (
-      <div className="login-page-container" style={{ minHeight: '100vh', padding: '32px 16px' }}>
+      <div className="login-page-container account-page" style={{ minHeight: '100vh', padding: '32px 16px' }}>
         <header className="login-header" style={{ marginBottom: '32px' }}>
           <div className="login-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img
@@ -303,9 +303,10 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
             style={{
               padding: '36px 28px',
               borderRadius: '16px',
-              border: '1px solid var(--border-color)',
+              border: 'none',
               background: 'var(--surface-color)',
               textAlign: 'center',
+              boxShadow: 'none',
             }}
           >
             <div
@@ -366,7 +367,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
   // State: IN-PROGRESS (Job em andamento ou atenção requerida)
   if (currentUser && activeJob) {
     return (
-      <div className="login-page-container" style={{ minHeight: '100vh', padding: '32px 16px' }}>
+      <div className="login-page-container account-page" style={{ minHeight: '100vh', padding: '32px 16px' }}>
         <header className="login-header" style={{ marginBottom: '32px' }}>
           <div className="login-brand" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <img
@@ -390,8 +391,9 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
             style={{
               padding: '32px 24px',
               borderRadius: '16px',
-              border: '1px solid var(--border-color)',
+              border: 'none',
               background: 'var(--surface-color)',
+              boxShadow: 'none',
             }}
           >
             {activeJob.status === 'attention_required' ? (
@@ -580,7 +582,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
   }
 
   return (
-    <div className="login-page-container" style={{ minHeight: '100vh', padding: '32px 16px' }}>
+    <div className="login-page-container account-page" style={{ minHeight: '100vh', padding: '32px 16px' }}>
       {/* Header */}
       <header
         className="login-header"
@@ -634,9 +636,9 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
         <div
           className="login-card"
           style={{
-            padding: '36px 32px',
+            padding: 'clamp(20px, 5vw, 36px) clamp(16px, 5vw, 32px)',
             borderRadius: '16px',
-            border: '1px solid var(--border-color)',
+            border: 'none',
             background: 'var(--surface-color)',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
           }}
@@ -675,7 +677,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
             style={{
               background: 'var(--surface-variant)',
               borderRadius: '12px',
-              padding: '24px',
+              padding: 'clamp(16px, 4vw, 24px)',
               marginBottom: '32px',
               display: 'flex',
               flexDirection: 'column',
@@ -729,7 +731,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
               style={{
                 border: '1px solid var(--border-color)',
                 borderRadius: '12px',
-                padding: '28px',
+                padding: 'clamp(16px, 4vw, 28px)',
                 textAlign: 'center',
                 background: 'var(--surface-color)',
               }}
@@ -779,13 +781,15 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '14px 18px',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  padding: '14px 16px',
                   borderRadius: '10px',
                   background: 'var(--surface-variant)',
                   marginBottom: '24px',
                 }}
               >
-                <div>
+                <div style={{ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Usuário conectado:</div>
                   <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                     {currentUser.name} ({currentUser.email})
@@ -858,7 +862,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                     border: '1px solid rgba(220, 38, 38, 0.3)',
                     background: 'rgba(220, 38, 38, 0.05)',
                     borderRadius: '12px',
-                    padding: '24px',
+                    padding: 'clamp(16px, 4vw, 24px)',
                     marginBottom: '24px',
                   }}
                 >
@@ -939,7 +943,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                     style={{
                       border: '1px solid rgba(220, 38, 38, 0.4)',
                       borderRadius: '12px',
-                      padding: '24px',
+                      padding: 'clamp(16px, 4vw, 24px)',
                       background: 'rgba(220, 38, 38, 0.04)',
                       marginBottom: '24px',
                     }}
@@ -967,6 +971,7 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                       style={{
                         margin: '0 0 20px',
                         paddingLeft: '20px',
+                        listStyle: 'disc',
                         color: 'var(--text-secondary)',
                         fontSize: '0.88rem',
                         lineHeight: 1.6,
@@ -1038,8 +1043,8 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                           style={{
                             position: 'absolute',
                             right: '4px',
-                            width: '40px',
-                            height: '40px',
+                            width: '44px',
+                            height: '44px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1080,7 +1085,8 @@ export const AccountDeletionView: React.FC<AccountDeletionViewProps> = ({
                       disabled={submitting || !confirmedIrreversible || !password.trim()}
                       className="btn"
                       style={{
-                        flex: 1,
+                        flex: '1 1 200px',
+                        minWidth: 0,
                         minHeight: '48px',
                         background: 'var(--error-color)',
                         color: 'var(--text-on-accent)',

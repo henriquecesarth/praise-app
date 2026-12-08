@@ -46,10 +46,12 @@ Observado, anterior a este trabalho e não corrigido: no mixer do Android a barr
 
 Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; Android análise PASS e `app`, `teams`, `members`, `availability`, `ministry_context`, `dashboard`, `session_state`, `schedules` PASS. `feature-reviewer`: sem bloqueios; os 9 apontamentos foram corrigidos (cascata do `index.css` sobre o estilo novo, `/ministerio/assinatura` sem menu de conta, contraste, estouros em tela estreita e fonte grande, nomes para o TalkBack). O revisor não viu o diff nem executou testes.
 
-### 4. Conta e telas de apoio — pendente
-- [ ] Perfil (40). Android: cartão da conta e ações agrupadas. Web: menu de conta e rodapé lateral.
-- [ ] Exclusão de conta, Privacidade, Licenças (43–45): sem mudar o texto; o botão de excluir passa da borda no celular.
-- [ ] Notificações, "sem ministério" e pacotes de ensaio: só visual.
+### 4. Conta e telas de apoio — commitado, aguarda conferência no tablet
+- [x] Perfil (40). Android: cartão da conta e ações agrupadas; barra de topo desta aba na cor da página. Web: menu de conta e rodapé lateral.
+- [x] Exclusão de conta, Privacidade, Licenças (43–45): textos idênticos (conferido por comparação do JSX); o botão de excluir e o "Verificar" não passam mais da borda. Privacidade e Licenças estavam sem espaçamento porque `* { margin: 0; padding: 0 }` do `index.css` anula o Tailwind; usam classes próprias (`styles/account.css`).
+- [x] Notificações, "sem ministério" e pacotes de ensaio: só visual. Corrigido também: na web, os pacotes estavam ilegíveis no tema claro por usar o cartão escuro do aquecimento vocal. O Android não tem tela de Privacidade.
+
+Validação: web 1888 testes, tipos e build de teste PASS (após os ajustes da revisão, os 188 das telas afetadas); e2e `mobile-audit` e `rehearsal-package-library` (320, 360, 390) PASS; Android análise PASS e `app`, `profile`, `notifications`, `rehearsal_packages`, `ministry_context`, `auth`, `push_notifications` PASS (`auth` e `push_notifications` antes dos ajustes da revisão). `feature-reviewer`: sem bloqueios; 6 apontamentos corrigidos.
 
 ### 5. Plano e assinatura (web) — pendente
 - [ ] Plano (30) e aviso de restrição: tokens; o cartão do plano atual parece desativado. Exige `billing-reviewer`.

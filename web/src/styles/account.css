@@ -1,0 +1,258 @@
+/* Conta e informações — direção "Sereno" (docs/design/direcao-visual.md).
+   O index.css zera margem e espaçamento de todo elemento fora de camada, o que
+   anula os utilitários do Tailwind; por isso estas telas usam classes próprias. */
+
+/* ── Privacidade e Licenças ──────────────────── */
+.legal-page {
+  min-height: 100vh;
+  background: var(--bg-color);
+  color: var(--text-primary);
+}
+.legal-bar,
+.legal-main,
+.legal-footer {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.legal-bar {
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.legal-bar__brand { display: flex; align-items: center; gap: 8px; }
+.legal-back {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+.legal-logo { display: flex; align-items: center; cursor: pointer; }
+.legal-logo__img { height: 30px; width: auto; }
+.legal-main { padding-top: 16px; padding-bottom: 32px; }
+.legal-article { display: flex; flex-direction: column; gap: 16px; }
+.legal-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.legal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-variant);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.legal-lead { color: var(--text-secondary); line-height: 1.6; }
+.legal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--shape-card);
+  background: var(--surface-color);
+}
+.legal-card__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.legal-card__title svg { flex-shrink: 0; }
+.legal-text,
+.legal-list { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
+.legal-list { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; list-style: disc; }
+.legal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 10px; }
+.legal-tile,
+.legal-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--shape-control);
+  background: var(--surface-variant);
+}
+.legal-tile__title { font-family: inherit; font-size: 0.875rem; font-weight: 600; }
+.legal-tile__text { color: var(--text-secondary); font-size: 0.8rem; line-height: 1.55; }
+.legal-contacts { display: flex; flex-wrap: wrap; gap: 10px; }
+.legal-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target-min);
+  max-width: 100%;
+  padding: 8px 16px;
+  border-radius: var(--shape-control);
+  background: var(--surface-variant);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.legal-footer {
+  padding-top: 16px;
+  padding-bottom: 24px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.legal-doc { width: 100%; max-width: 760px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+.legal-doc h1 { margin: 8px 0 16px; font-weight: 400; font-size: 1.75rem; line-height: 1.15; }
+.legal-doc h2 { margin: 28px 0 8px; font-size: 1.2rem; font-weight: 600; }
+.legal-doc p { margin: 0 0 12px; line-height: 1.6; }
+.legal-doc ul { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
+.legal-doc li { padding: 4px 0; }
+.legal-doc a { color: var(--chord-text); text-decoration: underline; overflow-wrap: anywhere; }
+.legal-doc pre {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--shape-list);
+  background: var(--surface-color);
+  line-height: 1.55;
+}
+
+/* ── Exclusão de conta ───────────────────────── */
+.account-page .btn {
+  white-space: normal;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+.account-page .btn svg { flex-shrink: 0; }
+
+/* ── Menu da conta (celular) ─────────────────── */
+.mobile-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--shape-control);
+  background: var(--surface-variant);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.mobile-profile-avatar,
+.mobile-profile-identity__avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--sereno-brand);
+  color: var(--sereno-on-brand);
+  font-weight: 600;
+}
+.dark .mobile-profile-avatar,
+.dark .mobile-profile-identity__avatar { background: var(--dusk-brand); }
+.mobile-profile-avatar { width: 30px; height: 30px; font-size: 0.86rem; }
+.mobile-profile-identity__avatar { width: 40px; height: 40px; font-size: 1rem; }
+.mobile-profile-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1200;
+  width: min(280px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--shape-card);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+.mobile-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 12px;
+  border-radius: var(--shape-list);
+  background: var(--surface-color);
+}
+.mobile-profile-identity__text { display: flex; flex-direction: column; min-width: 0; }
+.mobile-profile-identity strong,
+.mobile-profile-identity__text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-profile-identity__text span,
+.mobile-ministry-select-label { color: var(--text-secondary); font-size: 0.78rem; }
+.mobile-ministry-select-label { display: flex; align-items: center; gap: 6px; margin: 0 4px 6px; font-weight: 600; }
+.mobile-ministry-select {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--shape-control);
+  background: var(--surface-color);
+  color: var(--text-primary);
+  font: inherit;
+}
+.mobile-profile-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.mobile-profile-group { overflow: hidden; border-radius: var(--shape-list); background: var(--surface-color); }
+.mobile-profile-group button {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mobile-profile-group button + button { border-top: 1px solid var(--surface-variant); }
+.mobile-profile-group button:hover { background: var(--surface-variant); }
+.mobile-profile-group button.danger { color: var(--status-danger-text); }
+.mobile-profile-group button:focus-visible { outline-offset: -3px !important; }
+
+/* ── Sem ministério ──────────────────────────── */
+.no-ministry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 24px);
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 28px 20px;
+  border-radius: var(--shape-card);
+  background: var(--surface-color);
+  text-align: center;
+}
+.no-ministry__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface-variant);
+}
+.no-ministry h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1.2; }
+.no-ministry p { max-width: 460px; color: var(--text-secondary); line-height: 1.55; }
+.no-ministry__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+
+/* ── Pacotes de ensaio ───────────────────────── */
+.packages-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--shape-card);
+  background: var(--surface-color);
+}

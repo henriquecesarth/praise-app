@@ -94,8 +94,13 @@ export function MobileAccountMenu({
       {open && (
         <div id={menuId} className="mobile-profile-popover" role="menu" aria-label="Perfil e ministério">
           <div className="mobile-profile-identity">
-            <strong>{user.name}</strong>
-            <span>{user.email}</span>
+            <span className="mobile-profile-identity__avatar" aria-hidden="true">
+              {user.name.charAt(0).toUpperCase()}
+            </span>
+            <div className="mobile-profile-identity__text">
+              <strong>{user.name}</strong>
+              <span>{user.email}</span>
+            </div>
           </div>
 
           <label className="mobile-ministry-select-label" htmlFor={`${menuId}-ministry`}>
@@ -118,12 +123,15 @@ export function MobileAccountMenu({
           </select>
 
           <div className="mobile-profile-actions">
+            <div className="mobile-profile-group" role="none">
             <button type="button" role="menuitem" onClick={() => runAndClose(onOpenCifras)}>
               <FilePenLine size={18} aria-hidden="true" /> Cifras Inteligentes
             </button>
             <button type="button" role="menuitem" onClick={() => runAndClose(onOpenMinistry)}>
               <Building2 size={18} aria-hidden="true" /> Ministério
             </button>
+            </div>
+            <div className="mobile-profile-group" role="none">
             <button type="button" role="menuitem" onClick={() => runAndClose(onCreateGroup)}>
               <Plus size={18} aria-hidden="true" /> Criar ministério
             </button>
@@ -135,12 +143,15 @@ export function MobileAccountMenu({
                 <UserPlus size={18} aria-hidden="true" /> Gerar convite
               </button>
             )}
+            </div>
+            <div className="mobile-profile-group" role="none">
             <button type="button" role="menuitem" onClick={() => runAndClose(onShowLicenses)}>
               <Scale size={18} aria-hidden="true" /> Licenças de terceiros
             </button>
             <button type="button" role="menuitem" className="danger" onClick={() => runAndClose(onLogout)}>
               <LogOut size={18} aria-hidden="true" /> Sair da conta
             </button>
+            </div>
           </div>
         </div>
       )}

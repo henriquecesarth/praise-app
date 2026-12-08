@@ -121,7 +121,7 @@
 .app-sidebar__item[aria-current='page'] { background: var(--sereno-brand); color: var(--sereno-on-brand); font-weight: 600; }
 .dark .app-sidebar__item[aria-current='page'] { background: var(--dusk-brand); }
 
-.app-sidebar__account { display: flex; flex-direction: column; gap: 4px; }
+.app-sidebar__account { display: flex; flex-direction: column; padding: 6px 10px; border-radius: var(--shape-list); background: var(--bg-color); }
 .app-sidebar__user { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .app-sidebar__avatar {
   width: 32px;
@@ -130,23 +130,28 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--surface-variant);
+  background: var(--sereno-brand);
+  color: var(--sereno-on-brand);
   font-size: 0.8rem;
   font-weight: 600;
 }
+.dark .app-sidebar__avatar { background: var(--dusk-brand); }
 .app-sidebar__user-name { flex: 1; min-width: 0; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-sidebar__text-btn {
+.app-sidebar .app-sidebar__text-btn {
   min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   padding: 0 6px;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.75rem;
-  text-decoration: underline;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
+.app-sidebar .app-sidebar__text-btn:hover { color: var(--text-primary); text-decoration: underline; }
 
 /* ── Barra inferior ──────────────────────────── */
 .bottom-nav {

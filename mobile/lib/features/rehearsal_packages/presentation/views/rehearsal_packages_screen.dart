@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/audio/rehearsal_package_validator.dart';
 import '../../domain/rehearsal_package_models.dart';
 import '../controllers/rehearsal_package_controller.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Local-first management screen for offline `.louvaio-rehearsal.zip` packages
 /// stored strictly inside the authenticated user's app-private directory.
@@ -36,8 +37,9 @@ class _RehearsalPackagesScreenState
     final notifier = ref.read(rehearsalPackagesNotifierProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pacotes de Ensaio Offline'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Pacotes de Ensaio Offline',
         actions: [
           IconButton(
             tooltip: 'Atualizar biblioteca local',
@@ -49,7 +51,8 @@ class _RehearsalPackagesScreenState
           ),
         ],
       ),
-      body: SafeArea(
+      body: _SerenoCards(
+          child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -143,7 +146,7 @@ class _RehearsalPackagesScreenState
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1229,10 +1232,8 @@ class _StemChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
+        color: SerenoTones.of(context).surface2,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant,
-        ),
       ),
       child: Text(
         '$label: ${stem.container.toUpperCase()} / ${stem.codec.toUpperCase()}',
@@ -1384,4 +1385,26 @@ String _formatTimestamp(String iso) {
   final hour = parsed.hour.toString().padLeft(2, '0');
   final minute = parsed.minute.toString().padLeft(2, '0');
   return '$day/$month/$year $hour:$minute';
+}
+
+/// Cards of this screen are told apart by their surface, not by elevation.
+class _SerenoCards extends StatelessWidget {
+  final Widget child;
+
+  const _SerenoCards({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        cardTheme: theme.cardTheme.copyWith(
+          color: SerenoTones.of(context).card,
+          elevation: 0,
+          shape: serenoCardShape,
+        ),
+      ),
+      child: child,
+    );
+  }
 }

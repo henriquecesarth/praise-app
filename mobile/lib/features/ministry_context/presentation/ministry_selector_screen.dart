@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../domain/ministry.dart';
+import '../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../app/theme/app_theme.dart';
 
 /// Screen allowing the user to select their active ministry context
 /// when multiple memberships exist and no valid selection is persisted.
@@ -16,11 +18,9 @@ class MinistrySelectorScreen extends ConsumerWidget {
     final isLoading = ministryState.isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Selecionar Ministério',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'Selecionar Ministério',
         actions: [
           IconButton(
             tooltip: 'Atualizar ministérios',
@@ -111,14 +111,10 @@ class _MinistryCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Card(
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.2),
-          ),
-        ),
+        color: SerenoTones.of(context).card,
+        shape: serenoCardShape,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppShape.list),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16.0),

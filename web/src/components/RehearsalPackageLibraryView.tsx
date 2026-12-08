@@ -850,10 +850,7 @@ export function RehearsalPackageLibraryView({
         </div>
 
         <div className="vocal-title-area">
-          <h1 className="vocal-title" style={{ flexWrap: 'wrap' }}>
-            <Package size={24} className="vocal-title-icon" aria-hidden="true" />
-            <span>Biblioteca de Ensaio Local</span>
-          </h1>
+          <h1 className="lv-title">Biblioteca de Ensaio Local</h1>
           <p className="vocal-subtitle">
             Importe, valide a integridade SHA-256 e gerencie backups de pacotes{' '}
             <code style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85em' }}>.louvaio-rehearsal.zip</code>{' '}
@@ -898,7 +895,7 @@ export function RehearsalPackageLibraryView({
       <section
         data-testid="rehearsal-storage-summary"
         aria-label="Resumo de armazenamento local"
-        className="vocal-monitor-card"
+        className="packages-card"
         style={{ gap: '12px' }}
       >
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -921,7 +918,6 @@ export function RehearsalPackageLibraryView({
               padding: '10px 12px',
               borderRadius: '10px',
               backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
             }}
           >
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Pacotes nesta conta</div>
@@ -936,7 +932,6 @@ export function RehearsalPackageLibraryView({
               padding: '10px 12px',
               borderRadius: '10px',
               backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
             }}
           >
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Ocupado pela conta</div>
@@ -951,7 +946,6 @@ export function RehearsalPackageLibraryView({
               padding: '10px 12px',
               borderRadius: '10px',
               backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
             }}
           >
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Espaço estimado disponível</div>
@@ -986,7 +980,7 @@ export function RehearsalPackageLibraryView({
       {/* Import Controls */}
       <section
         aria-label="Importar pacote de ensaio"
-        className="vocal-monitor-card"
+        className="packages-card"
         style={{ gap: '12px' }}
       >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
@@ -1032,7 +1026,7 @@ export function RehearsalPackageLibraryView({
         <section
           data-testid="rehearsal-progress-card"
           aria-live="polite"
-          className="vocal-monitor-card"
+          className="packages-card"
           style={{ gap: '10px' }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
@@ -1099,7 +1093,6 @@ export function RehearsalPackageLibraryView({
                 borderRadius: '8px',
                 backgroundColor: 'var(--bg-surface)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
               }}
             >
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Versão atual no navegador</div>
@@ -1116,7 +1109,6 @@ export function RehearsalPackageLibraryView({
                 borderRadius: '8px',
                 backgroundColor: 'var(--bg-surface)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--border-subtle)',
               }}
             >
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Novo arquivo selecionado</div>
@@ -1229,7 +1221,7 @@ export function RehearsalPackageLibraryView({
       {loading && (
         <section
           aria-live="polite"
-          className="vocal-monitor-card"
+          className="packages-card"
           style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--text-secondary)' }}
         >
           Carregando pacotes locais da sua conta...
@@ -1240,7 +1232,7 @@ export function RehearsalPackageLibraryView({
       {!loading && !loadError && packages.length === 0 && (
         <section
           data-testid="rehearsal-empty-state"
-          className="vocal-monitor-card"
+          className="packages-card"
           style={{ gap: '10px', padding: '24px' }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1276,7 +1268,7 @@ export function RehearsalPackageLibraryView({
               <article
                 key={record.packageId}
                 data-testid={`rehearsal-package-card-${record.packageId}`}
-                className="vocal-monitor-card"
+                className="packages-card"
                 style={{ gap: '14px' }}
               >
                 <div
@@ -1386,7 +1378,6 @@ export function RehearsalPackageLibraryView({
                         fontSize: '0.78rem',
                         fontWeight: 600,
                         backgroundColor: 'var(--bg-surface-subtle)',
-                        border: '1px solid var(--border-subtle)',
                         color: 'var(--text-primary)',
                       }}
                     >
@@ -1482,7 +1473,6 @@ export function RehearsalPackageLibraryView({
             style={{
               backgroundColor: 'var(--bg-surface)',
               color: 'var(--text-primary)',
-              border: '1px solid var(--border-subtle)',
               maxWidth: '640px',
               width: '100%',
             }}
@@ -1540,7 +1530,6 @@ export function RehearsalPackageLibraryView({
                       padding: '10px 12px',
                       borderRadius: '8px',
                       backgroundColor: 'var(--bg-surface-subtle)',
-                      border: '1px solid var(--border-subtle)',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '4px',
@@ -1599,7 +1588,6 @@ export function RehearsalPackageLibraryView({
             style={{
               backgroundColor: 'var(--bg-surface)',
               color: 'var(--text-primary)',
-              border: '1px solid var(--border-subtle)',
               maxWidth: '440px',
               width: '100%',
             }}

@@ -18,14 +18,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 export function LicensesView({ onNavigateHome }: { onNavigateHome: () => void }) {
   return (
     <main
-      className="min-h-screen w-full max-w-3xl mx-auto px-4 text-[var(--text-primary)]"
+      className="legal-page legal-doc"
       style={{ paddingTop: 'max(20px, var(--safe-area-top))', paddingBottom: 'max(32px, var(--safe-area-bottom))' }}
     >
       <button
         type="button"
         onClick={onNavigateHome}
-        className="action-icon-btn flex items-center justify-center rounded-lg text-[var(--text-secondary)]"
-        style={{ width: '44px', height: '44px' }}
+        className="action-icon-btn legal-back"
         aria-label="Voltar para a página inicial"
       >
         <ArrowLeft size={20} />
