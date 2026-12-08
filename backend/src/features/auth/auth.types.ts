@@ -14,6 +14,10 @@ export const loginSchema = z.object({
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('E-mail inválido').max(254),
+});
+
 export const SUPPORTED_CHORD_FONTS = [
   'monospace',
   'Arial',

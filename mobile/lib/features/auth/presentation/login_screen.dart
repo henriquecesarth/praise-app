@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/providers.dart';
+import '../data/auth_repository.dart';
 
 enum AuthMode { login, signup }
 
@@ -83,6 +84,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               authState.failure?.message ??
               'Falha na autenticação. Verifique os dados.';
         });
+      }
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    setState(() => _errorMessage = null);
+    final email = _emailController.text.trim();
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(
+        () => _errorMessage = 'Informe seu e-mail para receber o link.',
+      );
+      return;
+    }
+
+    final repository = ref.read(authRepositoryProvider);
+    if (repository is! PasswordResetSender) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await (repository as PasswordResetSender).sendPasswordReset(email);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Se houver uma conta com este e-mail, enviaremos o link para criar uma nova senha.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'Não foi possível enviar o e-mail agora. Tente novamente.',
+        );
       }
     }
   }
@@ -354,6 +387,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
           const SizedBox(height: 14),
+
+          if (isLogin)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: isLoading ? null : _forgotPassword,
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.secondary,
+                  minimumSize: const Size(
+                    AppShape.minTouchTarget,
+                    AppShape.minTouchTarget,
+                  ),
+                ),
+                child: const Text('Esqueci a senha'),
+              ),
+            ),
 
           // Confirm Password Field (Signup only)
           if (!isLogin) ...[

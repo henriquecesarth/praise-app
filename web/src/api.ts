@@ -50,6 +50,9 @@ import {
   DisconnectWhatsAppConnectionResponseDto,
   UserPreferences,
   AuthenticatedUser,
+  Devotional,
+  DevotionalInput,
+  LeaderReport,
 } from './types';
 import type {
   AccountDeletionBlocker,
@@ -909,13 +912,31 @@ const mapScheduleFromApi = (rawSchedule: any) => {
   if (!rawSchedule || typeof rawSchedule !== 'object') return rawSchedule;
   return {
     ...rawSchedule,
+    prepEvents: Array.isArray(rawSchedule.prep_events) ? rawSchedule.prep_events : [],
     songs: Array.isArray(rawSchedule.songs)
       ? rawSchedule.songs.map(mapScheduleSongFromApi)
       : [],
   };
 };
 
-const mapMinistryFromApi = (apiMinistry: any): Ministry => ({
+const mapDevotionalFromApi = (raw: any): Devotional => ({
+  id: raw.id,
+  title: raw.title,
+  body: raw.body,
+  bibleRef: raw.bible_ref || '',
+  linkUrl: raw.link_url || '',
+  weekStart: raw.week_start,
+});
+
+const devotionalToApi = (input: DevotionalInput) => ({
+  title: input.title,
+  body: input.body,
+  bible_ref: input.bibleRef,
+  link_url: input.linkUrl.trim(),
+  week_start: input.weekStart,
+});
+
+const mapMinistryFromApi =(apiMinistry: any): Ministry => ({
   id: apiMinistry.id,
   name: apiMinistry.name,
   slug: apiMinistry.slug,
@@ -936,6 +957,15 @@ export const api = {
       body: JSON.stringify({ email, password }),
     });
     return handleResponse<any>(response, { skipSessionExpiry: true });
+  },
+
+  requestPasswordReset: async (email: string): Promise<{ message: string }> => {
+    const response = await fetch(`${API_URL}/auth/forgot-password`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ email }),
+    });
+    return handleResponse<{ message: string }>(response, { skipSessionExpiry: true });
   },
 
   signUp: async (name: string, email: string, password: string): Promise<{ user: { id: string; email: string; name: string }; token: string }> => {
@@ -1375,6 +1405,74 @@ export const api = {
       body: JSON.stringify({ confirmed }),
     });
     return mapScheduleFromApi(await handleResponse<any>(response));
+  },
+
+  saveSchedulePrepEvents: async (
+    ministryId: string,
+    scheduleId: string,
+    events: Array<{ type: string; date: string; time: string; location: string }>,
+  ): Promise<any> => {
+    const response = await fetch(`${API_URL}/ministries/${ministryId}/schedules/${scheduleId}/prep-events`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify({ events }),
+    });
+    return mapScheduleFromApi(await handleResponse<any>(response));
+  },
+
+  answerPrepEvent: async (
+    ministryId: string,
+    scheduleId: string,
+    type: string,
+    answer: { confirmed: boolean; date: string; time: string },
+  ): Promise<any> => {
+    const response = await fetch(
+      `${API_URL}/ministries/${ministryId}/schedules/${scheduleId}/prep-events/${type}/response`,
+      { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(answer) },
+    );
+    return mapScheduleFromApi(await handleResponse<any>(response));
+  },
+
+  // Preparação: estudos semanais
+  getDevotionals: async (ministryId: string, cursor?: string): Promise<{ items: Devotional[]; nextCursor: string | null }> => {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    const response = await fetch(`${API_URL}/ministries/${ministryId}/devotionals${query}`, { headers: getHeaders() });
+    const page = await handleResponse<any>(response);
+    return { items: (page?.items || []).map(mapDevotionalFromApi), nextCursor: page?.nextCursor ?? null };
+  },
+
+  createDevotional: async (ministryId: string, input: DevotionalInput): Promise<Devotional> => {
+    const response = await fetch(`${API_URL}/ministries/${ministryId}/devotionals`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(devotionalToApi(input)),
+    });
+    return mapDevotionalFromApi(await handleResponse<any>(response));
+  },
+
+  updateDevotional: async (ministryId: string, id: string, input: DevotionalInput): Promise<Devotional> => {
+    const response = await fetch(`${API_URL}/ministries/${ministryId}/devotionals/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(devotionalToApi(input)),
+    });
+    return mapDevotionalFromApi(await handleResponse<any>(response));
+  },
+
+  deleteDevotional: async (ministryId: string, id: string): Promise<void> => {
+    const response = await fetch(`${API_URL}/ministries/${ministryId}/devotionals/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return handleResponse<void>(response);
+  },
+
+  getReport: async (ministryId: string, from: string, to: string): Promise<LeaderReport> => {
+    const response = await fetch(
+      `${API_URL}/ministries/${ministryId}/reports?${new URLSearchParams({ from, to })}`,
+      { headers: getHeaders() },
+    );
+    return handleResponse<LeaderReport>(response);
   },
 
   // Contadores do Repertório

@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { BaseController } from '../../controllers/BaseController';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { ScheduleService } from './schedule.service';
+import { PrepEventType } from './prep-events';
 
 export class ScheduleController extends BaseController {
   constructor(private readonly scheduleService: ScheduleService = new ScheduleService()) {
@@ -93,7 +94,36 @@ export class ScheduleController extends BaseController {
     }
   };
 
-  getScheduleComments = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  replacePrepEvents = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const ministryId = (req.params.groupId || req.params.ministryId) as string;
+      const scheduleId = req.params.scheduleId as string;
+      const schedule = await this.scheduleService.replacePrepEvents(scheduleId, ministryId, req.body.events);
+      this.handleSuccess(res, schedule);
+    } catch (err) {
+      this.handleError(err, res, next);
+    }
+  };
+
+  answerPrepEvent = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const ministryId = (req.params.groupId || req.params.ministryId) as string;
+      const scheduleId = req.params.scheduleId as string;
+      const type = req.params.eventType as PrepEventType;
+      const schedule = await this.scheduleService.answerPrepEvent(
+        scheduleId,
+        ministryId,
+        req.user!.id,
+        type,
+        req.body
+      );
+      this.handleSuccess(res, schedule);
+    } catch (err) {
+      this.handleError(err, res, next);
+    }
+  };
+
+  getScheduleComments = async(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const ministryId = (req.params.groupId || req.params.ministryId) as string;
       const scheduleId = req.params.scheduleId as string;
@@ -139,6 +169,8 @@ export const createSchedule = controllerInstance.createSchedule;
 export const updateSchedule = controllerInstance.updateSchedule;
 export const deleteSchedule = controllerInstance.deleteSchedule;
 export const updateConfirmation = controllerInstance.updateConfirmation;
+export const replacePrepEvents = controllerInstance.replacePrepEvents;
+export const answerPrepEvent = controllerInstance.answerPrepEvent;
 export const getScheduleComments = controllerInstance.getScheduleComments;
 export const addScheduleComment = controllerInstance.addScheduleComment;
 

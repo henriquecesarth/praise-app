@@ -26,6 +26,9 @@ import { LoginPage } from './components/LoginPage';
 import { DashboardView } from './components/DashboardView';
 import { SchedulesView } from './components/SchedulesView';
 import { ScheduleDetailView } from './components/ScheduleDetailView';
+import { PreparationView } from './components/PreparationView';
+import { ReportsView } from './components/ReportsView';
+import { StudyThisWeek } from './components/StudyThisWeek';
 import { CreateScheduleModal, ScheduleItem } from './components/CreateScheduleModal';
 import { MinistryView } from './components/MinistryView';
 import { VocalExercisePlayer } from './components/VocalExercisePlayer';
@@ -314,7 +317,7 @@ export default function App() {
   // Carregar dados específicos de módulo/aba sob demanda ao navegar
   useEffect(() => {
     if (!activeGroup || routeState.isRehearsalPackages) return;
-    if (mainModule === 'dashboard' || mainModule === 'schedules') {
+    if (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'preparation') {
       loadSchedules();
     } else if (mainModule === 'repertoire') {
       if (activeTab === 'songs') loadSongs();
@@ -1231,7 +1234,8 @@ export default function App() {
 
   const handlePresenceSaved = (updatedSchedule: any) => {
     setSchedules((prev) => prev.map((s) => (s.id === updatedSchedule.id ? updatedSchedule : s)));
-    showToast('Sua resposta de presença foi salva com sucesso!');
+    // Also used when an admin saves preparation events, so the message stays neutral.
+    showToast('Salvo com sucesso!');
   };
 
   const accountMenuProps = {
@@ -1253,6 +1257,8 @@ export default function App() {
     onShowLicenses: () => navigate('/licencas'),
     onOpenCifras: () => setMainModule('cifrador'),
     onOpenMinistry: () => setMainModule('ministry'),
+    onOpenPreparation: () => setMainModule('preparation'),
+    onOpenReports: () => setMainModule('reports'),
   };
 
   const headerActions = (
@@ -1302,7 +1308,7 @@ export default function App() {
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Module Header Bar; Início, Escalas, Repertório, Cifras and Ministério draw their own title. */}
-        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire' || mainModule === 'cifrador')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire' || mainModule === 'cifrador' || mainModule === 'preparation' || mainModule === 'reports')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1733,6 +1739,36 @@ export default function App() {
                 </MinistryAccountActions.Provider>
               )}
 
+              {mainModule === 'preparation' && (
+                <PreparationView
+                  key={activeGroup.id}
+                  groupId={activeGroup.id}
+                  isAdmin={userRole === 'admin'}
+                  headerActions={headerActions}
+                >
+                  <StudyThisWeek
+                    groupId={activeGroup.id}
+                    schedules={schedules}
+                    userId={currentUser?.id}
+                    userName={currentUser?.name}
+                    onOpenSong={(song, context) => handleSelectSong(song, context)}
+                  />
+                </PreparationView>
+              )}
+
+              {mainModule === 'reports' && (
+                userRole === 'admin' ? (
+                  <ReportsView
+                    key={activeGroup.id}
+                    groupId={activeGroup.id}
+                    ministryName={activeGroup.name}
+                    headerActions={headerActions}
+                  />
+                ) : (
+                  <p className="lv-page" role="alert">Os relatórios são restritos à liderança do ministério.</p>
+                )
+              )}
+
               {mainModule === 'schedules' && (
                 selectedSchedule ? (
                   <ScheduleDetailView
@@ -2014,7 +2050,7 @@ export default function App() {
             <MobileAccountMenu
               {...accountMenuProps}
               variant="tab"
-              active={mainModule === 'cifrador' || mainModule === 'ministry'}
+              active={mainModule === 'cifrador' || mainModule === 'ministry' || mainModule === 'preparation' || mainModule === 'reports'}
             />
           }
           upcomingSchedulesCount={schedules.filter((s) => {

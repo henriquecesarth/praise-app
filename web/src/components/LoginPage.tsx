@@ -15,6 +15,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,6 +46,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const switchMode = () => {
     setMode(mode === 'login' ? 'signup' : 'login');
     setError(null);
+    setNotice(null);
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setNotice(null);
+    if (!email.trim()) {
+      setError('Informe seu e-mail para receber o link de nova senha.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await api.requestPasswordReset(email.trim());
+      setNotice(res.message);
+    } catch (err: any) {
+      setError(err.message || 'Não foi possível enviar o e-mail.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -65,6 +85,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <span>{error}</span>
             </div>
           )}
+
+          {notice && <p role="status" className="lv-auth__switch">{notice}</p>}
 
           <form onSubmit={handleSubmit} className="lv-auth__form">
             {mode === 'signup' && (
@@ -122,6 +144,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               {loading ? 'Autenticando...' : mode === 'login' ? 'Entrar' : 'Cadastrar Meu Ministério'}
             </button>
           </form>
+
+          {mode === 'login' && (
+            <p className="lv-auth__switch">
+              <button type="button" onClick={handleForgotPassword} disabled={loading}>
+                Esqueci a senha
+              </button>
+            </p>
+          )}
 
           <p className="lv-auth__switch">
             <span>{mode === 'login' ? 'Novo por aqui?' : 'Já tenho conta'}</span>

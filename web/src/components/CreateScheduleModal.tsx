@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { X, ListOrdered, Plus, Users, Eye, EyeOff, CheckSquare, ArrowLeft, Check, LayoutTemplate, Trash2, ChevronRight, Layers, Music, Clock, AlertTriangle, GripVertical } from 'lucide-react';
-import { Song, ParticipantConflictResult } from '../types';
+import { Song, ParticipantConflictResult, PrepEvent } from '../types';
 import { api } from '../api';
 import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
@@ -25,6 +25,7 @@ export interface ScheduleItem {
   clothingPieces: ClothingPiece[];
   requireConfirmation: boolean;
   participants: Array<{ id: string; name: string; role: string; confirmed?: boolean }>;
+  prepEvents?: PrepEvent[];
   songs: Song[];
   timeline: Array<{ id: string; title: string; time?: string; type: string }>;
 }

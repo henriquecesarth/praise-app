@@ -6,6 +6,7 @@ import { formatTimestampPtBR } from '../utils/locale';
 import { isScheduleSongSlot, resolveScheduleTimelineSong } from '../utils/scheduleSongResolver';
 import { api } from '../api';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { PrepEventsSection } from './PrepEvents';
 import { scheduleSongKey, scheduleSongVersionId, useMemberFunctions, useMultitrackSongs } from './scheduleHooks';
 import {
   findUserParticipant,
@@ -161,7 +162,9 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
     }
   };
 
-  const showPresence = Boolean(upcoming && schedule.requireConfirmation && userParticipant);
+  // Preparation events depend on the schedule confirmation, so having them also asks for it.
+  const asksConfirmation = Boolean(schedule.requireConfirmation || schedule.prepEvents?.length);
+  const showPresence = Boolean(upcoming && asksConfirmation && userParticipant);
   const status = userParticipant ? presenceStatus(userParticipant) : 'pending';
   const userFunction = userParticipant ? participantFunction(userParticipant, memberFunctionsMap) : '';
   const showChoices = status === 'pending' || changingFor === schedule.id;
@@ -260,6 +263,16 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
             </div>
           )}
         </section>
+      )}
+
+      {effectiveGroupId && (
+        <PrepEventsSection
+          schedule={schedule}
+          groupId={effectiveGroupId}
+          participant={userParticipant}
+          isAdmin={userRole === 'admin'}
+          onUpdated={(updated) => onUpdateSchedule?.(updated)}
+        />
       )}
 
       {schedule.songs.length > 0 && (

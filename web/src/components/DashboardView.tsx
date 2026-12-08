@@ -5,6 +5,7 @@ import { ScheduleItem } from './CreateScheduleModal';
 import { formatScheduleDateTimePtBR, formatTimestampPtBR } from '../utils/locale';
 import { api } from '../api';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { PrepEventList, pendingPrepEvents } from './PrepEvents';
 import { scheduleSongKey, scheduleSongVersionId, useMemberFunctions, useMultitrackSongs } from './scheduleHooks';
 import {
   compareSchedules,
@@ -455,7 +456,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
   const confirmedCount = nextSchedule?.participants.filter((p) => p.confirmed === true).length ?? 0;
   const nextFunction = participant ? participantFunction(participant, functions) : '';
-  const canConfirm = Boolean(participant && nextSchedule?.requireConfirmation && onUpdateSchedule);
+  const canConfirm = Boolean(
+    participant && (nextSchedule?.requireConfirmation || nextSchedule?.prepEvents?.length) && onUpdateSchedule,
+  );
+  const toAnswer = nextSchedule ? pendingPrepEvents(nextSchedule, participant) : [];
   const multitrackCount = nextSchedule && multitracks
     ? nextSchedule.songs.filter((song) => multitracks.has(scheduleSongKey(song))).length
     : null;
@@ -546,6 +550,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     Não poderei
                   </button>
                 </div>
+              )}
+              {toAnswer.length > 0 && currentActive && onUpdateSchedule && (
+                <>
+                  <p className="lv-hero__meta">Agora confirme a preparação:</p>
+                  <PrepEventList
+                    schedule={nextSchedule}
+                    groupId={currentActive.id}
+                    participant={participant}
+                    events={toAnswer}
+                    onUpdated={onUpdateSchedule}
+                  />
+                </>
               )}
             </section>
           ) : (

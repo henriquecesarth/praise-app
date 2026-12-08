@@ -10,7 +10,11 @@ describe('application routes', () => {
       cifrador: '/cifras',
       ministry: '/ministerio',
       vocal: '/exercicios-vocais',
+      preparation: '/preparacao',
+      reports: '/relatorios',
     });
+    expect(parseAppRoute('/preparacao')).toMatchObject({ module: 'preparation', isKnown: true });
+    expect(parseAppRoute('/relatorios')).toMatchObject({ module: 'reports', isKnown: true });
   });
 
   it('parses detail deep links and redirects legacy liturgies route to escalas', () => {

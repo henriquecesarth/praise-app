@@ -1,6 +1,46 @@
 export type MinistryRole = 'admin' | 'member';
 export type GroupRole = MinistryRole;
 
+export interface ReportRate {
+  confirmed: number;
+  total: number;
+}
+
+export interface LeaderReport {
+  from: string;
+  to: string;
+  truncated: boolean;
+  totalSchedules: number;
+  confirmations: Array<{ name: string; noAccount: boolean; schedule: ReportRate } & Record<PrepEventType, ReportRate>>;
+  participation: Array<{ name: string; total: number; roles: Array<{ name: string; count: number }> }>;
+  roles: Array<{ role: string; people: Array<{ name: string; count: number }> }>;
+  songs: Array<{ title: string; artist: string; count: number }>;
+  artists: Array<{ name: string; count: number }>;
+  classifications: Array<{ name: string; count: number }>;
+}
+
+export interface DevotionalInput {
+  title: string;
+  body: string;
+  bibleRef: string;
+  linkUrl: string;
+  weekStart: string;
+}
+
+export interface Devotional extends DevotionalInput {
+  id: string;
+}
+
+export type PrepEventType = 'rehearsal' | 'run_through' | 'alignment';
+
+export interface PrepEvent {
+  type: PrepEventType;
+  date: string;
+  time: string;
+  location: string;
+  responses: Record<string, { status: 'confirmed' | 'declined'; updated_at: string }>;
+}
+
 export interface Ministry {
   id: string;
   name: string;

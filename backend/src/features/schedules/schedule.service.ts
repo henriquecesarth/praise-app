@@ -1,6 +1,7 @@
 import { ScheduleRepository, ScheduleRecord, ScheduleCommentRecord } from '../../repositories/ScheduleRepository';
 import { NotificationService } from '../notifications/notification.service';
 import { AppError } from '../../middleware/error-handler';
+import { PrepEventInput, PrepEventType } from './prep-events';
 
 export class ScheduleService {
   constructor(
@@ -101,6 +102,20 @@ export class ScheduleService {
     confirmed: boolean
   ): Promise<ScheduleRecord> {
     return this.scheduleRepository.updateParticipantConfirmation(scheduleId, ministryId, userId, userName, confirmed);
+  }
+
+  async replacePrepEvents(scheduleId: string, ministryId: string, events: PrepEventInput[]): Promise<ScheduleRecord> {
+    return this.scheduleRepository.replacePrepEvents(scheduleId, ministryId, events);
+  }
+
+  async answerPrepEvent(
+    scheduleId: string,
+    ministryId: string,
+    userId: string,
+    type: PrepEventType,
+    answer: { confirmed: boolean; date: string; time: string }
+  ): Promise<ScheduleRecord> {
+    return this.scheduleRepository.answerPrepEvent(scheduleId, ministryId, userId, type, answer);
   }
 
   /** Comments belong to whoever is on the schedule, plus ministry admins. */

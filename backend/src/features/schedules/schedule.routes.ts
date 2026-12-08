@@ -4,7 +4,7 @@ import { authenticate } from '../../middleware/auth';
 import { requireMinistryRole } from '../../middleware/rbac';
 import { enforceOperationalAccess } from '../../middleware/quota-enforcement';
 import { validate } from '../../middleware/validate';
-import { createScheduleSchema, updateScheduleSchema, createScheduleCommentSchema, confirmPresenceSchema } from './schedule.types';
+import { createScheduleSchema, updateScheduleSchema, createScheduleCommentSchema, confirmPresenceSchema, prepEventsSchema, prepEventResponseSchema } from './schedule.types';
 
 const router = Router({ mergeParams: true });
 
@@ -23,7 +23,21 @@ router.patch(
   controller.updateConfirmation
 );
 
-router.get('/:scheduleId/comments', requireMinistryRole('member'), controller.getScheduleComments);
+router.put(
+  '/:scheduleId/prep-events',
+  requireMinistryRole('admin'),
+  enforceOperationalAccess,
+  validate(prepEventsSchema),
+  controller.replacePrepEvents
+);
+router.patch(
+  '/:scheduleId/prep-events/:eventType/response',
+  requireMinistryRole('member'),
+  validate(prepEventResponseSchema),
+  controller.answerPrepEvent
+);
+
+router.get('/:scheduleId/comments',requireMinistryRole('member'), controller.getScheduleComments);
 router.post(
   '/:scheduleId/comments',
   requireMinistryRole('member'),

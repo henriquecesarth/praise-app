@@ -18,6 +18,14 @@ export class AuthController extends BaseController {
     }
   };
 
+  forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      this.handleSuccess(res, await this.authService.forgotPassword(req.body.email));
+    } catch (err) {
+      this.handleError(err, res, next);
+    }
+  };
+
   login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const result = await this.authService.login(req.body);
@@ -55,5 +63,6 @@ export class AuthController extends BaseController {
 const instance = new AuthController();
 export const signUp = instance.signUp;
 export const login = instance.login;
+export const forgotPassword = instance.forgotPassword;
 export const getMe = instance.getMe;
 export const updatePreferences = instance.updatePreferences;

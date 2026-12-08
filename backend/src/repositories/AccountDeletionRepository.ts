@@ -158,6 +158,7 @@ export class AccountDeletionRepository {
   private readonly songsCol = db.collection('songs');
   private readonly liturgiesCol = db.collection('liturgies');
   private readonly announcementsCol = db.collection('ministry_announcements');
+  private readonly devotionalsCol = db.collection('devotionals');
   private readonly planChangesCol = db.collection('billing_plan_changes');
   private readonly customersCol = db.collection('billing_customers');
   private readonly billingSubscriptionsCol = db.collection('billing_subscriptions');
@@ -487,6 +488,22 @@ export class AccountDeletionRepository {
       const isFuture = (s.date || '') >= today;
       const participants = Array.isArray(s.participants) ? s.participants : [];
 
+      // Preparation event answers are keyed by participant id: they leave with the person.
+      const gone = new Set<string>([...allIds, ...participants.filter(isUserMatch).map((p: any) => p.id)]);
+      const answered = Array.isArray(s.prep_events)
+        && s.prep_events.some((e: any) => Object.keys(e.responses || {}).some((id) => gone.has(id)));
+      if (answered) {
+        scheduleUpdates.push({
+          ref: doc.ref,
+          data: {
+            prep_events: s.prep_events.map((e: any) => ({
+              ...e,
+              responses: Object.fromEntries(Object.entries(e.responses || {}).filter(([id]) => !gone.has(id))),
+            })),
+          },
+        });
+      }
+
       if (isFuture) {
         const hadMatch = participants.some(isUserMatch);
         const creatorMatch = s.created_by === userId;
@@ -566,6 +583,11 @@ export class AccountDeletionRepository {
     await updateQueryDocsChunked(this.announcementsCol.where('created_by', '==', userId), {
       created_by: 'DELETED_USER',
       author: 'Usuário excluído',
+      updated_at: new Date().toISOString(),
+    });
+
+    await updateQueryDocsChunked(this.devotionalsCol.where('created_by', '==', userId), {
+      created_by: 'DELETED_USER',
       updated_at: new Date().toISOString(),
     });
 

@@ -184,6 +184,10 @@ describe('AccountDeletionRepository Persistence & Anonymization Suite', () => {
         get: vi.fn().mockResolvedValue({ docs: [makeDoc('ann_1')] }),
       } as any);
 
+      vi.spyOn((repository as any).devotionalsCol, 'where').mockReturnValue({
+        get: vi.fn().mockResolvedValue({ docs: [makeDoc('dev_1')] }),
+      } as any);
+
       vi.spyOn((repository as any).unavailabilitiesCol, 'where').mockReturnValue({
         get: vi.fn().mockResolvedValue({ docs: [] }),
       } as any);
@@ -195,6 +199,10 @@ describe('AccountDeletionRepository Persistence & Anonymization Suite', () => {
       await repository.anonymizeHistoricalSharedContent(testUserId);
 
       expect(mockBatch.commit).toHaveBeenCalled();
+      expect(mockBatch.update).toHaveBeenCalledWith(
+        { id: 'dev_1' },
+        expect.objectContaining({ created_by: 'DELETED_USER' })
+      );
       expect(mockBatch.update).toHaveBeenCalledWith(
         { id: 'ann_1' },
         expect.objectContaining({

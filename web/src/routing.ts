@@ -1,4 +1,4 @@
-export type MainModuleType = 'dashboard' | 'repertoire' | 'cifrador' | 'schedules' | 'ministry' | 'vocal';
+export type MainModuleType = 'dashboard' | 'repertoire' | 'cifrador' | 'schedules' | 'ministry' | 'vocal' | 'preparation' | 'reports';
 
 export interface AppRouteState {
   module: MainModuleType;
@@ -31,6 +31,8 @@ export const MODULE_PATHS: Record<MainModuleType, string> = {
   cifrador: '/cifras',
   ministry: '/ministerio',
   vocal: '/exercicios-vocais',
+  preparation: '/preparacao',
+  reports: '/relatorios',
 };
 
 export const REHEARSAL_PATH = '/ensaio';
@@ -57,6 +59,8 @@ export function parseAppRoute(pathname: string, search: string = ''): AppRouteSt
   if (normalized === '/') return { module: 'dashboard', isKnown: true };
   if (normalized === '/escalas') return { module: 'schedules', isKnown: true };
   if (normalized === '/repertorio') return { module: 'repertoire', isKnown: true };
+  if (normalized === '/preparacao') return { module: 'preparation', isKnown: true };
+  if (normalized === '/relatorios') return { module: 'reports', isKnown: true };
   if (/^\/cifras\/(nova|[^/]+\/editar)$/.test(normalized)) return { module: 'cifrador', isKnown: true };
   if (normalized === '/cifras') return { module: 'cifrador', isKnown: true };
   if (normalized === '/ministerio') return { module: 'ministry', isKnown: true };

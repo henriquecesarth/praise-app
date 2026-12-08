@@ -78,6 +78,16 @@
       ]
     },
     {
+      "collectionGroup": "devotionals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ministry_id", "order": "ASCENDING" },
+        { "fieldPath": "week_start", "order": "DESCENDING" },
+        { "fieldPath": "created_at", "order": "DESCENDING" },
+        { "fieldPath": "__name__", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "billing_transactions",
       "queryScope": "COLLECTION",
       "fields": [

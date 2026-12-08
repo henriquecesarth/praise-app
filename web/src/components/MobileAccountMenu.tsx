@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Building2, ChevronDown, FilePenLine, KeyRound, LogOut, Plus, Scale, User, UserPlus } from 'lucide-react';
+import { BarChart3, BookOpen, Building2,ChevronDown, FilePenLine, KeyRound, LogOut, Plus, Scale, User, UserPlus } from 'lucide-react';
 import type { Group, GroupRole } from '../types';
 
 interface MobileAccountMenuProps {
@@ -16,6 +16,8 @@ interface MobileAccountMenuProps {
   /** Areas without their own bottom tab. */
   onOpenCifras: () => void;
   onOpenMinistry: () => void;
+  onOpenPreparation?: () => void;
+  onOpenReports?: () => void;
   /** "tab" renders the trigger as the bottom navigation's Perfil item. */
   variant?: 'header' | 'tab';
   active?: boolean;
@@ -34,6 +36,8 @@ export function MobileAccountMenu({
   onShowLicenses,
   onOpenCifras,
   onOpenMinistry,
+  onOpenPreparation,
+  onOpenReports,
   variant = 'header',
   active = false,
 }: MobileAccountMenuProps) {
@@ -130,6 +134,16 @@ export function MobileAccountMenu({
             <button type="button" role="menuitem" onClick={() => runAndClose(onOpenMinistry)}>
               <Building2 size={18} aria-hidden="true" /> Ministério
             </button>
+            {onOpenPreparation && (
+              <button type="button" role="menuitem" onClick={() => runAndClose(onOpenPreparation)}>
+                <BookOpen size={18} aria-hidden="true" /> Preparação
+              </button>
+            )}
+            {onOpenReports && userRole === 'admin' && (
+              <button type="button" role="menuitem" onClick={() => runAndClose(onOpenReports)}>
+                <BarChart3 size={18} aria-hidden="true" /> Relatórios
+              </button>
+            )}
             </div>
             <div className="mobile-profile-group" role="none">
             <button type="button" role="menuitem" onClick={() => runAndClose(onCreateGroup)}>

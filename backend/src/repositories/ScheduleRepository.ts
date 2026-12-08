@@ -1,6 +1,14 @@
 import { FieldPath } from 'firebase-admin/firestore';
 import { db } from '../lib/firebase';
 import { AppError } from '../middleware/error-handler';
+import { nowInFortaleza } from '../lib/local-date';
+import {
+  mergePrepEvents,
+  pruneResponses,
+  PrepEventInput,
+  PrepEventRecord,
+  PrepEventType,
+} from '../features/schedules/prep-events';
 
 export interface CommentCursorData {
   id: string;
@@ -45,7 +53,16 @@ export interface ScheduleRecord {
   colorPalette?: string;
   clothingPieces?: any[];
   requireConfirmation?: boolean;
-  participants: Array<{ id: string; name: string; role: string; confirmed?: boolean; assigned_at?: string; user_id?: string }>;
+  participants: Array<{
+    id: string;
+    name: string;
+    role: string;
+    confirmed?: boolean;
+    confirmation_updated_at?: string;
+    assigned_at?: string;
+    user_id?: string;
+  }>;
+  prep_events?: PrepEventRecord[];
   songs: any[];
   timeline: Array<{ id: string; title: string; time?: string; type: string }>;
   created_at: string;
@@ -149,7 +166,7 @@ export class ScheduleRepository {
       colorPalette: data.colorPalette || '#7C3AED',
       clothingPieces: data.clothingPieces || [],
       requireConfirmation: data.requireConfirmation || false,
-      participants: (data.participants || []).map((p: any) => ({
+      participants: (data.participants || []).map(({ confirmation_updated_at: _ignored, ...p }: any) => ({
         ...p,
         assigned_at: p.assigned_at || now,
       })),
@@ -161,6 +178,31 @@ export class ScheduleRepository {
 
     await ref.set(scheduleData);
     return scheduleData;
+  }
+
+  /**
+   * Keeps assignment and confirmation history. For someone already on the schedule the stored
+   * confirmation wins: clients send back the list as it was when the edit form opened.
+   */
+  private mergeParticipants(
+    existing: ScheduleRecord['participants'],
+    incoming: ScheduleRecord['participants'],
+    now: string
+  ): ScheduleRecord['participants'] {
+    return incoming.map(({ confirmation_updated_at: _ignored, ...p }) => {
+      const prev = existing.find(
+        (ep) => (ep.id && ep.id === p.id) || (ep.user_id && ep.user_id === p.user_id)
+      );
+      const { confirmed: sent, ...rest } = p;
+      const confirmed = prev ? prev.confirmed : sent;
+      const changedAt = prev ? prev.confirmation_updated_at : confirmed === undefined ? undefined : now;
+      return {
+        ...rest,
+        ...(confirmed === undefined ? {} : { confirmed }),
+        ...(changedAt === undefined ? {} : { confirmation_updated_at: changedAt }),
+        assigned_at: prev?.assigned_at || now,
+      };
+    });
   }
 
   async updateSchedule(scheduleId: string, ministryId: string, data: Partial<ScheduleRecord>): Promise<ScheduleRecord> {
@@ -181,15 +223,7 @@ export class ScheduleRepository {
       if (newParticipants.length > 0) {
         await this.validateParticipantsActive(ministryId, newParticipants);
       }
-      updatePayload.participants = data.participants.map((p: any) => {
-        const prev = existingParticipants.find(
-          (ep: any) => (ep.id && ep.id === p.id) || (ep.user_id && ep.user_id === p.user_id)
-        );
-        return {
-          ...p,
-          assigned_at: prev?.assigned_at || now,
-        };
-      });
+      updatePayload.participants = this.mergeParticipants(existingParticipants, data.participants, now);
     }
 
     if ((data as any).durationMinutes !== undefined && data.duration_minutes === undefined) {
@@ -201,8 +235,24 @@ export class ScheduleRepository {
     delete updatePayload.id;
     delete updatePayload.ministry_id;
     delete updatePayload.created_by;
+    delete updatePayload.prep_events;
 
-    await ref.update(updatePayload);
+    if (data.participants !== undefined) {
+      // Confirmations and event answers change on their own: read and write them together.
+      await db.runTransaction(async (transaction) => {
+        const current = ((await transaction.get(ref)).data() || {}) as ScheduleRecord;
+        const participants = this.mergeParticipants(current.participants || [], data.participants!, now);
+        transaction.update(ref, {
+          ...updatePayload,
+          participants,
+          ...(current.prep_events?.length
+            ? { prep_events: pruneResponses(current.prep_events, participants) }
+            : {}),
+        });
+      });
+    } else {
+      await ref.update(updatePayload);
+    }
     const updatedDoc = await ref.get();
     const raw = updatedDoc.data() || {};
     return {
@@ -224,6 +274,75 @@ export class ScheduleRepository {
     await this.schedulesCol.doc(scheduleId).delete();
   }
 
+  /**
+   * Reads the schedule inside the transaction and resolves which participant entries belong to the
+   * session user. Shared by every self-service answer, so ownership is decided in one place.
+   */
+  private async readOwnSchedule(
+    transaction: FirebaseFirestore.Transaction,
+    ref: FirebaseFirestore.DocumentReference,
+    ministryId: string,
+    userId: string
+  ): Promise<{ schedule: ScheduleRecord; isOwn: (p: ScheduleRecord['participants'][number]) => boolean }> {
+    const scheduleDoc = await transaction.get(ref);
+    if (!scheduleDoc.exists) {
+      throw new AppError(404, 'Escala não encontrada.');
+    }
+
+    const raw = scheduleDoc.data() || {};
+    const schedule = {
+      id: scheduleDoc.id,
+      ...raw,
+      duration_minutes: raw.duration_minutes,
+      durationMinutes: raw.duration_minutes !== undefined ? raw.duration_minutes : raw.durationMinutes,
+    } as ScheduleRecord;
+
+    if (schedule.ministry_id !== ministryId) {
+      throw new AppError(404, 'Escala não encontrada.');
+    }
+
+    if (schedule.date < new Date().toISOString().split('T')[0]) {
+      throw new AppError(400, 'Não é possível alterar a confirmação de presença de uma escala que já passou.');
+    }
+
+    // Consultar pertencimento oficial na coleção ministry_members (R4-6: membro removido não pode confirmar/recusar)
+    const memberQuery = db
+      .collection('ministry_members')
+      .where('ministry_id', '==', ministryId)
+      .where('user_id', '==', userId)
+      .limit(10);
+    const memberSnap = await transaction.get(memberQuery as any) as any;
+
+    const activeMemberIds = new Set<string>();
+    for (const mDoc of memberSnap.docs || []) {
+      const mData = mDoc.data() as { status?: string } | undefined;
+      if (mData?.status !== 'removed') {
+        activeMemberIds.add(mDoc.id);
+      }
+    }
+    if (!memberSnap.empty && activeMemberIds.size === 0) {
+      throw new AppError(403, 'Apenas integrantes ativos do ministério podem confirmar ou recusar presença na escala.');
+    }
+
+    const isOwn = (p: ScheduleRecord['participants'][number]): boolean => {
+      const pId = typeof p.id === 'string' ? p.id.trim() : '';
+      const pUserId = typeof (p as any).userId === 'string' ? (p as any).userId.trim() : '';
+      const pUserSnakeId = typeof (p as any).user_id === 'string' ? (p as any).user_id.trim() : '';
+
+      return (
+        (pId !== '' && (pId === userId || activeMemberIds.has(pId))) ||
+        (pUserId !== '' && pUserId === userId) ||
+        (pUserSnakeId !== '' && pUserSnakeId === userId)
+      );
+    };
+
+    if (!(schedule.participants || []).some(isOwn)) {
+      throw new AppError(403, 'Você não está listado como participante desta escala.');
+    }
+
+    return { schedule, isOwn };
+  }
+
   async updateParticipantConfirmation(
     scheduleId: string,
     ministryId: string,
@@ -232,86 +351,89 @@ export class ScheduleRepository {
     confirmed: boolean
   ): Promise<ScheduleRecord> {
     const ref = this.schedulesCol.doc(scheduleId);
-    const todayStr = new Date().toISOString().split('T')[0];
 
     return await db.runTransaction(async (transaction) => {
-      const scheduleDoc = await transaction.get(ref);
-      if (!scheduleDoc.exists) {
+      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId);
+      const now = new Date().toISOString();
+      const participants = schedule.participants.map((p) =>
+        isOwn(p) ? { ...p, confirmed, confirmation_updated_at: now } : p
+      );
+      const changes = {
+        participants,
+        updated_at: now,
+        // Leaving the schedule also withdraws the answers given to its preparation events.
+        ...(schedule.prep_events?.length
+          ? { prep_events: pruneResponses(schedule.prep_events, participants) }
+          : {}),
+      };
+
+      transaction.update(ref, changes);
+      return { ...schedule, ...changes };
+    });
+  }
+
+  async replacePrepEvents(scheduleId: string, ministryId: string, events: PrepEventInput[]): Promise<ScheduleRecord> {
+    const ref = this.schedulesCol.doc(scheduleId);
+
+    return await db.runTransaction(async (transaction) => {
+      const doc = await transaction.get(ref);
+      const schedule = { ...(doc.data() || {}), id: doc.id } as ScheduleRecord;
+      if (!doc.exists || schedule.ministry_id !== ministryId) {
         throw new AppError(404, 'Escala não encontrada.');
-      }
-
-      const raw = scheduleDoc.data() || {};
-      const schedule = {
-        id: scheduleDoc.id,
-        ...raw,
-        duration_minutes: raw.duration_minutes,
-        durationMinutes: raw.duration_minutes !== undefined ? raw.duration_minutes : raw.durationMinutes,
-      } as ScheduleRecord;
-
-      if (schedule.ministry_id !== ministryId) {
-        throw new AppError(404, 'Escala não encontrada.');
-      }
-
-      if (schedule.date < todayStr) {
-        throw new AppError(400, 'Não é possível alterar a confirmação de presença de uma escala que já passou.');
-      }
-
-      // Consultar pertencimento oficial na coleção ministry_members (R4-6: membro removido não pode confirmar/recusar)
-      const memberQuery = db
-        .collection('ministry_members')
-        .where('ministry_id', '==', ministryId)
-        .where('user_id', '==', userId)
-        .limit(10);
-      const memberSnap = await transaction.get(memberQuery as any);
-
-      const activeMemberIds = new Set<string>();
-      for (const mDoc of memberSnap.docs || []) {
-        const mData = mDoc.data() as { status?: string } | undefined;
-        if (mData?.status !== 'removed') {
-          activeMemberIds.add(mDoc.id);
-        }
-      }
-      if (!memberSnap.empty && activeMemberIds.size === 0) {
-        throw new AppError(403, 'Apenas integrantes ativos do ministério podem confirmar ou recusar presença na escala.');
-      }
-
-      let updatedCount = 0;
-      const updatedParticipants = (schedule.participants || []).map((p) => {
-        const pId = typeof p.id === 'string' ? p.id.trim() : '';
-        const pUserId = typeof (p as any).userId === 'string' ? (p as any).userId.trim() : '';
-        const pUserSnakeId = typeof (p as any).user_id === 'string' ? (p as any).user_id.trim() : '';
-
-        const matchCanonicalId =
-          (pId !== '' && (pId === userId || activeMemberIds.has(pId))) ||
-          (pUserId !== '' && pUserId === userId) ||
-          (pUserSnakeId !== '' && pUserSnakeId === userId);
-
-        if (matchCanonicalId) {
-          updatedCount++;
-          return {
-            ...p,
-            confirmed,
-          };
-        }
-        return p;
-      });
-
-      if (updatedCount === 0) {
-        throw new AppError(403, 'Você não está listado como participante desta escala.');
       }
 
       const now = new Date().toISOString();
+      const prep_events = mergePrepEvents(schedule.prep_events || [], events, now);
+      transaction.update(ref, { prep_events, updated_at: now });
+      // Same duration mapping as getScheduleById: the client edits whatever this returns.
+      const stored = schedule as ScheduleRecord & { durationMinutes?: number };
+      const durationMinutes = stored.duration_minutes ?? stored.durationMinutes;
+      return { ...schedule, durationMinutes, prep_events, updated_at: now } as ScheduleRecord;
+    });
+  }
 
-      transaction.update(ref, {
-        participants: updatedParticipants,
-        updated_at: now,
-      });
+  async answerPrepEvent(
+    scheduleId: string,
+    ministryId: string,
+    userId: string,
+    type: PrepEventType,
+    answer: { confirmed: boolean; date: string; time: string }
+  ): Promise<ScheduleRecord> {
+    const ref = this.schedulesCol.doc(scheduleId);
 
-      return {
-        ...schedule,
-        participants: updatedParticipants,
-        updated_at: now,
-      };
+    return await db.runTransaction(async (transaction) => {
+      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId);
+
+      const event = (schedule.prep_events || []).find((e) => e.type === type);
+      if (!event) {
+        throw new AppError(404, 'Evento de preparação não encontrado.');
+      }
+      if (event.date !== answer.date || event.time !== answer.time) {
+        throw new AppError(409, 'O evento mudou de data ou horário. Atualize a página e responda novamente.', {
+          code: 'PREP_EVENT_CHANGED',
+        });
+      }
+      const local = nowInFortaleza();
+      if (`${event.date}T${event.time}` < `${local.date}T${local.time}`) {
+        throw new AppError(400, 'Não é possível alterar a confirmação de um evento que já passou.');
+      }
+
+      const confirmedEntries = schedule.participants.filter((p) => isOwn(p) && p.confirmed === true);
+      if (confirmedEntries.length === 0) {
+        throw new AppError(409, 'Confirme a escala antes de responder aos eventos de preparação.', {
+          code: 'SCHEDULE_NOT_CONFIRMED',
+        });
+      }
+
+      const now = new Date().toISOString();
+      const responses = { ...(event.responses || {}) };
+      for (const p of confirmedEntries) {
+        responses[p.id] = { status: answer.confirmed ? 'confirmed' : 'declined', updated_at: now };
+      }
+      const prep_events = schedule.prep_events!.map((e) => (e.type === type ? { ...e, responses } : e));
+
+      transaction.update(ref, { prep_events, updated_at: now });
+      return { ...schedule, prep_events, updated_at: now };
     });
   }
 

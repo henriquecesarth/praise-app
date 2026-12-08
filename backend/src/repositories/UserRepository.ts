@@ -57,6 +57,30 @@ export class UserRepository {
   }
 
   /**
+   * Pede ao Firebase Auth o envio do e-mail de redefinição de senha. Conta inexistente ou desativada
+   * termina como sucesso, para a resposta nunca revelar quem tem cadastro.
+   */
+  async sendPasswordReset(email: string): Promise<void> {
+    const apiKey = config.firebaseWebApiKey || process.env.FIREBASE_WEB_API_KEY;
+    if (!apiKey) {
+      throw new AppError(500, 'Configuração de autenticação incompleta no servidor (FIREBASE_WEB_API_KEY necessária).');
+    }
+
+    const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Firebase-Locale': 'pt-BR' },
+      body: JSON.stringify({ requestType: 'PASSWORD_RESET', email }),
+    });
+    if (response.ok) return;
+
+    const message = ((await response.json().catch(() => ({}))) as any)?.error?.message;
+    // Outcomes that depend on the address must look like success, or they reveal who has an account.
+    const perAddress = ['EMAIL_NOT_FOUND', 'USER_DISABLED', 'INVALID_EMAIL', 'RESET_PASSWORD_EXCEED_LIMIT'];
+    if (perAddress.some((code) => String(message).startsWith(code))) return;
+    throw new AppError(503, 'Não foi possível enviar o e-mail agora. Tente novamente em alguns minutos.');
+  }
+
+  /**
    * Autentica usuário por e-mail e senha no Firebase Auth e recupera seu perfil.
    * Exige obrigatoriamente validação criptográfica de credenciais no Firebase.
    */

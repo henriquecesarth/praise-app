@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { isCalendarDate } from '../../lib/local-date';
+import { PREP_EVENT_TYPES } from './prep-events';
 
 export const scheduleParticipantSchema = z
   .object({
@@ -69,5 +71,31 @@ export const createScheduleCommentSchema = z.object({
 
 export const confirmPresenceSchema = z.object({
   confirmed: z.boolean(),
+});
+
+const eventDate = z.string().refine(isCalendarDate, 'Data inválida (use AAAA-MM-DD).');
+const eventTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido (use HH:mm).');
+
+export const prepEventsSchema = z.object({
+  events: z
+    .array(
+      z.object({
+        type: z.enum(PREP_EVENT_TYPES),
+        date: eventDate,
+        time: eventTime,
+        location: z.string().max(200, 'O local deve ter no máximo 200 caracteres.').optional(),
+      })
+    )
+    .max(PREP_EVENT_TYPES.length)
+    .refine((events) => new Set(events.map((e) => e.type)).size === events.length, {
+      message: 'Cada tipo de evento só pode aparecer uma vez na escala.',
+    }),
+});
+
+/** `date` and `time` echo what the member saw, so an answer never lands on a rescheduled event. */
+export const prepEventResponseSchema = z.object({
+  confirmed: z.boolean(),
+  date: eventDate,
+  time: eventTime,
 });
 

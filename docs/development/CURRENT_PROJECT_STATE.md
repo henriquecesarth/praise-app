@@ -2,6 +2,15 @@
 
 Atualizado em 2026-12-08. Atualize ao fim de cada marco.
 
+## Em andamento: novidades para a demonstração, 2026-12-08 (sem push)
+
+- Eventos de preparação na escala (ensaio, repasse, reunião), estudo semanal (`devotionals`), relatórios do líder, "Estudar esta semana" (web) e "Esqueci a senha" (web e Android).
+- Mudança de contrato: ao editar a escala, a confirmação gravada de quem já estava nela prevalece sobre a enviada pelo cliente.
+- Validação local: backend (17 arquivos afetados, 353 testes) e build PASS; web 1899 testes e build em modo de teste PASS; `flutter test test/features/auth` PASS. Seed e telas conferidos nos emuladores. Staging NOT_EXECUTED.
+- Suíte completa do backend antes das últimas correções: 2 falhas em `m22c5d-r2-mp3-e2e-core.test.ts` , pré-existentes (reproduzidas em `7d19d73` limpo: o Windows não aplica a permissão 0600 esperada).
+- Riscos aceitos na revisão: `/auth/forgot-password` sem limite próprio de requisições; exclusão de conta pode sobrescrever resposta de evento dada no mesmo instante; limites de membros/músicas do relatório não marcam `truncated`.
+- Próximo passo: `docs/development/DEMO_STAGING_CHECKLIST.md`.
+
 ## Em andamento: redesenho restante, 2026-12-07
 Plano concluído em `docs/exec-plans/completed/2026-12-07-redesign-restante.md` (8 lotes). Lotes 1 (Login web e Android, Importar multitrack na web) e 2 (Biblioteca web e Android, mixer do Android no estilo Estúdio) feitos, validados localmente e commitados. Áudio e sincronismo conferidos no tablet em 2026-12-08, sem mudança (detalhes no plano). Responsável conferiu no tablet e autorizou commit e push em 2026-12-08. Enviado (`4ef383c`): Web CI (run 48048994387) e Unified Staging CI & APK (run 48048994366) verdes; o Backend CI não disparou (nada em `backend/`). **Deploy não autorizado.** Lotes 3 (Ministério e equipe), 4 (Conta e telas de apoio) e a correção de acesso a criar/entrar em ministério no Android conferidos pelo responsável no tablet (ambiente local) e enviados em 2026-12-08 (`1ccd37c`): Web CI (run 48070790923) e Unified Staging CI & APK (run 48070790860) verdes. A web dos lotes 3 e 4 não foi conferida no tablet. Lotes 5 (Plano e assinatura, web), 6 (Cifras e editor), 7 (restante) e 8 (ajustes da conferência: aba Ensaio com lista de músicas com multitrack, importação de pacotes desligada, aba Ministério no Android), mais a web dos lotes 3 e 4, conferidos pelo responsável em 2026-12-08, que autorizou commit e push. Enviado (`cb15c5a`): Backend CI (run 48136626347), Web CI (run 48136626303) e Unified Staging CI & APK (run 48136626042) verdes. Pendências anotadas na seção "Investigar à parte" do plano.
 

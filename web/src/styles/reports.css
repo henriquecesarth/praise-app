@@ -1,0 +1,29 @@
+.lv-report__filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.lv-report__filter label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.lv-report__block { display: flex; flex-direction: column; gap: 10px; min-width: 0; color: var(--text-primary); }
+.lv-report__scroll { overflow-x: auto; }
+.lv-report table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.lv-report th, .lv-report td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-color); }
+.lv-report thead th { font-size: 0.75rem; color: var(--text-secondary); }
+.lv-report__ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lv-report__ranking li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 0.88rem; }
+.lv-report__bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--action-primary-bg); }
+
+@media print {
+  .no-print, .app-sidebar, .bottom-nav { display: none !important; }
+  body, .app-shell { background: #fff !important; }
+  .lv-report {
+    --surface-color: #fff;
+    --text-primary: #111;
+    --text-secondary: #444;
+    --border-color: #ccc;
+    --action-primary-bg: #555;
+    max-width: none;
+    padding: 0;
+  }
+  .lv-report .lv-title { color: #111; }
+  .lv-report .lv-grid { display: block; }
+  .lv-report__block { border: 1px solid #ccc; margin-bottom: 12px; }
+  .lv-report__ranking li, .lv-report tr { break-inside: avoid; }
+  .lv-report__bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

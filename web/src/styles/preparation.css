@@ -1,0 +1,11 @@
+.lv-study { display: flex; flex-direction: column; gap: 10px; }
+.lv-study--past { display: block; }
+.lv-study--past > summary { cursor: pointer; min-height: var(--touch-target-min); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.lv-study__ref { font-family: var(--font-display); font-style: italic; color: var(--chord-text); }
+.lv-md { display: flex; flex-direction: column; gap: 10px; line-height: 1.65; color: var(--text-primary); overflow-wrap: anywhere; }
+.lv-md ul, .lv-md ol { padding-left: 22px; margin: 0; }
+.lv-md ul { list-style: disc; }
+.lv-md ol { list-style: decimal; }
+.lv-md p { margin: 0; }
+.lv-md__heading { font-family: var(--font-display); font-size: 1.05rem; margin: 6px 0 0; }
+.lv-study-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }

@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   AudioLines,
+  BarChart3,
+  BookOpen,
   Building2,
   Calendar,
   ChevronDown,
@@ -43,6 +45,8 @@ const ITEMS: Array<{ id: SidebarDestination; label: string; icon: typeof Home; t
   { id: 'repertoire', label: 'Repertório', icon: Music },
   { id: 'cifrador', label: 'Cifras', icon: FilePenLine },
   { id: 'vocal', label: 'Ensaio', icon: AudioLines },
+  { id: 'preparation', label: 'Preparação', icon: BookOpen },
+  { id: 'reports', label: 'Relatórios', icon: BarChart3 },
   { id: 'packages', label: 'Pacotes de ensaio', icon: HardDrive, testId: 'sidebar-rehearsal-packages-btn' },
   { id: 'ministry', label: 'Ministério', icon: Building2 },
 ];
@@ -168,7 +172,11 @@ export function AppSidebar({
       )}
 
       <nav className="app-sidebar__nav" aria-label="Principal">
-        {ITEMS.filter((item) => item.id !== 'packages' || localRehearsalPackagesEnabled()).map(({ id, label, icon: Icon, testId }) => (
+        {ITEMS.filter((item) =>
+          (item.id !== 'packages' || localRehearsalPackagesEnabled())
+          // Reports are for leaders; the API enforces it too.
+          && (item.id !== 'reports' || userRole === 'admin'),
+        ).map(({ id, label, icon: Icon, testId }) => (
           <button
             key={id}
             type="button"

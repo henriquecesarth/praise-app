@@ -41,6 +41,11 @@ export class AuthService {
   /**
    * Realiza login de usuário
    */
+  async forgotPassword(email: string) {
+    await this.userRepository.sendPasswordReset(email);
+    return { message: 'Se houver uma conta com este e-mail, enviaremos o link para criar uma nova senha.' };
+  }
+
   async login(input: LoginInput) {
     if (isPreviewEnvironment() && !(config.previewAllowedUids || process.env.PREVIEW_ALLOWED_UIDS || '').trim()) {
       throw new AppError(403, 'Acesso restrito no ambiente de Preview.', { code: 'PREVIEW_UID_NOT_ALLOWED' });

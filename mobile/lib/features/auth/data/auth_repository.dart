@@ -31,6 +31,11 @@ abstract class AuthAttemptInvalidator {
   void cancelPendingAuthentication();
 }
 
+/// Capability to e-mail a password reset link to an account that is signed out.
+abstract class PasswordResetSender {
+  Future<void> sendPasswordReset(String email);
+}
+
 /// Capability interface for updating authenticated chord font preference.
 abstract class ChordFontPreferenceUpdater {
   Future<String> updateChordFontPreference({required String chordFontFamily});
@@ -97,7 +102,8 @@ class FirebaseAuthRepository
         ChordFontPreferenceUpdater,
         ChordLineSpacingPreferenceUpdater,
         VocalRangePreferenceUpdater,
-        AuthAttemptInvalidator {
+        AuthAttemptInvalidator,
+        PasswordResetSender {
   final FirebaseAuth _firebaseAuth;
   final ApiClient _apiClient;
   final PreferencesStorage _preferencesStorage;
@@ -240,6 +246,17 @@ class FirebaseAuthRepository
     try {
       return await _serializeAuth(() => _signIn(intent, email, password));
     } catch (e) {
+      throw AuthFailureNormalizer.normalize(e);
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // Same answer for unknown accounts, so nobody learns who is registered.
+      if (e.code == 'user-not-found' || e.code == 'user-disabled') return;
       throw AuthFailureNormalizer.normalize(e);
     }
   }
