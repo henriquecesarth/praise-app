@@ -63,6 +63,184 @@ class SerenoTones {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
+/// App bar of a pushed screen: page colour, serif title and, optionally, a
+/// line below it with the ministry name.
+AppBar serenoAppBar(
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  List<Widget>? actions,
+}) {
+  final theme = Theme.of(context);
+  return AppBar(
+    backgroundColor: theme.scaffoldBackgroundColor,
+    foregroundColor: theme.colorScheme.onSurface,
+    surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
+    systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
+    toolbarHeight: subtitle == null ? null : 64,
+    // Long titles shrink to fit instead of being cut, and large system fonts
+    // stop growing before the two lines overflow the bar.
+    title: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title,
+              style: const TextStyle(fontFamily: AppFonts.display, fontSize: 22),
+            ),
+          ),
+          if (subtitle != null)
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: SerenoTones.of(context).muted),
+            ),
+        ],
+      ),
+    ),
+    actions: actions,
+  );
+}
+
+/// Card without a border, told apart by its surface colour.
+const serenoCardShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(AppShape.list)),
+);
+
+/// Search field on the card surface.
+InputDecoration serenoSearchDecoration(
+  BuildContext context, {
+  required String hintText,
+  Widget? suffixIcon,
+}) {
+  final border = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppShape.control),
+    borderSide: BorderSide.none,
+  );
+  return InputDecoration(
+    hintText: hintText,
+    prefixIcon: const Icon(Icons.search, size: 20),
+    suffixIcon: suffixIcon,
+    isDense: true,
+    filled: true,
+    fillColor: SerenoTones.of(context).card,
+    border: border,
+    enabledBorder: border,
+    focusedBorder: border.copyWith(
+      borderSide: BorderSide(color: SerenoTones.of(context).accent, width: 2),
+    ),
+  );
+}
+
+/// Pill filter chips: secondary surface, brand colour when selected.
+class SerenoChipTheme extends StatelessWidget {
+  final Widget child;
+
+  const SerenoChipTheme({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
+    return Theme(
+      data: theme.copyWith(
+        chipTheme: theme.chipTheme.copyWith(
+          color: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? tones.brand
+                : tones.surface2,
+          ),
+          labelStyle: TextStyle(
+            fontFamily: AppFonts.body,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: WidgetStateColor.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? AppColors.cream
+                  : theme.colorScheme.onSurface,
+            ),
+          ),
+          checkmarkColor: AppColors.cream,
+          side: BorderSide.none,
+          shape: const StadiumBorder(),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Initials of a person in a list or sheet; [highlighted] marks an admin.
+class SerenoInitials extends StatelessWidget {
+  final String initials;
+  final bool highlighted;
+  final double radius;
+
+  const SerenoInitials(
+    this.initials, {
+    super.key,
+    this.highlighted = false,
+    this.radius = 22,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = SerenoTones.of(context);
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: highlighted ? tones.brand : tones.surface2,
+      child: Text(
+        initials,
+        style: TextStyle(
+          fontSize: radius * 0.65,
+          fontWeight: FontWeight.w600,
+          color: highlighted
+              ? AppColors.cream
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+/// Small pill with a role or a state; [highlighted] uses the brand colour.
+class SerenoBadge extends StatelessWidget {
+  final String label;
+  final bool highlighted;
+
+  const SerenoBadge(this.label, {super.key, this.highlighted = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final tones = SerenoTones.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: highlighted ? tones.brand : tones.surface2,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: highlighted
+              ? AppColors.cream
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
 /// Uppercase small label above titles and inside cards.
 class SerenoLabel extends StatelessWidget {
   final String text;

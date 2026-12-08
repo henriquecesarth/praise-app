@@ -7,6 +7,7 @@ import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/members/presentation/controllers/member_detail_controller.dart';
 import 'package:louvaio_mobile/features/members/presentation/widgets/member_form_dialog.dart';
 import 'package:louvaio_mobile/features/availability/presentation/views/manual_member_availability_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Full screen view for inspecting and managing a ministry member.
 ///
@@ -186,8 +187,9 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
     final member = isMatchingScope ? state.member : widget.initialMember;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detalhes do integrante'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Detalhes do integrante',
         actions: [
           if (isViewerAdmin && member != null) ...[
             IconButton(
@@ -285,7 +287,7 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                 'Este integrante não foi encontrado ou não pertence a este ministério.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  color: SerenoTones.of(context).muted,
                 ),
               ),
               const SizedBox(height: 20),
@@ -324,7 +326,7 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                 'Você não tem permissão para visualizar as informações deste integrante.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  color: SerenoTones.of(context).muted,
                 ),
               ),
               const SizedBox(height: 20),
@@ -423,35 +425,16 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
           // Profile Header Card
           Card(
             elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.15),
-              ),
-            ),
+            color: SerenoTones.of(context).card,
+            shape: serenoCardShape,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
               child: Column(
                 children: [
-                  CircleAvatar(
+                  SerenoInitials(
+                    member.initials,
+                    highlighted: member.isAdmin,
                     radius: 40,
-                    backgroundColor: member.isAdmin
-                        ? Colors.amber.shade700
-                            .withValues(alpha: isDark ? 0.3 : 0.15)
-                        : theme.colorScheme.primary
-                            .withValues(alpha: isDark ? 0.3 : 0.15),
-                    child: Text(
-                      member.initials,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 26,
-                        color: member.isAdmin
-                            ? (isDark
-                                ? Colors.amber.shade300
-                                : Colors.amber.shade900)
-                            : theme.colorScheme.primary,
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 14),
                   Text(
@@ -467,50 +450,12 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                     runSpacing: 6,
                     alignment: WrapAlignment.center,
                     children: [
-                      // Role Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: member.isAdmin
-                              ? Colors.amber.withValues(alpha: 0.18)
-                              : theme.colorScheme.secondary
-                                  .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          member.roleLabel.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                            color: member.isAdmin
-                                ? (isDark
-                                    ? Colors.amber.shade300
-                                    : Colors.amber.shade900)
-                                : theme.colorScheme.secondary,
-                          ),
-                        ),
+                      SerenoBadge(
+                        member.roleLabel.toUpperCase(),
+                        highlighted: member.isAdmin,
                       ),
-                      // Account type badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          member.isManual ? 'CADASTRO MANUAL' : 'CONTA LOUVAIO',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.7),
-                          ),
-                        ),
+                      SerenoBadge(
+                        member.isManual ? 'CADASTRO MANUAL' : 'CONTA LOUVAIO',
                       ),
                     ],
                   ),
@@ -524,12 +469,8 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
           if (isViewerAdmin) ...[
             Card(
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.15),
-                ),
-              ),
+              color: SerenoTones.of(context).card,
+              shape: serenoCardShape,
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
@@ -598,8 +539,7 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                         child: Text(
                           'Nenhuma informação de contato informada.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.6),
+                            color: SerenoTones.of(context).muted,
                           ),
                         ),
                       ),
@@ -613,12 +553,8 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
           // Musical Roles Card
           Card(
             elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.15),
-              ),
-            ),
+            color: SerenoTones.of(context).card,
+            shape: serenoCardShape,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -640,15 +576,11 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                           avatar: Icon(
                             Icons.music_note,
                             size: 16,
-                            color: theme.colorScheme.primary,
+                            color: SerenoTones.of(context).accentText,
                           ),
                           label: Text(role.name),
-                          backgroundColor: theme.colorScheme.primary
-                              .withValues(alpha: isDark ? 0.2 : 0.08),
-                          side: BorderSide(
-                            color: theme.colorScheme.primary
-                                .withValues(alpha: 0.2),
-                          ),
+                          backgroundColor: SerenoTones.of(context).surface2,
+                          side: BorderSide.none,
                         );
                       }).toList(),
                     )
@@ -666,7 +598,7 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
                         'Nenhuma função musical atribuída.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color:
-                              theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                              SerenoTones.of(context).muted,
                         ),
                       ),
                     ),

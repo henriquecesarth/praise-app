@@ -4,6 +4,7 @@ import '../../../../app/providers.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../domain/team.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 class TeamFormScreen extends ConsumerStatefulWidget {
   final String ministryId;
@@ -210,8 +211,9 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.isEditing ? 'Editar Equipe' : 'Nova Equipe'),
+        appBar: serenoAppBar(
+          context,
+          title: widget.isEditing ? 'Editar Equipe' : 'Nova Equipe',
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 8.0),
@@ -224,7 +226,6 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
                         ),
                       )
                     : const Text('Salvar'),
@@ -315,6 +316,8 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
                               ),
                             ),
                             visualDensity: VisualDensity.compact,
+                            side: BorderSide.none,
+                            backgroundColor: SerenoTones.of(context).surface2,
                           ),
                         ],
                       ),
@@ -324,13 +327,9 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
                       TextField(
                         key: const ValueKey('team_member_search_field'),
                         controller: _memberSearchController,
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search, size: 20),
+                        decoration: serenoSearchDecoration(
+                          context,
                           hintText: 'Buscar integrante...',
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -374,12 +373,9 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
                               subtitle: member.email.isNotEmpty
                                   ? Text(member.email)
                                   : null,
-                              secondary: CircleAvatar(
+                              secondary: SerenoInitials(
+                                member.initials,
                                 radius: 18,
-                                child: Text(
-                                  member.initials,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
                               ),
                               onChanged: (_) {
                                 ref

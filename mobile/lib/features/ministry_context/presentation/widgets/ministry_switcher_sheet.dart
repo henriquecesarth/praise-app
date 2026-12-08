@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
 import 'create_ministry_sheet.dart';
 import 'join_ministry_sheet.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Modal bottom sheet allowing users to switch between their available ministries.
 class MinistrySwitcherSheet extends ConsumerWidget {
@@ -13,7 +14,7 @@ class MinistrySwitcherSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (context) => const MinistrySwitcherSheet(),
     );

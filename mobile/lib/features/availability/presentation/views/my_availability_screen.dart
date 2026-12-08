@@ -5,6 +5,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../domain/availability.dart';
 import '../widgets/availability_card.dart';
 import '../widgets/availability_form_modal.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Screen displaying the member''s personal availability periods with CRUD workflows.
 ///
@@ -273,8 +274,9 @@ class _MyAvailabilityScreenState extends ConsumerState<MyAvailabilityScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Minha Indisponibilidade'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Minha Indisponibilidade',
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

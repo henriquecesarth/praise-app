@@ -8,6 +8,7 @@ import 'package:louvaio_mobile/features/members/presentation/widgets/member_card
 import 'package:louvaio_mobile/features/members/presentation/widgets/member_detail_sheet.dart';
 import 'package:louvaio_mobile/features/members/presentation/widgets/member_form_dialog.dart';
 import 'package:louvaio_mobile/features/members/presentation/widgets/invite_code_sheet.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Screen displaying the ministry member directory with search and role filters.
 ///
@@ -126,23 +127,10 @@ class _MembersDirectoryScreenState
               label: const Text('Adicionar integrante'),
             )
           : null,
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Integrantes',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            if (widget.ministryName != null)
-              Text(
-                widget.ministryName!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-          ],
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'Integrantes',
+        subtitle: widget.ministryName,
         actions: [
           if (isViewerAdmin)
             IconButton(
@@ -165,7 +153,7 @@ class _MembersDirectoryScreenState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
+                    color: SerenoTones.of(context).surface2,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -173,7 +161,7 @@ class _MembersDirectoryScreenState
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -194,12 +182,13 @@ class _MembersDirectoryScreenState
                 child: TextField(
                   key: const ValueKey('member_search_input'),
                   controller: _searchController,
-                  decoration: InputDecoration(
+                  decoration: serenoSearchDecoration(
+                    context,
                     hintText: 'Buscar integrante por nome, e-mail...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 18),
+                            tooltip: 'Limpar busca',
                             onPressed: () {
                               _searchController.clear();
                               ref
@@ -209,12 +198,6 @@ class _MembersDirectoryScreenState
                             },
                           )
                         : null,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        vertical: 12, horizontal: 16),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
                   ),
                   onChanged: (val) {
                     ref
@@ -226,8 +209,9 @@ class _MembersDirectoryScreenState
 
               // Filter Chips
               if (state.members.isNotEmpty)
-                SizedBox(
-                  height: 40,
+                SerenoChipTheme(
+                  child: SizedBox(
+                  height: 48,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -304,6 +288,7 @@ class _MembersDirectoryScreenState
                       }),
                     ],
                   ),
+                ),
                 ),
               const SizedBox(height: 8),
             ],

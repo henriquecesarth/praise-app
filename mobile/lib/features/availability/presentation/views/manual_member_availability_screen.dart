@@ -6,6 +6,7 @@ import '../../../schedules/domain/ministry_member.dart';
 import '../../domain/availability.dart';
 import '../controllers/manual_member_availability_controller.dart';
 import '../widgets/manual_availability_form_modal.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Screen for administrative management of availability for manual/unlinked members.
 ///
@@ -201,7 +202,6 @@ class _ManualMemberAvailabilityScreenState
       }
     });
 
-    final theme = Theme.of(context);
     final state = ref.watch(manualMemberAvailabilityNotifierProvider);
     final isEligible = ManualMemberEligibility.isEligible(widget.member);
 
@@ -213,22 +213,10 @@ class _ManualMemberAvailabilityScreenState
         activeMinistry.isAdmin;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Indisponibilidade',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            Text(
-              '${widget.member.name} • Cadastro manual',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'Indisponibilidade',
+        subtitle: '${widget.member.name} • Cadastro manual',
       ),
       floatingActionButton: (isEligible && isViewerAdmin)
           ? FloatingActionButton.extended(
@@ -508,12 +496,8 @@ class _ManualMemberAvailabilityScreenState
           return Card(
             elevation: 0,
             margin: const EdgeInsets.symmetric(vertical: 4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.2),
-              ),
-            ),
+            color: SerenoTones.of(context).card,
+            shape: serenoCardShape,
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(

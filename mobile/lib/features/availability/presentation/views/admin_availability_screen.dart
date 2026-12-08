@@ -8,6 +8,8 @@ import '../../domain/consolidated_availability.dart';
 import '../controllers/admin_availability_controller.dart';
 import '../widgets/consolidated_availability_card.dart';
 import 'manual_member_availability_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Full screen view for administrative consolidated availability across ministry members.
 ///
@@ -104,7 +106,7 @@ class _AdminAvailabilityScreenState
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -181,7 +183,7 @@ class _AdminAvailabilityScreenState
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -288,23 +290,10 @@ class _AdminAvailabilityScreenState
         activeMinistry.isAdmin;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Disponibilidade da Equipe',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            if (widget.ministryName != null)
-              Text(
-                widget.ministryName!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-          ],
-        ),
+      appBar: serenoAppBar(
+        context,
+        title: 'Disponibilidade da Equipe',
+        subtitle: widget.ministryName,
         actions: [
           if (isViewerAdmin)
             IconButton(
@@ -383,14 +372,6 @@ class _AdminAvailabilityScreenState
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.15),
-          ),
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -500,10 +481,8 @@ class _AdminAvailabilityScreenState
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: theme.dividerColor.withValues(alpha: 0.3),
-                      ),
-                      borderRadius: BorderRadius.circular(8),
+                      color: SerenoTones.of(context).card,
+                      borderRadius: BorderRadius.circular(AppShape.control),
                     ),
                     child: Row(
                       children: [
@@ -548,10 +527,12 @@ class _AdminAvailabilityScreenState
     required bool isSelected,
     required VoidCallback onSelected,
   }) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) => onSelected(),
+    return SerenoChipTheme(
+      child: ChoiceChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (_) => onSelected(),
+      ),
     );
   }
 

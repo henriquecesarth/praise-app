@@ -41,7 +41,7 @@ export const CreateMinistryModal: React.FC<CreateMinistryModalProps> = ({ onClos
     <div className="modal-overlay" onClick={() => !loading && onClose()}>
       <div
         ref={modalRef}
-        className="modal-content create-ministry-modal"
+        className="modal-content create-ministry-modal ministry-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-ministry-modal-title"

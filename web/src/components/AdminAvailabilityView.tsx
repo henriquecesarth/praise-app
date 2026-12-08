@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import { ConsolidatedAvailabilityItem } from '../types';
 import {
-  ChevronLeft, CalendarDays, Clock,
-  Check, AlertCircle, RefreshCw
+  AlertCircle, RefreshCw
 } from 'lucide-react';
 
 interface Props {
@@ -212,322 +212,79 @@ export function AdminAvailabilityView({ ministryId, onBack, showToast: _showToas
   };
 
   return (
-    <div
-      className="admin-availability-page"
-      style={{
-        paddingTop: 'max(16px, var(--safe-area-top))',
-        paddingBottom: 'max(32px, var(--safe-area-bottom))',
-      }}
-    >
-      {/* Header com Touch Target >= 44px */}
-      <div
-        className="admin-availability-header"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          marginBottom: '20px',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Voltar para configurações do ministério"
-          style={{
-            minWidth: '44px',
-            minHeight: '44px',
-            background: 'var(--surface-color)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '12px',
-            color: 'var(--text-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <div>
-          <h1
-            style={{
-              fontSize: '1.25rem',
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              margin: 0,
-            }}
-          >
-            Disponibilidade da Equipe
-          </h1>
-          <p
-            style={{
-              fontSize: '0.85rem',
-              color: 'var(--text-secondary)',
-              margin: '2px 0 0',
-            }}
-          >
-            Consulte períodos de ausência dos integrantes para planejamento de escalas.
-          </p>
-        </div>
-      </div>
+    <div className="admin-availability-page lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Disponibilidade da Equipe"
+        description="Consulte períodos de ausência dos integrantes para planejamento de escalas."
+        onBack={onBack}
+        backLabel="Voltar para configurações do ministério"
+      />
 
-      {/* Seletor de Presets de Período (Touch Targets >= 44px) */}
-      <div
-        className="admin-availability-presets"
-        style={{
-          display: 'flex',
-          gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '8px',
-          marginBottom: '16px',
-        }}
-        role="group"
-        aria-label="Filtros rápidos de período"
-      >
-        <button
-          type="button"
-          onClick={() => handleSelectPreset('7d')}
-          className={`preset-btn ${selectedPreset === '7d' ? 'active' : ''}`}
-          style={{
-            minHeight: '44px',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            border: selectedPreset === '7d' ? '1px solid var(--primary-light)' : '1px solid var(--border-color)',
-            background: selectedPreset === '7d' ? 'rgba(34, 197, 94, 0.15)' : 'var(--surface-color)',
-            color: selectedPreset === '7d' ? 'var(--primary-light)' : 'var(--text-primary)',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Próximos 7 dias
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSelectPreset('15d')}
-          className={`preset-btn ${selectedPreset === '15d' ? 'active' : ''}`}
-          style={{
-            minHeight: '44px',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            border: selectedPreset === '15d' ? '1px solid var(--primary-light)' : '1px solid var(--border-color)',
-            background: selectedPreset === '15d' ? 'rgba(34, 197, 94, 0.15)' : 'var(--surface-color)',
-            color: selectedPreset === '15d' ? 'var(--primary-light)' : 'var(--text-primary)',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Próximos 15 dias
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSelectPreset('30d')}
-          className={`preset-btn ${selectedPreset === '30d' ? 'active' : ''}`}
-          style={{
-            minHeight: '44px',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            border: selectedPreset === '30d' ? '1px solid var(--primary-light)' : '1px solid var(--border-color)',
-            background: selectedPreset === '30d' ? 'rgba(34, 197, 94, 0.15)' : 'var(--surface-color)',
-            color: selectedPreset === '30d' ? 'var(--primary-light)' : 'var(--text-primary)',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Próximos 30 dias
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSelectPreset('this_month')}
-          className={`preset-btn ${selectedPreset === 'this_month' ? 'active' : ''}`}
-          style={{
-            minHeight: '44px',
-            padding: '8px 14px',
-            borderRadius: '10px',
-            border: selectedPreset === 'this_month' ? '1px solid var(--primary-light)' : '1px solid var(--border-color)',
-            background: selectedPreset === 'this_month' ? 'rgba(34, 197, 94, 0.15)' : 'var(--surface-color)',
-            color: selectedPreset === 'this_month' ? 'var(--primary-light)' : 'var(--text-primary)',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Este mês
-        </button>
+      <div className="ministry-chips" role="group" aria-label="Filtros rápidos de período">
+        {([['7d', 'Próximos 7 dias'], ['15d', 'Próximos 15 dias'], ['30d', 'Próximos 30 dias'], ['this_month', 'Este mês']] as const).map(([preset, label]) => (
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={selectedPreset === preset}
+            onClick={() => handleSelectPreset(preset)}
+            style={{ minHeight: '44px' }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {/* Intervalo Personalizado & Filtro por Integrante */}
-      <div
-        className="admin-availability-filters"
-        style={{
-          background: 'var(--surface-color)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '12px',
-          padding: '16px',
-          marginBottom: '20px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '12px',
-        }}
-      >
+      <div className="ministry-fields">
         <div>
-          <label
-            htmlFor="filter-from-date"
-            style={{
-              display: 'block',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-              marginBottom: '6px',
-            }}
-          >
-            Data Inicial
-          </label>
+          <label htmlFor="filter-from-date">Data Inicial</label>
           <input
             id="filter-from-date"
             type="date"
             value={fromDate}
             onChange={(e) => handleCustomDateChange('from', e.target.value)}
-            style={{
-              width: '100%',
-              minHeight: '44px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color)',
-              background: 'var(--surface-variant)',
-              color: 'var(--text-primary)',
-              fontSize: '0.9rem',
-              boxSizing: 'border-box',
-            }}
           />
         </div>
-
         <div>
-          <label
-            htmlFor="filter-to-date"
-            style={{
-              display: 'block',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-              marginBottom: '6px',
-            }}
-          >
-            Data Final
-          </label>
+          <label htmlFor="filter-to-date">Data Final</label>
           <input
             id="filter-to-date"
             type="date"
             value={toDate}
             onChange={(e) => handleCustomDateChange('to', e.target.value)}
-            style={{
-              width: '100%',
-              minHeight: '44px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              border: '1px solid var(--border-color)',
-              background: 'var(--surface-variant)',
-              color: 'var(--text-primary)',
-              fontSize: '0.9rem',
-              boxSizing: 'border-box',
-            }}
           />
         </div>
-
         <div>
-          <label
-            htmlFor="filter-member-select"
-            style={{
-              display: 'block',
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-              marginBottom: '6px',
-            }}
+          <label htmlFor="filter-member-select">Filtrar por Integrante</label>
+          <select
+            id="filter-member-select"
+            value={selectedMemberId}
+            onChange={(e) => setSelectedMemberId(e.target.value)}
           >
-            Filtrar por Integrante
-          </label>
-          <div style={{ position: 'relative' }}>
-            <select
-              id="filter-member-select"
-              value={selectedMemberId}
-              onChange={(e) => setSelectedMemberId(e.target.value)}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
-                background: 'var(--surface-variant)',
-                color: 'var(--text-primary)',
-                fontSize: '0.9rem',
-                boxSizing: 'border-box',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Todos os integrantes</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
+            <option value="">Todos os integrantes</option>
+            {members.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {/* Feedback de Erro com Ação de Tentar Novamente */}
       {error && (
-        <div
-          role="alert"
-          style={{
-            padding: '16px',
-            borderRadius: '12px',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            color: '#ef4444',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            marginBottom: '20px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
+        <div role="alert" className="ministry-error">
+          <div className="ministry-error__title">
             <AlertCircle size={20} />
             <span>{isQueryTooLarge ? 'Consulta muito ampla' : 'Erro ao carregar indisponibilidades'}</span>
           </div>
-          <p style={{ fontSize: '0.85rem', margin: 0, color: 'var(--text-primary)' }}>
+          <p>
             {isQueryTooLarge
               ? 'A quantidade de registros para o período solicitado excedeu o limite seguro de visualização. Por favor, restrinja o intervalo de datas ou selecione um integrante específico.'
               : error}
           </p>
           {!isQueryTooLarge && (
-            <button
-              type="button"
-              onClick={() => loadAvailability()}
-              style={{
-                alignSelf: 'flex-start',
-                minHeight: '44px',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                background: '#ef4444',
-                color: '#fff',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                marginTop: '4px',
-              }}
-            >
+            <button type="button" className="lv-btn" onClick={() => loadAvailability()}>
               <RefreshCw size={16} />
               Tentar novamente
             </button>
@@ -537,266 +294,66 @@ export function AdminAvailabilityView({ ministryId, onBack, showToast: _showToas
 
       {/* Estado: Carregando (Skeleton) */}
       {loading && (
-        <div
-          data-testid="availability-loading"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
+        <div data-testid="availability-loading" className="lv-section">
           {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              style={{
-                minHeight: '80px',
-                borderRadius: '12px',
-                background: 'var(--surface-color)',
-                border: '1px solid var(--border-color)',
-                padding: '16px',
-                opacity: 0.6,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-              }}
-            >
-              <div
-                style={{
-                  width: '40%',
-                  height: '18px',
-                  borderRadius: '4px',
-                  background: 'var(--border-color)',
-                }}
-              />
-              <div
-                style={{
-                  width: '60%',
-                  height: '14px',
-                  borderRadius: '4px',
-                  background: 'var(--border-color)',
-                }}
-              />
-            </div>
+            <div key={n} className="shimmer member-card-shimmer" />
           ))}
         </div>
       )}
 
       {/* Estado: Vazio (Query completada sem nenhum registro) */}
       {!loading && !error && items.length === 0 && (
-        <div
-          data-testid="availability-empty"
-          style={{
-            textAlign: 'center',
-            padding: '48px 16px',
-            background: 'var(--surface-color)',
-            border: '1px dashed var(--border-color)',
-            borderRadius: '16px',
-            margin: '20px 0',
-          }}
-        >
-          <div
-            style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              background: 'rgba(34, 197, 94, 0.1)',
-              color: 'var(--primary-light)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 16px',
-            }}
-          >
-            <Check size={28} />
-          </div>
-          <h3
-            style={{
-              fontSize: '1rem',
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              margin: '0 0 6px',
-            }}
-          >
-            Nenhum integrante com indisponibilidade
-          </h3>
-          <p
-            style={{
-              fontSize: '0.85rem',
-              color: 'var(--text-secondary)',
-              margin: 0,
-              maxWidth: '360px',
-              marginLeft: 'auto',
-              marginRight: 'auto',
-            }}
-          >
+        <div data-testid="availability-empty" className="lv-card lv-empty">
+          <strong>Nenhum integrante com indisponibilidade</strong>
+          <span className="lv-muted">
             Todos os integrantes estão disponíveis para escalas no período de {formatDateBR(fromDate)} a {formatDateBR(toDate)}.
-          </p>
+          </span>
         </div>
       )}
 
       {/* Estado: Lista de Ausências */}
       {!loading && !error && items.length > 0 && (
-        <div
-          className="admin-availability-list"
-          data-testid="availability-list"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '0.85rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
-              marginBottom: '4px',
-            }}
-          >
+        <div className="lv-section" data-testid="availability-list">
+          <div className="lv-muted">
             {items.length} período{items.length !== 1 ? 's' : ''} de indisponibilidade registrado{items.length !== 1 ? 's' : ''}:
           </div>
 
-          {items.map((item) => {
-            const isSingleDay = item.startDate === item.endDate;
-            const periodLabel = isSingleDay
-              ? formatDateBR(item.startDate)
-              : `${formatDateBR(item.startDate)} até ${formatDateBR(item.endDate)}`;
+          <ul className="lv-list">
+            {items.map((item) => {
+              const isSingleDay = item.startDate === item.endDate;
+              const periodLabel = isSingleDay
+                ? formatDateBR(item.startDate)
+                : `${formatDateBR(item.startDate)} até ${formatDateBR(item.endDate)}`;
 
-            return (
-              <div
-                key={item.id}
-                data-testid={`availability-item-${item.id}`}
-                style={{
-                  background: 'var(--surface-color)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ flex: 1 }}>
-                  {/* Nome do Integrante */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: '28px',
-                        height: '28px',
-                        borderRadius: '50%',
-                        background: 'rgba(34, 197, 94, 0.1)',
-                        color: 'var(--primary-light)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {item.memberName.charAt(0).toUpperCase()}
-                    </span>
-                    <strong
-                      style={{
-                        fontSize: '0.95rem',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      {item.memberName}
-                    </strong>
-                  </div>
-
-                  {/* Período e Horário */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      gap: '8px',
-                      fontSize: '0.85rem',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                      }}
-                    >
-                      <CalendarDays size={15} />
-                      {periodLabel}
-                    </span>
-
+              return (
+                <li key={item.id} data-testid={`availability-item-${item.id}`}>
+                  <div className="lv-row">
+                    <span className="lv-avatar" aria-hidden="true">{item.memberName.charAt(0).toUpperCase()}</span>
+                    <div className="lv-row__text">
+                      <strong className="lv-row__title">{item.memberName}</strong>
+                      <span className="lv-row__meta">{periodLabel}</span>
+                    </div>
                     {item.allDay ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          background: 'rgba(234, 179, 8, 0.1)',
-                          color: '#eab308',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                        }}
-                      >
-                        Dia inteiro
-                      </span>
+                      <span className="lv-pill lv-pill--pending">Dia inteiro</span>
                     ) : (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          background: 'rgba(59, 130, 246, 0.1)',
-                          color: '#3b82f6',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                        }}
-                      >
-                        <Clock size={13} />
-                        {item.startTime} às {item.endTime}
-                      </span>
+                      <span className="lv-pill">{item.startTime} às {item.endTime}</span>
                     )}
                   </div>
-                </div>
-              </div>
-            );
-          })}
+                </li>
+              );
+            })}
+          </ul>
 
           {/* Botão Carregar Mais (Touch Target >= 44px) */}
           {nextCursor && (
-            <div style={{ textAlign: 'center', marginTop: '16px' }}>
+            <div style={{ textAlign: 'center' }}>
               <button
                 type="button"
+                className="lv-btn"
                 onClick={() => loadAvailability(nextCursor)}
                 disabled={loadingMore}
                 data-testid="load-more-btn"
-                style={{
-                  minHeight: '44px',
-                  padding: '10px 24px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--surface-color)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  cursor: loadingMore ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
+                style={{ minHeight: '44px' }}
               >
                 {loadingMore ? (
                   <>

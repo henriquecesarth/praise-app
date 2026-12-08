@@ -7,6 +7,7 @@ import '../../../schedules/domain/ministry_member.dart';
 import '../../domain/team.dart';
 import '../widgets/team_card.dart';
 import 'team_form_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 class TeamsScreen extends ConsumerStatefulWidget {
   final String ministryId;
@@ -192,8 +193,9 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
     final memberMap = {for (final m in _activeMembers) m.id: m};
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Equipes'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Equipes',
         actions: [
           IconButton(
             key: const ValueKey('create_team_appbar_button'),
@@ -267,17 +269,13 @@ class _TeamsScreenState extends ConsumerState<TeamsScreen> {
                             child: TextField(
                               key: const ValueKey('teams_search_field'),
                               controller: _searchController,
-                              decoration: InputDecoration(
-                                prefixIcon:
-                                    const Icon(Icons.search, size: 20),
+                              decoration: serenoSearchDecoration(
+                                context,
                                 hintText: 'Buscar equipes...',
-                                isDense: true,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
                                 suffixIcon: _searchController.text.isNotEmpty
                                     ? IconButton(
                                         icon: const Icon(Icons.clear, size: 18),
+                                        tooltip: 'Limpar busca',
                                         onPressed: () {
                                           _searchController.clear();
                                         },

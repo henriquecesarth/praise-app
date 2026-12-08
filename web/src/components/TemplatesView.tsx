@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import {
-  Plus, MoreVertical, Edit2, Trash2, Layers, ChevronLeft,
+  Plus, MoreVertical, Edit2, Trash2, Layers,
   Music, ArrowUp, ArrowDown, GripVertical, Clock,
 } from 'lucide-react';
 import { useRepertoireDialog } from './useRepertoireDialog';
@@ -338,36 +339,26 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
   // ── EDITOR VIEW ──
   if (viewMode === 'editor') {
     return (
-      <div className="templates-view animate-fade-in" style={{ paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-        {/* Top Header */}
-        <div className="templates-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <button
-            type="button"
-            className="templates-back-btn"
-            onClick={() => setViewMode('list')}
-            title="Voltar para lista"
-            style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-          >
-            <ChevronLeft size={22} />
-          </button>
-
-          <h2 className="templates-title" style={{ flex: 1, textAlign: 'center', margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>
-            {editingTemplate ? 'Editar Modelo' : 'Novo Modelo'}
-          </h2>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleSaveTemplate}
-            disabled={saving || !templateName.trim()}
-            style={{ minHeight: '44px', padding: '10px 18px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <span>{saving ? 'Salvando...' : 'Salvar'}</span>
-          </button>
-        </div>
+      <div className="templates-view lv-page lv-page--narrow ministry-screen animate-fade-in">
+        <MinistrySubHeader
+          title={editingTemplate ? 'Editar Modelo' : 'Novo Modelo'}
+          onBack={() => setViewMode('list')}
+          backLabel="Voltar para lista"
+          backTitle="Voltar para lista"
+          action={(
+            <button
+              type="button"
+              className="lv-btn lv-btn--accent"
+              onClick={handleSaveTemplate}
+              disabled={saving || !templateName.trim()}
+            >
+              {saving ? 'Salvando...' : 'Salvar'}
+            </button>
+          )}
+        />
 
         {/* Template Title Input */}
-        <div className="template-editor-card" style={{ marginTop: '16px' }}>
+        <div className="lv-card">
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Título do Modelo *</label>
             <input
@@ -383,13 +374,13 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
           </div>
         </div>
 
-        {/* Actions bar: + Música & + Evento com Touch Targets de 44px */}
-        <div className="template-actions-bar" style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
-          <button type="button" className="btn-add-item song" onClick={handleAddSong} style={{ flex: 1, minHeight: '44px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+        {/* Actions bar: + Música & + Evento */}
+        <div className="lv-presence__actions">
+          <button type="button" className="lv-btn" onClick={handleAddSong}>
             <Music size={18} />
             <span>+ Música</span>
           </button>
-          <button type="button" className="btn-add-item event" onClick={openAddEventModal} style={{ flex: 1, minHeight: '44px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <button type="button" className="lv-btn" onClick={openAddEventModal}>
             <Plus size={18} />
             <span>+ Evento</span>
           </button>
@@ -397,13 +388,12 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
 
         {/* Sequence List */}
         {items.length === 0 ? (
-          <div className="empty-state" style={{ minHeight: '220px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '24px', textAlign: 'center' }}>
-            <div className="empty-icon" style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📜</div>
-            <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.1rem' }}>Nenhum item no roteiro</div>
-            <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginTop: '4px' }}>Clique em "+ Música" ou "+ Evento" para começar a montar a ordem do culto.</div>
+          <div className="lv-card lv-empty">
+            <strong>Nenhum item no roteiro</strong>
+            <span className="lv-muted">Clique em "+ Música" ou "+ Evento" para começar a montar a ordem do culto.</span>
           </div>
         ) : (
-          <div className="template-items-list" style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="template-items-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {items.map((item, idx) => (
               <div
                 key={item.id}
@@ -411,9 +401,7 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
                 draggable
                 onDragStart={() => handleDragStart(idx)}
                 onDragOver={(e) => handleDragOver(e, idx)}
-                onDragEnd={handleDragEnd}
-                style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 12px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)' }}
-              >
+                onDragEnd={handleDragEnd}              >
                 <div className="template-item-drag-handle" title="Arraste para reordenar" style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab', touchAction: 'none', flexShrink: 0 }}>
                   <GripVertical size={20} />
                 </div>
@@ -422,7 +410,7 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
                   {item.type === 'song' ? <Music size={18} /> : item.icon || '📢'}
                 </div>
 
-                <div className="template-item-content" style={{ flex: 1, minWidth: 0 }}>
+                <div className="template-item-content" style={{ flex: '1 1 140px', minWidth: 0 }}>
                   <div className="template-item-title" style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</span>
                     {item.type === 'song' && (
@@ -630,116 +618,93 @@ export function TemplatesView({ ministryId, isAdmin, onBack, showToast }: Props)
 
   // ── LIST VIEW ──
   return (
-    <div className="templates-view" style={{ paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Header com Touch Targets 44x44px */}
-      <div className="templates-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <button
-          className="templates-back-btn"
-          onClick={onBack}
-          title="Voltar"
-          aria-label="Voltar"
-          style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h2 className="templates-title" style={{ flex: 1, textAlign: 'center', margin: 0, fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <Layers size={20} style={{ color: 'var(--primary-light)' }} />
-          <span>Modelos de Roteiro</span>
-        </h2>
-        {isAdmin ? (
-          <button
-            className="btn btn-primary templates-create-btn"
-            onClick={openCreateEditor}
-            title="Novo Modelo"
-            aria-label="Novo Modelo"
-            style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-          >
+    <div className="templates-view lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Modelos de Roteiro"
+        onBack={onBack}
+        action={isAdmin && (
+          <button type="button" className="lv-btn lv-btn--accent lv-btn--icon" onClick={openCreateEditor} title="Novo Modelo" aria-label="Novo Modelo">
             <Plus size={20} />
           </button>
-        ) : (
-          <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
         )}
-      </div>
+      />
 
       {/* Templates List */}
       {loading ? (
-        <div className="templates-list" style={{ marginTop: '16px' }}>
+        <div className="lv-section">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="shimmer template-card-shimmer" style={{ height: '72px', borderRadius: '12px', marginBottom: '12px' }} />
+            <div key={i} className="shimmer member-card-shimmer" />
           ))}
         </div>
       ) : templates.length === 0 ? (
-        <div className="empty-state" style={{ minHeight: '300px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '32px', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ fontSize: '3rem', marginBottom: '16px' }}>📜</div>
-          <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.15rem' }}>Nenhum modelo cadastrado</div>
-          <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', maxWidth: '340px', margin: '6px auto 0' }}>
+        <div className="lv-card lv-empty">
+          <strong>Nenhum modelo cadastrado</strong>
+          <span className="lv-muted">
             {isAdmin
               ? 'Crie modelos de roteiro para padronizar a estrutura das suas escalas.'
               : 'Nenhum modelo foi criado ainda.'}
-          </div>
+          </span>
           {isAdmin && (
-            <button className="btn btn-primary" style={{ marginTop: '20px', minHeight: '44px', padding: '12px 24px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }} onClick={openCreateEditor}>
+            <button type="button" className="lv-btn lv-btn--accent" onClick={openCreateEditor}>
               <Plus size={18} /> <span>Criar primeiro modelo</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="templates-list" style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <ul className="lv-list">
           {templates.map((template) => {
             const songsCount = template.items.filter((it) => it.type === 'song').length;
             const eventsCount = template.items.filter((it) => it.type === 'event').length;
 
             return (
-              <div key={template.id} className="template-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)', minHeight: '64px' }}>
-                <div className="template-card-icon" style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--primary-surface)', color: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Layers size={22} />
-                </div>
-                <div className="template-card-info" style={{ flex: 1, minWidth: 0 }}>
-                  <div className="template-card-name" style={{ fontWeight: 700, fontSize: '1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{template.name}</div>
-                  <div className="template-card-meta" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    <span>{songsCount} música{songsCount !== 1 ? 's' : ''}</span>
-                    <span className="dot">•</span>
-                    <span>{eventsCount} evento{eventsCount !== 1 ? 's' : ''}</span>
-                    <span className="dot">•</span>
-                    <span>Total: {template.items.length} itens</span>
+              <li key={template.id}>
+                <div className="lv-row">
+                  <span className="ministry-row-icon" aria-hidden="true">
+                    <Layers size={20} />
+                  </span>
+                  <div className="lv-row__text">
+                    <div className="lv-row__title">{template.name}</div>
+                    <div className="lv-row__meta">
+                      {songsCount} música{songsCount !== 1 ? 's' : ''} • {eventsCount} evento{eventsCount !== 1 ? 's' : ''} • Total: {template.items.length} itens
+                    </div>
                   </div>
-                </div>
 
-                {isAdmin && (
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <button
-                      className="member-menu-btn"
-                      onClick={() => setOpenMenuId(openMenuId === template.id ? null : template.id)}
-                      title="Opções"
-                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
-                    >
-                      <MoreVertical size={18} />
-                    </button>
-                    {openMenuId === template.id && (
-                      <div className="member-menu-dropdown" style={{ right: 0, top: '100%', minWidth: '140px', zIndex: 20 }}>
-                        <button className="member-menu-item" onClick={() => openEditEditor(template)} style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <Edit2 size={16} />
-                          <span>Editar</span>
-                        </button>
-                        <button
-                          className="member-menu-item danger"
-                          onClick={() => {
-                            setDeletingTemplate(template);
-                            setOpenMenuId(null);
-                          }}
-                          style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <Trash2 size={16} />
-                          <span>Excluir</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                  {isAdmin && (
+                    <div className="ministry-row-actions">
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn--icon lv-btn--ghost"
+                        onClick={() => setOpenMenuId(openMenuId === template.id ? null : template.id)}
+                        title="Opções"
+                      >
+                        <MoreVertical size={18} />
+                      </button>
+                      {openMenuId === template.id && (
+                        <div className="member-menu-dropdown">
+                          <button type="button" className="member-menu-item" onClick={() => openEditEditor(template)}>
+                            <Edit2 size={16} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="member-menu-item danger"
+                            onClick={() => {
+                              setDeletingTemplate(template);
+                              setOpenMenuId(null);
+                            }}
+                          >
+                            <Trash2 size={16} />
+                            <span>Excluir</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* ── MODAL: Delete confirmation ── */}

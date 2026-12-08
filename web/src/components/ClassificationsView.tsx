@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
 import {
@@ -177,110 +178,89 @@ export function ClassificationsView({ ministryId, isAdmin, onBack, showToast, on
   };
 
   return (
-    <div className="classifications-view" style={{ paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Header com Touch Targets 44x44px */}
-      <div className="classifications-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <button
-          className="classifications-back-btn"
-          onClick={onBack}
-          title="Voltar"
-          aria-label="Voltar"
-          style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h2 className="classifications-title" style={{ flex: 1, textAlign: 'center', margin: 0, fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <Tag size={20} style={{ color: 'var(--primary-light)' }} />
-          <span>Classificações</span>
-        </h2>
-        {isAdmin ? (
-          <button
-            className="btn btn-primary classifications-create-btn"
-            onClick={openCreateModal}
-            title="Nova Classificação"
-            aria-label="Nova Classificação"
-            style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-          >
+    <div className="classifications-view lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Classificações"
+        onBack={onBack}
+        action={isAdmin && (
+          <button type="button" className="lv-btn lv-btn--accent lv-btn--icon" onClick={openCreateModal} title="Nova Classificação" aria-label="Nova Classificação">
             <Plus size={20} />
           </button>
-        ) : (
-          <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
         )}
-      </div>
+      />
 
       {/* List */}
       {loading ? (
-        <div className="classifications-list" style={{ marginTop: '16px' }}>
+        <div className="lv-section">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="shimmer classification-card-shimmer" style={{ height: '72px', borderRadius: '12px', marginBottom: '12px' }} />
+            <div key={i} className="shimmer member-card-shimmer" />
           ))}
         </div>
       ) : classifications.length === 0 ? (
-        <div className="empty-state" style={{ minHeight: '300px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '32px', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ fontSize: '3rem', marginBottom: '16px' }}>🏷️</div>
-          <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.15rem' }}>Nenhuma classificação cadastrada</div>
-          <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', maxWidth: '340px', margin: '6px auto 0' }}>
+        <div className="lv-card lv-empty">
+          <strong>Nenhuma classificação cadastrada</strong>
+          <span className="lv-muted">
             {isAdmin
               ? 'Crie classificações para categorizar as músicas do seu repertório.'
               : 'Nenhuma classificação foi cadastrada ainda.'}
-          </div>
+          </span>
           {isAdmin && (
-            <button className="btn btn-primary" style={{ marginTop: '20px', minHeight: '44px', padding: '12px 24px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }} onClick={openCreateModal}>
+            <button type="button" className="lv-btn lv-btn--accent" onClick={openCreateModal}>
               <Plus size={18} /> <span>Criar primeira classificação</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="classifications-list" style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <ul className="lv-list">
           {classifications.map((item) => (
-            <div key={item.id} className="classification-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)', minHeight: '64px' }}>
-              <div className="classification-card-icon" style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--primary-surface)', color: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Tag size={20} />
-              </div>
-              <div className="classification-card-info" style={{ flex: 1, minWidth: 0 }}>
-                <div className="classification-card-name" style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
-                  <span style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{item.name}</span>
-                  {item.isDefault && <span className="classification-default-badge" style={{ fontSize: '0.72rem', padding: '2px 6px', borderRadius: '4px', background: 'var(--primary-surface)', color: 'var(--primary-light)', fontWeight: 700 }}>Padrão</span>}
+            <li key={item.id}>
+              <div className="lv-row">
+                <span className="ministry-row-icon" aria-hidden="true">
+                  <Tag size={20} />
+                </span>
+                <div className="lv-row__text">
+                  <div className="lv-row__title">
+                    <span>{item.name}</span>
+                    {item.isDefault && <span className="lv-chip">Padrão</span>}
+                  </div>
+                  {item.description && <div className="lv-row__meta">{item.description}</div>}
                 </div>
-                {item.description && (
-                  <div className="classification-card-desc" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '2px', overflowWrap: 'anywhere' }}>{item.description}</div>
+
+                {isAdmin && (
+                  <div className="ministry-row-actions">
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn--icon lv-btn--ghost"
+                      onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
+                      title="Opções"
+                    >
+                      <MoreVertical size={18} />
+                    </button>
+                    {openMenuId === item.id && (
+                      <div className="member-menu-dropdown">
+                        <button type="button" className="member-menu-item" onClick={() => openEditModal(item)}>
+                          <Edit2 size={16} />
+                          <span>Editar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="member-menu-item danger"
+                          onClick={() => {
+                            setDeletingItem(item);
+                            setOpenMenuId(null);
+                          }}
+                        >
+                          <Trash2 size={16} />
+                          <span>Excluir</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-
-              {isAdmin && (
-                <div style={{ position: 'relative', flexShrink: 0 }}>
-                  <button
-                    className="member-menu-btn"
-                    onClick={() => setOpenMenuId(openMenuId === item.id ? null : item.id)}
-                    title="Opções"
-                    style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
-                  >
-                    <MoreVertical size={18} />
-                  </button>
-                  {openMenuId === item.id && (
-                    <div className="member-menu-dropdown" style={{ right: 0, top: '100%', minWidth: '140px', zIndex: 20 }}>
-                      <button className="member-menu-item" onClick={() => openEditModal(item)} style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Edit2 size={16} />
-                        <span>Editar</span>
-                      </button>
-                      <button
-                        className="member-menu-item danger"
-                        onClick={() => {
-                          setDeletingItem(item);
-                          setOpenMenuId(null);
-                        }}
-                        style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                      >
-                        <Trash2 size={16} />
-                        <span>Excluir</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {/* ── MODAL: Create / Edit Classification ── */}

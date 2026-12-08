@@ -62,7 +62,7 @@ export const InviteCodeModal: React.FC<InviteCodeModalProps> = ({
         aria-modal="true"
         aria-labelledby="invite-code-modal-title"
         tabIndex={-1}
-        className="modal-content invite-code-modal"
+        className="modal-content invite-code-modal ministry-sheet"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: '440px' }}
       >
@@ -121,8 +121,8 @@ export const InviteCodeModal: React.FC<InviteCodeModalProps> = ({
                 Código de Acesso (Válido por 7 Dias)
               </span>
               
-              <div className="invite-code-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'var(--surface-color)', padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
-                <span className="invite-code-text" style={{ fontSize: '1.5rem', fontWeight: 900, letterSpacing: '2px', color: 'var(--primary-light)' }}>
+              <div className="invite-code-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 16px' }}>
+                <span className="invite-code-text" style={{ fontSize: '1.5rem', fontWeight: 900, letterSpacing: '2px' }}>
                   {inviteCode}
                 </span>
                 <button

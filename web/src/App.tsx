@@ -7,6 +7,8 @@ import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Gr
 import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
 import './styles/home-schedules.css';
+import './styles/ministry.css';
+import { MinistryAccountActions } from './components/MinistrySubHeader';
 import { LoadMoreSongs } from './components/LoadMoreSongs';
 import { FolderCard } from './components/FolderCard';
 import { ArtistCard } from './components/ArtistCard';
@@ -1258,8 +1260,13 @@ export default function App() {
     </>
   );
 
+  // Plano e WhatsApp ainda usam o cabeçalho do módulo.
+  const ministryDrawsTitle = mainModule === 'ministry' && Boolean(activeGroup)
+    && (!ministryAudioRoute || !ministryAudioEnabled)
+    && !['plano', 'assinatura', 'whatsapp'].includes(routeState.ministrySection ?? '');
+
   return (
-    <div className="app-shell" style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>
+    <div className="app-shell"style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>
       {/* Sidebar */}
       <AppSidebar
         open={sidebarOpen}
@@ -1287,8 +1294,8 @@ export default function App() {
 
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Module Header Bar; Início, Escalas and Repertório draw their own title. */}
-        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire')) && !selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {/* Module Header Bar; Início, Escalas, Repertório and Ministério draw their own title. */}
+        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1676,6 +1683,7 @@ export default function App() {
               )}
 
               {mainModule === 'ministry' && activeGroup && currentUser && (!ministryAudioRoute || !ministryAudioEnabled) && (
+                <MinistryAccountActions.Provider value={headerActions}>
                 <MinistryView
                   activeMinistry={activeGroup}
                   userRole={userRole}
@@ -1701,6 +1709,7 @@ export default function App() {
                   onNavigateToVocal={() => setMainModule('vocal')}
                   onNavigateToMinistryAudio={ministryAudioEnabled ? () => navigate(MINISTRY_AUDIO_LIBRARY_PATH) : undefined}
                 />
+                </MinistryAccountActions.Provider>
               )}
 
               {mainModule === 'schedules' && (

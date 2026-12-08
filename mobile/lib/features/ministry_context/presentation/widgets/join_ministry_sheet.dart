@@ -2,6 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Modal bottom sheet for joining an existing ministry by invite code.
 class JoinMinistrySheet extends ConsumerStatefulWidget {
@@ -13,7 +15,7 @@ class JoinMinistrySheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (context) => const JoinMinistrySheet(),
     );
@@ -96,20 +98,24 @@ class _JoinMinistrySheetState extends ConsumerState<JoinMinistrySheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.key_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Entrar no Ministério',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.key_rounded,
+                            color: theme.colorScheme.primary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Entrar no Ministério',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -137,12 +143,12 @@ class _JoinMinistrySheetState extends ConsumerState<JoinMinistrySheet> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: state.isRefreshFailure
-                          ? Colors.amber.withValues(alpha: 0.15)
+                          ? SerenoTones.of(context).pendingContainer
                           : theme.colorScheme.errorContainer,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: state.isRefreshFailure
-                            ? Colors.amber
+                            ? SerenoTones.of(context).onPendingContainer
                             : theme.colorScheme.error,
                       ),
                     ),
@@ -157,7 +163,7 @@ class _JoinMinistrySheetState extends ConsumerState<JoinMinistrySheet> {
                                   : Icons.error_outline,
                               size: 20,
                               color: state.isRefreshFailure
-                                  ? Colors.amber[800]
+                                  ? SerenoTones.of(context).onPendingContainer
                                   : theme.colorScheme.error,
                             ),
                             const SizedBox(width: 8),
@@ -166,7 +172,7 @@ class _JoinMinistrySheetState extends ConsumerState<JoinMinistrySheet> {
                                 state.errorMessage!,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: state.isRefreshFailure
-                                      ? Colors.amber[900]
+                                      ? SerenoTones.of(context).onPendingContainer
                                       : theme.colorScheme.onErrorContainer,
                                   fontWeight: FontWeight.w600,
                                 ),

@@ -1,5 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import '../../domain/team.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class TeamCard extends StatelessWidget {
   final Team team;
@@ -28,15 +30,11 @@ class TeamCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: 0.2),
-        ),
-      ),
+      color: SerenoTones.of(context).card,
+      shape: serenoCardShape,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppShape.list),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -47,11 +45,10 @@ class TeamCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 20,
-                    backgroundColor:
-                        theme.colorScheme.primary.withValues(alpha: 0.1),
+                    backgroundColor: SerenoTones.of(context).surface2,
                     child: Icon(
                       Icons.groups_outlined,
-                      color: theme.colorScheme.primary,
+                      color: SerenoTones.of(context).accentText,
                       size: 20,
                     ),
                   ),
@@ -138,6 +135,8 @@ class TeamCard extends StatelessWidget {
                       style: const TextStyle(fontSize: 12),
                     ),
                     visualDensity: VisualDensity.compact,
+                    side: BorderSide.none,
+                    backgroundColor: SerenoTones.of(context).surface2,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   if (memberNames.isNotEmpty)

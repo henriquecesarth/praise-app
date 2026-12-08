@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import { MemberUnavailability } from '../types';
 import {
-  ChevronLeft, Plus, Edit2, Trash2, CalendarOff, Clock,
-  Calendar, Check, AlertCircle, RefreshCw, X, Info
+  Plus, Edit2, Trash2, CalendarOff,
+  Check, AlertCircle, RefreshCw, X, Info
 } from 'lucide-react';
 
 interface Props {
@@ -241,83 +242,22 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
   };
 
   return (
-    <div className="availability-page" style={{ padding: '16px', maxWidth: '800px', margin: '0 auto' }}>
-      {/* Top Bar with Back Button */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          className="btn-back"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            minHeight: '44px',
-            minWidth: '44px',
-            padding: '8px 12px',
-            background: 'var(--surface-variant)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '10px',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            fontSize: '0.95rem',
-            fontWeight: 600,
-          }}
-        >
-          <ChevronLeft size={18} />
-          Voltar
-        </button>
+    <div className="availability-page lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Minha Disponibilidade"
+        description="Gerencie os períodos em que você estará ausente ou impedido de participar das escalas."
+        onBack={onBack}
+      />
 
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          data-testid="add-availability-button"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            minHeight: '44px',
-            padding: '10px 18px',
-            background: 'var(--primary-color, #0F2A1F)',
-            color: 'var(--text-on-accent)',
-            border: 'none',
-            borderRadius: '10px',
-            fontWeight: 600,
-            fontSize: '0.95rem',
-            cursor: 'pointer',
-          }}
-        >
-          <Plus size={18} />
-          Informar Indisponibilidade
-        </button>
-      </div>
-
-      {/* Header Info */}
-      <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 6px 0', color: 'var(--text-primary)' }}>
-          Minha Disponibilidade
-        </h1>
-        <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
-          Gerencie os períodos em que você estará ausente ou impedido de participar das escalas.
-        </p>
-      </div>
+      <button type="button" className="lv-btn lv-btn--accent" onClick={handleOpenCreate} data-testid="add-availability-button">
+        <Plus size={18} />
+        Informar Indisponibilidade
+      </button>
 
       {/* Default Available Notice Banner */}
-      <div
-        data-testid="availability-notice"
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '12px',
-          padding: '14px 16px',
-          background: 'rgba(15, 42, 31, 0.06)',
-          border: '1px solid rgba(15, 42, 31, 0.15)',
-          borderRadius: '12px',
-          marginBottom: '24px',
-        }}
-      >
-        <Info size={20} style={{ color: 'var(--primary-light)', flexShrink: 0, marginTop: '2px' }} />
-        <div style={{ fontSize: '0.9rem', lineHeight: '1.45', color: 'var(--text-primary)' }}>
+      <div data-testid="availability-notice" className="lv-card ministry-notice">
+        <Info size={20} aria-hidden="true" />
+        <div>
           <strong>Você está disponível por padrão.</strong> Cadastre aqui apenas os períodos em que não poderá participar.
           Os líderes da equipe visualizarão seus bloqueios ao organizar as próximas escalas.
         </div>
@@ -325,55 +265,21 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
 
       {/* Loading State */}
       {loading && (
-        <div
-          data-testid="availability-loading"
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '48px 16px',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <RefreshCw size={28} className="animate-spin" style={{ marginBottom: '12px', color: 'var(--primary-light)' }} />
-          <span>Carregando disponibilidades...</span>
+        <div data-testid="availability-loading" className="lv-card lv-empty">
+          <RefreshCw size={28} className="animate-spin" />
+          <span className="lv-muted">Carregando disponibilidades...</span>
         </div>
       )}
 
       {/* Error State with Retry */}
       {!loading && error && (
-        <div
-          data-testid="availability-error"
-          style={{
-            padding: '24px',
-            borderRadius: '12px',
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            textAlign: 'center',
-            marginBottom: '20px',
-          }}
-        >
-          <AlertCircle size={32} style={{ color: '#ef4444', margin: '0 auto 10px auto' }} />
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.05rem', color: '#ef4444' }}>Erro ao carregar dados</h3>
-          <p style={{ margin: '0 0 16px 0', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{error}</p>
-          <button
-            type="button"
-            onClick={loadItems}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              minHeight: '44px',
-              padding: '10px 20px',
-              background: '#ef4444',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '8px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
+        <div data-testid="availability-error" className="ministry-error">
+          <div className="ministry-error__title">
+            <AlertCircle size={20} />
+            <h3>Erro ao carregar dados</h3>
+          </div>
+          <p>{error}</p>
+          <button type="button" className="lv-btn" onClick={loadItems}>
             <RefreshCw size={16} />
             Tentar novamente
           </button>
@@ -382,40 +288,13 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
 
       {/* Empty State */}
       {!loading && !error && items.length === 0 && (
-        <div
-          data-testid="availability-empty"
-          style={{
-            padding: '48px 20px',
-            borderRadius: '16px',
-            background: 'var(--surface-variant)',
-            border: '1px dashed var(--border-color)',
-            textAlign: 'center',
-          }}
-        >
-          <CalendarOff size={40} style={{ color: 'var(--text-muted)', margin: '0 auto 12px auto' }} />
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: 'var(--text-primary)' }}>
-            Nenhum período de indisponibilidade cadastrado
-          </h3>
-          <p style={{ margin: '0 0 20px 0', fontSize: '0.9rem', color: 'var(--text-secondary)', maxWidth: '440px', marginLeft: 'auto', marginRight: 'auto' }}>
+        <div data-testid="availability-empty" className="lv-card lv-empty">
+          <CalendarOff size={32} aria-hidden="true" />
+          <strong>Nenhum período de indisponibilidade cadastrado</strong>
+          <span className="lv-muted">
             Você está livre e disponível para todas as escalas deste ministério. Se tiver algum compromisso futuro, informe abaixo.
-          </p>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              minHeight: '44px',
-              padding: '10px 20px',
-              background: 'var(--primary-color, #0F2A1F)',
-              color: 'var(--text-on-accent)',
-              border: 'none',
-              borderRadius: '10px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
+          </span>
+          <button type="button" className="lv-btn lv-btn--accent" onClick={handleOpenCreate}>
             <Plus size={18} />
             Adicionar Indisponibilidade
           </button>
@@ -424,133 +303,52 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
 
       {/* List of Items */}
       {!loading && !error && items.length > 0 && (
-        <div data-testid="availability-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {items.map((item) => {
-            const isSingleDay = item.startDate === item.endDate;
-            return (
-              <div
-                key={item.id}
-                data-testid={`availability-item-${item.id}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '16px',
-                  borderRadius: '14px',
-                  background: 'var(--surface-color)',
-                  border: '1px solid var(--border-color)',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                  gap: '12px',
-                }}
-              >
-                {/* Left info */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>
-                      {isSingleDay
-                        ? formatDateBR(item.startDate)
-                        : `${formatDateBR(item.startDate)} até ${formatDateBR(item.endDate)}`}
-                    </span>
-
-                    {item.allDay ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          background: 'rgba(15, 42, 31, 0.1)',
-                          color: 'var(--primary-light)',
-                        }}
-                      >
-                        <Calendar size={12} />
-                        Dia inteiro
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          background: 'rgba(184, 90, 60, 0.12)',
-                          color: 'var(--chord-text)',
-                        }}
-                      >
-                        <Clock size={12} />
-                        {item.startTime} às {item.endTime}
-                      </span>
-                    )}
-                  </div>
-
-                  {item.reason && (
-                    <div
-                      style={{
-                        fontSize: '0.88rem',
-                        color: 'var(--text-secondary)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {item.reason}
+        <div data-testid="availability-list" className="lv-section">
+          <ul className="lv-list">
+            {items.map((item) => {
+              const isSingleDay = item.startDate === item.endDate;
+              return (
+                <li key={item.id} data-testid={`availability-item-${item.id}`}>
+                  <div className="lv-row">
+                    <div className="lv-row__text">
+                      <div className="lv-row__title">
+                        <span>
+                          {isSingleDay
+                            ? formatDateBR(item.startDate)
+                            : `${formatDateBR(item.startDate)} até ${formatDateBR(item.endDate)}`}
+                        </span>
+                        {item.allDay ? (
+                          <span className="lv-pill lv-pill--pending">Dia inteiro</span>
+                        ) : (
+                          <span className="lv-pill">{item.startTime} às {item.endTime}</span>
+                        )}
+                      </div>
+                      {item.reason && <div className="lv-row__meta">{item.reason}</div>}
                     </div>
-                  )}
-                </div>
 
-                {/* Actions */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEdit(item)}
-                    aria-label={`Editar indisponibilidade de ${formatDateBR(item.startDate)}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '44px',
-                      minWidth: '44px',
-                      padding: '8px',
-                      background: 'transparent',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: '8px',
-                      color: 'var(--text-primary)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Edit2 size={16} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDeletingItem(item)}
-                    aria-label={`Excluir indisponibilidade de ${formatDateBR(item.startDate)}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '44px',
-                      minWidth: '44px',
-                      padding: '8px',
-                      background: 'transparent',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      borderRadius: '8px',
-                      color: '#ef4444',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                    <div className="ministry-row-actions">
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn--icon lv-btn--ghost"
+                        onClick={() => handleOpenEdit(item)}
+                        aria-label={`Editar indisponibilidade de ${formatDateBR(item.startDate)}`}
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn--icon lv-btn--danger"
+                        onClick={() => setDeletingItem(item)}
+                        aria-label={`Excluir indisponibilidade de ${formatDateBR(item.startDate)}`}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
 
           {/* Load More Button */}
           {nextCursor && (
@@ -638,10 +436,10 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
               <div
                 style={{
                   padding: '10px 14px',
-                  background: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  background: 'var(--status-danger-bg)',
+                  border: '1px solid var(--status-danger-border)',
                   borderRadius: '8px',
-                  color: '#ef4444',
+                  color: 'var(--status-danger-text)',
                   fontSize: '0.88rem',
                   marginBottom: '16px',
                 }}
@@ -929,9 +727,9 @@ export function MemberAvailabilityView({ ministryId, onBack, showToast }: Props)
                   gap: '8px',
                   minHeight: '44px',
                   padding: '10px 20px',
-                  background: '#ef4444',
-                  color: '#fff',
-                  border: 'none',
+                  background: 'var(--status-danger-bg)',
+                  color: 'var(--status-danger-text)',
+                  border: '1px solid var(--status-danger-border)',
                   borderRadius: '8px',
                   cursor: deleting ? 'not-allowed' : 'pointer',
                   fontWeight: 600,

@@ -38,11 +38,13 @@ Validação: web 1888 testes e build de teste PASS; Android análise PASS e `app
 Inclui correção do lote 1: os testes de dispositivo `m22f`/`m22g` localizavam os campos do login pelo rótulo; agora usam chaves. Os `m22_*` não versionados e o `m22_e1` (alterado localmente) não foram tocados e ainda usam o rótulo.
 Observado, anterior a este trabalho e não corrigido: no mixer do Android a barra de posição não acompanha o dedo (só salta ao soltar); com fonte muito grande os subtítulos apertam a barra de topo.
 
-### 3. Ministério e equipe — pendente
-- [ ] Ministério (20): ações agrupadas em listas; "Gravações de seis faixas" passa a "Gravações multitrack".
-- [ ] Equipes, Funções, Classificações, Administradores, Modelos (22–26): cabeçalho e lista das telas já redesenhadas.
-- [ ] Disponibilidade (27, 28): idem, filtros em chips.
-- [ ] Membros e convites (21, 41, 42): lista com avatar e selo de papel; modais e folhas no padrão.
+### 3. Ministério e equipe — commitado, aguarda conferência no tablet
+- [x] Ministério (20): ações agrupadas em listas (Equipe, Escalas, Músicas e ensaio, Plano e notificações, Zona de Perigo); "Gravações de seis faixas" passa a "Gravações multitrack". Na web, estas telas desenham o próprio título; Plano e WhatsApp seguem com o cabeçalho do módulo (lotes 5 e 7).
+- [x] Equipes, Funções, Classificações, Administradores, Modelos (22–26): cabeçalho e lista das telas já redesenhadas. O Android só tem Equipes.
+- [x] Disponibilidade (27, 28): idem, filtros de período em chips; o filtro por integrante segue como lista de seleção.
+- [x] Membros e convites (21, 41, 42): lista com avatar e selo de papel; modais e folhas no padrão.
+
+Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; Android análise PASS e `app`, `teams`, `members`, `availability`, `ministry_context`, `dashboard`, `session_state`, `schedules` PASS. `feature-reviewer`: sem bloqueios; os 9 apontamentos foram corrigidos (cascata do `index.css` sobre o estilo novo, `/ministerio/assinatura` sem menu de conta, contraste, estouros em tela estreita e fonte grande, nomes para o TalkBack). O revisor não viu o diff nem executou testes.
 
 ### 4. Conta e telas de apoio — pendente
 - [ ] Perfil (40). Android: cartão da conta e ações agrupadas. Web: menu de conta e rodapé lateral.
@@ -61,3 +63,15 @@ Observado, anterior a este trabalho e não corrigido: no mixer do Android a barr
 - [ ] Android: botões flutuantes e selos saem em verde-menta, fora da paleta; corrigir no tema.
 - [ ] Sobras de cores fixas em Início, Repertório e Vocal, sem mudar o layout.
 - [ ] Remover `web/src/components/AuthModal.tsx`, depois de confirmar que nada o usa.
+- [ ] Android: a barra de posição do mixer acompanhar o dedo ao arrastar (hoje só salta ao soltar).
+
+## Investigar à parte
+Consumo de CPU e memória no tablet (Lenovo TB-J616F, `m22f_multitrack_open_test`, sintética de 8 × 600 s MP3). Fora dos lotes de visual.
+
+| Medida | Antes do mixer no estilo Estúdio | Depois (2026-12-08) |
+| --- | --- | --- |
+| CPU parado | 7,8% | 10,3% |
+| CPU tocando | 48,3% | 56,6% |
+| Pico de memória (RSS) | 455 MB | 514 MB |
+
+O teste não desenha a biblioteca nem o mixer, e `android/`, `data/`, `domain/` e os controllers não mudaram contra `7932f92`. Causa **Unknown / Not yet verified**.

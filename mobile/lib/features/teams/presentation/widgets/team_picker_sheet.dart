@@ -4,6 +4,7 @@ import '../../../../app/providers.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../../schedules/domain/ministry_member.dart';
 import '../../domain/team.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class TeamPickerSheet extends ConsumerStatefulWidget {
   final String ministryId;
@@ -28,7 +29,7 @@ class TeamPickerSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (ctx) => TeamPickerSheet(
         ministryId: ministryId,
@@ -129,6 +130,7 @@ class _TeamPickerSheetState extends ConsumerState<TeamPickerSheet> {
                   const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close),
+                    tooltip: 'Fechar',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],

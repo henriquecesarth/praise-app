@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
 import 'package:louvaio_mobile/features/members/presentation/views/member_detail_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Modal bottom sheet displaying detailed profile of a ministry member.
 ///
@@ -38,7 +40,7 @@ class MemberDetailSheet extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (_) => MemberDetailSheet(
         member: member,
@@ -82,22 +84,10 @@ class MemberDetailSheet extends StatelessWidget {
                 ),
               ),
 
-              // Large Avatar
-              CircleAvatar(
+              SerenoInitials(
+                member.initials,
+                highlighted: member.isAdmin,
                 radius: 36,
-                backgroundColor: member.isAdmin
-                    ? Colors.amber.shade700.withValues(alpha: isDark ? 0.3 : 0.15)
-                    : theme.colorScheme.primary.withValues(alpha: isDark ? 0.3 : 0.15),
-                child: Text(
-                  member.initials,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 24,
-                    color: member.isAdmin
-                        ? (isDark ? Colors.amber.shade300 : Colors.amber.shade900)
-                        : theme.colorScheme.primary,
-                  ),
-                ),
               ),
               const SizedBox(height: 12),
 
@@ -111,38 +101,17 @@ class MemberDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 6),
 
-              // Role Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: member.isAdmin
-                      ? Colors.amber.withValues(alpha: 0.18)
-                      : theme.colorScheme.secondary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  member.roleLabel.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: member.isAdmin
-                        ? (isDark ? Colors.amber.shade300 : Colors.amber.shade900)
-                        : theme.colorScheme.secondary,
-                  ),
-                ),
+              SerenoBadge(
+                member.roleLabel.toUpperCase(),
+                highlighted: member.isAdmin,
               ),
               const SizedBox(height: 20),
 
               // Contact & Details Card
               Card(
                 elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: theme.dividerColor.withValues(alpha: 0.2),
-                  ),
-                ),
+                color: SerenoTones.of(context).surface2,
+                shape: serenoCardShape,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(

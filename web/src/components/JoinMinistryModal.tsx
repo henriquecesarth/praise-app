@@ -50,7 +50,7 @@ export const JoinMinistryModal: React.FC<JoinMinistryModalProps> = ({ isOpen, on
     <div className="modal-overlay" onClick={() => !loading && onClose()}>
       <div
         ref={modalRef}
-        className="modal-content join-ministry-modal"
+        className="modal-content join-ministry-modal ministry-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="join-ministry-modal-title"
@@ -102,7 +102,7 @@ export const JoinMinistryModal: React.FC<JoinMinistryModalProps> = ({ isOpen, on
           )}
 
           {successMsg && (
-            <div className="schedule-detail-confirmation-banner" style={{ marginBottom: '16px', backgroundColor: 'rgba(16, 185, 129, 0.15)', borderColor: 'rgba(16, 185, 129, 0.3)', color: '#10B981', padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="schedule-detail-confirmation-banner" style={{ marginBottom: '16px', backgroundColor: 'var(--status-success-bg)', borderColor: 'var(--status-success-border)', color: 'var(--status-success-text)', padding: '12px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <CheckCircle2 size={18} />
               <span>{successMsg}</span>
             </div>

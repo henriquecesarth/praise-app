@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Modal bottom sheet for creating a new ministry.
 /// Keyed to prevent duplicate submits and handles post-creation context convergence.
@@ -13,7 +15,7 @@ class CreateMinistrySheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
       ),
       builder: (context) => const CreateMinistrySheet(),
     );
@@ -97,20 +99,24 @@ class _CreateMinistrySheetState extends ConsumerState<CreateMinistrySheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.add_business_outlined,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Criar Novo Ministério',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.add_business_outlined,
+                            color: theme.colorScheme.primary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Criar Novo Ministério',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close),
@@ -138,12 +144,12 @@ class _CreateMinistrySheetState extends ConsumerState<CreateMinistrySheet> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: state.isRefreshFailure
-                          ? Colors.amber.withValues(alpha: 0.15)
+                          ? SerenoTones.of(context).pendingContainer
                           : theme.colorScheme.errorContainer,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: state.isRefreshFailure
-                            ? Colors.amber
+                            ? SerenoTones.of(context).onPendingContainer
                             : theme.colorScheme.error,
                       ),
                     ),
@@ -158,7 +164,7 @@ class _CreateMinistrySheetState extends ConsumerState<CreateMinistrySheet> {
                                   : Icons.error_outline,
                               size: 20,
                               color: state.isRefreshFailure
-                                  ? Colors.amber[800]
+                                  ? SerenoTones.of(context).onPendingContainer
                                   : theme.colorScheme.error,
                             ),
                             const SizedBox(width: 8),
@@ -167,7 +173,7 @@ class _CreateMinistrySheetState extends ConsumerState<CreateMinistrySheet> {
                                 state.errorMessage!,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: state.isRefreshFailure
-                                      ? Colors.amber[900]
+                                      ? SerenoTones.of(context).onPendingContainer
                                       : theme.colorScheme.onErrorContainer,
                                   fontWeight: FontWeight.w600,
                                 ),

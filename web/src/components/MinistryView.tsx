@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { Ministry, MinistryRole } from '../types';
@@ -15,8 +15,9 @@ import { ManualMemberAvailabilityModal } from './ManualMemberAvailabilityModal';
 import { WhatsAppFoundationView } from './WhatsAppFoundationView';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { MinistryAccountActions } from './MinistrySubHeader';
 import {
-  Edit2, Check, X, UserPlus, Users, Info, Link, Shield, Tag,
+  Edit2, Check, X, UserPlus, Users, Shield, Tag,
   Layers, Trash2, LogOut, ChevronRight, MoreVertical, Plus, User,
   CalendarDays, AtSign, Copy, CheckCircle, Sparkles, MessageSquare, Music, HardDrive,
 } from 'lucide-react';
@@ -85,6 +86,7 @@ export function MinistryView({
   onNavigateToMinistryAudio,
 }: Props) {
   const navigate = useNavigate();
+  const accountActions = useContext(MinistryAccountActions);
   const [activeTab, setActiveTab] = useState<ActiveTab>('info');
   const [showTeams, setShowTeams] = useState(false);
   const [showRoles, setShowRoles] = useState(false);
@@ -396,8 +398,6 @@ export function MinistryView({
 
   const isOwner = activeMinistry.ownerUserId === currentUserId;
 
-  const futureButtons: any[] = [];
-
   // Show Teams sub-page
   if (showTeams) {
     return (
@@ -509,50 +509,65 @@ export function MinistryView({
     );
   }
 
+  const actionRow = (
+    icon: React.ReactNode,
+    title: string,
+    description: string,
+    onClick: () => void,
+    extra?: { 'aria-label'?: string; 'data-testid'?: string },
+    tone?: 'warning' | 'danger',
+  ) => (
+    <li>
+      <button type="button" className={`lv-row${tone ? ` ministry-row--${tone}` : ''}`} onClick={onClick} {...extra}>
+        <span className="ministry-row-icon" aria-hidden="true">{icon}</span>
+        <span className="lv-row__text">
+          <span className="lv-row__title">{title}</span>
+          <span className="lv-row__meta">{description}</span>
+        </span>
+        {!tone && <ChevronRight size={18} className="ministry-chevron" aria-hidden="true" />}
+      </button>
+    </li>
+  );
+
+  const actionGroup = (title: string, rows: React.ReactNode) => (
+    <section className="lv-section">
+      <h2 className="lv-section__title">{title}</h2>
+      <ul className="lv-list">{rows}</ul>
+    </section>
+  );
+
   return (
-    <div className="ministry-page" style={{ paddingTop: 'max(16px, var(--safe-area-top))', paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Page header with tab bar (Touch Targets 44px) */}
-      <div className="ministry-tab-header" role="tablist" aria-label="Seções do ministério" style={{ display: 'flex', gap: '6px', background: 'var(--surface-variant)', padding: '4px', borderRadius: '12px', border: '1px solid var(--border-color)', minHeight: '44px', marginBottom: '20px' }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'info'}
-          className={`ministry-tab-btn ${activeTab === 'info' ? 'active' : ''}`}
-          onClick={() => navigateSection()}
-          style={{ flex: 1, minHeight: '44px', padding: '10px 16px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, border: 'none', background: activeTab === 'info' ? 'var(--surface-color)' : 'transparent', color: activeTab === 'info' ? 'var(--primary-light)' : 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-        >
-          <Info size={18} />
-          <span>Informações</span>
+    <div className="lv-page lv-page--narrow ministry-page ministry-screen">
+      <header className="lv-head">
+        <div className="lv-head__titles">
+          <span className="lv-eyebrow">{activeMinistry.name}</span>
+          <h1 className="lv-title">Ministério</h1>
+        </div>
+        <div className="lv-head__account">{accountActions}</div>
+      </header>
+
+      <div className="lv-segmented" role="tablist" aria-label="Seções do ministério">
+        <button type="button" role="tab" aria-selected={activeTab === 'info'} onClick={() => navigateSection()}>
+          Informações
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'members'}
-          className={`ministry-tab-btn ${activeTab === 'members' ? 'active' : ''}`}
-          onClick={() => navigateSection('membros')}
-          style={{ flex: 1, minHeight: '44px', padding: '10px 16px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, border: 'none', background: activeTab === 'members' ? 'var(--surface-color)' : 'transparent', color: activeTab === 'members' ? 'var(--primary-light)' : 'var(--text-secondary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-        >
-          <Users size={18} />
-          <span>Membros</span>
+        <button type="button" role="tab" aria-selected={activeTab === 'members'} onClick={() => navigateSection('membros')}>
+          Membros
         </button>
       </div>
-
 
       {/* ── INFORMAÇÕES ── */}
       {activeTab === 'info' && (
         <div className="ministry-info-panel animate-fade-in">
           {/* Ministry name card */}
-          <div className="ministry-section-card">
-            <div className="ministry-section-label">
-              <Info size={14} />
-              Nome do Ministério
-            </div>
+          <div className="lv-card">
+            <span className="ministry-label">Nome do Ministério</span>
             <div className="ministry-name-row">
               {editingName ? (
                 <>
                   <input
                     autoFocus
                     className="ministry-name-input"
+                    aria-label="Nome do Ministério"
                     value={nameValue}
                     onChange={(e) => setNameValue(e.target.value)}
                     onKeyDown={(e) => {
@@ -561,19 +576,21 @@ export function MinistryView({
                     }}
                   />
                   <button
-                    className="ministry-icon-btn confirm"
+                    type="button"
+                    className="lv-btn lv-btn--icon lv-btn--accent"
                     onClick={handleSaveName}
                     disabled={savingName}
                     title="Confirmar"
                   >
-                    <Check size={16} />
+                    <Check size={18} />
                   </button>
                   <button
-                    className="ministry-icon-btn cancel"
+                    type="button"
+                    className="lv-btn lv-btn--icon"
                     onClick={() => { setEditingName(false); setNameValue(activeMinistry.name); }}
                     title="Cancelar"
                   >
-                    <X size={16} />
+                    <X size={18} />
                   </button>
                 </>
               ) : (
@@ -581,11 +598,12 @@ export function MinistryView({
                   <span className="ministry-name-value">{activeMinistry.name}</span>
                   {userRole === 'admin' && (
                     <button
-                      className="ministry-icon-btn"
+                      type="button"
+                      className="lv-btn lv-btn--icon"
                       onClick={() => setEditingName(true)}
                       title="Editar nome"
                     >
-                      <Edit2 size={15} />
+                      <Edit2 size={16} />
                     </button>
                   )}
                 </>
@@ -593,330 +611,89 @@ export function MinistryView({
             </div>
           </div>
 
-          {/* Invite button */}
-          {userRole === 'admin' && (
-            <div className="ministry-section-card">
-              <div className="ministry-section-label">
-                <Link size={14} />
-                Convite
-              </div>
-              <button className="ministry-action-row-btn" onClick={onGenerateInvite}>
-                <div className="ministry-action-row-left">
-                  <div className="ministry-action-icon primary">
-                    <UserPlus size={18} />
-                  </div>
-                  <div>
-                    <div className="ministry-action-title">Gerar Código de Convite</div>
-                    <div className="ministry-action-desc">Convide novos membros com um código PR-XXXX</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="ministry-chevron" />
-              </button>
-            </div>
-          )}
+          {actionGroup('Equipe', (
+            <>
+              {userRole === 'admin' && actionRow(<UserPlus size={20} />, 'Gerar Código de Convite', 'Convide novos membros com um código PR-XXXX', onGenerateInvite)}
+              {actionRow(<Users size={20} />, 'Equipes', 'Gerencie equipes dentro do ministério', () => navigateSection('equipes'))}
+              {actionRow(<Shield size={20} />, 'Funções', 'Tipos de funções dos membros', () => navigateSection('funcoes'))}
+              {userRole === 'admin' && actionRow(<User size={20} />, 'Administradores', 'Defina quem são os administradores', () => navigateSection('administradores'))}
+            </>
+          ))}
 
-          {/* Minha Participação / Disponibilidade — DISPONÍVEL PARA TODOS OS INTEGRANTES */}
-          <div className="ministry-section-card">
-            <div className="ministry-section-label">
-              <CalendarDays size={14} />
-              Minha Participação
-            </div>
-            <button
-              className="ministry-action-row-btn"
-              onClick={() => navigateSection('disponibilidade')}
-              data-testid="navigate-availability-btn"
-            >
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <CalendarDays size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Minha Disponibilidade</div>
-                  <div className="ministry-action-desc">Cadastre períodos em que não poderá participar das escalas</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-          </div>
+          {actionGroup('Escalas', (
+            <>
+              {actionRow(<CalendarDays size={20} />, 'Minha Disponibilidade', 'Cadastre períodos em que não poderá participar das escalas', () => navigateSection('disponibilidade'), { 'data-testid': 'navigate-availability-btn' })}
+              {userRole === 'admin' && actionRow(<CalendarDays size={20} />, 'Disponibilidade da Equipe', 'Consulte períodos de ausência dos integrantes para planejamento de escalas', () => navigateSection('disponibilidade-equipe'), { 'data-testid': 'navigate-admin-availability-btn' })}
+              {actionRow(<Layers size={20} />, 'Modelos de Roteiro', 'Modelos de roteiro usados na escala', () => navigateSection('modelos'))}
+            </>
+          ))}
 
-          {/* Disponibilidade da Equipe — EXCLUSIVO PARA ADMINISTRADORES (Phase 6D-1) */}
-          {userRole === 'admin' && (
-            <div className="ministry-section-card">
-              <div className="ministry-section-label">
-                <CalendarDays size={14} />
-                Planejamento de Escalas
-              </div>
-              <button
-                className="ministry-action-row-btn"
-                onClick={() => navigateSection('disponibilidade-equipe')}
-                data-testid="navigate-admin-availability-btn"
-              >
-                <div className="ministry-action-row-left">
-                  <div className="ministry-action-icon primary">
-                    <CalendarDays size={18} />
-                  </div>
-                  <div>
-                    <div className="ministry-action-title">Disponibilidade da Equipe</div>
-                    <div className="ministry-action-desc">Consulte períodos de ausência dos integrantes para planejamento de escalas</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="ministry-chevron" />
-              </button>
-            </div>
-          )}
+          {actionGroup('Músicas e ensaio', (
+            <>
+              {actionRow(<Tag size={20} />, 'Classificações', 'Classifique as músicas do repertório', () => navigateSection('classificacoes'))}
+              {onNavigateToMinistryAudio && actionRow(<Music size={20} />, 'Biblioteca Ministerial', 'Gravações multitrack compartilhadas no ministério', onNavigateToMinistryAudio)}
+              {actionRow(<Music size={20} />, 'Exercícios vocais', 'Aquecimento vocal e treino guiado com piano', () => {
+                if (onNavigateToVocal) onNavigateToVocal();
+                else navigate('/exercicios-vocais');
+              }, { 'aria-label': 'Abrir exercícios vocais' })}
+              {actionRow(<HardDrive size={20} />, 'Pacotes de ensaio locais', 'Importar e gerenciar pacotes .louvaio-rehearsal.zip offline', () => navigate('/pacotes-ensaio'), { 'aria-label': 'Abrir pacotes de ensaio locais', 'data-testid': 'navigate-rehearsal-packages-btn' })}
+            </>
+          ))}
 
-          {/* Configurações: Equipes (active) + future buttons (disabled) */}
-          <div className="ministry-section-card">
-            <div className="ministry-section-label">
-              <Layers size={14} />
-              Configurações
-            </div>
-            {/* Equipes — ACTIVE */}
-            <button className="ministry-action-row-btn" onClick={() => navigateSection('equipes')}>
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Users size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Equipes</div>
-                  <div className="ministry-action-desc">Gerencie equipes dentro do ministério</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Funções — ACTIVE */}
-            <button className="ministry-action-row-btn" onClick={() => navigateSection('funcoes')}>
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Shield size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Funções</div>
-                  <div className="ministry-action-desc">Tipos de funções dos membros</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Classificações — ACTIVE */}
-            <button className="ministry-action-row-btn" onClick={() => navigateSection('classificacoes')}>
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Tag size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Classificações</div>
-                  <div className="ministry-action-desc">Classifique as músicas do repertório</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Administradores — ACTIVE */}
-            {userRole === 'admin' && (
-              <button className="ministry-action-row-btn" onClick={() => navigateSection('administradores')}>
-                <div className="ministry-action-row-left">
-                  <div className="ministry-action-icon primary">
-                    <User size={18} />
-                  </div>
-                  <div>
-                    <div className="ministry-action-title">Administradores</div>
-                    <div className="ministry-action-desc">Defina quem são os administradores</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="ministry-chevron" />
-              </button>
-            )}
-            {/* Modelos de Roteiro — ACTIVE */}
-            <button className="ministry-action-row-btn" onClick={() => navigateSection('modelos')}>
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Layers size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Modelos de Roteiro</div>
-                  <div className="ministry-action-desc">Modelos de roteiro usados na escala</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Exercícios vocais M21 — ACTIVE */}
-            <button
-              type="button"
-              className="ministry-action-row-btn"
-              onClick={() => {
-                if (onNavigateToVocal) {
-                  onNavigateToVocal();
-                } else {
-                  navigate('/exercicios-vocais');
-                }
-              }}
-              aria-label="Abrir exercícios vocais"
-            >
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Music size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Exercícios vocais</div>
-                  <div className="ministry-action-desc">Aquecimento vocal e treino guiado com piano</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {onNavigateToMinistryAudio && (
-              <button type="button" className="ministry-action-row-btn" onClick={onNavigateToMinistryAudio}>
-                <div className="ministry-action-row-left">
-                  <div className="ministry-action-icon primary"><Music size={18} aria-hidden="true" /></div>
-                  <div>
-                    <div className="ministry-action-title">Biblioteca Ministerial</div>
-                    <div className="ministry-action-desc">Gravações de seis faixas compartilhadas no ministério</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="ministry-chevron" aria-hidden="true" />
-              </button>
-            )}
-            {/* Pacotes de ensaio locais — ACTIVE */}
-            <button
-              type="button"
-              className="ministry-action-row-btn"
-              data-testid="navigate-rehearsal-packages-btn"
-              onClick={() => navigate('/pacotes-ensaio')}
-              aria-label="Abrir pacotes de ensaio locais"
-            >
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <HardDrive size={18} aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Pacotes de ensaio locais</div>
-                  <div className="ministry-action-desc">Importar e gerenciar pacotes .louvaio-rehearsal.zip offline</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Plano e assinatura — ACTIVE */}
-            <button className="ministry-action-row-btn" onClick={() => navigateSection('plano')}>
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <Sparkles size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">Plano e assinatura</div>
-                  <div className="ministry-action-desc">Consulte limites, quotas e detalhes do seu plano</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* WhatsApp — ACTIVE */}
-            <button
-              className="ministry-action-row-btn"
-              onClick={() => navigateSection('whatsapp')}
-              data-testid="navigate-whatsapp-btn"
-            >
-              <div className="ministry-action-row-left">
-                <div className="ministry-action-icon primary">
-                  <MessageSquare size={18} />
-                </div>
-                <div>
-                  <div className="ministry-action-title">WhatsApp</div>
-                  <div className="ministry-action-desc">Status da conexão de notificações via WhatsApp</div>
-                </div>
-              </div>
-              <ChevronRight size={16} className="ministry-chevron" />
-            </button>
-            {/* Future buttons — DISABLED */}
-            {futureButtons.map((btn) => (
-              <button key={btn.label} className="ministry-action-row-btn disabled" disabled>
-                <div className="ministry-action-row-left">
-                  <div className="ministry-action-icon neutral">
-                    <btn.icon size={18} />
-                  </div>
-                  <div>
-                    <div className="ministry-action-title">
-                      {btn.label}
-                      <span className="ministry-soon-badge">Em breve</span>
-                    </div>
-                    <div className="ministry-action-desc">{btn.description}</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="ministry-chevron" />
-              </button>
-            ))}
-          </div>
+          {actionGroup('Plano e notificações', (
+            <>
+              {actionRow(<Sparkles size={20} />, 'Plano e assinatura', 'Consulte limites, quotas e detalhes do seu plano', () => navigateSection('plano'))}
+              {actionRow(<MessageSquare size={20} />, 'WhatsApp', 'Status da conexão de notificações via WhatsApp', () => navigateSection('whatsapp'), { 'data-testid': 'navigate-whatsapp-btn' })}
+            </>
+          ))}
 
-          {/* Danger zone */}
-          <div className="ministry-section-card danger-zone">
-            <div className="ministry-section-label danger">
-              <Trash2 size={14} />
-              Zona de Perigo
-            </div>
-
-            {!isOwner && (
-              <button
-                className="ministry-danger-row-btn leave"
-                onClick={() => setShowLeaveConfirm(true)}
-              >
-                <LogOut size={16} />
-                <div>
-                  <div className="ministry-action-title">Sair do Ministério</div>
-                  <div className="ministry-action-desc">Você perderá o acesso ao {activeMinistry.name}</div>
-                </div>
-              </button>
-            )}
-
-            {userRole === 'admin' && (
-              <button
-                className="ministry-danger-row-btn delete"
-                onClick={() => setShowDeleteConfirm(true)}
-              >
-                <Trash2 size={16} />
-                <div>
-                  <div className="ministry-action-title">Excluir Ministério</div>
-                  <div className="ministry-action-desc">Esta ação é permanente e não pode ser desfeita</div>
-                </div>
-              </button>
-            )}
-          </div>
+          {(!isOwner || userRole === 'admin') && actionGroup('Zona de Perigo', (
+            <>
+              {!isOwner && actionRow(<LogOut size={20} />, 'Sair do Ministério', `Você perderá o acesso ao ${activeMinistry.name}`, () => setShowLeaveConfirm(true), undefined, 'warning')}
+              {userRole === 'admin' && actionRow(<Trash2 size={20} />, 'Excluir Ministério', 'Esta ação é permanente e não pode ser desfeita', () => setShowDeleteConfirm(true), undefined, 'danger')}
+            </>
+          ))}
         </div>
       )}
 
       {/* ── MEMBROS ── */}
       {activeTab === 'members' && (
         <div className="ministry-members-panel animate-fade-in">
-          <div className="ministry-members-header">
-            <span className="ministry-members-count">
+          <div className="lv-bar">
+            <span className="lv-muted">
               {loadingMembers ? '...' : `${members.length} membro(s)`}
             </span>
             {userRole === 'admin' && (
-              <div style={{ position: 'relative' }}>
+              <div className="ministry-row-actions">
                 <button
                   ref={addBtnRef}
-                  className="btn btn-primary"
-                  style={{ gap: '8px', padding: '10px 18px', fontSize: '0.88rem', minHeight: '44px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                  type="button"
+                  className="lv-btn lv-btn--accent"
                   onClick={() => setShowAddOptions(!showAddOptions)}
                 >
                   <Plus size={18} />
                   <span>Adicionar Membro</span>
                 </button>
                 {showAddOptions && (
-                  <div className="member-add-dropdown" style={{ right: 0, top: '100%', minWidth: '180px', zIndex: 20 }}>
+                  <div className="member-add-dropdown">
                     <button
+                      type="button"
                       className="member-add-option"
                       onClick={() => {
                         setShowAddOptions(false);
                         onGenerateInvite();
                       }}
-                      style={{ minHeight: '44px', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}
                     >
                       <Copy size={16} />
                       <span>Criar Convite</span>
                     </button>
                     <button
+                      type="button"
                       className="member-add-option"
                       onClick={() => {
                         setShowAddOptions(false);
                         setShowAddManualModal(true);
                       }}
-                      style={{ minHeight: '44px', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: '10px' }}
                     >
                       <User size={16} />
                       <span>Adicionar Manualmente</span>
@@ -928,112 +705,98 @@ export function MinistryView({
           </div>
 
           {loadingMembers ? (
-            <div className="ministry-members-list" style={{ marginTop: '16px' }}>
+            <div className="lv-section">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="shimmer member-card-shimmer" style={{ height: '72px', borderRadius: '12px', marginBottom: '12px' }} />
+                <div key={i} className="shimmer member-card-shimmer" />
               ))}
             </div>
           ) : members.length === 0 ? (
-            <div className="empty-state" style={{ minHeight: '260px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '32px', textAlign: 'center' }}>
-              <div className="empty-icon" style={{ fontSize: '3rem', marginBottom: '12px' }}>👥</div>
-              <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.1rem' }}>Nenhum membro cadastrado</div>
-              <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginTop: '4px' }}>Gere um código de convite ou adicione membros manualmente.</div>
+            <div className="lv-card lv-empty">
+              <strong>Nenhum membro cadastrado</strong>
+              <span className="lv-muted">Gere um código de convite ou adicione membros manualmente.</span>
             </div>
           ) : (
-            <div className="ministry-members-list" style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {members.map((member) => (
-                <div key={member.id} className="member-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)', minHeight: '64px' }}>
-                  <div className="member-card-avatar" style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--surface-variant)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }}>
-                    {getInitials(member.name)}
-                  </div>
-                  <div className="member-card-info" style={{ flex: 1, minWidth: 0 }}>
-                    <div className="member-card-name" style={{ fontWeight: 700, fontSize: '0.95rem', display: 'flex', alignItems: 'flex-start', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
-                      <span style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{member.name}</span>
-                      {member.isManual && (
-                        <span className="member-manual-badge" style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', background: 'var(--surface-variant)', color: 'var(--text-secondary)' }}>Manual</span>
-                      )}
-                    </div>
-                    <div className="member-card-email" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'flex-start', gap: '4px', minWidth: 0 }}>
-                      <AtSign size={12} style={{ flexShrink: 0, marginTop: '2px' }} />
-                      <span>{member.email || '—'}</span>
-                    </div>
-                    {member.birthDate && (
-                      <div className="member-card-birth" style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <CalendarDays size={12} />
-                        <span>{formatDateBR(member.birthDate)}</span>
-                      </div>
-                    )}
-                    {(() => {
-                      const assignedIds = member.roleIds || member.role_ids || [];
-                      const memberFunctions = assignedIds
-                        .map((rId) => availableRoles.find((r) => r.id === rId))
-                        .filter(Boolean);
-                      if (memberFunctions.length === 0) return null;
-                      return (
-                        <div className="member-card-functions-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
-                          {memberFunctions.map((fn) => (
-                            <span key={fn!.id} className="member-function-tag" style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '6px', background: 'var(--primary-surface)', color: 'var(--primary-light)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                              <span>{fn!.icon || '🎵'}</span>
-                              <span>{fn!.name}</span>
-                            </span>
-                          ))}
+            <ul className="lv-list">
+              {members.map((member) => {
+                const assignedIds = member.roleIds || member.role_ids || [];
+                const memberFunctions = assignedIds
+                  .map((rId) => availableRoles.find((r) => r.id === rId))
+                  .filter(Boolean);
+
+                return (
+                  <li key={member.id}>
+                    <div className="lv-row">
+                      <span className="lv-avatar" aria-hidden="true">{getInitials(member.name)}</span>
+                      <div className="lv-row__text">
+                        <div className="lv-row__title">
+                          <span>{member.name}</span>
+                          <span className={`lv-pill${member.role === 'admin' ? ' ministry-pill--admin' : ''}`}>
+                            {member.role === 'admin' ? 'Admin' : 'Integrante'}
+                          </span>
+                          {member.isManual && <span className="lv-chip">Manual</span>}
                         </div>
-                      );
-                    })()}
-                  </div>
-                  <div className="member-card-right" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                    <span className={`member-role-badge ${member.role}`} style={{ fontSize: '0.78rem', fontWeight: 600, padding: '4px 8px', borderRadius: '6px' }}>
-                      {member.role === 'admin' ? 'Admin' : 'Integrante'}
-                    </span>
-                    {userRole === 'admin' && (
-                      <div style={{ position: 'relative' }}>
-                        <button
-                          className="member-menu-btn"
-                          onClick={() => setOpenMenuId(openMenuId === member.id ? null : member.id)}
-                          title="Opções"
-                          style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
-                        >
-                          <MoreVertical size={18} />
-                        </button>
-                        {openMenuId === member.id && (
-                          <div className="member-menu-dropdown" style={{ right: 0, top: '100%', minWidth: '160px', zIndex: 20 }}>
-                            {member.isManual && (
-                              <button
-                                className="member-menu-item"
-                                onClick={() => {
-                                  setManualAvailabilityMember(member);
-                                  setOpenMenuId(null);
-                                }}
-                                style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                              >
-                                <CalendarDays size={16} />
-                                <span>Gerenciar indisponibilidade</span>
-                              </button>
-                            )}
-                            <button
-                              className="member-menu-item"
-                              onClick={() => handleOpenEditMember(member)}
-                              style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                            >
-                              <Edit2 size={16} />
-                              <span>Editar Membro</span>
-                            </button>
-                            <button
-                              className="member-menu-item danger"
-                              onClick={() => handleRemoveMember(member)}
-                              style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                            >
-                              <Trash2 size={16} />
-                              <span>Remover</span>
-                            </button>
+                        <div className="lv-row__meta member-card-email">
+                          <AtSign size={12} aria-hidden="true" />
+                          <span>{member.email || '—'}</span>
+                        </div>
+                        {member.birthDate && (
+                          <div className="lv-row__meta member-card-email">
+                            <CalendarDays size={12} aria-hidden="true" />
+                            <span>{formatDateBR(member.birthDate)}</span>
+                          </div>
+                        )}
+                        {memberFunctions.length > 0 && (
+                          <div className="ministry-member-functions">
+                            {memberFunctions.map((fn) => (
+                              <span key={fn!.id} className="lv-chip">
+                                <span aria-hidden="true">{fn!.icon || '🎵'}</span> {fn!.name}
+                              </span>
+                            ))}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                      {userRole === 'admin' && (
+                        <div className="ministry-row-actions">
+                          <button
+                            type="button"
+                            className="lv-btn lv-btn--icon lv-btn--ghost"
+                            onClick={() => setOpenMenuId(openMenuId === member.id ? null : member.id)}
+                            title="Opções"
+                          >
+                            <MoreVertical size={18} />
+                          </button>
+                          {openMenuId === member.id && (
+                            <div className="member-menu-dropdown">
+                              {member.isManual && (
+                                <button
+                                  type="button"
+                                  className="member-menu-item"
+                                  onClick={() => {
+                                    setManualAvailabilityMember(member);
+                                    setOpenMenuId(null);
+                                  }}
+                                >
+                                  <CalendarDays size={16} />
+                                  <span>Gerenciar indisponibilidade</span>
+                                </button>
+                              )}
+                              <button type="button" className="member-menu-item" onClick={() => handleOpenEditMember(member)}>
+                                <Edit2 size={16} />
+                                <span>Editar Membro</span>
+                              </button>
+                              <button type="button" className="member-menu-item danger" onClick={() => handleRemoveMember(member)}>
+                                <Trash2 size={16} />
+                                <span>Remover</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       )}

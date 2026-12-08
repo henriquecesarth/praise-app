@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Presentation card for a ministry member item in the directory list.
 ///
@@ -24,7 +26,6 @@ class MemberCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final musicalRoles = member.roleIds
         .map((id) => rolesById[id]?.name)
@@ -34,36 +35,16 @@ class MemberCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: isDark ? 0.2 : 0.4),
-        ),
-      ),
+      color: SerenoTones.of(context).card,
+      shape: serenoCardShape,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppShape.list),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
           child: Row(
             children: [
-              // Avatar
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: member.isAdmin
-                    ? Colors.amber.shade700.withValues(alpha: isDark ? 0.3 : 0.15)
-                    : theme.colorScheme.primary.withValues(alpha: isDark ? 0.3 : 0.15),
-                child: Text(
-                  member.initials,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: member.isAdmin
-                        ? (isDark ? Colors.amber.shade300 : Colors.amber.shade900)
-                        : theme.colorScheme.primary,
-                  ),
-                ),
-              ),
+              SerenoInitials(member.initials, highlighted: member.isAdmin),
               const SizedBox(width: 14),
 
               // Content
@@ -84,29 +65,9 @@ class MemberCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        // Role badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: member.isAdmin
-                                ? Colors.amber.withValues(alpha: 0.18)
-                                : theme.colorScheme.secondary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            member.roleLabel.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.3,
-                              color: member.isAdmin
-                                  ? (isDark ? Colors.amber.shade300 : Colors.amber.shade900)
-                                  : theme.colorScheme.secondary,
-                            ),
-                          ),
+                        SerenoBadge(
+                          member.roleLabel.toUpperCase(),
+                          highlighted: member.isAdmin,
                         ),
                       ],
                     ),

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
 import { useRepertoireDialog } from './useRepertoireDialog';
@@ -232,137 +233,112 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
   );
 
   return (
-    <div className="teams-view" style={{ paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Header com Touch Targets 44x44px */}
-      <div className="teams-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <button
-          className="teams-back-btn"
-          onClick={onBack}
-          title="Voltar"
-          aria-label="Voltar"
-          style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h2 className="teams-title" style={{ flex: 1, textAlign: 'center', margin: 0, fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <Users size={20} style={{ color: 'var(--primary-light)' }} />
-          <span>Equipes</span>
-        </h2>
-        {isAdmin ? (
-          <button
-            className="btn btn-primary teams-create-btn"
-            onClick={openCreateModal}
-            title="Nova Equipe"
-            aria-label="Nova Equipe"
-            style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-          >
+    <div className="teams-view lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Equipes"
+        onBack={onBack}
+        action={isAdmin && (
+          <button type="button" className="lv-btn lv-btn--accent lv-btn--icon" onClick={openCreateModal} title="Nova Equipe" aria-label="Nova Equipe">
             <Plus size={20} />
           </button>
-        ) : (
-          <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
         )}
-      </div>
+      />
 
       {/* Teams list */}
       {loading ? (
-        <div className="teams-list" style={{ marginTop: '16px' }}>
+        <div className="lv-section">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="shimmer team-card-shimmer" style={{ height: '72px', borderRadius: '12px', marginBottom: '12px' }} />
+            <div key={i} className="shimmer member-card-shimmer" />
           ))}
         </div>
       ) : teams.length === 0 ? (
-        <div className="empty-state" style={{ minHeight: '300px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '32px', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ fontSize: '3rem', marginBottom: '16px' }}>👥</div>
-          <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.15rem' }}>Nenhuma equipe cadastrada</div>
-          <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', maxWidth: '340px', margin: '6px auto 0' }}>
+        <div className="lv-card lv-empty">
+          <strong>Nenhuma equipe cadastrada</strong>
+          <span className="lv-muted">
             {isAdmin
               ? 'Crie equipes para organizar os músicos do ministério.'
               : 'Nenhuma equipe foi criada ainda.'}
-          </div>
+          </span>
           {isAdmin && (
-            <button className="btn btn-primary" style={{ marginTop: '20px', minHeight: '44px', padding: '12px 24px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }} onClick={openCreateModal}>
+            <button type="button" className="lv-btn lv-btn--accent" onClick={openCreateModal}>
               <Plus size={18} /> <span>Criar primeira equipe</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="teams-list" style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <ul className="lv-list">
           {teams.map((team) => {
             const extra = team.memberIds.length - 4;
             return (
-              <div key={team.id} className="team-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)', minHeight: '64px' }}>
-                <div className="team-card-icon" style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--primary-surface)', color: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Users size={22} />
-                </div>
-                <div className="team-card-info" style={{ flex: 1, minWidth: 0 }}>
-                  <div className="team-card-name" style={{ fontWeight: 700, fontSize: '1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team.name}</div>
-                  {team.description && (
-                    <div className="team-card-desc" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{team.description}</div>
-                  )}
-                  <div className="team-card-members" style={{ marginTop: '6px' }}>
-                    {team.memberIds.length === 0 ? (
-                      <span className="team-no-members" style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>Sem integrantes</span>
-                    ) : (
-                      <>
-                        <div className="team-member-avatars">
-                          {team.memberIds.slice(0, 4).map((mId, idx) => (
-                            <div
-                              key={mId}
-                              className="team-member-avatar"
-                              style={{ zIndex: 4 - idx }}
-                              title={getMemberName(mId)}
-                            >
-                              {getInitials(getMemberName(mId))}
-                            </div>
-                          ))}
-                          {extra > 0 && (
-                            <div className="team-member-avatar more">+{extra}</div>
-                          )}
-                        </div>
-                        <span className="team-member-count" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginLeft: '8px' }}>
-                          {team.memberIds.length} integrante{team.memberIds.length !== 1 ? 's' : ''}
-                        </span>
-                      </>
-                    )}
+              <li key={team.id}>
+                <div className="lv-row">
+                  <span className="ministry-row-icon" aria-hidden="true">
+                    <Users size={20} />
+                  </span>
+                  <div className="lv-row__text">
+                    <div className="lv-row__title">{team.name}</div>
+                    {team.description && <div className="lv-row__meta">{team.description}</div>}
+                    <div className="team-card-members">
+                      {team.memberIds.length === 0 ? (
+                        <span className="lv-row__meta">Sem integrantes</span>
+                      ) : (
+                        <>
+                          <div className="team-member-avatars">
+                            {team.memberIds.slice(0, 4).map((mId, idx) => (
+                              <div
+                                key={mId}
+                                className="team-member-avatar"
+                                style={{ zIndex: 4 - idx }}
+                                title={getMemberName(mId)}
+                              >
+                                {getInitials(getMemberName(mId))}
+                              </div>
+                            ))}
+                            {extra > 0 && (
+                              <div className="team-member-avatar more">+{extra}</div>
+                            )}
+                          </div>
+                          <span className="lv-row__meta">
+                            {team.memberIds.length} integrante{team.memberIds.length !== 1 ? 's' : ''}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {isAdmin && (
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <button
-                      className="member-menu-btn"
-                      onClick={() => setOpenMenuId(openMenuId === team.id ? null : team.id)}
-                      title="Opções"
-                      style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
-                    >
-                      <MoreVertical size={18} />
-                    </button>
-                    {openMenuId === team.id && (
-                      <div className="member-menu-dropdown" style={{ right: 0, top: '100%', minWidth: '140px', zIndex: 20 }}>
-                        <button
-                          className="member-menu-item"
-                          onClick={() => openEditModal(team)}
-                          style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <Edit2 size={16} />
-                          <span>Editar</span>
-                        </button>
-                        <button
-                          className="member-menu-item danger"
-                          onClick={() => { setDeletingTeam(team); setOpenMenuId(null); }}
-                          style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <Trash2 size={16} />
-                          <span>Excluir</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                  {isAdmin && (
+                    <div className="ministry-row-actions">
+                      <button
+                        type="button"
+                        className="lv-btn lv-btn--icon lv-btn--ghost"
+                        onClick={() => setOpenMenuId(openMenuId === team.id ? null : team.id)}
+                        title="Opções"
+                      >
+                        <MoreVertical size={18} />
+                      </button>
+                      {openMenuId === team.id && (
+                        <div className="member-menu-dropdown">
+                          <button type="button" className="member-menu-item" onClick={() => openEditModal(team)}>
+                            <Edit2 size={16} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="member-menu-item danger"
+                            onClick={() => { setDeletingTeam(team); setOpenMenuId(null); }}
+                          >
+                            <Trash2 size={16} />
+                            <span>Excluir</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* ── MODAL: Create / Edit team ── */}

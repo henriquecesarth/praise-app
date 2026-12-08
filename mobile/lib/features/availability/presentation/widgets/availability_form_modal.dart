@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../domain/availability.dart';
 import '../controllers/availability_providers.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Modal bottom sheet form for creating or editing an availability period.
 class AvailabilityFormModal extends ConsumerStatefulWidget {
@@ -230,7 +231,7 @@ class _AvailabilityFormModalState extends ConsumerState<AvailabilityFormModal> {
         constraints: const BoxConstraints(maxWidth: 600),
         child: Material(
           color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(AppShape.sheet)),
           child: Padding(
             padding: EdgeInsets.only(
               left: 20,

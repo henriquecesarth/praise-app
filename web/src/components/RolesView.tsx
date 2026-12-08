@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { MinistrySubHeader } from './MinistrySubHeader';
 import { FloatingInput } from './ui/FloatingInput';
 import { useRepertoireDialog } from './useRepertoireDialog';
 import {
-  Plus, MoreVertical, Edit2, Trash2, Shield, ChevronLeft, Check,
+  Plus, MoreVertical, Edit2, Trash2, ChevronLeft, Check,
 } from 'lucide-react';
 
 interface Role {
@@ -182,105 +183,86 @@ export function RolesView({ ministryId, isAdmin, onBack, showToast, onModalState
   };
 
   return (
-    <div className="roles-view" style={{ paddingBottom: 'max(24px, var(--safe-area-bottom))' }}>
-      {/* Header com Touch Targets 44x44px */}
-      <div className="roles-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <button
-          className="roles-back-btn"
-          onClick={onBack}
-          title="Voltar"
-          aria-label="Voltar"
-          style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-        >
-          <ChevronLeft size={22} />
-        </button>
-        <h2 className="roles-title" style={{ flex: 1, textAlign: 'center', margin: 0, fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <Shield size={20} style={{ color: 'var(--primary-light)' }} />
-          <span>Funções</span>
-        </h2>
-        {isAdmin ? (
-          <button
-            className="btn btn-primary roles-create-btn"
-            onClick={openCreateModal}
-            title="Nova Função"
-            aria-label="Nova Função"
-            style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', padding: 0 }}
-          >
+    <div className="roles-view lv-page lv-page--narrow ministry-screen">
+      <MinistrySubHeader
+        title="Funções"
+        onBack={onBack}
+        action={isAdmin && (
+          <button type="button" className="lv-btn lv-btn--accent lv-btn--icon" onClick={openCreateModal} title="Nova Função" aria-label="Nova Função">
             <Plus size={20} />
           </button>
-        ) : (
-          <div style={{ width: '44px', height: '44px', flexShrink: 0 }} />
         )}
-      </div>
+      />
 
       {/* Role List */}
       {loading ? (
-        <div className="roles-grid" style={{ marginTop: '16px' }}>
+        <div className="lv-section">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="shimmer role-card-shimmer" style={{ height: '72px', borderRadius: '12px', marginBottom: '12px' }} />
+            <div key={i} className="shimmer member-card-shimmer" />
           ))}
         </div>
       ) : roles.length === 0 ? (
-        <div className="empty-state" style={{ minHeight: '300px', marginTop: '16px', background: 'var(--surface-color)', borderRadius: 'var(--border-radius-lg)', padding: '32px', textAlign: 'center' }}>
-          <div className="empty-icon" style={{ fontSize: '3rem', marginBottom: '16px' }}>🛡️</div>
-          <div className="empty-title" style={{ fontWeight: 700, fontSize: '1.15rem' }}>Nenhuma função cadastrada</div>
-          <div className="empty-desc" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '6px', maxWidth: '340px', margin: '6px auto 0' }}>
+        <div className="lv-card lv-empty">
+          <strong>Nenhuma função cadastrada</strong>
+          <span className="lv-muted">
             {isAdmin
               ? 'Crie funções para mapear os instrumentos e papéis do seu ministério.'
               : 'Nenhuma função foi cadastrada ainda.'}
-          </div>
+          </span>
           {isAdmin && (
-            <button className="btn btn-primary" style={{ marginTop: '20px', minHeight: '44px', padding: '12px 24px', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }} onClick={openCreateModal}>
+            <button type="button" className="lv-btn lv-btn--accent" onClick={openCreateModal}>
               <Plus size={18} /> <span>Criar primeira função</span>
             </button>
           )}
         </div>
       ) : (
-        <div className="roles-grid" style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '12px' }}>
+        <ul className="lv-list">
           {roles.map((role) => (
-            <div key={role.id} className="role-card" style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderRadius: '12px', background: 'var(--surface-color)', border: '1px solid var(--border-color)', minHeight: '64px' }}>
-              <div className="role-card-icon" style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'var(--primary-surface)', fontSize: '1.3rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{role.icon}</div>
-              <div className="role-card-info" style={{ flex: 1, minWidth: 0 }}>
-                <div className="role-card-name" style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'flex-start', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
-                  <span style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>{role.name}</span>
-                  {role.isDefault && <span className="role-default-badge" style={{ fontSize: '0.72rem', padding: '2px 6px', borderRadius: '4px', background: 'var(--primary-surface)', color: 'var(--primary-light)', fontWeight: 700 }}>Padrão</span>}
+            <li key={role.id}>
+              <div className="lv-row">
+                <span className="ministry-row-icon" aria-hidden="true">{role.icon}</span>
+                <div className="lv-row__text">
+                  <div className="lv-row__title">
+                    <span>{role.name}</span>
+                    {role.isDefault && <span className="lv-chip">Padrão</span>}
+                  </div>
                 </div>
-              </div>
 
-              {isAdmin && (
-                <div style={{ position: 'relative', flexShrink: 0 }}>
-                  <button
-                    className="member-menu-btn"
-                    onClick={() => setOpenMenuId(openMenuId === role.id ? null : role.id)}
-                    title="Opções"
-                    style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
-                  >
-                    <MoreVertical size={18} />
-                  </button>
-                  {openMenuId === role.id && (
-                    <div className="member-menu-dropdown" style={{ right: 0, top: '100%', minWidth: '140px', zIndex: 20 }}>
-                      <button className="member-menu-item" onClick={() => openEditModal(role)} style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Edit2 size={16} />
-                        <span>Editar</span>
-                      </button>
-                      <button
-                        className="member-menu-item danger"
-                        onClick={() => {
-                          setDeletingRole(role);
-                          setOpenMenuId(null);
-                        }}
-                        style={{ minHeight: '44px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                      >
-                        <Trash2 size={16} />
-                        <span>Excluir</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+                {isAdmin && (
+                  <div className="ministry-row-actions">
+                    <button
+                      type="button"
+                      className="lv-btn lv-btn--icon lv-btn--ghost"
+                      onClick={() => setOpenMenuId(openMenuId === role.id ? null : role.id)}
+                      title="Opções"
+                    >
+                      <MoreVertical size={18} />
+                    </button>
+                    {openMenuId === role.id && (
+                      <div className="member-menu-dropdown">
+                        <button type="button" className="member-menu-item" onClick={() => openEditModal(role)}>
+                          <Edit2 size={16} />
+                          <span>Editar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="member-menu-item danger"
+                          onClick={() => {
+                            setDeletingRole(role);
+                            setOpenMenuId(null);
+                          }}
+                        >
+                          <Trash2 size={16} />
+                          <span>Excluir</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {/* ── MODAL: Create / Edit Role ── */}

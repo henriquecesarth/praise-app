@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/availability.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Card displaying a single availability period with edit and delete actions.
 ///
@@ -26,12 +27,8 @@ class AvailabilityCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 6.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: 0.25),
-        ),
-      ),
+      color: SerenoTones.of(context).card,
+      shape: serenoCardShape,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -46,7 +43,7 @@ class AvailabilityCard extends StatelessWidget {
                       : Icons.access_time_outlined,
                   size: 20,
                   color: isPast
-                      ? theme.colorScheme.onSurface.withValues(alpha: 0.4)
+                      ? SerenoTones.of(context).muted
                       : theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
@@ -86,7 +83,7 @@ class AvailabilityCard extends StatelessWidget {
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: isPast
-                    ? theme.colorScheme.onSurface.withValues(alpha: 0.6)
+                    ? SerenoTones.of(context).muted
                     : null,
               ),
             ),
@@ -101,7 +98,7 @@ class AvailabilityCard extends StatelessWidget {
                   Icon(
                     Icons.notes_outlined,
                     size: 16,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: SerenoTones.of(context).muted,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -137,7 +134,7 @@ class AvailabilityCard extends StatelessWidget {
         child: Text(
           'Encerrada',
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            color: SerenoTones.of(context).muted,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -145,19 +142,16 @@ class AvailabilityCard extends StatelessWidget {
     }
 
     if (isCurrent) {
-      final isDark = theme.brightness == Brightness.dark;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: isDark
-              ? Colors.amber.withValues(alpha: 0.22)
-              : Colors.amber.shade100,
+          color: SerenoTones.of(context).pendingContainer,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           'Em andamento',
           style: theme.textTheme.labelSmall?.copyWith(
-            color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
+            color: SerenoTones.of(context).onPendingContainer,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -167,13 +161,13 @@ class AvailabilityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+        color: SerenoTones.of(context).successContainer,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         'Agendada',
         style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.primary,
+          color: SerenoTones.of(context).onSuccessContainer,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -1,5 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import '../../domain/consolidated_availability.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Card widget rendering a single consolidated availability item.
 ///
@@ -24,7 +26,6 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final isCurrent = item.isCurrent();
     final isPast = item.isPast();
 
@@ -33,24 +34,18 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
         : (isPast ? 'Encerrado' : 'Agendado');
 
     final statusColor = isCurrent
-        ? Colors.amber.shade800
+        ? SerenoTones.of(context).accentText
         : (isPast
-            ? theme.colorScheme.onSurface.withValues(alpha: 0.5)
+            ? SerenoTones.of(context).muted
             : theme.colorScheme.primary);
 
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4.0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isCurrent
-              ? Colors.amber.withValues(alpha: 0.4)
-              : theme.dividerColor.withValues(alpha: 0.15),
-        ),
-      ),
+      color: SerenoTones.of(context).card,
+      shape: serenoCardShape,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppShape.list),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -61,19 +56,7 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: theme.colorScheme.primary
-                        .withValues(alpha: isDark ? 0.25 : 0.12),
-                    child: Text(
-                      _getInitials(item.memberName),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ),
+                  SerenoInitials(_getInitials(item.memberName), radius: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -128,7 +111,7 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
                   Icon(
                     Icons.event_outlined,
                     size: 16,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                    color: SerenoTones.of(context).muted,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -149,16 +132,18 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
                   Icon(
                     Icons.lock_outline,
                     size: 14,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                    color: SerenoTones.of(context).muted,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Motivo confidencial • Privacidade protegida',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 11,
-                      color:
-                          theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                      fontStyle: FontStyle.italic,
+                  Expanded(
+                    child: Text(
+                      'Motivo confidencial • Privacidade protegida',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color:
+                            SerenoTones.of(context).muted,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
                 ],
