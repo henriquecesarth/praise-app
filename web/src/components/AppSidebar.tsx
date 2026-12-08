@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Group, GroupRole } from '../types';
 import type { MainModuleType } from '../routing';
+import { localRehearsalPackagesEnabled } from '../config/features';
 import '../styles/app-nav.css';
 
 export type SidebarDestination = MainModuleType | 'packages';
@@ -41,7 +42,7 @@ const ITEMS: Array<{ id: SidebarDestination; label: string; icon: typeof Home; t
   { id: 'schedules', label: 'Escalas', icon: Calendar },
   { id: 'repertoire', label: 'Repertório', icon: Music },
   { id: 'cifrador', label: 'Cifras', icon: FilePenLine },
-  { id: 'vocal', label: 'Exercícios vocais', icon: AudioLines },
+  { id: 'vocal', label: 'Ensaio', icon: AudioLines },
   { id: 'packages', label: 'Pacotes de ensaio', icon: HardDrive, testId: 'sidebar-rehearsal-packages-btn' },
   { id: 'ministry', label: 'Ministério', icon: Building2 },
 ];
@@ -167,7 +168,7 @@ export function AppSidebar({
       )}
 
       <nav className="app-sidebar__nav" aria-label="Principal">
-        {ITEMS.map(({ id, label, icon: Icon, testId }) => (
+        {ITEMS.filter((item) => item.id !== 'packages' || localRehearsalPackagesEnabled()).map(({ id, label, icon: Icon, testId }) => (
           <button
             key={id}
             type="button"

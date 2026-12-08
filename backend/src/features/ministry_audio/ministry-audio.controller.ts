@@ -50,6 +50,10 @@ export class MinistryAudioController {
     res.json(await this.service.list(scope(req), parse(listSchema, req.query)));
   };
 
+  listSongs = async (req: AuthenticatedRequest, res: Response) => {
+    res.json(await this.service.listSongs(scope(req)));
+  };
+
   reserve = async (req: AuthenticatedRequest, res: Response) => {
     res.json(await this.service.reserve(scope(req), parse(selectUploadSchema(req.body), req.body)));
   };

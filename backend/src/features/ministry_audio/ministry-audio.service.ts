@@ -19,6 +19,7 @@ const SEARCH_BATCH_SIZE = 49;
 // Raw catalog rows one list request may examine (shown or not), so hidden records can never cause an unbounded scan.
 const LIST_SCAN_LIMIT = 150;
 const LIST_SKIP_BATCH = 30;
+const SONG_LIST_SCAN_LIMIT = 500;
 const searchText = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // The extension follows the codec of the persisted manifest stem (always PCM/`wav` today: v1 keys are unchanged).
@@ -370,6 +371,23 @@ export class MinistryAudioService {
     const page = await this.visibleBySong(scope, songId, versionId, parseSongCursor(input.cursor, binding), input.limit ?? 15);
     const nextCursor = page.next === null ? null : Buffer.from(JSON.stringify([page.next, binding])).toString('base64url');
     return { items: page.items, nextCursor };
+  }
+
+  /**
+   * Songs that have at least one multitrack a member can open. `versionId` is the version to open (null: no particular
+   * one) and `count` is what the song screen then shows: that version's recordings plus those of the whole song.
+   */
+  async listSongs(scope: AudioScope) {
+    const { songs, truncated } = await this.repository.listLinked(scope, SONG_LIST_SCAN_LIMIT);
+    const items = songs.flatMap(({ songId, title, artist, recordings }) => {
+      const shown = recordings.filter((record) => isVisibleManifest(record.manifest));
+      if (!shown.length) return [];
+      const whole = shown.filter((record) => record.versionId == null).length;
+      const versionId = whole ? null : shown[0]!.versionId!;
+      const count = whole || shown.filter((record) => record.versionId === versionId).length;
+      return [{ songId, versionId, title, artist, count }];
+    }).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { numeric: true }) || a.songId.localeCompare(b.songId));
+    return { items, truncated };
   }
 
   async songLink(scope: AudioScope, id: string) {

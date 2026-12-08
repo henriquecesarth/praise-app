@@ -43,6 +43,15 @@ abstract class SongMultitrackSource {
   });
 }
 
+/// Songs of the ministry that have a multitrack, for the "Ensaio" tab.
+abstract class MultitrackSongsSource {
+  /// `GET /ministries/:ministryId/audio-library/songs`
+  Future<MultitrackSongList> listMultitrackSongs({
+    required String ministryId,
+    CancelToken? cancelToken,
+  });
+}
+
 /// [MinistryAudioRepository] over the shared [ApiClient].
 ///
 /// Context isolation: every call captures the authenticated session and the
@@ -60,7 +69,10 @@ abstract class SongMultitrackSource {
 /// while a provider is supplied fails closed. Without a provider only the
 /// ministry id is compared (the app wiring always supplies it).
 class HttpMinistryAudioRepository
-    implements MinistryAudioRepository, SongMultitrackSource {
+    implements
+        MinistryAudioRepository,
+        SongMultitrackSource,
+        MultitrackSongsSource {
   static const String contextChangedCode = 'AUDIO_CONTEXT_CHANGED';
 
   final ApiClient _apiClient;
@@ -146,6 +158,18 @@ class HttpMinistryAudioRepository
       parse: MinistryAudioPage.fromJson,
     );
   }
+
+  @override
+  Future<MultitrackSongList> listMultitrackSongs({
+    required String ministryId,
+    CancelToken? cancelToken,
+  }) =>
+      _guarded(
+        ministryId,
+        cancelToken,
+        path: '/songs',
+        parse: MultitrackSongList.fromJson,
+      );
 
   @override
   Future<MinistryAudioPlayback> getPlayback({

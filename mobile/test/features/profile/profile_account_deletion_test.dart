@@ -206,7 +206,7 @@ void main() {
       registerThirdPartyLicenses();
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       final tile = find.text('Licenças de terceiros');
@@ -236,7 +236,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Perfil tab (index 3)
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
@@ -257,7 +257,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Perfil tab
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
@@ -293,7 +293,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Perfil tab
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(

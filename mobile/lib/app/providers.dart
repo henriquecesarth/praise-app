@@ -13,6 +13,7 @@ import '../features/ministry_audio/data/ministry_audio_download_manager.dart';
 import '../features/ministry_audio/data/ministry_audio_player_port.dart';
 import '../features/ministry_audio/presentation/controllers/ministry_audio_library_controller.dart';
 import '../features/ministry_audio/presentation/controllers/ministry_audio_playback_controller.dart';
+import '../features/ministry_audio/domain/ministry_audio_models.dart';
 import '../features/ministry_audio/data/ministry_audio_repository.dart';
 import '../features/ministry_audio/data/ministry_audio_storage_info.dart';
 import '../features/ministry_audio/data/ministry_audio_transfer_policy.dart';
@@ -190,6 +191,7 @@ void resetAuthenticatedFeatures(
   container.invalidate(ministryAudioLibraryControllerProvider);
   container.invalidate(ministryAudioRepositoryProvider);
   container.invalidate(songMultitrackSourceProvider);
+  container.invalidate(multitrackSongsSourceProvider);
   container.invalidate(ministryAudioCacheProvider);
   container.invalidate(ministryAudioDownloadManagerProvider);
 
@@ -545,6 +547,22 @@ final ministryAudioRepositoryProvider = Provider<MinistryAudioRepository>(
 /// The same repository, seen as the source of a song's multitracks.
 final songMultitrackSourceProvider = Provider<SongMultitrackSource>(
   _ministryAudioRepository,
+);
+
+final multitrackSongsSourceProvider = Provider<MultitrackSongsSource>(
+  _ministryAudioRepository,
+);
+
+final ministryMultitrackSongsProvider = FutureProvider.autoDispose
+    .family<MultitrackSongList, String>((ref, ministryId) => ref
+        .watch(multitrackSongsSourceProvider)
+        .listMultitrackSongs(ministryId: ministryId));
+
+/// Local `.louvaio-rehearsal.zip` packages are discontinued: members rehearse
+/// with the multitracks the admin imports. The code stays behind this flag
+/// (`--dart-define=LOCAL_REHEARSAL_PACKAGES=true`); imported files are kept.
+final localRehearsalPackagesEnabledProvider = Provider<bool>(
+  (ref) => const bool.fromEnvironment('LOCAL_REHEARSAL_PACKAGES'),
 );
 
 HttpMinistryAudioRepository _ministryAudioRepository(Ref ref) {

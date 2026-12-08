@@ -173,3 +173,6 @@ body:has(.rehearsal-mini) .song-detail-layout { padding-bottom: 110px; }
 }
 
 .rehearsal-desktop { margin-top: 0; }
+
+/* The multitrack buttons sit between two groups of cards. */
+.song-detail-container [data-testid='song-multitrack'] { margin-block: 20px; }

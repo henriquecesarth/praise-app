@@ -63,6 +63,11 @@ GoRouter createRouter(Ref ref) {
         return null;
       }
 
+      if (loc == '/rehearsal-packages' &&
+          !ref.read(localRehearsalPackagesEnabledProvider)) {
+        return '/';
+      }
+
       // Authenticated users can access the vocal and offline rehearsal modules offline or online.
       if (loc == '/vocal' || loc == '/rehearsal-packages') return null;
 

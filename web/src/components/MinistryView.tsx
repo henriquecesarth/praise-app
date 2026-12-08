@@ -15,6 +15,7 @@ import { ManualMemberAvailabilityModal } from './ManualMemberAvailabilityModal';
 import { WhatsAppFoundationView } from './WhatsAppFoundationView';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { localRehearsalPackagesEnabled } from '../config/features';
 import { MinistryAccountActions } from './MinistrySubHeader';
 import {
   Edit2, Check, X, UserPlus, Users, Shield, Tag,
@@ -637,7 +638,7 @@ export function MinistryView({
                 if (onNavigateToVocal) onNavigateToVocal();
                 else navigate('/exercicios-vocais');
               }, { 'aria-label': 'Abrir exercícios vocais' })}
-              {actionRow(<HardDrive size={20} />, 'Pacotes de ensaio locais', 'Importar e gerenciar pacotes .louvaio-rehearsal.zip offline', () => navigate('/pacotes-ensaio'), { 'aria-label': 'Abrir pacotes de ensaio locais', 'data-testid': 'navigate-rehearsal-packages-btn' })}
+              {localRehearsalPackagesEnabled() && actionRow(<HardDrive size={20} />, 'Pacotes de ensaio locais', 'Importar e gerenciar pacotes .louvaio-rehearsal.zip offline', () => navigate('/pacotes-ensaio'), { 'aria-label': 'Abrir pacotes de ensaio locais', 'data-testid': 'navigate-rehearsal-packages-btn' })}
             </>
           ))}
 

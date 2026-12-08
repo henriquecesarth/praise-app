@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Song, SongVersion, SmartChord, Classification, GroupRole } from '../types';
 import { api } from '../api';
+import { localRehearsalPackagesEnabled } from '../config/features';
 import { ChordPianoDiagramPanel } from './smart-chords/ChordPianoDiagram';
 import { lineNeighbours } from './smart-chords/lineNeighbours';
 import type { HarmonyNeighbours } from '../music/theory';
@@ -2183,7 +2184,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
       </div>
 
       {/* Áudio Local da Versão (T10) */}
-      {effectiveMinistryId && currentUserId && effectiveManager && effectiveSession && (
+      {localRehearsalPackagesEnabled() && effectiveMinistryId && currentUserId && effectiveManager && effectiveSession && (
         <section
           data-testid="song-version-rehearsal-audio-card"
           aria-label="Áudio local da versão"

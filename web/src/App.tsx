@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, isMinistryAudioLoopbackApi } from './api';
 import { bootstrapAuth } from './auth-bootstrap';
-import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
+import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, REHEARSAL_PATH, REHEARSAL_SONGS_PATH, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
 import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Group, GroupRole, MinistrySubscriptionSummary } from './types';
 import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
@@ -45,6 +45,8 @@ import { LicensesView } from './components/LicensesView';
 import { AccountDeletionView } from './components/AccountDeletionView';
 import { RestrictedBanner } from './components/RestrictedBanner';
 import { BottomNav } from './components/BottomNav';
+import RehearsalHubView from './components/RehearsalHubView';
+import { localRehearsalPackagesEnabled } from './config/features';
 import { AppSidebar } from './components/AppSidebar';
 import { InstallPWAPrompt } from './components/InstallPWAPrompt';
 import { Header } from './components/Header';
@@ -85,7 +87,12 @@ export default function App() {
   const mainModule = routeState.module;
   const ministryAudioEnabled = MinistryAudioLibraryView !== null && isMinistryAudioLoopbackApi();
   const ministryAudioRoute = mainModule === 'ministry' && routeState.ministrySection === MINISTRY_AUDIO_LIBRARY_SECTION;
-  const routeRedirect = ministryAudioRoute && !ministryAudioEnabled ? MODULE_PATHS.ministry : routeState.redirectTo;
+  // Without the audio library "Ensaio" is the vocal player alone.
+  const rehearsalPath = ministryAudioEnabled ? REHEARSAL_PATH : MODULE_PATHS.vocal;
+  const routeRedirect = ministryAudioRoute && !ministryAudioEnabled ? MODULE_PATHS.ministry
+    : routeState.rehearsalView && !ministryAudioEnabled ? MODULE_PATHS.vocal
+    : routeState.isRehearsalPackages && !localRehearsalPackagesEnabled() ? MODULE_PATHS.dashboard
+    : routeState.redirectTo;
 
   const rehearsalManager = React.useMemo(() => getDefaultRehearsalPackageLibraryManager(), []);
   const rehearsalSession = React.useMemo(() => getDefaultGlobalRehearsalAudioSessionController(), []);
@@ -224,7 +231,7 @@ export default function App() {
   const subscriptionRequestRef = useRef<number>(0);
   const isLocalOnlyRouteRef = useRef<boolean>(false);
   const pendingMetaRef = useRef<string | null>(null);
-  isLocalOnlyRouteRef.current = Boolean(routeState.isRehearsalPackages || routeState.module === 'vocal');
+  isLocalOnlyRouteRef.current = Boolean(routeState.isRehearsalPackages || (routeState.module === 'vocal' && !routeState.rehearsalView));
   const searchTimeoutRef = useRef<number | null>(null);
   const fetchedScheduleContextRef = useRef<string | null>(null);
 
@@ -247,7 +254,7 @@ export default function App() {
     if (module !== 'cifrador') {
       setSelectedSmartChordId(null);
     }
-    navigate(MODULE_PATHS[module]);
+    navigate(module === 'vocal' ? rehearsalPath : MODULE_PATHS[module]);
   };
 
   // Redirecionar rotas legadas do módulo independente de Liturgias para Escalas
@@ -331,7 +338,7 @@ export default function App() {
   }, [activeGroup, routeState.fromScheduleId, schedules, loadingSchedules]);
 
   // Counts and classifications skipped on a local-only route are fetched on leaving it.
-  const isLocalOnlyRoute = Boolean(routeState.isRehearsalPackages || routeState.module === 'vocal');
+  const isLocalOnlyRoute = Boolean(routeState.isRehearsalPackages || (routeState.module === 'vocal' && !routeState.rehearsalView));
   useEffect(() => {
     if (isLocalOnlyRoute || !activeGroup || pendingMetaRef.current !== activeGroup.id) return;
     pendingMetaRef.current = null;
@@ -1202,7 +1209,7 @@ export default function App() {
     );
   }
 
-  if (routeState.isRehearsalPackages) {
+  if (routeState.isRehearsalPackages && localRehearsalPackagesEnabled()) {
     return (
       <>
         <GlobalRehearsalAudioMiniPlayer
@@ -1236,7 +1243,8 @@ export default function App() {
       if (!allowContextChange()) return;
       clearDetailSelection();
       setActiveGroup(group);
-      if (!ministryAudioRoute) navigate(MODULE_PATHS[mainModule]);
+      // The "Ensaio" tab stays where it is: its list follows the ministry.
+      if (!ministryAudioRoute && !routeState.rehearsalView) navigate(MODULE_PATHS[mainModule]);
     },
     onCreateGroup: () => setShowCreateGroupModal(true),
     onJoinGroup: () => setShowJoinModal(true),
@@ -1316,7 +1324,19 @@ export default function App() {
         {/* View contents wrapper */}
         <div className="app-container" style={{ flex: 1, maxWidth: 'none', margin: 0 }}>
           {/* Needs no ministry: it keeps working offline in a session the API already validated. */}
-          {isVocal && <VocalExercisePlayer headerActions={headerActions} />}
+          {isVocal && !routeState.rehearsalView && <VocalExercisePlayer headerActions={headerActions} />}
+          {routeState.rehearsalView && ministryAudioEnabled && (
+            <RehearsalHubView
+              view={routeState.rehearsalView}
+              ministryId={activeGroup?.id ?? null}
+              ministryName={activeGroup?.name ?? null}
+              headerActions={headerActions}
+              onOpenExercises={() => navigate(MODULE_PATHS.vocal)}
+              onOpenSongs={() => navigate(REHEARSAL_SONGS_PATH)}
+              onOpenSong={(song) => navigate(pathForSong(song.songId, { versionId: song.versionId ?? undefined }))}
+              onBack={() => navigate(REHEARSAL_PATH)}
+            />
+          )}
           {detailLoading && (routeState.songId || routeState.folderId || routeState.scheduleId) && (
             <div className="detail-state-overlay" role="status" aria-live="polite">
               <div className="shimmer detail-loading-line" />
@@ -1448,7 +1468,7 @@ export default function App() {
                     setSelectedSchedule(null);
                     setMainModule('schedules');
                   }}
-                  onNavigateToVocal={() => setMainModule('vocal')}
+                  onNavigateToVocal={() => navigate(MODULE_PATHS.vocal)}
                   onSelectSchedule={(schedule) => {
                     setSelectedSchedule(schedule);
                     navigate(pathForSchedule(schedule.id));
@@ -1707,8 +1727,8 @@ export default function App() {
                   onTeamModalStateChange={setIsTeamModalOpen}
                   section={routeState.ministrySection}
                   onNavigateSection={(section) => navigate(section ? `/ministerio/${section}` : '/ministerio')}
-                  onNavigateToVocal={() => setMainModule('vocal')}
-                  onNavigateToMinistryAudio={ministryAudioEnabled ? () => navigate(MINISTRY_AUDIO_LIBRARY_PATH) : undefined}
+                  onNavigateToVocal={() => navigate(MODULE_PATHS.vocal)}
+                  onNavigateToMinistryAudio={ministryAudioEnabled && userRole === 'admin' ? () => navigate(MINISTRY_AUDIO_LIBRARY_PATH) : undefined}
                 />
                 </MinistryAccountActions.Provider>
               )}

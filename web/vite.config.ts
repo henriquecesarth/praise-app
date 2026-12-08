@@ -14,8 +14,10 @@ const experimentalMp3 = (process.env.VITE_EXPERIMENTAL_MP3_COMPRESSION ?? loadEn
 // Browser stem separation is discontinued: off unless asked for. Also a literal, so a build without the flag ships neither
 // the separation screen nor its Worker. Vitest has its own config and sets the variable per test.
 const localSeparation = (process.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION ?? loadEnv(mode, process.cwd(), 'VITE_').VITE_MINISTRY_AUDIO_LOCAL_SEPARATION) === 'true' ? 'true' : 'false';
+// Local rehearsal packages are off in the product; the test-mode build that the e2e specs run against keeps them.
+const localRehearsalPackages = process.env.VITE_LOCAL_REHEARSAL_PACKAGES ?? (mode === 'test' ? '1' : '0');
 return {
-define: { 'import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION': JSON.stringify(localSeparation),'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(experimentalMp3),'globalThis.__LOUVAIO_VERIFIED_API__': JSON.stringify(['preview','production'].includes(process.env.VERCEL_ENV || '') ? process.env.VITE_API_URL : ''), 'globalThis.__LOUVAIO_BUILD_ENV__': JSON.stringify(process.env.VERCEL_ENV || 'local') },
+define: { 'import.meta.env.VITE_LOCAL_REHEARSAL_PACKAGES': JSON.stringify(localRehearsalPackages), 'import.meta.env.VITE_MINISTRY_AUDIO_LOCAL_SEPARATION': JSON.stringify(localSeparation),'import.meta.env.VITE_EXPERIMENTAL_MP3_COMPRESSION': JSON.stringify(experimentalMp3),'globalThis.__LOUVAIO_VERIFIED_API__': JSON.stringify(['preview','production'].includes(process.env.VERCEL_ENV || '') ? process.env.VITE_API_URL : ''), 'globalThis.__LOUVAIO_BUILD_ENV__': JSON.stringify(process.env.VERCEL_ENV || 'local') },
   plugins: [
     react(),
     tailwindcss(),

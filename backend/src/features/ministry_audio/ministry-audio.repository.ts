@@ -90,6 +90,37 @@ export class MinistryAudioRepository {
     }, { readOnly: true });
   }
 
+  /**
+   * Published recordings linked to a song, with those songs. Member-level and bounded by `limit` recordings. A link to a
+   * version the song no longer has, or to a song outside the ministry, is left out: the song screen would not show it.
+   */
+  async listLinked(scope: AudioScope, limit: number) {
+    return db.runTransaction(async (transaction) => {
+      await this.authorize(scope, false, transaction);
+      const snapshot = await transaction.get(this.recordings(scope.ministryId).where('status', '==', 'published').limit(limit));
+      // An inconsistent row is left out, as in the library listing, instead of failing the whole answer.
+      const records = snapshot.docs
+        .filter((doc) => doc.data().ministryId === scope.ministryId && doc.data().id === doc.id)
+        .map((doc) => doc.data() as AudioRecording)
+        .filter((record) => record.songId !== undefined);
+      const ids = [...new Set(records.map((record) => record.songId!))];
+      const songs = ids.length ? await transaction.getAll(...ids.map((id) => db.collection('songs').doc(id))) : [];
+      const linked = songs.flatMap((song) => {
+        const data = song.data();
+        if (!data || data.ministry_id !== scope.ministryId) return [];
+        const artist = typeof data.artist === 'string' ? data.artist : data.artist?.name;
+        const versions = { id: song.id, original_key: data.original_key, versions: data.versions };
+        // In the song's own version order, so the first one is the version the song screen opens first.
+        const order: string[] = Array.isArray(data.versions) ? data.versions.map((version: { id?: string }) => version?.id ?? '') : [];
+        const recordings = records.filter((record) => record.songId === song.id &&
+          (record.versionId == null || normalizeRequestedVersionId(versions, record.versionId) === record.versionId))
+          .sort((a, b) => order.indexOf(a.versionId ?? '') - order.indexOf(b.versionId ?? ''));
+        return [{ songId: song.id, title: String(data.title ?? ''), artist: String(artist ?? ''), recordings }];
+      });
+      return { songs: linked, truncated: snapshot.size === limit };
+    }, { readOnly: true });
+  }
+
   /** Admin change of a published recording's link; the song is validated in the same transaction. */
   async setSongLink(scope: AudioScope, id: string, link: SongLinkInput | null) {
     const ref = this.recordings(scope.ministryId).doc(id);

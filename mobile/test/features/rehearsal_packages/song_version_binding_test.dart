@@ -1087,6 +1087,7 @@ void main() {
       return ProviderScope(
         key: scopeKey,
         overrides: [
+          localRehearsalPackagesEnabledProvider.overrideWithValue(true),
           appEnvironmentProvider.overrideWithValue(
             const AppEnvironment(
               env: AppEnv.development,
@@ -1508,6 +1509,7 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
+            localRehearsalPackagesEnabledProvider.overrideWithValue(true),
             appEnvironmentProvider.overrideWithValue(
               const AppEnvironment(
                 env: AppEnv.development,

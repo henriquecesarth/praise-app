@@ -158,3 +158,17 @@ export interface MinistryAudioPlayback {
   expiresAt: number;
   transfer?: 'direct';
 }
+
+export interface MinistryAudioSongSummary {
+  songId: string;
+  /** Null when a multitrack covers the whole song. */
+  versionId: string | null;
+  title: string;
+  artist: string;
+  count: number;
+}
+
+export interface MinistryAudioSongList {
+  items: MinistryAudioSongSummary[];
+  truncated: boolean;
+}

@@ -340,7 +340,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Go to Perfil tab (index 3)
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       final teamsTileFinder = find.byKey(const ValueKey('profile_teams_tile'));
@@ -361,7 +361,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('profile_teams_tile')), findsNothing);

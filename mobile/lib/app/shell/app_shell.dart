@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/availability/presentation/views/my_availability_screen.dart';
 import '../../features/availability/presentation/views/admin_availability_screen.dart';
 import '../../features/dashboard/presentation/dashboard_view.dart';
+import '../../features/ministry_audio/presentation/views/rehearsal_hub_screen.dart';
 import '../../features/ministry_context/domain/ministry.dart';
 import '../../features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../features/ministry_context/presentation/widgets/ministry_switcher_sheet.dart';
@@ -237,7 +238,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final userName = ref.watch(authNotifierProvider).user?.name ?? '';
     final profileButton = IconButton(
       key: const ValueKey('dashboard_profile_button'),
-      tooltip: 'Perfil',
+      tooltip: 'Ministério',
       onPressed: () => goTo(4),
       icon: SerenoAvatar(name: userName),
     );
@@ -261,7 +262,15 @@ class _AppShellState extends ConsumerState<AppShell> {
         ministryId: selectedMinistry?.id,
         headerActions: [notificationsButton],
       ),
-      const VocalPlayerScreen(),
+      // Without the audio library "Ensaio" is the vocal player alone.
+      if (ref.watch(ministryAudioLibraryEnabledProvider) &&
+          selectedMinistry != null)
+        RehearsalHubScreen(
+          key: ValueKey('rehearsal_hub_${selectedMinistry.id}'),
+          ministryId: selectedMinistry.id,
+        )
+      else
+        const VocalPlayerScreen(),
       _ProfileView(
         selectedMinistry: selectedMinistry,
         hasMultipleMinistries: availableMinistries.length > 1,
@@ -444,7 +453,7 @@ const _destinations = [
   (icon: Icons.calendar_today_outlined, label: 'Escalas'),
   (icon: Icons.music_note_outlined, label: 'Repertório'),
   (icon: Icons.equalizer, label: 'Ensaio'),
-  (icon: Icons.person_outline, label: 'Perfil'),
+  (icon: Icons.church_outlined, label: 'Ministério'),
 ];
 
 /// Profile tab displaying authoritative identity, current ministry context, and logout.
@@ -703,6 +712,7 @@ class _ProfileView extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => GoRouter.of(context).push('/vocal'),
             ),
+            if (ref.watch(localRehearsalPackagesEnabledProvider))
             ListTile(
               key: const ValueKey('profile_rehearsal_packages_tile'),
               contentPadding: _tilePadding,

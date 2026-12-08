@@ -15,6 +15,8 @@ export interface AppRouteState {
   isAccountDeletion?: boolean;
   isLicenses?: boolean;
   isRehearsalPackages?: boolean;
+  /** The "Ensaio" tab: its two choices, or the songs with multitrack. Absent on the vocal player itself. */
+  rehearsalView?: 'hub' | 'songs';
   isKnown: boolean;
 }
 
@@ -30,6 +32,9 @@ export const MODULE_PATHS: Record<MainModuleType, string> = {
   ministry: '/ministerio',
   vocal: '/exercicios-vocais',
 };
+
+export const REHEARSAL_PATH = '/ensaio';
+export const REHEARSAL_SONGS_PATH = '/ensaio/multitracks';
 
 export const MINISTRY_AUDIO_LIBRARY_SECTION = 'biblioteca-audio';
 export const MINISTRY_AUDIO_LIBRARY_PATH = `/ministerio/${MINISTRY_AUDIO_LIBRARY_SECTION}`;
@@ -59,6 +64,8 @@ export function parseAppRoute(pathname: string, search: string = ''): AppRouteSt
     return { module: 'schedules', redirectTo: '/escalas', isKnown: true };
   }
   if (normalized === '/exercicios-vocais') return { module: 'vocal', isKnown: true };
+  if (normalized === REHEARSAL_PATH) return { module: 'vocal', rehearsalView: 'hub', isKnown: true };
+  if (normalized === REHEARSAL_SONGS_PATH) return { module: 'vocal', rehearsalView: 'songs', isKnown: true };
   if (normalized === '/pacotes-ensaio') return { module: 'dashboard', isRehearsalPackages: true, isKnown: true };
   if (normalized === '/privacidade') return { module: 'dashboard', isPrivacy: true, isKnown: true };
   if (normalized === '/exclusao-conta') return { module: 'dashboard', isAccountDeletion: true, isKnown: true };

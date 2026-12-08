@@ -398,7 +398,7 @@ void main() {
       expect(find.text('Escalas'), findsOneWidget);
       expect(find.text('Repertório'), findsOneWidget);
       expect(find.text('Ensaio'), findsOneWidget);
-      expect(find.text('Perfil'), findsOneWidget);
+      expect(find.text('Ministério'), findsOneWidget);
 
       // Home shows greeting and selected ministry
       expect(find.textContaining(', Membro'), findsOneWidget);
@@ -560,7 +560,7 @@ void main() {
       testWidgets('botão de ministérios do Perfil com $count ministério(s)',
           (tester) async {
         await pumpShell(tester, ministries);
-        await openTab(tester, 'Perfil');
+        await openTab(tester, 'Ministério');
 
         final button = find.byKey(const ValueKey('profile_ministries_button'));
         await tester.ensureVisible(button);
@@ -718,7 +718,7 @@ void main() {
       expect(find.byType(RepertoireView), findsOneWidget);
 
       // Navigate to Perfil tab
-      await tester.tap(find.text('Perfil'));
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       // O. Profile displays authoritative identity and context

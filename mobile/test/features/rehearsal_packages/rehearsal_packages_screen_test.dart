@@ -368,6 +368,7 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        localRehearsalPackagesEnabledProvider.overrideWithValue(true),
         authNotifierProvider.overrideWith((ref) => authNotifier),
         rehearsalPackageSafPortProvider.overrideWithValue(safPort),
         rehearsalPackageManagerProvider.overrideWithValue(effectiveManager),
@@ -829,6 +830,7 @@ void main() {
         final manager = RehearsalPackageManager(safPort: safPort);
         final container = ProviderContainer(
           overrides: [
+            localRehearsalPackagesEnabledProvider.overrideWithValue(true),
             authNotifierProvider.overrideWith((ref) => authNotifier),
             rehearsalPackageSafPortProvider.overrideWithValue(safPort),
             rehearsalPackageManagerProvider.overrideWithValue(manager),
@@ -936,6 +938,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              localRehearsalPackagesEnabledProvider.overrideWithValue(true),
               authNotifierProvider.overrideWith((ref) => authNotifier),
               rehearsalPackageSafPortProvider.overrideWithValue(failingPort),
               rehearsalPackageManagerProvider.overrideWithValue(
@@ -978,6 +981,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              localRehearsalPackagesEnabledProvider.overrideWithValue(true),
               authNotifierProvider.overrideWith((ref) => authNotifier),
               rehearsalPackageSafPortProvider.overrideWithValue(safPort),
               rehearsalPackageManagerProvider.overrideWithValue(
@@ -1034,6 +1038,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              localRehearsalPackagesEnabledProvider.overrideWithValue(true),
               authNotifierProvider.overrideWith((ref) => auth),
               preferencesStorageProvider.overrideWithValue(storage),
               ministryRepositoryProvider.overrideWithValue(
@@ -1075,6 +1080,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              localRehearsalPackagesEnabledProvider.overrideWithValue(true),
               authNotifierProvider.overrideWith((ref) => auth),
               preferencesStorageProvider.overrideWithValue(storage),
               ministryRepositoryProvider.overrideWithValue(
@@ -1093,7 +1099,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Perfil'));
+        await tester.tap(find.text('Ministério'));
         await tester.pumpAndSettle();
 
         final profileTile = find.byKey(
@@ -1155,6 +1161,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              localRehearsalPackagesEnabledProvider.overrideWithValue(true),
               authNotifierProvider.overrideWith((ref) => auth),
               preferencesStorageProvider.overrideWithValue(storage),
               ministryRepositoryProvider.overrideWithValue(

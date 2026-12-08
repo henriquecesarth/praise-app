@@ -2929,15 +2929,17 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
           ],
 
           // Local Rehearsal Audio Binding Card (T10)
-          _buildLocalRehearsalBindingCard(
-            context: context,
-            theme: theme,
-            song: song,
-            ministryId: ministryId,
-            activeVersionId: activeVersionId,
-            currentUserId: currentUserId,
-          ),
-          const SizedBox(height: 20),
+          if (ref.watch(localRehearsalPackagesEnabledProvider)) ...[
+            _buildLocalRehearsalBindingCard(
+              context: context,
+              theme: theme,
+              song: song,
+              ministryId: ministryId,
+              activeVersionId: activeVersionId,
+              currentUserId: currentUserId,
+            ),
+            const SizedBox(height: 20),
+          ],
 
           // General Song Notes Section
           if (song.hasNotes) ...[

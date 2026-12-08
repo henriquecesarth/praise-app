@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // The local rehearsal packages are off in the product; their tests keep running with them on.
+    env: { VITE_LOCAL_REHEARSAL_PACKAGES: '1' },
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,

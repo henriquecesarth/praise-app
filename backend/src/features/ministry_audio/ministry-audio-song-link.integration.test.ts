@@ -234,6 +234,37 @@ describe('Ministry audio recordings linked to songs, with the Firestore Emulator
     expect('songId' in record || 'versionId' in record).toBe(false);
   });
 
+  it('lists the songs that have a multitrack, to members of that ministry only', async () => {
+    type Songs = { items: Array<Record<string, unknown>>; truncated: boolean };
+    const listed = async () => (await readJson<Songs>(await call(a, '/songs', 'GET', a.memberToken)));
+    const songId = await song(a, ['v-a', 'v-b']);
+    await song(a); // No multitrack: never listed.
+    await publish(a, 'Sem música');
+    expect(await listed()).toEqual({ items: [], truncated: false });
+
+    const own = await publish(a, 'Versão B', { songId, versionId: 'v-b' });
+    expect((await listed()).items).toEqual([{ songId, versionId: 'v-b', title: 'Canção', artist: '', count: 1 }]);
+    await publish(a, 'Versão A', { songId, versionId: 'v-a' });
+    // The first version of the song that has one, counting only what that version shows.
+    expect((await listed()).items).toEqual([{ songId, versionId: 'v-a', title: 'Canção', artist: '', count: 1 }]);
+    const whole = await publish(a, 'Música inteira', { songId });
+    expect((await listed()).items).toEqual([{ songId, versionId: null, title: 'Canção', artist: '', count: 1 }]);
+    // A version the song no longer has hides its recordings.
+    await db.collection('songs').doc(songId).update({ versions: [{ id: 'v-b', name: 'v-b' }] });
+    await readJson(await call(a, `/${whole}/link`, 'DELETE'));
+    expect((await listed()).items).toEqual([{ songId, versionId: 'v-b', title: 'Canção', artist: '', count: 1 }]);
+    await readJson(await call(a, `/${whole}/link`, 'PUT', a.adminToken, { songId }));
+
+    expect((await call(a, '/songs', 'GET', b.memberToken)).status).toBe(403);
+    // A record claiming a song of another ministry lists nothing.
+    const foreign = await song(b);
+    const recordings = db.collection('ministries').doc(a.ministryId).collection('audio_recordings');
+    for (const doc of (await recordings.get()).docs) await doc.ref.update({ songId: foreign, versionId: null });
+    await recordings.doc(own).update({ songId });
+    await readJson(await call(a, `/${own}/archive`, 'POST'));
+    expect((await listed()).items).toEqual([]);
+  });
+
   it('pages the recordings of a song without being blocked by archived ones', async () => {
     const songId = await song(a);
     const ids = [await publish(a, 'Um', { songId }), await publish(a, 'Dois', { songId })].sort();

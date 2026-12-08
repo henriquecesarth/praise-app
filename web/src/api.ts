@@ -65,6 +65,7 @@ import {
   MAX_MINISTRY_WAV_TRACK_BYTES,
   type MinistryAudioMetadata,
   type MinistryAudioPage,
+  MinistryAudioSongList,
   type MinistryAudioPlayback, type MinistryAudioSongLink,
   type MinistryAudioRecord,
   type MinistryAudioMp3Reservation,
@@ -608,6 +609,9 @@ const ministryAudio = {
     if (filters.limit) params.set('limit', String(filters.limit));
     const query = params.toString();
     return requestMinistryAudio<MinistryAudioPage>(ministryId, query ? `?${query}` : '', signal);
+  },
+  listSongs(ministryId: string, signal: AbortSignal) {
+    return requestMinistryAudio<MinistryAudioSongList>(ministryId, '/songs', signal);
   },
   reserve(ministryId: string, payload: MinistryAudioReservation | MinistryAudioMp3Reservation | MinistryAudioTrackReservation, signal: AbortSignal) {
     return requestMinistryAudio<MinistryAudioUpload>(ministryId, '/uploads', signal, { method: 'POST', body: JSON.stringify(payload) });

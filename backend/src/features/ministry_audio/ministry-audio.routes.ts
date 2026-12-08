@@ -25,6 +25,7 @@ export function createMinistryAudioRouter(options: {
   });
   router.use(authenticate);
   router.get('/', controller.list);
+  router.get('/songs', controller.listSongs);
   router.post('/uploads', controller.reserve);
   router.post('/uploads/cleanup', controller.cleanup);
   router.get('/uploads/:id', controller.uploadStatus);

@@ -55,17 +55,17 @@ Validação: web 1888 testes, tipos e build de teste PASS (após os ajustes da r
 
 Correção após a conferência (2026-12-08, commit próprio): no Android, quem tinha um só ministério não tinha como criar ou entrar em outro. O nome no topo de Início, Escalas e Repertório abre sempre a folha de ministérios; o botão do Perfil sempre aparece; tocar no ministério atual só fecha a folha.
 
-### 5. Plano e assinatura (web) — commitado, aguarda conferência no navegador
+### 5. Plano e assinatura (web) — concluído (conferido pelo responsável em 2026-12-08)
 - [x] Plano (30) e aviso de restrição: tokens, cabeçalho das telas de ministério (com o nome do ministério) e plano atual como cartão de destaque. Ações, permissões e textos sem mudança.
 
 Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; capturas claro e escuro, 1440 e 390. Após os ajustes da revisão, os 214 testes das telas afetadas e o e2e de assinatura. `billing-reviewer`: 1 bloqueio (contraste no cartão atual, tema escuro) e os apontamentos de foco, contorno, divisórias e selo corrigidos. O revisor não viu o diff nem executou testes.
 
-### 6. Cifras e editor — commitado, aguarda conferência no navegador e no tablet
+### 6. Cifras e editor — concluído (conferido pelo responsável em 2026-12-08)
 - [x] Biblioteca de cifras e editor (50, 51), importação e diagrama de acorde no Android. A fonte da cifra escolhida pelo usuário é preservada; PDF sem mudança. O painel de acorde da web já estava no padrão.
 
 Validação: web tipos, 1888 testes e build de teste PASS; Android análise e testes de cifras (630) e repertório PASS; e2e de cifras e `mobile-audit` PASS, exceto `smart-chord-gate2` e `smart-chord-gate5`: 10 casos falham igual no HEAD sem o lote (esperam o editor, a cifra abre em "Visualizar") e "real Preview", que consulta um deploy remoto, falhou por resposta que não é JSON (não executado no HEAD). `feature-reviewer`: sem bloqueios; corrigidos o botão de tema ausente com a cifra aberta e o título encolhido no leitor do Android, revalidados (255 testes web, 320 do Android, e2e). O revisor não viu o diff nem executou testes.
 
-### 7. Restante — commitado, aguarda conferência no navegador e no tablet
+### 7. Restante — concluído (conferido pelo responsável em 2026-12-08)
 - [x] Escala nova (60), música e versão (61, 62): só visual; abas, campos e passos iguais.
 - [x] WhatsApp (31): tokens e o cabeçalho das telas de ministério.
 - [x] Android: botões flutuantes em terracota e containers do tema claro fora do verde-menta.
@@ -76,6 +76,19 @@ Validação: web tipos, 1888 testes e build de teste PASS; Android análise e te
 Um texto mudou: no Android, "Destaca o aviso em amarelo…" passou a "Destaca o aviso…", porque o cartão não é mais amarelo.
 
 Validação: web tipos, 1888 testes e build de teste PASS; e2e `mobile-audit`, `whatsapp` e `rehearsal-package-library` (390 claro, 320 escuro) PASS; Android análise e suíte completa em lotes PASS, com `app`, `dashboard`, `schedules` e `ministry_audio` repetidos após a revisão. `feature-reviewer`: sem bloqueios; corrigidos a sombra `--shadow-elevated` indefinida (afetava também os lotes 3 e 5), mensagens do chat com o mesmo fundo no claro, barra do mixer presa ao girar a tela e o texto do aviso. Corrigidos também dois espaçamentos indefinidos no login web (lote 1). O revisor não viu o diff nem executou testes.
+
+### 8. Ajustes da conferência (2026-12-08) — concluído (conferido pelo responsável em 2026-12-08)
+Pedidos do responsável ao conferir os lotes 5 a 7. Mudam o produto, não só o visual.
+- [x] Aba Ensaio (web e Android): escolher entre Exercícios vocais e a lista das músicas com multitrack; tocar na música abre a música. Sem a biblioteca de áudio ligada (produção hoje), Ensaio segue direto nos exercícios.
+- [x] Consulta nova `GET /ministries/:ministryId/audio-library/songs`, para qualquer membro.
+- [x] Ninguém importa pacotes `.louvaio-rehearsal.zip`: entradas e cartão "áudio local" escondidos por chave desligada (`VITE_LOCAL_REHEARSAL_PACKAGES`, `LOCAL_REHEARSAL_PACKAGES`). Nada é apagado.
+- [x] Web: "Biblioteca Ministerial" só para administrador; envio e vínculo de multitrack já eram restritos no servidor.
+- [x] Web: espaçamento dos botões de multitrack na tela da música.
+- [x] Android: aba "Perfil" passa a "Ministério".
+
+Validação: backend build e testes de integração da ligação música–multitrack (9) PASS; web tipos, 1888 testes mais 4 novos e build de teste PASS; e2e `mobile-audit`, `rehearsal-package-library` e `song-version-audio-session` PASS (180 casos; após a revisão, 15 em 390 claro). O build de teste liga os pacotes para os e2e; produção e desenvolvimento, desligados. Android análise e suíte em lotes PASS (um teste do validador de pacotes falhou no lote e passou sozinho). `feature-reviewer`: sem bloqueios; corrigidos a troca de ministério na aba Ensaio, os e2e dependentes de variável manual, a contagem por versão, a linha inconsistente derrubando a lista e a lista do Android após troca de ministério (revalidado; M1 sem teste próprio). O revisor não viu o diff nem executou testes.
+
+Em aberto, da revisão: na web, o "voltar" da música aberta pela aba Ensaio leva ao Repertório; recarregar `/ensaio` offline mostra a página offline; a consulta lê até 500 gravações (rever antes de produção). Quem já tinha importado pacotes não os toca nem apaga pelo app.
 
 ## Investigar à parte
 Anteriores a este trabalho (revisão do lote 7, por leitura): a escala nova sem peça de roupa grava o texto `var(--primary-brand)` em `colorPalette`; contraste baixo no ícone "Roteiro do Culto" (claro) e no botão do interruptor desligado; variáveis CSS indefinidas `--shadow-lg`, `--border-radius-md` e `--accent-primary`.

@@ -328,8 +328,8 @@ void main() {
       await tester.pumpWidget(createAppShell(ministry: adminMinistry));
       await tester.pumpAndSettle();
 
-      // Navigate to Perfil tab (index 3)
-      await tester.tap(find.text('Perfil'));
+      // Navigate to the Ministério tab
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       // Verify the tile is displayed for admin
@@ -349,8 +349,8 @@ void main() {
       await tester.pumpWidget(createAppShell(ministry: memberMinistry));
       await tester.pumpAndSettle();
 
-      // Navigate to Perfil tab (index 3)
-      await tester.tap(find.text('Perfil'));
+      // Navigate to the Ministério tab
+      await tester.tap(find.text('Ministério'));
       await tester.pumpAndSettle();
 
       // Verify tile is hidden for member

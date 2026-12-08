@@ -928,3 +928,52 @@ class MinistryAudioPlayback {
     );
   }
 }
+
+/// A song with at least one multitrack. [versionId] is null when one of them
+/// covers the whole song.
+typedef MultitrackSong = ({
+  String songId,
+  String? versionId,
+  String title,
+  String artist,
+  int count,
+});
+
+class MultitrackSongList {
+  final List<MultitrackSong> items;
+  final bool truncated;
+
+  const MultitrackSongList({required this.items, this.truncated = false});
+
+  factory MultitrackSongList.fromJson(Object? data) {
+    const invalid = AppFailure(
+      message: 'Resposta inválida da biblioteca de áudio.',
+      statusCode: 500,
+      code: MinistryAudioContract.invalidCode,
+    );
+    if (data is! Map || data['items'] is! List || data['truncated'] is! bool) {
+      throw invalid;
+    }
+    return MultitrackSongList(
+      truncated: data['truncated'] as bool,
+      items: [
+        for (final item in data['items'] as List)
+          if (item case {
+                'songId': final String songId,
+                'title': final String title,
+                'artist': final String artist,
+                'count': final int count,
+              } when songId.isNotEmpty && item['versionId'] is String?)
+            (
+              songId: songId,
+              versionId: item['versionId'] as String?,
+              title: title,
+              artist: artist,
+              count: count,
+            )
+          else
+            throw invalid,
+      ],
+    );
+  }
+}
