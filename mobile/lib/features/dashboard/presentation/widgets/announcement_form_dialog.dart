@@ -152,7 +152,7 @@ class _AnnouncementFormDialogState
       title: Row(
         children: [
           Icon(Icons.campaign_outlined,
-              size: 22, color: Colors.amber.shade700),
+              size: 22, color: Theme.of(context).colorScheme.secondary),
           const SizedBox(width: 8),
           const Expanded(child: Text('Novo Comunicado')),
         ],
@@ -251,7 +251,7 @@ class _AnnouncementFormDialogState
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Marcar como importante'),
                   subtitle: const Text(
-                    'Destaca o aviso em amarelo no painel de todos os membros',
+                    'Destaca o aviso no painel de todos os membros',
                     style: TextStyle(fontSize: 12),
                   ),
                   value: _important,
@@ -280,7 +280,6 @@ class _AnnouncementFormDialogState
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
                   ),
                 )
               : const Icon(Icons.send, size: 16),

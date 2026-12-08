@@ -1254,7 +1254,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
         return (
           title: 'Vídeo no YouTube',
           icon: Icons.smart_display_rounded,
-          color: Colors.red.shade700,
+          color: Theme.of(context).colorScheme.error,
         );
       }
       if (lower == 'cifra') {

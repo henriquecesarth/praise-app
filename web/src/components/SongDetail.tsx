@@ -1091,7 +1091,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               color: color,
               width: '36px',
               height: '36px',
-              borderRadius: '8px',
+              borderRadius: 'var(--shape-control)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1213,7 +1213,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             gap: '8px 12px',
             padding: '10px 14px',
             marginBottom: '12px',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             backgroundColor: 'var(--bg-surface)',
             border: '1px solid var(--border-subtle)',
             maxWidth: '100%',
@@ -1576,13 +1576,13 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             role="status"
             data-testid="song-detail-version-fallback-banner"
             style={{
-              backgroundColor: 'var(--status-warning-bg, rgba(245, 158, 11, 0.12))',
-              borderColor: 'var(--status-warning-border, rgba(245, 158, 11, 0.35))',
+              backgroundColor: 'var(--status-warning-bg)',
+              borderColor: 'var(--status-warning-border)',
               color: 'var(--text-primary)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertCircle size={16} aria-hidden="true" style={{ color: 'var(--status-warning-text, #d97706)', flexShrink: 0 }} />
+              <AlertCircle size={16} aria-hidden="true" style={{ color: 'var(--status-warning-text)', flexShrink: 0 }} />
               <span>
                 A versão vinculada anteriormente não foi encontrada neste repertório; exibindo{' '}
                 <strong>{activeVersion?.name || 'Original'}</strong>.
@@ -1638,13 +1638,13 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               minWidth: 0,
               maxWidth: '100%',
               boxSizing: 'border-box',
-              backgroundColor: 'var(--status-warning-bg, rgba(245, 158, 11, 0.12))',
-              borderColor: 'var(--status-warning-border, rgba(245, 158, 11, 0.35))',
+              backgroundColor: 'var(--status-warning-bg)',
+              borderColor: 'var(--status-warning-border)',
               color: 'var(--text-primary)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontWeight: 600, fontSize: '0.85rem', minWidth: 0, maxWidth: '100%' }}>
-              <AlertCircle size={16} aria-hidden="true" style={{ color: 'var(--status-warning-text, #d97706)', flexShrink: 0, marginTop: '2px' }} />
+              <AlertCircle size={16} aria-hidden="true" style={{ color: 'var(--status-warning-text)', flexShrink: 0, marginTop: '2px' }} />
               <span style={{ minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
                 Cifra(s) aguardando classificação de versão para esta música:
               </span>
@@ -1663,7 +1663,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                     maxWidth: '100%',
                     boxSizing: 'border-box',
                     padding: '6px 10px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     backgroundColor: 'var(--bg-surface)',
                     border: '1px solid var(--border-subtle)',
                   }}
@@ -2241,7 +2241,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                 role="status"
                 style={{
                   padding: '8px 12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   border: '1px solid var(--status-info-border)',
                   backgroundColor: 'var(--status-info-bg)',
                   color: 'var(--status-info-text)',
@@ -2261,7 +2261,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               data-testid="rehearsal-card-error"
               style={{
                 padding: '8px 12px',
-                borderRadius: '8px',
+                borderRadius: 'var(--shape-control)',
                 border: '1px solid var(--status-danger-border)',
                 backgroundColor: 'var(--status-danger-bg)',
                 color: 'var(--status-danger-text)',
@@ -2280,7 +2280,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                 data-testid="rehearsal-version-required-notice"
                 style={{
                   padding: '10px 12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   border: '1px solid var(--status-warning-border)',
                   backgroundColor: 'var(--status-warning-bg)',
                   color: 'var(--status-warning-text)',
@@ -2352,7 +2352,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                 data-testid="rehearsal-binding-invalid-alert"
                 style={{
                   padding: '10px 12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   border: '1px solid var(--status-danger-border)',
                   backgroundColor: 'var(--status-danger-bg)',
                   color: 'var(--status-danger-text)',
@@ -2429,7 +2429,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   role="status"
                   style={{
                     padding: '10px 12px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px solid var(--status-info-border)',
                     backgroundColor: 'var(--status-info-bg)',
                     color: 'var(--status-info-text)',
@@ -2445,7 +2445,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   role="status"
                   style={{
                     padding: '10px 12px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px solid var(--status-warning-border)',
                     backgroundColor: 'var(--status-warning-bg)',
                     color: 'var(--status-warning-text)',
@@ -2483,7 +2483,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                           alignItems: 'center',
                           gap: '6px',
                           padding: '6px 10px',
-                          borderRadius: '8px',
+                          borderRadius: 'var(--shape-control)',
                           border: '1px solid var(--status-success-border)',
                           backgroundColor: 'var(--status-success-bg)',
                           color: 'var(--status-success-text)',
@@ -2555,7 +2555,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   data-testid={`rehearsal-removed-version-alert-${removed.canonicalVersionId}`}
                   style={{
                     padding: '10px 12px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px solid var(--status-warning-border)',
                     backgroundColor: 'var(--status-warning-bg)',
                     color: 'var(--status-warning-text)',
@@ -2603,7 +2603,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            backgroundColor: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2617,14 +2617,14 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: 'var(--bg-surface)',
-              borderRadius: '12px',
+              borderRadius: 'var(--shape-list)',
               border: '1px solid var(--border-subtle)',
               maxWidth: '520px',
               width: '100%',
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
+              boxShadow: 'var(--shadow-elevated)',
               overflow: 'hidden',
             }}
           >
@@ -2707,7 +2707,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                     textAlign: 'center',
                     padding: '28px 16px',
                     backgroundColor: 'var(--bg-surface-subtle)',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px dashed var(--border-subtle)',
                   }}
                 >
@@ -2737,7 +2737,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                           color: 'inherit',
                           padding: '12px 14px',
                           minHeight: '44px',
-                          borderRadius: '10px',
+                          borderRadius: 'var(--shape-control)',
                           border: isSelected
                             ? '2px solid var(--action-primary-bg)'
                             : '1px solid var(--border-subtle)',
@@ -2788,7 +2788,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                 className="btn btn-secondary"
                 onClick={handleCloseLinkModal}
                 disabled={isLinking}
-                style={{ minHeight: '44px', padding: '0 18px', borderRadius: '8px' }}
+                style={{ minHeight: '44px', padding: '0 18px', borderRadius: 'var(--shape-control)' }}
               >
                 Cancelar
               </button>
@@ -2800,7 +2800,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                 style={{
                   minHeight: '44px',
                   padding: '0 20px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -2828,7 +2828,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            backgroundColor: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2849,14 +2849,14 @@ export const SongDetail: React.FC<SongDetailProps> = ({
             style={{
               backgroundColor: 'var(--bg-surface)',
               color: 'var(--text-primary)',
-              borderRadius: '12px',
+              borderRadius: 'var(--shape-list)',
               border: '1px solid var(--border-subtle)',
               maxWidth: '520px',
               width: '100%',
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
+              boxShadow: 'var(--shadow-elevated)',
               overflow: 'hidden',
             }}
           >
@@ -2904,7 +2904,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   data-testid="rehearsal-bind-error"
                   style={{
                     padding: '10px 12px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px solid var(--status-danger-border)',
                     backgroundColor: 'var(--status-danger-bg)',
                     color: 'var(--status-danger-text)',
@@ -2938,7 +2938,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                   style={{
                     textAlign: 'center',
                     padding: '24px 16px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     border: '1px dashed var(--border-subtle)',
                     backgroundColor: 'var(--bg-surface-subtle)',
                     display: 'flex',
@@ -2983,7 +2983,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                           color: 'inherit',
                           padding: '12px 14px',
                           minHeight: '44px',
-                          borderRadius: '10px',
+                          borderRadius: 'var(--shape-control)',
                           border: '1px solid var(--border-subtle)',
                           backgroundColor: 'var(--bg-surface)',
                           opacity: isVerified ? 1 : 0.6,

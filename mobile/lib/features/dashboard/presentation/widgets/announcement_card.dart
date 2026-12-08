@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/announcement.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Card displaying a single announcement on the dashboard.
 class AnnouncementCard extends StatelessWidget {
@@ -13,22 +14,13 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final tones = SerenoTones.of(context);
     final formattedDate = announcement.formattedDate();
 
     return Card(
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: announcement.important
-              ? Colors.amber.shade700.withValues(alpha: 0.5)
-              : theme.dividerColor.withValues(alpha: isDark ? 0.3 : 0.15),
-        ),
-      ),
-      color: announcement.important
-          ? Colors.amber.withValues(alpha: isDark ? 0.08 : 0.04)
-          : theme.colorScheme.surface,
+      shape: serenoCardShape,
+      color: announcement.important ? tones.pendingContainer : tones.card,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -54,13 +46,13 @@ class AnnouncementCard extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade700,
-                      borderRadius: BorderRadius.circular(6),
+                      color: tones.accent,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
+                    child: Text(
                       'IMPORTANTE',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: tones.onAccent,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
@@ -92,7 +84,7 @@ class AnnouncementCard extends StatelessWidget {
                       Icon(
                         Icons.person_outline,
                         size: 14,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -102,7 +94,7 @@ class AnnouncementCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color:
-                                theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -115,7 +107,7 @@ class AnnouncementCard extends StatelessWidget {
                   Text(
                     formattedDate,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

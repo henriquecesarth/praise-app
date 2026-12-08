@@ -26,6 +26,8 @@ class AppColors {
   static const onSuccessContainer = Color(0xFF1F5133);
   static const pendingContainer = Color(0xFFF4DDD2);
   static const onPendingContainer = Color(0xFF8E4229);
+  static const infoContainer = Color(0xFFE6F0F5);
+  static const info = Color(0xFF1C5368);
 
   // Sereno — dark base, outside the mixer
   static const darkBackground = Color(0xFF121C17);
@@ -247,6 +249,13 @@ class AppTheme {
       brightness: Brightness.light,
       primary: AppColors.green,
       onPrimary: AppColors.cream,
+      // Without these Material derives mint greens from the seed.
+      primaryContainer: AppColors.pendingContainer,
+      onPrimaryContainer: AppColors.green,
+      tertiary: AppColors.info,
+      onTertiary: Colors.white,
+      tertiaryContainer: AppColors.infoContainer,
+      onTertiaryContainer: AppColors.info,
       // Used for accent text and icons, so it takes the 4.5:1 terracotta.
       secondary: AppColors.terracottaText,
       onSecondary: Colors.white,
@@ -292,6 +301,10 @@ class AppTheme {
         unselected: AppColors.lightTextSecondary,
         text: AppColors.lightText,
       ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.terracotta,
+        foregroundColor: Colors.white,
+      ),
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 1,
@@ -324,6 +337,10 @@ class AppTheme {
       onSecondary: AppColors.darkOnAccent,
       secondaryContainer: AppColors.darkCard,
       onSecondaryContainer: AppColors.darkText,
+      tertiary: AppColors.darkInfo,
+      onTertiary: AppColors.darkOnAccent,
+      tertiaryContainer: AppColors.darkInfoContainer,
+      onTertiaryContainer: AppColors.darkInfo,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
       onSurfaceVariant: AppColors.darkTextSecondary,
@@ -368,6 +385,10 @@ class AppTheme {
         indicator: AppColors.darkBrand,
         unselected: AppColors.darkTextSecondary,
         text: AppColors.darkText,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.darkAccent,
+        foregroundColor: AppColors.darkOnAccent,
       ),
       cardTheme: CardThemeData(
         color: AppColors.darkSurface,

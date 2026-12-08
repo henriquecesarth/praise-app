@@ -14,6 +14,8 @@ import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/widgets/musical_key_selector.dart';
 import '../../../teams/presentation/widgets/team_picker_sheet.dart';
 import '../controllers/schedule_form_controller.dart';
+import '../widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Screen for creating and editing schedules in LouvAIO Mobile.
 ///
@@ -221,7 +223,6 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                 ? 'Escala "${schedule.title}" atualizada com sucesso!'
                 : 'Escala "${schedule.title}" criada com sucesso!',
           ),
-          backgroundColor: Colors.green.shade700,
         ),
       );
       Navigator.of(context).pop(schedule);
@@ -365,7 +366,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                   autofocus: true,
                   decoration: const InputDecoration(
                     labelText: 'Função musical / ministerial',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                 ),
               ],
@@ -530,7 +531,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                   decoration: const InputDecoration(
                     labelText: 'Título do momento *',
                     hintText: 'ex: Oração Inicial, Louvor, Palavra',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -539,7 +540,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                   decoration: const InputDecoration(
                     labelText: 'Horário previsto (opcional)',
                     hintText: 'ex: 19:15',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -678,7 +679,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                   decoration: const InputDecoration(
                     labelText: 'Descrição da peça *',
                     hintText: 'ex: Camisa social, Vestido, Calça jeans',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -827,12 +828,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
       children: [
         Card(
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-            ),
-          ),
+          shape: serenoCardShape,
+          color: SerenoTones.of(context).card,
           child: Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -851,7 +848,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                   decoration: const InputDecoration(
                     labelText: 'Título da escala *',
                     hintText: 'ex: Culto de Domingo, Ensaio Geral',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                     prefixIcon: Icon(Icons.edit_note),
                   ),
                   validator: (val) {
@@ -883,7 +880,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                         child: InputDecorator(
                           decoration: const InputDecoration(
                             labelText: 'Data *',
-                            border: OutlineInputBorder(),
+                            border: serenoFieldBorder,
                             isDense: true,
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
@@ -931,7 +928,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                         child: InputDecorator(
                           decoration: const InputDecoration(
                             labelText: 'Horário *',
-                            border: OutlineInputBorder(),
+                            border: serenoFieldBorder,
                             isDense: true,
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 10,
@@ -1032,7 +1029,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                     decoration: const InputDecoration(
                       labelText: 'Duração em minutos (15 a 1440)',
                       hintText: 'ex: 75',
-                      border: OutlineInputBorder(),
+                      border: serenoFieldBorder,
                       isDense: true,
                       suffixText: 'min',
                     ),
@@ -1081,7 +1078,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                     labelText: 'Observações / Instruções (opcional)',
                     hintText:
                         'Orientações aos participantes, ensaio prévio, etc.',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                   onChanged: (val) => notifier.setNotes(val),
                 ),
@@ -1105,12 +1102,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
       children: [
         Card(
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-            ),
-          ),
+          shape: serenoCardShape,
+          color: SerenoTones.of(context).card,
           child: Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -1232,14 +1225,10 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                     margin: const EdgeInsets.only(top: 8.0, bottom: 8.0),
                     padding: const EdgeInsets.all(12.0),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.amber.withValues(alpha: 0.16)
-                          : Colors.amber.shade50,
+                      color: SerenoTones.of(context).pendingContainer,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.amber.shade400
-                            : Colors.amber.shade700,
+                        color: SerenoTones.of(context).onPendingContainer,
                       ),
                     ),
                     child: Row(
@@ -1248,9 +1237,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                         Icon(
                           Icons.warning_amber_rounded,
                           size: 20,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.amber.shade200
-                              : Colors.amber.shade900,
+                          color: SerenoTones.of(context).onPendingContainer,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1264,10 +1251,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.amber.shade200
-                                      : Colors.amber.shade900,
+                                  color: SerenoTones.of(context).onPendingContainer,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -1275,10 +1259,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                 'Aviso informativo: você ainda pode salvar a escala normalmente.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: (Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.amber.shade200
-                                          : Colors.amber.shade900)
+                                  color: SerenoTones.of(context).onPendingContainer
                                       .withValues(alpha: 0.85),
                                 ),
                               ),
@@ -1356,16 +1337,10 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.amber.withValues(alpha: 0.22)
-                                      : Colors.amber.shade100,
+                                  color: SerenoTones.of(context).pendingContainer,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                    color: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? Colors.amber.shade400
-                                        : Colors.amber.shade700,
+                                    color: SerenoTones.of(context).onPendingContainer,
                                   ),
                                 ),
                                 child: Row(
@@ -1374,10 +1349,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                     Icon(
                                       Icons.warning_amber_rounded,
                                       size: 12,
-                                      color: Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.amber.shade200
-                                          : Colors.amber.shade900,
+                                      color: SerenoTones.of(context).onPendingContainer,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
@@ -1385,10 +1357,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? Colors.amber.shade200
-                                            : Colors.amber.shade900,
+                                        color: SerenoTones.of(context).onPendingContainer,
                                       ),
                                     ),
                                   ],
@@ -1445,12 +1414,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
       children: [
         Card(
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-            ),
-          ),
+          shape: serenoCardShape,
+          color: SerenoTones.of(context).card,
           child: Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -1662,12 +1627,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
       children: [
         Card(
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-            ),
-          ),
+          shape: serenoCardShape,
+          color: SerenoTones.of(context).card,
           child: Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -1876,12 +1837,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
       children: [
         Card(
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: theme.dividerColor.withValues(alpha: 0.2),
-            ),
-          ),
+          shape: serenoCardShape,
+          color: SerenoTones.of(context).card,
           child: Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -1917,7 +1874,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                     labelText: 'Paleta de Cores / Tema',
                     hintText:
                         'ex: Tons Terrosos, Preto Básico, Azul e Branco',
-                    border: const OutlineInputBorder(),
+                    border: serenoFieldBorder,
                     prefixIcon: const Icon(Icons.palette_outlined),
                     suffixIcon: _paletteController.text.isNotEmpty
                         ? IconButton(
@@ -2131,8 +2088,9 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(formState.isEditing ? 'Editar Escala' : 'Nova Escala'),
+        appBar: serenoAppBar(
+          context,
+          title: formState.isEditing ? 'Editar Escala' : 'Nova Escala',
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 8.0),
@@ -2186,14 +2144,10 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.amber.withValues(alpha: 0.22)
-                              : Colors.amber.shade100,
-                          borderRadius: BorderRadius.circular(10),
+                          color: SerenoTones.of(context).pendingContainer,
+                          borderRadius: BorderRadius.circular(AppShape.control),
                           border: Border.all(
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? Colors.amber.shade400
-                                : Colors.amber.shade800,
+                            color: SerenoTones.of(context).onPendingContainer,
                           ),
                         ),
                         child: Row(
@@ -2202,10 +2156,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                             Icon(
                               Icons.warning_amber_rounded,
                               size: 12,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.amber.shade200
-                                  : Colors.amber.shade900,
+                              color: SerenoTones.of(context).onPendingContainer,
                             ),
                             const SizedBox(width: 3),
                             Text(
@@ -2213,10 +2164,7 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.amber.shade200
-                                    : Colors.amber.shade900,
+                                color: SerenoTones.of(context).onPendingContainer,
                               ),
                             ),
                           ],
@@ -2320,7 +2268,6 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
                                       ),
                                     )
                                   : const Icon(Icons.check),
@@ -2451,7 +2398,7 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
                 controller: roleController,
                 decoration: const InputDecoration(
                   labelText: 'Função musical',
-                  border: OutlineInputBorder(),
+                  border: serenoFieldBorder,
                   prefixIcon: Icon(Icons.music_note),
                 ),
               ),
@@ -2543,7 +2490,7 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
                 hintText: 'Buscar por nome ou e-mail...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppShape.control),
                 ),
                 isDense: true,
               ),
@@ -2615,16 +2562,10 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? Colors.amber.withValues(alpha: 0.22)
-                                        : Colors.amber.shade100,
+                                    color: SerenoTones.of(context).pendingContainer,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                      color: Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.amber.shade400
-                                          : Colors.amber.shade700,
+                                      color: SerenoTones.of(context).onPendingContainer,
                                     ),
                                   ),
                                   child: Row(
@@ -2633,10 +2574,7 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
                                       Icon(
                                         Icons.warning_amber_rounded,
                                         size: 12,
-                                        color: Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? Colors.amber.shade200
-                                            : Colors.amber.shade900,
+                                        color: SerenoTones.of(context).onPendingContainer,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -2644,10 +2582,7 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? Colors.amber.shade200
-                                              : Colors.amber.shade900,
+                                          color: SerenoTones.of(context).onPendingContainer,
                                         ),
                                       ),
                                     ],
@@ -2787,7 +2722,7 @@ class _SongPickerSheetState extends ConsumerState<_SongPickerSheet> {
                 hintText: 'Buscar por título, artista ou tom...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppShape.control),
                 ),
                 isDense: true,
               ),
@@ -3157,7 +3092,7 @@ class _ScheduleTemplatePickerSheetState
                             elevation: 0,
                             margin: const EdgeInsets.only(bottom: 10),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppShape.control),
                               side: BorderSide(
                                 color: theme.colorScheme.outlineVariant,
                               ),
@@ -3267,7 +3202,7 @@ class _ScheduleTemplatePickerSheetState
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppShape.control),
                     border: Border.all(
                       color: theme.colorScheme.outlineVariant,
                     ),
@@ -3325,19 +3260,19 @@ class _ScheduleTemplatePickerSheetState
                     key: const ValueKey('template_existing_items_warning'),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.12),
+                      color: SerenoTones.of(context).pendingContainer,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: Colors.amber.withValues(alpha: 0.4),
+                        color: SerenoTones.of(context).onPendingContainer,
                       ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.warning_amber_rounded,
                           size: 18,
-                          color: Colors.amber,
+                          color: SerenoTones.of(context).onPendingContainer,
                         ),
                         const SizedBox(width: 8),
                         Expanded(

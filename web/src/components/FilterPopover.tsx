@@ -50,7 +50,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({ filters, onApply, 
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'var(--bg-overlay)',
         backdropFilter: 'blur(4px)',
         zIndex: 100,
         display: 'flex',
@@ -74,7 +74,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({ filters, onApply, 
           borderTopRightRadius: '24px',
           border: '1px solid var(--border-color)',
           padding: '16px 20px max(24px, var(--safe-area-bottom))',
-          boxShadow: '0 -10px 30px rgba(0, 0, 0, 0.3)',
+          boxShadow: 'var(--shadow-elevated)',
           display: 'flex',
           flexDirection: 'column',
           gap: '16px',
@@ -107,7 +107,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({ filters, onApply, 
                 style={{
                   minWidth: '44px',
                   minHeight: '44px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   border: selectedKey === key ? '2px solid var(--primary-brand)' : '1px solid var(--border-color)',
                   background: selectedKey === key ? 'var(--primary-surface)' : 'var(--surface-variant)',
                   color: selectedKey === key ? 'var(--primary-light)' : 'var(--text-primary)',
@@ -147,14 +147,14 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({ filters, onApply, 
         <div className="filter-actions" style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
           <button
             className="btn btn-secondary"
-            style={{ flex: 1, minHeight: '44px', padding: '10px 16px', fontSize: '0.9rem', fontWeight: 600, borderRadius: '12px' }}
+            style={{ flex: 1, minHeight: '44px', padding: '10px 16px', fontSize: '0.9rem', fontWeight: 600, borderRadius: 'var(--shape-list)' }}
             onClick={handleClear}
           >
             Limpar
           </button>
           <button
             className="btn btn-primary"
-            style={{ flex: 1, minHeight: '44px', padding: '10px 16px', fontSize: '0.9rem', fontWeight: 600, borderRadius: '12px' }}
+            style={{ flex: 1, minHeight: '44px', padding: '10px 16px', fontSize: '0.9rem', fontWeight: 600, borderRadius: 'var(--shape-list)' }}
             onClick={handleApply}
           >
             Aplicar Filtros

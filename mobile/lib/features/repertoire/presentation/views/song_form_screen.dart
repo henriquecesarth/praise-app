@@ -8,6 +8,8 @@ import '../../domain/artist.dart';
 import '../../domain/song_detail.dart';
 import '../../domain/song_form_data.dart';
 import 'version_editor_sheet.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 /// Screen for creating and editing repertoire songs in LouvAIO Mobile.
 ///
@@ -519,7 +521,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                                 prefixIcon: const Icon(Icons.search, size: 20),
                                 isDense: true,
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(AppShape.control),
                                 ),
                               ),
                               onChanged: (_) => setSheetState(() {}),
@@ -603,7 +605,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                     ),
                     const Divider(height: 16),
                     ListTile(
-                      leading: const Icon(Icons.clear, color: Colors.grey),
+                      leading: Icon(Icons.clear, color: SerenoTones.of(context).muted),
                       title: const Text('Sem artista / Desvincular'),
                       selected: _selectedArtistId == null &&
                           !_hasPreservedFreeTextArtist,
@@ -745,8 +747,9 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.isEditing ? 'Editar Música' : 'Nova Música'),
+        appBar: serenoAppBar(
+          context,
+          title: widget.isEditing ? 'Editar Música' : 'Nova Música',
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 8.0),
@@ -759,7 +762,6 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
                         ),
                       )
                     : const Text('Salvar'),
@@ -790,7 +792,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Título da Música *',
                                 hintText: 'ex: Porque Ele Vive',
-                                border: OutlineInputBorder(),
+                                border: serenoFieldBorder,
                                 prefixIcon: Icon(Icons.music_note),
                               ),
                               textCapitalization: TextCapitalization.sentences,
@@ -809,20 +811,16 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                             // Artist Selector Tile
                             Card(
                               elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(
-                                  color: theme.dividerColor.withValues(alpha: 0.3),
-                                ),
-                              ),
+                              shape: serenoCardShape,
+                              color: SerenoTones.of(context).card,
                               child: ListTile(
                                 key: const ValueKey('artist_picker_tile'),
                                 leading: const Icon(Icons.person_outline),
-                                title: const Text(
+                                title: Text(
                                   'Artista',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey,
+                                    color: SerenoTones.of(context).muted,
                                   ),
                                 ),
                                 subtitle: Text(
@@ -883,14 +881,10 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                                 key: ValueKey('version_card_$idx'),
                                 margin: const EdgeInsets.only(bottom: 10),
                                 elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(
-                                    color: theme.dividerColor.withValues(alpha: 0.3),
-                                  ),
-                                ),
+                                shape: serenoCardShape,
+                                color: SerenoTones.of(context).card,
                                 child: InkWell(
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(AppShape.control),
                                   onTap: () => _openVersionEditor(index: idx),
                                   child: Padding(
                                     padding: const EdgeInsets.all(12),
@@ -997,7 +991,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontStyle: FontStyle.italic,
-                                              color: Colors.grey.shade600,
+                                              color: SerenoTones.of(context).muted,
                                             ),
                                           ),
                                         ],
@@ -1032,7 +1026,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Letra da Música',
                                 hintText: 'Cole ou digite a letra aqui...',
-                                border: OutlineInputBorder(),
+                                border: serenoFieldBorder,
                                 alignLabelWithHint: true,
                               ),
                             ),
@@ -1048,7 +1042,7 @@ class _SongFormScreenState extends ConsumerState<SongFormScreen> {
                                 labelText: 'Observações Gerais',
                                 hintText:
                                     'ex: Arranjo acústico, transição suave para estrofe 2',
-                                border: OutlineInputBorder(),
+                                border: serenoFieldBorder,
                                 prefixIcon: Icon(Icons.notes_outlined),
                               ),
                             ),

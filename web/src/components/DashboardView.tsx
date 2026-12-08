@@ -781,7 +781,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Modal de Criação / Edição de Aviso */}
       {isCreateModalOpen && (
         <div
-          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-sm"
           onClick={handleCloseModal}
         >
           <div
@@ -798,7 +798,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             <div className="modal-header flex items-center justify-between pb-3 mb-4 border-b border-[var(--divider-color)]">
               <div className="flex items-center gap-2">
-                <Megaphone size={20} className="text-amber-500" />
+                <Megaphone size={20} className="text-[var(--status-warning-text)]" />
                 <h3 id="dashboard-announcement-modal-title" className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   {editingAnnouncement ? 'Editar Aviso' : 'Novo Aviso'}
                 </h3>
@@ -817,7 +817,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <form onSubmit={handleSaveAnnouncement} className="flex flex-col gap-4">
               {formError && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-xs flex items-center gap-2">
                   <AlertCircle size={16} className="shrink-0" />
                   <span>{formError}</span>
                 </div>
@@ -877,7 +877,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   id="important-checkbox"
                   checked={formImportant}
                   onChange={(e) => setFormImportant(e.target.checked)}
-                  className="w-4 h-4 rounded text-amber-500 accent-amber-500 cursor-pointer"
+                  className="w-4 h-4 rounded accent-[var(--action-primary-bg)] cursor-pointer"
                 />
                 <label htmlFor="important-checkbox" className="text-xs sm:text-sm font-medium text-[var(--text-primary)] cursor-pointer select-none">
                   Marcar como aviso importante
@@ -919,7 +919,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Modal de Confirmação de Exclusão */}
       {deletingAnnouncement && (
         <div
-          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-sm"
           onClick={() => !formSubmitting && setDeletingAnnouncement(null)}
         >
           <div
@@ -935,7 +935,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             }}
           >
             <div className="flex flex-col items-center text-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-full bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] flex items-center justify-center shrink-0">
                 <Trash2 size={24} />
               </div>
               <h3 id="dashboard-delete-announcement-title" className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
@@ -957,7 +957,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </button>
               <button
                 type="button"
-                className="btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-red-600 hover:bg-red-700 text-white inline-flex items-center justify-center gap-2"
+                className="btn min-h-[44px] px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-[var(--status-danger-text)] text-[var(--text-on-accent)] inline-flex items-center justify-center gap-2"
                 onClick={handleDeleteAnnouncement}
                 disabled={formSubmitting}
               >

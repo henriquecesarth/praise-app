@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/classification.dart';
 import '../../domain/song_detail.dart';
 import '../widgets/musical_key_selector.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Result returned when a version is edited or created via [VersionEditorSheet].
 class SongVersionEditorResult {
@@ -278,7 +279,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.4),
+                  color: SerenoTones.of(context).surface2,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -334,7 +335,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                         decoration: const InputDecoration(
                           labelText: 'Nome da Versão *',
                           hintText: 'ex: Original, Acústico, Ao Vivo',
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                           prefixIcon: Icon(Icons.layers_outlined),
                         ),
                         validator: (val) {
@@ -367,7 +368,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                               decoration: const InputDecoration(
                                 labelText: 'BPM',
                                 hintText: '72 ou Rubato',
-                                border: OutlineInputBorder(),
+                                border: serenoFieldBorder,
                                 isDense: true,
                                 prefixIcon: Icon(Icons.speed, size: 20),
                                 prefixIconConstraints: BoxConstraints(
@@ -386,7 +387,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                               decoration: const InputDecoration(
                                 labelText: 'Duração',
                                 hintText: '04:30',
-                                border: OutlineInputBorder(),
+                                border: serenoFieldBorder,
                                 isDense: true,
                                 prefixIcon: Icon(Icons.timer_outlined, size: 20),
                                 prefixIconConstraints: BoxConstraints(
@@ -413,7 +414,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                         Text(
                           'Nenhuma classificação cadastrada no ministério.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.grey,
+                            color: SerenoTones.of(context).muted,
                           ),
                         )
                       else
@@ -509,7 +510,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                           labelText: 'Observações da Versão',
                           hintText:
                               'ex: Intro no violão, modulação no refrão final',
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                           prefixIcon: Icon(Icons.sticky_note_2_outlined),
                         ),
                       ),
@@ -531,7 +532,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                           labelText: 'Link do YouTube',
                           hintText: 'https://youtube.com/watch?v=...',
                           prefixIcon: Icon(Icons.play_circle_outline),
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                         ),
                         validator: _validateUrl,
                       ),
@@ -544,7 +545,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                           labelText: 'Link do Áudio / Spotify / Drive',
                           hintText: 'https://...',
                           prefixIcon: Icon(Icons.audiotrack_outlined),
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                         ),
                         validator: _validateUrl,
                       ),
@@ -557,7 +558,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                           labelText: 'Link da Cifra Externa',
                           hintText: 'https://...',
                           prefixIcon: Icon(Icons.description_outlined),
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                         ),
                         validator: _validateUrl,
                       ),
@@ -570,7 +571,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                           labelText: 'Link da Letra Externa',
                           hintText: 'https://...',
                           prefixIcon: Icon(Icons.article_outlined),
-                          border: OutlineInputBorder(),
+                          border: serenoFieldBorder,
                         ),
                         validator: _validateUrl,
                       ),
@@ -620,7 +621,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                                     decoration: const InputDecoration(
                                       labelText: 'Rótulo',
                                       hintText: 'Ex: VS, Playback',
-                                      border: OutlineInputBorder(),
+                                      border: serenoFieldBorder,
                                       isDense: true,
                                     ),
                                   ),
@@ -635,7 +636,7 @@ class _VersionEditorSheetState extends State<VersionEditorSheet> {
                                     decoration: const InputDecoration(
                                       labelText: 'URL',
                                       hintText: 'https://...',
-                                      border: OutlineInputBorder(),
+                                      border: serenoFieldBorder,
                                       isDense: true,
                                     ),
                                     validator: (val) {

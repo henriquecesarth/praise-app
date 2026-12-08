@@ -65,15 +65,21 @@ Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (3
 
 Validação: web tipos, 1888 testes e build de teste PASS; Android análise e testes de cifras (630) e repertório PASS; e2e de cifras e `mobile-audit` PASS, exceto `smart-chord-gate2` e `smart-chord-gate5`: 10 casos falham igual no HEAD sem o lote (esperam o editor, a cifra abre em "Visualizar") e "real Preview", que consulta um deploy remoto, falhou por resposta que não é JSON (não executado no HEAD). `feature-reviewer`: sem bloqueios; corrigidos o botão de tema ausente com a cifra aberta e o título encolhido no leitor do Android, revalidados (255 testes web, 320 do Android, e2e). O revisor não viu o diff nem executou testes.
 
-### 7. Restante — pendente
-- [ ] Escala nova (60), música e versão (61, 62): só visual; abas, campos e passos iguais.
-- [ ] WhatsApp (31): só tokens.
-- [ ] Android: botões flutuantes e selos saem em verde-menta, fora da paleta; corrigir no tema.
-- [ ] Sobras de cores fixas em Início, Repertório e Vocal, sem mudar o layout.
-- [ ] Remover `web/src/components/AuthModal.tsx`, depois de confirmar que nada o usa.
-- [ ] Android: a barra de posição do mixer acompanhar o dedo ao arrastar (hoje só salta ao soltar).
+### 7. Restante — commitado, aguarda conferência no navegador e no tablet
+- [x] Escala nova (60), música e versão (61, 62): só visual; abas, campos e passos iguais.
+- [x] WhatsApp (31): tokens e o cabeçalho das telas de ministério.
+- [x] Android: botões flutuantes em terracota e containers do tema claro fora do verde-menta.
+- [x] Cores fixas em Início, Repertório e Vocal e cartões do Início sem borda. Mantidas as cores do teclado de piano e das paletas de roupa.
+- [x] `web/src/components/AuthModal.tsx` removido (nada o usava).
+- [x] Android: a barra de posição do mixer acompanha o dedo; o salto continua só ao soltar.
+
+Um texto mudou: no Android, "Destaca o aviso em amarelo…" passou a "Destaca o aviso…", porque o cartão não é mais amarelo.
+
+Validação: web tipos, 1888 testes e build de teste PASS; e2e `mobile-audit`, `whatsapp` e `rehearsal-package-library` (390 claro, 320 escuro) PASS; Android análise e suíte completa em lotes PASS, com `app`, `dashboard`, `schedules` e `ministry_audio` repetidos após a revisão. `feature-reviewer`: sem bloqueios; corrigidos a sombra `--shadow-elevated` indefinida (afetava também os lotes 3 e 5), mensagens do chat com o mesmo fundo no claro, barra do mixer presa ao girar a tela e o texto do aviso. Corrigidos também dois espaçamentos indefinidos no login web (lote 1). O revisor não viu o diff nem executou testes.
 
 ## Investigar à parte
+Anteriores a este trabalho (revisão do lote 7, por leitura): a escala nova sem peça de roupa grava o texto `var(--primary-brand)` em `colorPalette`; contraste baixo no ícone "Roteiro do Culto" (claro) e no botão do interruptor desligado; variáveis CSS indefinidas `--shadow-lg`, `--border-radius-md` e `--accent-primary`.
+
 Cifras, anteriores a este trabalho (revisão do lote 6, por leitura, não reproduzidos):
 - No Android, o diálogo após importar diz que o vínculo "é privado e não expõe sua cifra a outros integrantes", mas o vínculo ativo de admin publica a cifra para os membros; "Vincular" é oferecido sem checar o papel.
 - Web: a busca promete "título ou artista" e o backend filtra só por título; a lista para em 50 cifras e o contador conta só essa página; o selo "Vinculada" não distingue o ministério.

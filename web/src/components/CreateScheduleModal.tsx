@@ -913,9 +913,9 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: '#EF4444',
-                        color: '#FFFFFF',
-                        borderRadius: '10px',
+                        backgroundColor: 'var(--status-danger-text)',
+                        color: 'var(--text-on-accent)',
+                        borderRadius: 'var(--shape-control)',
                         padding: '1px 6px',
                         fontSize: '0.7rem',
                         fontWeight: 700,
@@ -1097,7 +1097,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                       padding: '16px',
                       backgroundColor: 'var(--surface-variant)',
                       border: '1px solid var(--border-color)',
-                      borderRadius: '16px',
+                      borderRadius: 'var(--shape-list)',
                       gap: '12px',
                     }}
                   >
@@ -1126,8 +1126,8 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                           style={{
                             width: '36px',
                             height: '36px',
-                            borderRadius: '10px',
-                            backgroundColor: 'rgba(168, 85, 247, 0.15)',
+                            borderRadius: 'var(--shape-control)',
+                            backgroundColor: 'var(--status-info-bg)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1169,7 +1169,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                             backgroundColor: isVisible ? 'var(--text-on-accent)' : '#FFFFFF',
                             transform: isVisible ? 'translateX(20px)' : 'translateX(0)',
                             transition: 'transform 0.2s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                            boxShadow: 'var(--shadow-elevated)',
                           }}
                         />
                       </div>
@@ -1202,8 +1202,8 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                           style={{
                             width: '36px',
                             height: '36px',
-                            borderRadius: '10px',
-                            backgroundColor: 'rgba(168, 85, 247, 0.15)',
+                            borderRadius: 'var(--shape-control)',
+                            backgroundColor: 'var(--status-info-bg)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1245,7 +1245,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                             backgroundColor: requireConfirmation ? 'var(--text-on-accent)' : '#FFFFFF',
                             transform: requireConfirmation ? 'translateX(20px)' : 'translateX(0)',
                             transition: 'transform 0.2s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                            boxShadow: 'var(--shadow-elevated)',
                           }}
                         />
                       </div>
@@ -1285,7 +1285,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         alignItems: 'center',
                         gap: '8px',
                         padding: '8px 12px',
-                        borderRadius: '8px',
+                        borderRadius: 'var(--shape-control)',
                         backgroundColor: 'var(--surface-variant)',
                         fontSize: '0.8125rem',
                         color: 'var(--text-secondary)',
@@ -1304,12 +1304,12 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         alignItems: 'center',
                         gap: '8px',
                         padding: '10px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
-                        color: 'var(--warning-color, #EAB308)',
+                        borderRadius: 'var(--shape-control)',
+                        backgroundColor: 'var(--status-warning-bg)',
+                        color: 'var(--warning-color)',
                         fontSize: '0.8125rem',
                         margin: '10px 0',
-                        border: '1px solid rgba(234, 179, 8, 0.25)',
+                        border: '1px solid var(--status-warning-border)',
                       }}
                     >
                       <AlertTriangle size={16} style={{ flexShrink: 0 }} />
@@ -1325,12 +1325,12 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         alignItems: 'center',
                         gap: '10px',
                         padding: '10px 14px',
-                        borderRadius: '8px',
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                        color: '#EF4444',
+                        borderRadius: 'var(--shape-control)',
+                        backgroundColor: 'var(--status-danger-bg)',
+                        color: 'var(--status-danger-text)',
                         fontSize: '0.8125rem',
                         margin: '10px 0',
-                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        border: '1px solid var(--status-danger-border)',
                       }}
                     >
                       <AlertTriangle size={16} style={{ flexShrink: 0 }} />
@@ -1359,12 +1359,12 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                                       alignItems: 'center',
                                       gap: '4px',
                                       padding: '2px 8px',
-                                      borderRadius: '6px',
+                                      borderRadius: 'var(--shape-control)',
                                       fontSize: '0.75rem',
                                       fontWeight: 600,
-                                      backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                      color: '#EF4444',
-                                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                                      backgroundColor: 'var(--status-danger-bg)',
+                                      color: 'var(--status-danger-text)',
+                                      border: '1px solid var(--status-danger-border)',
                                     }}
                                     title="Integrante possui indisponibilidade registrada para este horário"
                                   >
@@ -1709,12 +1709,12 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                                   alignItems: 'center',
                                   gap: '4px',
                                   padding: '2px 8px',
-                                  borderRadius: '6px',
+                                  borderRadius: 'var(--shape-control)',
                                   fontSize: '0.75rem',
                                   fontWeight: 600,
-                                  backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                                  color: '#EF4444',
-                                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                                  backgroundColor: 'var(--status-danger-bg)',
+                                  color: 'var(--status-danger-text)',
+                                  border: '1px solid var(--status-danger-border)',
                                 }}
                                 title="Integrante possui indisponibilidade registrada para este horário"
                               >
@@ -1801,7 +1801,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
               {loadingTemplates ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: '16px 0' }}>
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="shimmer" style={{ height: '68px', borderRadius: '10px' }} />
+                    <div key={i} className="shimmer" style={{ height: '68px', borderRadius: 'var(--shape-control)' }} />
                   ))}
                 </div>
               ) : scheduleTemplates.length === 0 ? (
@@ -1882,7 +1882,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                 </p>
 
                 {/* Preview list */}
-                <div style={{ background: 'var(--surface-elevated)', borderRadius: '10px', padding: '12px', maxHeight: '200px', overflowY: 'auto', marginBottom: '16px' }}>
+                <div style={{ background: 'var(--surface-elevated)', borderRadius: 'var(--shape-control)', padding: '12px', maxHeight: '200px', overflowY: 'auto', marginBottom: '16px' }}>
                   <p style={{ fontSize: '0.73rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-tertiary)', marginBottom: '8px' }}>Prévia do roteiro</p>
                   {(() => {
                     let songIdx = 0;
@@ -1909,8 +1909,8 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                 </div>
 
                 {timelineItems.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', background: 'rgba(251, 191, 36, 0.08)', borderRadius: '8px', padding: '10px', border: '1px solid rgba(251, 191, 36, 0.25)' }}>
-                    <AlertTriangle size={15} style={{ color: '#F59E0B', flexShrink: 0, marginTop: '1px' }} />
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', background: 'var(--status-warning-bg)', borderRadius: 'var(--shape-control)', padding: '10px', border: '1px solid var(--status-warning-border)' }}>
+                    <AlertTriangle size={15} style={{ color: 'var(--status-warning-text)', flexShrink: 0, marginTop: '1px' }} />
                     <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>
                       O roteiro atual tem <strong style={{ color: 'var(--text-primary)' }}>{timelineItems.length} itens</strong>. Escolha abaixo o que fazer.
                     </p>
@@ -1962,7 +1962,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
               {loadingTeams || loadingMembers ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: '8px 0 16px' }}>
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="shimmer" style={{ height: '64px', borderRadius: '10px' }} />
+                    <div key={i} className="shimmer" style={{ height: '64px', borderRadius: 'var(--shape-control)' }} />
                   ))}
                 </div>
               ) : ministryTeams.length === 0 ? (

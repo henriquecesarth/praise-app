@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { ArrowLeft, MessageSquare, AlertCircle, RefreshCw, PlusCircle } from 'lucide-react';
+import { AlertCircle, RefreshCw, PlusCircle } from 'lucide-react';
 import { api } from '../api';
 import type {
   MinistryWhatsAppStatusDto,
@@ -11,6 +11,7 @@ import { WhatsAppOnboardingModal } from './whatsapp/WhatsAppOnboardingModal';
 import { WhatsAppCommercialStatusBanner } from './whatsapp/WhatsAppCommercialStatusBanner';
 import { WhatsAppCapacityCard } from './whatsapp/WhatsAppCapacityCard';
 import { WhatsAppConnectionList } from './whatsapp/WhatsAppConnectionList';
+import { MinistrySubHeader } from './MinistrySubHeader';
 
 export interface WhatsAppFoundationViewProps {
   ministryId: string;
@@ -190,45 +191,8 @@ export function WhatsAppFoundationView({
   };
 
   return (
-    <div
-      className="whatsapp-foundation-view"
-      style={{
-        paddingTop: 'max(16px, var(--safe-area-top))',
-        paddingBottom: 'max(24px, var(--safe-area-bottom))',
-        maxWidth: '800px',
-        margin: '0 auto',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          marginBottom: '20px',
-          minHeight: '44px',
-        }}
-      >
-        <button
-          type="button"
-          className="btn btn-secondary min-h-[44px]"
-          data-testid="whatsapp-back-btn"
-          onClick={onBack}
-          style={{
-            minHeight: '44px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 16px',
-          }}
-        >
-          <ArrowLeft size={18} />
-          <span>Voltar</span>
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <MessageSquare size={22} style={{ color: 'var(--primary-light)' }} />
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>WhatsApp do Ministério</h1>
-        </div>
-      </div>
+    <div className="lv-page lv-page--narrow ministry-screen whatsapp-foundation-view">
+      <MinistrySubHeader title="WhatsApp do Ministério" onBack={onBack} backLabel="Voltar para Ministério" />
 
       {loading && (
         <div
@@ -238,8 +202,7 @@ export function WhatsAppFoundationView({
             padding: '40px 20px',
             textAlign: 'center',
             background: 'var(--surface-color)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--shape-list)',
           }}
         >
           <div
@@ -265,8 +228,7 @@ export function WhatsAppFoundationView({
             padding: '24px 20px',
             textAlign: 'center',
             background: 'var(--surface-color)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--shape-list)',
           }}
         >
           <AlertCircle size={40} style={{ color: 'var(--error-color)', margin: '0 auto 12px' }} />
@@ -307,9 +269,8 @@ export function WhatsAppFoundationView({
             className="card"
             style={{
               padding: '24px',
-              borderRadius: '12px',
+              borderRadius: 'var(--shape-list)',
               background: 'var(--surface-color)',
-              border: '1px solid var(--border-color)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -318,10 +279,10 @@ export function WhatsAppFoundationView({
                 style={{
                   fontSize: '0.8rem',
                   padding: '4px 10px',
-                  borderRadius: '12px',
+                  borderRadius: 'var(--shape-list)',
                   fontWeight: 600,
-                  background: status?.isConnected ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: status?.isConnected ? 'var(--success-color, #10b981)' : 'var(--error-color, #ef4444)',
+                  background: status?.isConnected ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
+                  color: status?.isConnected ? 'var(--success-color)' : 'var(--error-color)',
                 }}
               >
                 {status?.isConnected ? 'Conectado' : 'Não Conectado'}
@@ -414,7 +375,7 @@ export function WhatsAppFoundationView({
                         data-testid="connect-whatsapp-disabled-msg"
                         style={{
                           marginTop: '10px',
-                          color: 'var(--error-color, #ef4444)',
+                          color: 'var(--error-color)',
                           fontSize: '0.85rem',
                           lineHeight: 1.4,
                         }}

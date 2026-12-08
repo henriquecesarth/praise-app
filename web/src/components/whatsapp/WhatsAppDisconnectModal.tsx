@@ -51,7 +51,7 @@ export function WhatsAppDisconnectModal({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+        backgroundColor: 'var(--bg-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -64,11 +64,11 @@ export function WhatsAppDisconnectModal({
         style={{
           width: '100%',
           maxWidth: '480px',
-          borderRadius: '16px',
+          borderRadius: 'var(--shape-list)',
           padding: '24px',
-          background: 'var(--surface-color, #1e293b)',
-          border: '1px solid var(--border-color, #334155)',
-          boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)',
+          background: 'var(--surface-color)',
+          border: '1px solid var(--border-color)',
+          boxShadow: 'var(--shadow-elevated)',
           position: 'relative',
         }}
       >
@@ -83,7 +83,7 @@ export function WhatsAppDisconnectModal({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <AlertTriangle size={22} style={{ color: 'var(--error-color, #ef4444)' }} />
+            <AlertTriangle size={22} style={{ color: 'var(--error-color)' }} />
             <h2
               id="whatsapp-disconnect-title"
               data-testid="disconnect-modal-title"
@@ -130,9 +130,9 @@ export function WhatsAppDisconnectModal({
         <div
           style={{
             padding: '12px 14px',
-            borderRadius: '10px',
-            background: 'rgba(239, 68, 68, 0.08)',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
+            borderRadius: 'var(--shape-control)',
+            background: 'var(--status-danger-bg)',
+            border: '1px solid var(--status-danger-border)',
             marginBottom: '20px',
           }}
         >
@@ -156,10 +156,10 @@ export function WhatsAppDisconnectModal({
             data-testid="disconnect-modal-error"
             style={{
               padding: '10px 14px',
-              borderRadius: '8px',
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid var(--error-color, #ef4444)',
-              color: 'var(--error-color, #ef4444)',
+              borderRadius: 'var(--shape-control)',
+              background: 'var(--status-danger-bg)',
+              border: '1px solid var(--error-color)',
+              color: 'var(--error-color)',
               fontSize: '0.88rem',
               marginBottom: '16px',
             }}
@@ -190,10 +190,10 @@ export function WhatsAppDisconnectModal({
               minHeight: '44px',
               padding: '10px 20px',
               fontWeight: 600,
-              background: 'var(--error-color, #ef4444)',
+              background: 'var(--error-color)',
               color: 'var(--text-on-accent)',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: 'var(--shape-control)',
               cursor: submitting ? 'not-allowed' : 'pointer',
               opacity: submitting ? 0.7 : 1,
             }}

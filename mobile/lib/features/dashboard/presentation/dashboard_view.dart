@@ -324,13 +324,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withValues(
-          alpha: isDark ? 0.12 : 0.06,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.2),
-        ),
+        color: SerenoTones.of(context).card,
+        borderRadius: BorderRadius.circular(AppShape.list),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -439,7 +434,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Aviso "${created.title}" publicado com sucesso!'),
-          backgroundColor: Colors.green.shade700,
         ),
       );
     }
@@ -528,23 +522,22 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.15)),
+        color: SerenoTones.of(context).card,
+        borderRadius: BorderRadius.circular(AppShape.list),
       ),
       child: Column(
         children: [
           Icon(
             icon,
             size: 24,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 10),
           Text(
             message,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           if (actionLabel != null && onAction != null) ...[
@@ -553,7 +546,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               onPressed: onAction,
               style: OutlinedButton.styleFrom(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppShape.control),
                 ),
               ),
               child: Text(actionLabel),
@@ -575,21 +568,24 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.red.withValues(alpha: 0.25)),
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(AppShape.list),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 20),
+              Icon(
+                Icons.error_outline,
+                color: theme.colorScheme.onErrorContainer,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   message,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.red.shade800,
+                    color: theme.colorScheme.onErrorContainer,
                   ),
                 ),
               ),
@@ -602,7 +598,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 16),
               label: const Text('Tentar novamente'),
-              style: TextButton.styleFrom(foregroundColor: Colors.red.shade800),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.onErrorContainer,
+              ),
             ),
           ),
         ],

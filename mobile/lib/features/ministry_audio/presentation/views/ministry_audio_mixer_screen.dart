@@ -106,6 +106,8 @@ class _MinistryAudioMixerScreenState
   late final MinistryAudioPlaybackPoller _poller;
   bool _sawActive = false; // left idle at least once (opening or session)
   double? _dragFraction;
+  // Keeps a drag alive when rotating moves the transport between layouts.
+  final _transportKey = GlobalKey();
 
   @override
   void initState() {
@@ -130,6 +132,7 @@ class _MinistryAudioMixerScreenState
 
   Future<void> _open() async {
     if (!mounted) return;
+    _dragFraction = null;
     try {
       await _controller.open(widget.recordingId);
     } on AppFailure {
@@ -252,10 +255,17 @@ class _MinistryAudioMixerScreenState
                     ),
                 ];
                 final transport = _Transport(
+                  key: _transportKey,
                   onRun: _run,
                   onReopen: _open,
                   dragFraction: _dragFraction,
                   onDrag: (v) => setState(() => _dragFraction = v),
+                  onSeekDone: (v) {
+                    // A newer drag keeps its own position.
+                    if (mounted && _dragFraction == v) {
+                      setState(() => _dragFraction = null);
+                    }
+                  },
                 );
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -371,12 +381,15 @@ class _Transport extends ConsumerWidget {
     required this.onReopen,
     required this.dragFraction,
     required this.onDrag,
+    required this.onSeekDone,
+    super.key,
   });
 
   final Future<void> Function(Future<void> Function()) onRun;
   final Future<void> Function() onReopen;
   final double? dragFraction;
-  final ValueChanged<double?> onDrag;
+  final ValueChanged<double> onDrag;
+  final ValueChanged<double> onSeekDone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -431,17 +444,23 @@ class _Transport extends ConsumerWidget {
           ),
         Slider(
           key: const ValueKey('mixer_progress'),
-          value: ref.watch(ministryAudioPlaybackControllerProvider.select((s) {
-            if (s.durationFrames <= 0) return 0.0;
-            return (s.positionFrames / s.durationFrames).clamp(0.0, 1.0);
-          })),
+          // While dragging, and until the jump lands, the bar stays where
+          // the finger put it.
+          value: dragFraction ??
+              ref.watch(ministryAudioPlaybackControllerProvider.select((s) {
+                if (s.durationFrames <= 0) return 0.0;
+                return (s.positionFrames / s.durationFrames).clamp(0.0, 1.0);
+              })),
           onChanged: (ready || playing || paused)
               ? (v) => onDrag(v)
               : null,
-          onChangeEnd: (v) {
+          onChangeEnd: (v) async {
             final d = ref.read(ministryAudioPlaybackControllerProvider).durationFrames;
-            onDrag(null);
-            onRun(() => c.seek((v * d).round()));
+            try {
+              await onRun(() => c.seek((v * d).round()));
+            } finally {
+              onSeekDone(v);
+            }
           },
           semanticFormatterCallback: (v) => 'Posição ${(v * 100).round()}%',
         ),

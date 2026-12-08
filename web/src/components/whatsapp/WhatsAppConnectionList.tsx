@@ -360,7 +360,7 @@ export function WhatsAppConnectionList({
             padding: '30px 20px',
             textAlign: 'center',
             background: 'var(--surface-color)',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             border: '1px solid var(--border-color)',
           }}
         >
@@ -389,11 +389,11 @@ export function WhatsAppConnectionList({
             padding: '24px 20px',
             textAlign: 'center',
             background: 'var(--surface-color)',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             border: '1px solid var(--border-color)',
           }}
         >
-          <AlertCircle size={36} style={{ color: 'var(--error-color, #ef4444)', margin: '0 auto 10px' }} />
+          <AlertCircle size={36} style={{ color: 'var(--error-color)', margin: '0 auto 10px' }} />
           <h4 style={{ margin: '0 0 6px', color: 'var(--text-primary)' }}>Erro ao carregar conexões</h4>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '14px' }}>{error}</p>
           <button
@@ -423,7 +423,7 @@ export function WhatsAppConnectionList({
             padding: '36px 20px',
             textAlign: 'center',
             background: 'var(--surface-color)',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             border: '1px solid var(--border-color)',
           }}
         >

@@ -239,10 +239,10 @@ export function WhatsAppCallbackPage({
           width: '100%',
           maxWidth: '480px',
           padding: '32px 24px',
-          borderRadius: '16px',
-          background: 'var(--surface-color, #1e293b)',
-          border: '1px solid var(--border-color, #334155)',
-          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.25)',
+          borderRadius: 'var(--shape-list)',
+          background: 'var(--surface-color)',
+          border: '1px solid var(--border-color)',
+          boxShadow: 'var(--shadow-elevated)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -257,7 +257,7 @@ export function WhatsAppCallbackPage({
                 height: '48px',
                 borderRadius: '50%',
                 marginBottom: '20px',
-                border: '3px solid var(--primary-color, #3b82f6)',
+                border: '3px solid var(--primary-color)',
                 borderTopColor: 'transparent',
                 animation: 'spin 1s linear infinite',
               }}
@@ -278,7 +278,7 @@ export function WhatsAppCallbackPage({
 
         {state === 'success' && (
           <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-            <CheckCircle size={52} style={{ color: 'var(--success-color, #10b981)', marginBottom: '16px' }} />
+            <CheckCircle size={52} style={{ color: 'var(--success-color)', marginBottom: '16px' }} />
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               {isAuthoritativelyConnected ? 'WhatsApp Conectado com Sucesso!' : 'Retorno da Conexão Recebido'}
             </h2>
@@ -292,9 +292,9 @@ export function WhatsAppCallbackPage({
               <div
                 style={{
                   width: '100%',
-                  background: 'var(--surface-variant, #0f172a)',
+                  background: 'var(--surface-variant)',
                   padding: '12px 16px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   marginBottom: '20px',
                   fontSize: '0.85rem',
                   textAlign: 'left',
@@ -371,7 +371,7 @@ export function WhatsAppCallbackPage({
 
         {state === 'error' && (
           <div role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-            <AlertCircle size={52} style={{ color: 'var(--error-color, #ef4444)', marginBottom: '16px' }} />
+            <AlertCircle size={52} style={{ color: 'var(--error-color)', marginBottom: '16px' }} />
             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Não Foi Possível Concluir a Conexão
             </h2>
@@ -383,10 +383,10 @@ export function WhatsAppCallbackPage({
               <span
                 style={{
                   display: 'inline-block',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: 'var(--error-color, #ef4444)',
+                  background: 'var(--status-danger-bg)',
+                  color: 'var(--error-color)',
                   padding: '4px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--shape-control)',
                   fontSize: '0.78rem',
                   fontFamily: 'monospace',
                   marginBottom: '20px',

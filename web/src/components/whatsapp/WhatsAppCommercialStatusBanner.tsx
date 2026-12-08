@@ -60,9 +60,9 @@ export function WhatsAppCommercialStatusBanner({
             alignItems: 'flex-start',
             gap: '12px',
             padding: '14px 16px',
-            borderRadius: '10px',
+            borderRadius: 'var(--shape-control)',
             marginBottom: '20px',
-            background: 'var(--surface-variant, #0f172a)',
+            background: 'var(--surface-variant)',
             border: '1px solid var(--border-color)',
             fontSize: '0.9rem',
           }}
@@ -114,14 +114,14 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'rgba(245, 158, 11, 0.09)',
-          border: '1px solid rgba(245, 158, 11, 0.4)',
+          background: 'var(--status-warning-bg)',
+          border: '1px solid var(--status-warning-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <Clock size={22} style={{ color: '#f59e0b', flexShrink: 0, marginTop: '2px' }} />
+          <Clock size={22} style={{ color: 'var(--status-warning-text)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{
@@ -154,9 +154,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: canSendMessages ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: canSendMessages ? 'var(--success-color, #10b981)' : 'var(--error-color, #ef4444)',
+                  borderRadius: 'var(--shape-control)',
+                  background: canSendMessages ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
+                  color: canSendMessages ? 'var(--success-color)' : 'var(--error-color)',
                   fontWeight: 600,
                 }}
               >
@@ -165,9 +165,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(245, 158, 11, 0.15)',
-                  color: '#f59e0b',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-warning-bg)',
+                  color: 'var(--status-warning-text)',
                   fontWeight: 600,
                 }}
               >
@@ -177,9 +177,9 @@ export function WhatsAppCommercialStatusBanner({
                 <span
                   style={{
                     padding: '2px 8px',
-                    borderRadius: '6px',
-                    background: 'rgba(59, 130, 246, 0.15)',
-                    color: '#60a5fa',
+                    borderRadius: 'var(--shape-control)',
+                    background: 'var(--status-info-bg)',
+                    color: 'var(--status-info-text)',
                     fontWeight: 600,
                   }}
                 >
@@ -228,14 +228,14 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'rgba(239, 68, 68, 0.09)',
-          border: '1px solid rgba(239, 68, 68, 0.4)',
+          background: 'var(--status-danger-bg)',
+          border: '1px solid var(--status-danger-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <AlertCircle size={22} style={{ color: '#ef4444', flexShrink: 0, marginTop: '2px' }} />
+          <AlertCircle size={22} style={{ color: 'var(--status-danger-text)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{
@@ -254,9 +254,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: 'var(--error-color, #ef4444)',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-danger-bg)',
+                  color: 'var(--error-color)',
                   fontWeight: 600,
                 }}
               >
@@ -265,9 +265,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: 'var(--error-color, #ef4444)',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-danger-bg)',
+                  color: 'var(--error-color)',
                   fontWeight: 600,
                 }}
               >
@@ -315,9 +315,9 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'var(--surface-variant, #0f172a)',
+          background: 'var(--surface-variant)',
           border: '1px solid var(--border-color)',
         }}
       >
@@ -378,14 +378,14 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'rgba(100, 116, 139, 0.1)',
-          border: '1px solid #64748b',
+          background: 'var(--surface-variant)',
+          border: '1px solid var(--border-strong)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <ShieldAlert size={22} style={{ color: '#94a3b8', flexShrink: 0, marginTop: '2px' }} />
+          <ShieldAlert size={22} style={{ color: 'var(--text-secondary)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{
@@ -405,8 +405,8 @@ export function WhatsAppCommercialStatusBanner({
                 style={{
                   display: 'inline-block',
                   fontSize: '0.8rem',
-                  color: '#94a3b8',
-                  background: 'rgba(100, 116, 139, 0.15)',
+                  color: 'var(--text-secondary)',
+                  background: 'var(--surface-variant)',
                   padding: '2px 8px',
                   borderRadius: '4px',
                 }}
@@ -452,14 +452,14 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'rgba(249, 115, 22, 0.09)',
-          border: '1px solid rgba(249, 115, 22, 0.4)',
+          background: 'var(--status-warning-bg)',
+          border: '1px solid var(--status-warning-border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <AlertTriangle size={22} style={{ color: '#f97316', flexShrink: 0, marginTop: '2px' }} />
+          <AlertTriangle size={22} style={{ color: 'var(--status-warning-text)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{
@@ -478,9 +478,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: canSendMessages ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                  color: canSendMessages ? 'var(--success-color, #10b981)' : 'var(--error-color, #ef4444)',
+                  borderRadius: 'var(--shape-control)',
+                  background: canSendMessages ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
+                  color: canSendMessages ? 'var(--success-color)' : 'var(--error-color)',
                   fontWeight: 600,
                 }}
               >
@@ -489,9 +489,9 @@ export function WhatsAppCommercialStatusBanner({
               <span
                 style={{
                   padding: '2px 8px',
-                  borderRadius: '6px',
-                  background: 'rgba(249, 115, 22, 0.15)',
-                  color: '#f97316',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-warning-bg)',
+                  color: 'var(--status-warning-text)',
                   fontWeight: 600,
                 }}
               >
@@ -539,14 +539,14 @@ export function WhatsAppCommercialStatusBanner({
           flexDirection: 'column',
           gap: '12px',
           padding: '16px 18px',
-          borderRadius: '10px',
+          borderRadius: 'var(--shape-control)',
           marginBottom: '20px',
-          background: 'rgba(148, 163, 184, 0.08)',
-          border: '1px solid #64748b',
+          background: 'var(--surface-variant)',
+          border: '1px solid var(--border-strong)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-          <AlertCircle size={22} style={{ color: '#94a3b8', flexShrink: 0, marginTop: '2px' }} />
+          <AlertCircle size={22} style={{ color: 'var(--text-secondary)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ flex: 1 }}>
             <h4
               style={{

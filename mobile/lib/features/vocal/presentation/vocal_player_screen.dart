@@ -1179,23 +1179,23 @@ class _VocalNoteMonitorCard extends StatelessWidget {
       _VocalMonitorStatus.playing => (
         'Tocando',
         Icons.graphic_eq,
-        isDark ? const Color(0xFF1A3A2C) : const Color(0xFFE1EFE8),
-        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
-        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
+        isDark ? AppColors.darkSuccessContainer : AppColors.successContainer,
+        isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
+        isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
       ),
       _VocalMonitorStatus.paused => (
         'Pausa',
         Icons.pause_circle_outline,
-        isDark ? const Color(0xFF3E2914) : const Color(0xFFFEF3E2),
-        isDark ? const Color(0xFFF5B874) : const Color(0xFF92400E),
-        isDark ? const Color(0xFFF5B874) : const Color(0xFFD97706),
+        isDark ? AppColors.darkPendingContainer : AppColors.pendingContainer,
+        isDark ? AppColors.darkOnPendingContainer : AppColors.onPendingContainer,
+        isDark ? AppColors.darkOnPendingContainer : AppColors.onPendingContainer,
       ),
       _VocalMonitorStatus.completed => (
         'Concluído',
         Icons.check_circle_outline,
-        isDark ? const Color(0xFF17362A) : const Color(0xFFE6F4EA),
-        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF0F5132),
-        isDark ? const Color(0xFF529E7D) : const Color(0xFF198754),
+        isDark ? AppColors.darkSuccessContainer : AppColors.successContainer,
+        isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
+        isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
       ),
       _VocalMonitorStatus.ready => (
         'Pronto',
@@ -1211,9 +1211,9 @@ class _VocalNoteMonitorCard extends StatelessWidget {
         theme.colorScheme.primaryContainer.withValues(
           alpha: isDark ? 0.45 : 0.35,
         ),
-      _VocalMonitorStatus.paused => Colors.amber.withValues(
-        alpha: isDark ? 0.14 : 0.12,
-      ),
+      _VocalMonitorStatus.paused =>
+        (isDark ? AppColors.darkPendingContainer : AppColors.pendingContainer)
+            .withValues(alpha: 0.5),
       _VocalMonitorStatus.completed =>
         theme.colorScheme.secondaryContainer.withValues(
           alpha: isDark ? 0.38 : 0.42,
@@ -1789,19 +1789,18 @@ class _VocalRangeCard extends StatelessWidget {
                 key: const ValueKey('vocal_range_warning_banner'),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.amber.shade700.withValues(alpha: 0.5),
-                  ),
+                  color: theme.brightness == Brightness.dark
+                      ? AppColors.darkPendingContainer
+                      : AppColors.pendingContainer,
+                  borderRadius: BorderRadius.circular(AppShape.control),
                 ),
                 child: Text(
                   'A extensão selecionada (${midiLabel(midiLow)}–${midiLabel(midiHigh)}) é estreita demais para este exercício. Tocando apenas no tom central (Dó4).',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: theme.brightness == Brightness.dark
-                        ? Colors.amber.shade200
-                        : Colors.amber.shade900,
+                        ? AppColors.darkOnPendingContainer
+                        : AppColors.onPendingContainer,
                   ),
                 ),
               ),
@@ -2106,11 +2105,11 @@ class _VocalBottomPlaybackBar extends StatelessWidget {
       ),
       _VocalMonitorStatus.paused => (
         'Reprodução em pausa',
-        isDark ? const Color(0xFFF5B874) : const Color(0xFFB45309),
+        isDark ? AppColors.darkOnPendingContainer : AppColors.onPendingContainer,
       ),
       _VocalMonitorStatus.completed => (
         'Reprodução concluída',
-        isDark ? const Color(0xFF7CC4A4) : const Color(0xFF145A3A),
+        isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
       ),
       _VocalMonitorStatus.ready => (
         'Pronto para reproduzir',

@@ -126,6 +126,7 @@ body,
   --bg-surface-elevated: var(--sereno-surface);
   --bg-sidebar: #EAE2D6;
   --bg-overlay: rgba(15, 42, 31, 0.55);
+  --shadow-elevated: 0 8px 24px rgba(15, 42, 31, 0.12);
 
   --border-subtle: var(--sereno-surface-2);
   --border-strong: var(--sereno-border-strong);
@@ -223,6 +224,7 @@ body,
   --bg-surface-elevated: var(--dusk-surface);
   --bg-sidebar: var(--dusk-surface);
   --bg-overlay: rgba(0, 0, 0, 0.72);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.45);
 
   --border-subtle: var(--dusk-surface-2);
   --border-strong: var(--dusk-border-strong);
@@ -6119,12 +6121,9 @@ button.print-chord-span.chord-hit-target::after {
   }
 }
 
-
-
-
-
-
-
-
-
-
+/* Formulários de escala, música e versão: título como nas demais telas. */
+.modal-title.repertoire-modal-title,
+.schedule-modal-header .schedule-modal-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+}

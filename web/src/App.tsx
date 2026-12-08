@@ -1261,10 +1261,8 @@ export default function App() {
     </>
   );
 
-  // WhatsApp ainda usa o cabeçalho do módulo.
   const ministryDrawsTitle = mainModule === 'ministry' && Boolean(activeGroup)
-    && (!ministryAudioRoute || !ministryAudioEnabled)
-    && routeState.ministrySection !== 'whatsapp';
+    && (!ministryAudioRoute || !ministryAudioEnabled);
 
   return (
     <div className="app-shell"style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>

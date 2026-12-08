@@ -448,7 +448,7 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
                 onClick={() => setShowChatModal(false)}
                 title="Fechar"
                 aria-label="Fechar chat da escala"
-                style={{ width: '44px', height: '44px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px' }}
+                style={{ width: '44px', height: '44px', minWidth: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--shape-control)' }}
               >
                 ✕
               </button>
@@ -502,9 +502,9 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
                       gap: '8px',
                       margin: '0 16px 8px',
                       padding: '8px 12px',
-                      borderRadius: '10px',
-                      background: 'rgba(239, 68, 68, 0.12)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      borderRadius: 'var(--shape-control)',
+                      background: 'var(--status-danger-bg)',
+                      border: '1px solid var(--status-danger-border)',
                       color: 'var(--error-color)',
                       fontSize: '0.82rem',
                     }}

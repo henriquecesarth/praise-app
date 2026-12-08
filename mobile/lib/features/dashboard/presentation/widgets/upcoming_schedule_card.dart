@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/dashboard_schedule_summary.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Card displaying an upcoming schedule summary on the dashboard.
 class UpcomingScheduleCard extends StatelessWidget {
@@ -15,7 +16,7 @@ class UpcomingScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final tones = SerenoTones.of(context);
     final weeksLabel = schedule.weeksUntil();
 
     Color? paletteColor;
@@ -31,13 +32,8 @@ class UpcomingScheduleCard extends StatelessWidget {
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.dividerColor.withValues(alpha: isDark ? 0.3 : 0.15),
-        ),
-      ),
-      color: theme.colorScheme.surface,
+      shape: serenoCardShape,
+      color: tones.card,
       child: InkWell(
         onTap: onTap,
         child: IntrinsicHeight(
@@ -47,7 +43,7 @@ class UpcomingScheduleCard extends StatelessWidget {
               // Accent color strip if palette or primary is present
               Container(
                 width: 6,
-                color: paletteColor ?? theme.colorScheme.primary,
+                color: paletteColor ?? tones.brand,
               ),
               Expanded(
                 child: Padding(
@@ -78,9 +74,7 @@ class UpcomingScheduleCard extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: isDark ? 0.2 : 0.1,
-                                  ),
+                                  color: tones.surface2,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -89,7 +83,7 @@ class UpcomingScheduleCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.primary,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                               ),
@@ -105,9 +99,7 @@ class UpcomingScheduleCard extends StatelessWidget {
                           Icon(
                             Icons.schedule_outlined,
                             size: 16,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.7,
-                            ),
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -116,9 +108,7 @@ class UpcomingScheduleCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.8,
-                                ),
+                                color: theme.colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -144,9 +134,8 @@ class UpcomingScheduleCard extends StatelessWidget {
                               icon: Icons.check_circle_outline,
                               label:
                                   '${schedule.confirmedCount} confirmado${schedule.confirmedCount != 1 ? 's' : ''}',
-                              color: theme.brightness == Brightness.dark
-                                  ? const Color(0xFF7CC4A4)
-                                  : Colors.green.shade700,
+                              color: tones.onSuccessContainer,
+                              background: tones.successContainer,
                             ),
                           if (schedule.songsCount > 0)
                             _buildChip(
@@ -169,7 +158,7 @@ class UpcomingScheduleCard extends StatelessWidget {
                   child: Icon(
                     Icons.chevron_right,
                     size: 24,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -185,15 +174,15 @@ class UpcomingScheduleCard extends StatelessWidget {
     required IconData icon,
     required String label,
     Color? color,
+    Color? background,
   }) {
     final theme = Theme.of(context);
-    final effectiveColor =
-        color ?? theme.colorScheme.onSurface.withValues(alpha: 0.7);
+    final effectiveColor = color ?? theme.colorScheme.onSurfaceVariant;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: effectiveColor.withValues(alpha: 0.1),
+        color: background ?? SerenoTones.of(context).surface2,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

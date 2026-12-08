@@ -169,22 +169,22 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
         return (
           '↑',
           'Ascendente',
-          isDark ? const Color(0xFF1A3A2C) : const Color(0xFFE1EFE8),
-          isDark ? const Color(0xFF7CC4A4) : const Color(0xFF14533C),
+          isDark ? AppColors.darkSuccessContainer : AppColors.successContainer,
+          isDark ? AppColors.darkOnSuccessContainer : AppColors.onSuccessContainer,
         );
       case MelodicCategory.descendente:
         return (
           '↓',
           'Descendente',
-          isDark ? const Color(0xFF3E2914) : const Color(0xFFFEF3E2),
-          isDark ? const Color(0xFFF5B874) : const Color(0xFF9A5513),
+          isDark ? AppColors.darkPendingContainer : AppColors.pendingContainer,
+          isDark ? AppColors.darkOnPendingContainer : AppColors.onPendingContainer,
         );
       case MelodicCategory.misto:
         return (
           '↕',
           'Misto',
-          isDark ? const Color(0xFF28362F) : const Color(0xFFF1ECE4),
-          isDark ? const Color(0xFFD6CEC2) : const Color(0xFF47554E),
+          isDark ? AppColors.darkCard : AppColors.lightSurfaceSecondary,
+          isDark ? AppColors.darkText : AppColors.lightText,
         );
     }
   }
@@ -498,7 +498,9 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.2),
+                    color: theme.brightness == Brightness.dark
+                        ? AppColors.darkPendingContainer
+                        : AppColors.pendingContainer,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -507,8 +509,8 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: theme.brightness == Brightness.dark
-                          ? Colors.amber.shade200
-                          : Colors.amber.shade900,
+                          ? AppColors.darkOnPendingContainer
+                          : AppColors.onPendingContainer,
                     ),
                   ),
                 ),
@@ -650,8 +652,8 @@ class _VocalExerciseLibraryState extends State<VocalExerciseLibrary> {
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.brightness == Brightness.dark
-                                ? Colors.amber.shade200
-                                : Colors.amber.shade900,
+                                ? AppColors.darkOnPendingContainer
+                          : AppColors.onPendingContainer,
                           ),
                         ),
                       if (isSelected)

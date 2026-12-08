@@ -34,7 +34,7 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
       aria-label="Capacidade de conexões do WhatsApp"
       style={{
         padding: '18px 20px',
-        borderRadius: '12px',
+        borderRadius: 'var(--shape-list)',
         background: 'var(--surface-color)',
         border: '1px solid var(--border-color)',
         marginBottom: '20px',
@@ -68,17 +68,17 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
             fontSize: '0.78rem',
             fontWeight: 600,
             padding: '3px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             background: isOverLimit
-              ? 'rgba(239, 68, 68, 0.15)'
+              ? 'var(--status-danger-bg)'
               : isAtLimit
-              ? 'rgba(245, 158, 11, 0.15)'
-              : 'rgba(16, 185, 129, 0.15)',
+              ? 'var(--status-warning-bg)'
+              : 'var(--status-success-bg)',
             color: isOverLimit
-              ? 'var(--error-color, #ef4444)'
+              ? 'var(--error-color)'
               : isAtLimit
-              ? '#f59e0b'
-              : 'var(--success-color, #10b981)',
+              ? 'var(--status-warning-text)'
+              : 'var(--success-color)',
           }}
         >
           {usageStatusLabel}
@@ -111,7 +111,7 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
           style={{
             height: '6px',
             width: '100%',
-            background: 'var(--surface-variant, #1e293b)',
+            background: 'var(--surface-variant)',
             borderRadius: '3px',
             overflow: 'hidden',
           }}
@@ -121,9 +121,9 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
               height: '100%',
               width: `${Math.min(100, percentage)}%`,
               background: isOverLimit
-                ? 'var(--error-color, #ef4444)'
+                ? 'var(--error-color)'
                 : isAtLimit
-                ? '#f59e0b'
+                ? 'var(--status-warning-text)'
                 : 'var(--primary-color)',
               borderRadius: '3px',
               transition: 'width 0.3s ease',
@@ -161,7 +161,7 @@ export function WhatsAppCapacityCard({ capacity }: WhatsAppCapacityCardProps) {
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            color: canSend ? 'var(--success-color, #10b981)' : 'var(--error-color, #ef4444)',
+            color: canSend ? 'var(--success-color)' : 'var(--error-color)',
             fontWeight: 500,
           }}
         >

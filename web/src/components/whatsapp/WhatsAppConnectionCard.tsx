@@ -74,16 +74,16 @@ export function WhatsAppConnectionCard({
 
   // Status badge config
   const statusConfig = {
-    connected: { label: 'Conectado', bg: 'rgba(16, 185, 129, 0.15)', color: 'var(--success-color, #10b981)' },
-    connecting: { label: 'Conectando', bg: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6' },
-    pending: { label: 'Pendente', bg: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' },
-    error: { label: 'Erro', bg: 'rgba(239, 68, 68, 0.15)', color: 'var(--error-color, #ef4444)' },
-    disabled_by_user: { label: 'Desativado', bg: 'rgba(148, 163, 184, 0.15)', color: '#94a3b8' },
-    disconnected: { label: 'Desconectado', bg: 'rgba(100, 116, 139, 0.15)', color: '#64748b' },
+    connected: { label: 'Conectado', bg: 'var(--status-success-bg)', color: 'var(--success-color)' },
+    connecting: { label: 'Conectando', bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' },
+    pending: { label: 'Pendente', bg: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' },
+    error: { label: 'Erro', bg: 'var(--status-danger-bg)', color: 'var(--error-color)' },
+    disabled_by_user: { label: 'Desativado', bg: 'var(--surface-variant)', color: 'var(--text-secondary)' },
+    disconnected: { label: 'Desconectado', bg: 'var(--surface-variant)', color: 'var(--text-secondary)' },
   }[connection.status] || {
     label: connection.status,
-    bg: 'rgba(148, 163, 184, 0.15)',
-    color: '#94a3b8',
+    bg: 'var(--surface-variant)',
+    color: 'var(--text-secondary)',
   };
 
   const providerLabel = connection.provider === 'meta_cloud_api' ? 'Meta Cloud API' : 'Zernio';
@@ -238,7 +238,7 @@ export function WhatsAppConnectionCard({
       data-testid={`whatsapp-connection-card-${connection.id}`}
       style={{
         padding: '20px',
-        borderRadius: '12px',
+        borderRadius: 'var(--shape-list)',
         background: 'var(--surface-color)',
         border: '1px solid var(--border-color)',
         marginBottom: '16px',
@@ -316,8 +316,8 @@ export function WhatsAppConnectionCard({
                   style={{
                     flex: 1,
                     padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: nameError ? '1px solid var(--error-color, #ef4444)' : '1px solid var(--border-color)',
+                    borderRadius: 'var(--shape-control)',
+                    border: nameError ? '1px solid var(--error-color)' : '1px solid var(--border-color)',
                     background: 'var(--surface-variant)',
                     color: 'var(--text-primary)',
                     minHeight: '44px',
@@ -367,7 +367,7 @@ export function WhatsAppConnectionCard({
               {nameError && (
                 <span
                   data-testid={`display-name-error-${connection.id}`}
-                  style={{ color: 'var(--error-color, #ef4444)', fontSize: '0.82rem' }}
+                  style={{ color: 'var(--error-color)', fontSize: '0.82rem' }}
                 >
                   {nameError}
                 </span>
@@ -383,11 +383,11 @@ export function WhatsAppConnectionCard({
             style={{
               fontSize: '0.8rem',
               padding: '4px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--shape-list)',
               fontWeight: 600,
-              background: 'rgba(59, 130, 246, 0.1)',
-              color: '#3b82f6',
-              border: '1px solid rgba(59, 130, 246, 0.2)',
+              background: 'var(--status-info-bg)',
+              color: 'var(--status-info-text)',
+              border: '1px solid var(--status-info-border)',
             }}
           >
             {providerLabel}
@@ -397,7 +397,7 @@ export function WhatsAppConnectionCard({
             style={{
               fontSize: '0.8rem',
               padding: '4px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--shape-list)',
               fontWeight: 600,
               background: statusConfig.bg,
               color: statusConfig.color,
@@ -434,11 +434,11 @@ export function WhatsAppConnectionCard({
               gap: '4px',
               fontSize: '0.78rem',
               padding: '3px 8px',
-              borderRadius: '6px',
+              borderRadius: 'var(--shape-control)',
               fontWeight: 600,
-              background: 'rgba(16, 185, 129, 0.12)',
-              color: 'var(--success-color, #10b981)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
+              background: 'var(--status-success-bg)',
+              color: 'var(--success-color)',
+              border: '1px solid var(--status-success-border)',
             }}
           >
             <Star size={12} />
@@ -456,11 +456,11 @@ export function WhatsAppConnectionCard({
               gap: '4px',
               fontSize: '0.78rem',
               padding: '3px 8px',
-              borderRadius: '6px',
+              borderRadius: 'var(--shape-control)',
               fontWeight: 600,
-              background: 'rgba(168, 85, 247, 0.12)',
-              color: '#a855f7',
-              border: '1px solid rgba(168, 85, 247, 0.25)',
+              background: 'var(--status-info-bg)',
+              color: 'var(--status-info-text)',
+              border: '1px solid var(--status-info-border)',
             }}
           >
             <Building size={12} />
@@ -475,10 +475,10 @@ export function WhatsAppConnectionCard({
           data-testid={`connection-status-reason-${connection.id}`}
           style={{
             padding: '8px 12px',
-            borderRadius: '8px',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.2)',
-            color: 'var(--error-color, #ef4444)',
+            borderRadius: 'var(--shape-control)',
+            background: 'var(--status-danger-bg)',
+            border: '1px solid var(--status-danger-border)',
+            color: 'var(--error-color)',
             fontSize: '0.84rem',
             marginBottom: '14px',
           }}
@@ -494,10 +494,10 @@ export function WhatsAppConnectionCard({
           data-testid={`card-error-${connection.id}`}
           style={{
             padding: '8px 12px',
-            borderRadius: '8px',
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid var(--error-color, #ef4444)',
-            color: 'var(--error-color, #ef4444)',
+            borderRadius: 'var(--shape-control)',
+            background: 'var(--status-danger-bg)',
+            border: '1px solid var(--error-color)',
+            color: 'var(--error-color)',
             fontSize: '0.85rem',
             marginBottom: '14px',
             display: 'flex',
@@ -638,7 +638,7 @@ export function WhatsAppConnectionCard({
                 style={{
                   minHeight: '44px',
                   padding: '8px 12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   border: '1px solid var(--border-color)',
                   background: 'var(--surface-variant)',
                   color: 'var(--text-primary)',
@@ -688,10 +688,10 @@ export function WhatsAppConnectionCard({
                   gap: '6px',
                   padding: '8px 14px',
                   fontSize: '0.88rem',
-                  color: 'var(--error-color, #ef4444)',
+                  color: 'var(--error-color)',
                   background: 'transparent',
-                  border: '1px solid rgba(239, 68, 68, 0.4)',
-                  borderRadius: '8px',
+                  border: '1px solid var(--status-danger-border)',
+                  borderRadius: 'var(--shape-control)',
                   cursor: 'pointer',
                 }}
               >

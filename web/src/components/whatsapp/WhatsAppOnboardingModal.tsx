@@ -455,7 +455,7 @@ export function WhatsAppOnboardingModal({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+        backgroundColor: 'var(--bg-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -470,11 +470,11 @@ export function WhatsAppOnboardingModal({
           maxWidth: '520px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          borderRadius: '16px',
+          borderRadius: 'var(--shape-list)',
           padding: '24px',
-          background: 'var(--surface-color, #1e293b)',
-          border: '1px solid var(--border-color, #334155)',
-          boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)',
+          background: 'var(--surface-color)',
+          border: '1px solid var(--border-color)',
+          boxShadow: 'var(--shadow-elevated)',
           position: 'relative',
         }}
       >
@@ -540,12 +540,12 @@ export function WhatsAppOnboardingModal({
                   alignItems: 'flex-start',
                   gap: '12px',
                   padding: '16px',
-                  borderRadius: '12px',
+                  borderRadius: 'var(--shape-list)',
                   border: `2px solid ${
-                    selectedProvider === 'meta_cloud_api' ? 'var(--primary-color, #3b82f6)' : 'var(--border-color, #334155)'
+                    selectedProvider === 'meta_cloud_api' ? 'var(--primary-color)' : 'var(--border-color)'
                   }`,
                   background:
-                    selectedProvider === 'meta_cloud_api' ? 'rgba(59, 130, 246, 0.08)' : 'var(--surface-variant, #0f172a)',
+                    selectedProvider === 'meta_cloud_api' ? 'var(--status-info-bg)' : 'var(--surface-variant)',
                   cursor: 'pointer',
                   minHeight: '44px',
                 }}
@@ -576,12 +576,12 @@ export function WhatsAppOnboardingModal({
                   alignItems: 'flex-start',
                   gap: '12px',
                   padding: '16px',
-                  borderRadius: '12px',
+                  borderRadius: 'var(--shape-list)',
                   border: `2px solid ${
-                    selectedProvider === 'zernio' ? 'var(--primary-color, #3b82f6)' : 'var(--border-color, #334155)'
+                    selectedProvider === 'zernio' ? 'var(--primary-color)' : 'var(--border-color)'
                   }`,
                   background:
-                    selectedProvider === 'zernio' ? 'rgba(59, 130, 246, 0.08)' : 'var(--surface-variant, #0f172a)',
+                    selectedProvider === 'zernio' ? 'var(--status-info-bg)' : 'var(--surface-variant)',
                   cursor: 'pointer',
                   minHeight: '44px',
                 }}
@@ -626,7 +626,7 @@ export function WhatsAppOnboardingModal({
                 style={{
                   width: '100%',
                   padding: '10px 14px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--shape-control)',
                   border: '1px solid var(--border-color)',
                   background: 'var(--surface-variant)',
                   color: 'var(--text-primary)',
@@ -679,7 +679,7 @@ export function WhatsAppOnboardingModal({
                 height: '44px',
                 borderRadius: '50%',
                 margin: '0 auto 16px',
-                border: '3px solid var(--primary-color, #3b82f6)',
+                border: '3px solid var(--primary-color)',
                 borderTopColor: 'transparent',
                 animation: 'spin 1s linear infinite',
               }}
@@ -703,7 +703,7 @@ export function WhatsAppOnboardingModal({
                 height: '44px',
                 borderRadius: '50%',
                 margin: '0 auto 16px',
-                border: '3px solid var(--primary-color, #3b82f6)',
+                border: '3px solid var(--primary-color)',
                 borderTopColor: 'transparent',
                 animation: 'spin 1s linear infinite',
               }}
@@ -736,7 +736,7 @@ export function WhatsAppOnboardingModal({
                 height: '44px',
                 borderRadius: '50%',
                 margin: '0 auto 16px',
-                border: '3px solid var(--primary-color, #3b82f6)',
+                border: '3px solid var(--primary-color)',
                 borderTopColor: 'transparent',
                 animation: 'spin 1s linear infinite',
               }}
@@ -766,7 +766,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Finalizing / Provider Pending */}
         {step === 'finalizing' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="status" aria-live="polite">
-            <Clock size={48} style={{ color: '#f59e0b', margin: '0 auto 16px' }} />
+            <Clock size={48} style={{ color: 'var(--status-warning-text)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Finalizando ativação…
             </h3>
@@ -805,7 +805,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Connected (Success) */}
         {step === 'connected' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="status" aria-live="polite">
-            <CheckCircle size={52} style={{ color: 'var(--success-color, #10b981)', margin: '0 auto 16px' }} />
+            <CheckCircle size={52} style={{ color: 'var(--success-color)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               WhatsApp Conectado com Sucesso!
             </h3>
@@ -816,9 +816,9 @@ export function WhatsAppOnboardingModal({
             {completedConnection && (
               <div
                 style={{
-                  background: 'var(--surface-variant, #0f172a)',
+                  background: 'var(--surface-variant)',
                   padding: '14px 16px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   marginBottom: '24px',
                   textAlign: 'left',
                   fontSize: '0.9rem',
@@ -854,7 +854,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Resumable (e.g. ONBOARDING_SESSION_EXPIRED) */}
         {step === 'resumable' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="alert">
-            <Clock size={48} style={{ color: '#f59e0b', margin: '0 auto 16px' }} />
+            <Clock size={48} style={{ color: 'var(--status-warning-text)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Sessão de Conexão Expirada
             </h3>
@@ -902,7 +902,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Commercial Blocked */}
         {step === 'commercial_blocked' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="alert">
-            <ShieldAlert size={48} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
+            <ShieldAlert size={48} style={{ color: 'var(--status-danger-text)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Limite Comercial Atingido
             </h3>
@@ -926,7 +926,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: Reservation Expired (CONNECTION_RESERVATION_EXPIRED: 24h expired, NOT resumable in-place) */}
         {step === 'reservation_expired' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="alert">
-            <AlertCircle size={48} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
+            <AlertCircle size={48} style={{ color: 'var(--status-danger-text)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Reserva de Conexão Expirada
             </h3>
@@ -964,7 +964,7 @@ export function WhatsAppOnboardingModal({
         {/* STEP: General Error */}
         {step === 'error' && (
           <div style={{ textAlign: 'center', padding: '24px 10px' }} role="alert">
-            <AlertCircle size={48} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
+            <AlertCircle size={48} style={{ color: 'var(--status-danger-text)', margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
               Não Foi Possível Concluir a Operação
             </h3>
@@ -976,10 +976,10 @@ export function WhatsAppOnboardingModal({
               <span
                 style={{
                   display: 'inline-block',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: 'var(--error-color, #ef4444)',
+                  background: 'var(--status-danger-bg)',
+                  color: 'var(--error-color)',
                   padding: '4px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--shape-control)',
                   fontSize: '0.78rem',
                   fontFamily: 'monospace',
                   marginBottom: '20px',

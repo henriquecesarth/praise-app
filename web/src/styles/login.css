@@ -16,7 +16,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: var(--space-3);
+  gap: 12px;
   padding: max(48px, var(--safe-area-top)) 32px 32px;
   color: var(--sereno-on-brand);
 }
@@ -113,7 +113,7 @@
 }
 .lv-auth__submit {
   min-height: var(--button-height-mobile);
-  margin-top: var(--space-1);
+  margin-top: 4px;
   border: 0;
   border-radius: var(--shape-control);
   background: var(--sereno-brand);

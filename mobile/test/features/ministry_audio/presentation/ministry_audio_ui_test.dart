@@ -653,6 +653,27 @@ void main() {
       container.read(ministryAudioPlaybackControllerProvider.notifier);
     });
 
+    testWidgets('position bar follows the finger and settles after the jump', (tester) async {
+      await openMixer(tester);
+      final bar = find.byKey(const ValueKey('mixer_progress'));
+      double value() => tester.widget<Slider>(bar).value;
+      final gesture = await tester.startGesture(tester.getCenter(bar));
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      final first = value();
+      await gesture.moveBy(const Offset(60, 0));
+      await tester.pump();
+      expect(value(), greaterThan(first));
+      expect(port.calls.any((c) => c.startsWith('seek:')), isFalse);
+      final released = value();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(port.calls.where((c) => c.startsWith('seek:')), hasLength(1));
+      // The fake session is a few frames long: compare in frames.
+      final duration = ps().durationFrames;
+      expect(value(), closeTo((released * duration).round() / duration, 0.001));
+    });
+
     testWidgets('buffering is shown, keeps pause/stop/controls usable and disappears', (tester) async {
       await openMixer(tester);
       await tester.tap(find.byKey(const ValueKey('mixer_play')));
