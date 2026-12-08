@@ -204,9 +204,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               children: [
                 SerenoScreenHeader(
                   eyebrow: widget.selectedMinistry?.name,
-                  onEyebrowTap: widget.hasMultipleMinistries
-                      ? () => MinistrySwitcherSheet.show(context)
-                      : null,
+                  // Also with a single ministry: the sheet is where one is
+                  // created or joined by code.
+                  onEyebrowTap: () => MinistrySwitcherSheet.show(context),
                   title: '${greetingFor()}, $firstName',
                   titleSize: 30,
                   actions: widget.headerActions,

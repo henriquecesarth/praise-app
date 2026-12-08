@@ -574,17 +574,24 @@ class _ProfileView extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (hasMultipleMinistries) ...[
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => MinistrySwitcherSheet.show(context),
-                          icon: const Icon(Icons.swap_horiz_rounded),
-                          label: const Text('Trocar de Ministério'),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('profile_ministries_button'),
+                        onPressed: () => MinistrySwitcherSheet.show(context),
+                        icon: Icon(
+                          hasMultipleMinistries
+                              ? Icons.swap_horiz_rounded
+                              : Icons.add_business_outlined,
+                        ),
+                        label: Text(
+                          hasMultipleMinistries
+                              ? 'Trocar ou adicionar ministério'
+                              : 'Adicionar ministério',
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),

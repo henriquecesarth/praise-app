@@ -140,9 +140,7 @@ class _SchedulesViewState extends ConsumerState<SchedulesView>
                   ),
                   child: SerenoScreenHeader(
                     eyebrow: isMatchingTenant ? activeMinistry.name : null,
-                    onEyebrowTap: ministryContext.availableMinistries.length > 1
-                        ? () => MinistrySwitcherSheet.show(context)
-                        : null,
+                    onEyebrowTap: () => MinistrySwitcherSheet.show(context),
                     title: 'Escalas',
                     actions: [
                       ...widget.headerActions,

@@ -362,9 +362,7 @@ class _RepertoireViewState extends ConsumerState<RepertoireView> {
                   ),
                   child: SerenoScreenHeader(
                     eyebrow: selected?.id == ministryId ? selected?.name : null,
-                    onEyebrowTap: ministryState.availableMinistries.length > 1
-                        ? () => MinistrySwitcherSheet.show(context)
-                        : null,
+                    onEyebrowTap: () => MinistrySwitcherSheet.show(context),
                     title: 'Repertório',
                     actions: [
                       ...widget.headerActions,

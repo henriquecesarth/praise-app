@@ -17,6 +17,8 @@ import 'package:louvaio_mobile/features/dashboard/domain/announcement.dart';
 import 'package:louvaio_mobile/features/dashboard/domain/dashboard_schedule_summary.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/ministry_empty_screen.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/ministry_selector_screen.dart';
+import 'package:louvaio_mobile/features/ministry_context/presentation/widgets/create_ministry_sheet.dart';
+import 'package:louvaio_mobile/features/ministry_context/presentation/widgets/join_ministry_sheet.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/widgets/ministry_switcher_sheet.dart';
 import 'package:louvaio_mobile/features/schedules/data/schedule_repository.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
@@ -61,6 +63,22 @@ class FakeDashboardRepo implements DashboardRepository {
       important: data['important'] as bool? ?? false,
     );
   }
+}
+
+/// Answers with data that names its ministry, to catch leftovers after a switch.
+class PerMinistryDashboardRepo extends FakeDashboardRepo {
+  @override
+  Future<List<Announcement>> getAnnouncements(String ministryId,
+          {int limit = 20}) async =>
+      [
+        Announcement(
+          id: 'ann_$ministryId',
+          ministryId: ministryId,
+          title: 'Aviso de $ministryId',
+          content: 'conteúdo',
+          important: false,
+        ),
+      ];
 }
 
 class FakeScheduleRepo implements ScheduleRepository {
@@ -435,6 +453,203 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationRail), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    Future<void> pumpShell(
+      WidgetTester tester,
+      List<Ministry> ministries, {
+      DashboardRepository? dashboard,
+    }) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appEnvironmentProvider.overrideWithValue(
+              const AppEnvironment(
+                env: AppEnv.production,
+                apiBaseUrl: 'https://api.louvaio.com/api/v1',
+              ),
+            ),
+            preferencesStorageProvider.overrideWithValue(preferencesStorage),
+            authRepositoryProvider.overrideWithValue(authRepo),
+            ministryRepositoryProvider.overrideWithValue(ministryRepo),
+            dashboardRepositoryProvider
+                .overrideWithValue(dashboard ?? FakeDashboardRepo()),
+            scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepo()),
+            repertoireRepositoryProvider
+                .overrideWithValue(FakeRepertoireRepo()),
+            authNotifierProvider.overrideWith((ref) {
+              final n = AuthNotifier(authRepo);
+              n.state = const AuthState.authenticated(testUser);
+              return n;
+            }),
+            ministryContextNotifierProvider.overrideWith((ref) {
+              final n = MinistryContextNotifier(
+                repository: ministryRepo,
+                preferencesStorage: preferencesStorage,
+              );
+              n.state = MinistryContextState(
+                status: MinistryBootstrapStatus.ready,
+                availableMinistries: ministries,
+                selectedMinistry: ministries.first,
+              );
+              return n;
+            }),
+          ],
+          child: const MaterialApp(home: AppShell()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openTab(WidgetTester tester, String label) async {
+      await tester.tap(find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(label),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    void expectSheetWithOnboarding(List<Ministry> ministries) {
+      expect(find.byType(MinistrySwitcherSheet), findsOneWidget);
+      for (final ministry in ministries) {
+        expect(
+          find.descendant(
+            of: find.byType(MinistrySwitcherSheet),
+            matching: find.text(ministry.name),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.byKey(const ValueKey('switcher_create_ministry_tile')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('switcher_join_ministry_tile')),
+        findsOneWidget,
+      );
+    }
+
+    for (final ministries in [
+      [ministry1],
+      [ministry1, ministry2],
+    ]) {
+      final count = ministries.length;
+
+      for (final tab in ['Início', 'Escalas', 'Repertório']) {
+        testWidgets(
+            'o nome do ministério em $tab abre a folha com $count ministério(s)',
+            (tester) async {
+          await pumpShell(tester, ministries);
+          await openTab(tester, tab);
+
+          // The header writes the name in capitals.
+          await tester.tap(find.text(ministry1.name.toUpperCase()).first);
+          await tester.pumpAndSettle();
+
+          expectSheetWithOnboarding(ministries);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('botão de ministérios do Perfil com $count ministério(s)',
+          (tester) async {
+        await pumpShell(tester, ministries);
+        await openTab(tester, 'Perfil');
+
+        final button = find.byKey(const ValueKey('profile_ministries_button'));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: button,
+            matching: find.text(count == 1
+                ? 'Adicionar ministério'
+                : 'Trocar ou adicionar ministério'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+
+        expectSheetWithOnboarding(ministries);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final entry in {
+      'switcher_create_ministry_tile': CreateMinistrySheet,
+      'switcher_join_ministry_tile': JoinMinistrySheet,
+    }.entries) {
+      testWidgets('com um ministério, ${entry.key} abre ${entry.value}',
+          (tester) async {
+        await pumpShell(tester, [ministry1]);
+        await tester.tap(find.text(ministry1.name.toUpperCase()).first);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(ValueKey(entry.key)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(entry.value), findsOneWidget);
+        expect(find.byType(MinistrySwitcherSheet), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('tocar no ministério já selecionado só fecha a folha',
+        (tester) async {
+      await pumpShell(tester, [ministry1]);
+      await tester.tap(find.text(ministry1.name.toUpperCase()).first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.descendant(
+        of: find.byType(MinistrySwitcherSheet),
+        matching: find.text(ministry1.name),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MinistrySwitcherSheet), findsNothing);
+      verifyNever(() => preferencesStorage.setSelectedMinistryId(any()));
+    });
+
+    testWidgets(
+        'criar o segundo ministério troca o contexto e não deixa dado do anterior',
+        (tester) async {
+      when(() => ministryRepo.createMinistry(name: any(named: 'name')))
+          .thenAnswer((_) async => ministry2);
+      when(() => ministryRepo.getMyMinistries())
+          .thenAnswer((_) async => [ministry1, ministry2]);
+
+      await pumpShell(tester, [ministry1], dashboard: PerMinistryDashboardRepo());
+      expect(find.text('Aviso de min_1'), findsOneWidget);
+
+      await tester.tap(find.text(ministry1.name.toUpperCase()).first);
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.byKey(const ValueKey('switcher_create_ministry_tile')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), ministry2.name);
+      final submit =
+          find.byKey(const ValueKey('submit_create_ministry_button'));
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CreateMinistrySheet), findsNothing);
+      expect(find.text('Aviso de min_2'), findsOneWidget);
+      expect(find.text('Aviso de min_1'), findsNothing);
+      for (final tab in ['Início', 'Escalas', 'Repertório']) {
+        await openTab(tester, tab);
+        expect(find.text(ministry2.name.toUpperCase()), findsOneWidget);
+        expect(find.text(ministry1.name.toUpperCase()), findsNothing);
+      }
       expect(tester.takeException(), isNull);
     });
 

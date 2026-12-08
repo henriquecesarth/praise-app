@@ -159,9 +159,13 @@ class MinistrySwitcherSheet extends ConsumerWidget {
                           )
                         : null,
                     onTap: () async {
-                      await ref
-                          .read(ministryContextNotifierProvider.notifier)
-                          .selectMinistry(ministry);
+                      // Tapping the current one only closes: selecting it again
+                      // would reload the whole ministry context.
+                      if (!isSelected) {
+                        await ref
+                            .read(ministryContextNotifierProvider.notifier)
+                            .selectMinistry(ministry);
+                      }
                       if (context.mounted) {
                         Navigator.of(context).pop();
                       }

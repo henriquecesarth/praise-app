@@ -53,6 +53,8 @@ Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (3
 
 Validação: web 1888 testes, tipos e build de teste PASS (após os ajustes da revisão, os 188 das telas afetadas); e2e `mobile-audit` e `rehearsal-package-library` (320, 360, 390) PASS; Android análise PASS e `app`, `profile`, `notifications`, `rehearsal_packages`, `ministry_context`, `auth`, `push_notifications` PASS (`auth` e `push_notifications` antes dos ajustes da revisão). `feature-reviewer`: sem bloqueios; 6 apontamentos corrigidos.
 
+Correção após a conferência (2026-12-08, commit próprio): no Android, quem tinha um só ministério não tinha como criar ou entrar em outro. O nome no topo de Início, Escalas e Repertório abre sempre a folha de ministérios; o botão do Perfil sempre aparece; tocar no ministério atual só fecha a folha.
+
 ### 5. Plano e assinatura (web) — pendente
 - [ ] Plano (30) e aviso de restrição: tokens; o cartão do plano atual parece desativado. Exige `billing-reviewer`.
 
@@ -68,6 +70,8 @@ Validação: web 1888 testes, tipos e build de teste PASS (após os ajustes da r
 - [ ] Android: a barra de posição do mixer acompanhar o dedo ao arrastar (hoje só salta ao soltar).
 
 ## Investigar à parte
+Android, criar e entrar em ministério (achados da revisão, por leitura, não reproduzidos): a folha pode ser fechada por toque fora ou "voltar" durante o envio; erro anterior reaparece ao reabrir; resposta atrasada de Início ou Escalas pode chegar a um controller já descartado na troca.
+
 Consumo de CPU e memória no tablet (Lenovo TB-J616F, `m22f_multitrack_open_test`, sintética de 8 × 600 s MP3). Fora dos lotes de visual.
 
 | Medida | Antes do mixer no estilo Estúdio | Depois (2026-12-08) |
