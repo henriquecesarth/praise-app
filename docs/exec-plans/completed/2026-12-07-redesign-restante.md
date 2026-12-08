@@ -2,6 +2,8 @@
 
 Aberto em 2026-12-07. Completa o redesenho "Sereno + Estúdio" (`docs/design/direcao-visual.md`) depois de Início, Escalas, Repertório e Exercícios vocais (`c2a1ca2`, `7932f92`).
 
+Concluído em 2026-12-08: 8 lotes enviados (`cb15c5a`), Backend CI, Web CI e Unified Staging CI & APK verdes. Sem deploy.
+
 ## Regras
 - Só aparência e organização: mesmas ações, permissões e preferências. Item de mockup que não existe no app não é criado; é mostrado ao responsável.
 - Tokens existentes (`web/src/styles/tokens.css`, `louvaio-brand.css`, `home-schedules.css`; `mobile/lib/app/theme/app_theme.dart`, `sereno_widgets.dart`). Claro e escuro, celular, tablet e desktop.
