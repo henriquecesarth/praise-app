@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/smart_chord.dart';
 import '../controllers/smart_chord_providers.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class SmartChordPickerModal extends ConsumerStatefulWidget {
   final String ministryId;
@@ -221,7 +222,7 @@ class _SmartChordPickerModalState extends ConsumerState<SmartChordPickerModal> {
                         )
                       : null,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppShape.control),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),

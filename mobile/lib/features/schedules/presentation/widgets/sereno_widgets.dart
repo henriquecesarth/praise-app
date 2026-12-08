@@ -64,12 +64,15 @@ class SerenoTones {
 }
 
 /// App bar of a pushed screen: page colour, serif title and, optionally, a
-/// line below it with the ministry name.
+/// line below it with the ministry name. With [shrinkTitle] off, a title that
+/// does not fit is cut instead, for bars crowded with actions.
 AppBar serenoAppBar(
   BuildContext context, {
   required String title,
   String? subtitle,
   List<Widget>? actions,
+  PreferredSizeWidget? bottom,
+  bool shrinkTitle = true,
 }) {
   final theme = Theme.of(context);
   return AppBar(
@@ -87,14 +90,24 @@ AppBar serenoAppBar(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
+          if (shrinkTitle)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style:
+                    const TextStyle(fontFamily: AppFonts.display, fontSize: 22),
+              ),
+            )
+          else
+            Text(
               title,
-              style: const TextStyle(fontFamily: AppFonts.display, fontSize: 22),
+              maxLines: subtitle == null ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontFamily: AppFonts.display, fontSize: 18),
             ),
-          ),
           if (subtitle != null)
             Text(
               subtitle,
@@ -107,12 +120,18 @@ AppBar serenoAppBar(
       ),
     ),
     actions: actions,
+    bottom: bottom,
   );
 }
 
 /// Card without a border, told apart by its surface colour.
 const serenoCardShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(AppShape.list)),
+);
+
+/// Border of a form field, with the control radius.
+const serenoFieldBorder = OutlineInputBorder(
+  borderRadius: BorderRadius.all(Radius.circular(AppShape.control)),
 );
 
 /// Search field on the card surface.

@@ -913,7 +913,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppShape.list),
         side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       child: Padding(
@@ -1126,7 +1126,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
         elevation: 0,
         color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.45),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppShape.list),
           side: BorderSide(color: theme.colorScheme.tertiary.withValues(alpha: 0.35)),
         ),
         child: Padding(
@@ -1217,7 +1217,7 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
             elevation: 0,
             color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppShape.list),
               side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.3)),
             ),
             child: Padding(

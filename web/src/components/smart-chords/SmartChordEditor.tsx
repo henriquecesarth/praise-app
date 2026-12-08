@@ -72,7 +72,7 @@ export function SmartChordEditor({
   const selectedVersionLabel = availableVersions.find((v) => v.id === songVersionId)?.name;
   return (
     <div
-      className="glass-panel no-print smart-chords-editor"
+      className="no-print smart-chords-editor"
       style={{
         flex: 1,
         minWidth: '300px',
@@ -81,9 +81,6 @@ export function SmartChordEditor({
         flexDirection: 'column',
         gap: '16px',
         overflowY: 'auto',
-        backgroundColor: 'var(--bg-surface)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: '12px',
       }}
     >
       <div className="smart-chords-metadata">
@@ -137,9 +134,8 @@ export function SmartChordEditor({
         className="smart-chords-link"
         style={{
           padding: '8px 14px',
-          borderRadius: '10px',
-          border: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface-subtle)',
+          borderRadius: 'var(--shape-control)',
+          backgroundColor: 'var(--surface-variant)',
         }}
       >
         <summary>
@@ -177,11 +173,10 @@ export function SmartChordEditor({
                   style={{
                     marginBottom: '8px',
                     padding: '8px 10px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     fontSize: '0.82rem',
-                    border: '1px solid var(--status-warning-border, rgba(245, 158, 11, 0.35))',
-                    backgroundColor: 'var(--status-warning-bg, rgba(245, 158, 11, 0.12))',
-                    color: 'var(--text-primary)',
+                    backgroundColor: 'var(--status-warning-bg)',
+                    color: 'var(--status-warning-text)',
                   }}
                 >
                   {pendingLinkInfo?.pendingReason === 'version_removed'
@@ -219,9 +214,8 @@ export function SmartChordEditor({
               style={{
                 marginTop: '12px',
                 padding: '12px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface)',
+                borderRadius: 'var(--shape-control)',
+                backgroundColor: 'var(--surface-color)',
               }}
             >
               <div className="form-group">

@@ -19,6 +19,7 @@ import '../controllers/smart_chord_form_controller.dart';
 import '../controllers/smart_chord_repertoire_link_controller.dart';
 import '../widgets/song_link_picker_modal.dart';
 import 'smart_chord_form_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Resolved font family and fallback configuration for chord rendering.
 class ChordFontConfig {
@@ -474,20 +475,13 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     return Scaffold(
       appBar: _isFullscreen
           ? null
-          : AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(chord?.title ?? 'Cifra Inteligente'),
-            if (chord?.artistName != null && chord!.artistName!.isNotEmpty)
-              Text(
-                chord.artistName!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-          ],
-        ),
+          : serenoAppBar(
+        context,
+        title: chord?.title ?? 'Cifra Inteligente',
+        subtitle: chord?.artistName != null && chord!.artistName!.isNotEmpty
+            ? chord.artistName
+            : null,
+        shrinkTitle: false,
         actions: [
           if (chord != null) ...[
             IconButton(

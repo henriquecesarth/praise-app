@@ -7,6 +7,7 @@ import '../widgets/smart_chord_card.dart';
 import 'smart_chord_form_screen.dart';
 import 'smart_chord_import_screen.dart';
 import 'smart_chord_reader_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 class SmartChordsScreen extends ConsumerStatefulWidget {
   const SmartChordsScreen({super.key});
@@ -59,8 +60,9 @@ class _SmartChordsScreenState extends ConsumerState<SmartChordsScreen> {
     final state = ref.watch(smartChordListNotifierProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cifras Inteligentes'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Cifras Inteligentes',
         actions: [
           IconButton(
             tooltip: 'Importar cifra',
@@ -111,21 +113,16 @@ class _SmartChordsScreenState extends ConsumerState<SmartChordsScreen> {
             child: TextField(
               key: const ValueKey('smart_chords_search_field'),
               controller: _searchController,
-              decoration: InputDecoration(
+              decoration: serenoSearchDecoration(
+                context,
                 hintText: 'Buscar por título da cifra...',
-                prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Limpar busca',
                         icon: const Icon(Icons.clear),
                         onPressed: _clearSearch,
                       )
                     : null,
-                filled: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
               ),
               onChanged: _onSearchChanged,
             ),
@@ -199,9 +196,8 @@ class _SmartChordsScreenState extends ConsumerState<SmartChordsScreen> {
                             isSearching
                                 ? 'Nenhuma cifra encontrada'
                                 : 'Sua biblioteca de cifras está vazia',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleLarge?.copyWith(fontSize: 19),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -210,7 +206,7 @@ class _SmartChordsScreenState extends ConsumerState<SmartChordsScreen> {
                                 : 'Cadastre suas músicas com cifras inteligentes para transposição dinâmica e leitura rápida.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                           if (!isSearching) ...[
@@ -247,12 +243,14 @@ class _SmartChordsScreenState extends ConsumerState<SmartChordsScreen> {
                   },
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                     itemCount: state.items.length,
                     itemBuilder: (context, index) {
                       final chord = state.items[index];
                       return SmartChordCard(
                         chord: chord,
+                        isFirst: index == 0,
+                        isLast: index == state.items.length - 1,
                         onTap: () async {
                           await Navigator.of(context).push(
                             MaterialPageRoute(

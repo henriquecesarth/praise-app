@@ -9,6 +9,8 @@ import '../../domain/smart_chord.dart';
 import '../../domain/smart_chord_parser.dart';
 import '../controllers/smart_chord_form_controller.dart';
 import 'smart_chord_reader_screen.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class SmartChordFormScreen extends ConsumerStatefulWidget {
   final SmartChord? initialChord;
@@ -321,8 +323,9 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(isEditing ? 'Editar Cifra' : 'Nova Cifra'),
+        appBar: serenoAppBar(
+          context,
+          title: isEditing ? 'Editar Cifra' : 'Nova Cifra',
           actions: [
             IconButton(
               tooltip: _showPreview ? 'Voltar ao Editor' : 'Visualizar Prévia',
@@ -345,7 +348,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(isEditing ? 'Salvar Alterações' : 'Cadastrar Cifra'),
             ),
@@ -369,7 +372,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                             decoration: const InputDecoration(
                               labelText: 'Título da Música *',
                               hintText: 'Ex: Oceanos, Lugar Secreto',
-                              border: OutlineInputBorder(),
+                              border: serenoFieldBorder,
                             ),
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
@@ -388,7 +391,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                             decoration: const InputDecoration(
                               labelText: 'Artista / Intérprete',
                               hintText: 'Ex: Gabriela Rocha, Morada',
-                              border: OutlineInputBorder(),
+                              border: serenoFieldBorder,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -399,7 +402,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                             initialValue: _selectedKey,
                             decoration: const InputDecoration(
                               labelText: 'Tom Original *',
-                              border: OutlineInputBorder(),
+                              border: serenoFieldBorder,
                             ),
                             items: SmartChordParser.standardKeys.map((key) {
                               return DropdownMenuItem(
@@ -426,7 +429,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.4),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(AppShape.control),
                               ),
                               child: Row(
                                 children: [
@@ -453,7 +456,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(AppShape.control),
                               ),
                               child: Wrap(
                                 spacing: 12,
@@ -504,7 +507,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                               labelText: 'Cifra no Formato Inteligente *',
                               hintText: 'Insira a letra com acordes entre colchetes:\nEx: [G]Tu és Deus [D/F#]grandioso [Em]e fiel',
                               alignLabelWithHint: true,
-                              border: OutlineInputBorder(),
+                              border: serenoFieldBorder,
                             ),
                             validator: (val) {
                               if (val == null || val.trim().isEmpty) {
@@ -521,10 +524,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                     Container(
                       height: 52,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                        border: Border(
-                          top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.2)),
-                        ),
+                        color: SerenoTones.of(context).card,
                       ),
                       child: ListView(
                         scrollDirection: Axis.horizontal,
@@ -597,8 +597,8 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(8),
+              color: SerenoTones.of(context).surface2,
+              borderRadius: BorderRadius.circular(AppShape.control),
             ),
             child: Row(
               children: [
@@ -608,7 +608,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                   'Prévia em Tempo Real (Tom: $_selectedKey)',
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
               ],

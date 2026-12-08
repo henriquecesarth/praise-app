@@ -1333,7 +1333,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
               gap: '4px',
               backgroundColor: 'var(--surface-elevated)',
               border: '1px solid var(--border-color)',
-              borderRadius: '6px',
+              borderRadius: 'var(--shape-control)',
               padding: '4px',
               marginBottom: '6px',
               boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
@@ -1426,9 +1426,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
             padding: '4px 10px',
             fontSize: '11px',
             fontWeight: 600,
-            backgroundColor: 'var(--action-primary-subtle, #F9ECE7)',
+            backgroundColor: 'var(--action-primary-subtle)',
             color: 'var(--chord-text)',
-            border: '1px solid var(--action-primary-bg, #AE5235)',
+            border: '1px solid var(--action-primary-bg)',
             borderRadius: '4px',
             cursor: 'pointer',
             whiteSpace: 'nowrap',
@@ -1533,7 +1533,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
             padding: '24px',
             backgroundColor: 'var(--surface-color)',
             border: '1px solid var(--border-color)',
-            borderRadius: '12px',
+            borderRadius: 'var(--shape-list)',
             overflow: 'hidden',
             minWidth: 0
           }}>
@@ -1592,7 +1592,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
             {/* Modal Body: Scrollable Sheet Preview */}
             {pdfError && <p role="alert">{pdfError}</p>}
-            <div className="smart-chords-pdf-scroll" data-testid="pdf-preview-scroll" tabIndex={0} aria-label="Pré-visualização rolável da cifra" style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 'clamp(8px, 2vw, 20px)', backgroundColor: '#111', borderRadius: '8px', overscrollBehavior: 'contain' }}>
+            <div className="smart-chords-pdf-scroll" data-testid="pdf-preview-scroll" tabIndex={0} aria-label="Pré-visualização rolável da cifra" style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 'clamp(8px, 2vw, 20px)', backgroundColor: '#111', borderRadius: 'var(--shape-control)', overscrollBehavior: 'contain' }}>
               {pdfPreviewPages.length > 0 && (
                 <div
                   data-testid="pdf-preview-pages"

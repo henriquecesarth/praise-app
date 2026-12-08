@@ -5,6 +5,7 @@ import '../../../repertoire/domain/song_detail.dart';
 import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/controllers/repertoire_providers.dart';
 import '../controllers/smart_chord_providers.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class SongLinkPickerModal extends ConsumerStatefulWidget {
   final String ministryId;
@@ -366,7 +367,7 @@ class _SongLinkPickerModalState extends ConsumerState<SongLinkPickerModal> {
                         )
                       : null,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppShape.control),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),

@@ -331,7 +331,7 @@ export function SmartChordReader({
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '12px 16px',
-          borderRadius: '12px',
+          borderRadius: 'var(--shape-list)',
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-subtle)',
         }}
@@ -348,7 +348,7 @@ export function SmartChordReader({
                 backgroundColor: 'var(--chord-badge-bg)',
                 border: '1px solid var(--chord-badge-border)',
                 padding: '2px 7px',
-                borderRadius: '6px',
+                borderRadius: 'var(--shape-control)',
               }}
             >
               {originalKey}
@@ -361,7 +361,7 @@ export function SmartChordReader({
                 fontFamily: 'var(--font-mono, monospace)',
                 backgroundColor: 'var(--structural-subtle)',
                 padding: '2px 7px',
-                borderRadius: '6px',
+                borderRadius: 'var(--shape-control)',
               }}
             >
               {currentKeyTransposed}
@@ -384,7 +384,7 @@ export function SmartChordReader({
                 alignItems: 'center',
                 fontSize: '1.1rem',
                 fontWeight: 700,
-                borderRadius: '8px',
+                borderRadius: 'var(--shape-control)',
               }}
               onClick={() => setSemitones((prev) => prev - 1)}
             >
@@ -408,7 +408,7 @@ export function SmartChordReader({
                 alignItems: 'center',
                 fontSize: '1.1rem',
                 fontWeight: 700,
-                borderRadius: '8px',
+                borderRadius: 'var(--shape-control)',
               }}
               onClick={() => setSemitones((prev) => prev + 1)}
             >
@@ -438,7 +438,7 @@ export function SmartChordReader({
             gap: '8px',
             flexWrap: 'wrap',
             padding: '4px 10px',
-            borderRadius: '10px',
+            borderRadius: 'var(--shape-control)',
             backgroundColor: 'var(--bg-surface-subtle)',
             border: '1px solid var(--border-subtle)',
           }}
@@ -578,9 +578,9 @@ export function SmartChordReader({
               minHeight: '44px',
               padding: '8px 12px',
               fontSize: '0.82rem',
-              backgroundColor: pianoOnTap ? 'var(--action-primary-subtle, #F9ECE7)' : undefined,
-              borderColor: pianoOnTap ? 'var(--action-primary-bg, #AE5235)' : undefined,
-              color: pianoOnTap ? 'var(--chord-text, #9E4427)' : undefined,
+              backgroundColor: pianoOnTap ? 'var(--action-primary-subtle)' : undefined,
+              borderColor: pianoOnTap ? 'var(--action-primary-bg)' : undefined,
+              color: pianoOnTap ? 'var(--chord-text)' : undefined,
               fontWeight: pianoOnTap ? 700 : 500,
             }}
           >
@@ -679,7 +679,7 @@ export function SmartChordReader({
                     backgroundColor: 'var(--bg-surface)',
                     color: 'var(--text-primary)',
                     border: '1px solid var(--border-strong)',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     cursor: 'pointer',
                   }}
                 >
@@ -708,7 +708,7 @@ export function SmartChordReader({
                     alignItems: 'center',
                     fontSize: '1.1rem',
                     fontWeight: 700,
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                   }}
                   onClick={() => setPrintFontSize((prev) => Math.max(10, prev - 1))}
                 >
@@ -732,7 +732,7 @@ export function SmartChordReader({
                     alignItems: 'center',
                     fontSize: '1.1rem',
                     fontWeight: 700,
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                   }}
                   onClick={() => setPrintFontSize((prev) => Math.min(24, prev + 1))}
                 >
@@ -755,7 +755,7 @@ export function SmartChordReader({
         style={{
           flex: 1,
           padding: 'clamp(16px, 3vw, 28px)',
-          borderRadius: '12px',
+          borderRadius: 'var(--shape-list)',
           backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-subtle)',
           overflowX: 'auto',
@@ -830,7 +830,7 @@ export function SmartChordReader({
                     minHeight: '1.4em',
                     userSelect: 'text',
                     padding: '4px 8px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--shape-control)',
                     backgroundColor: 'var(--bg-surface-subtle)',
                   }}
                 >
@@ -989,7 +989,7 @@ export function SmartChordReader({
               const emptyStyle = {
                 height: '36px',
                 margin: '4px 0',
-                borderRadius: '6px',
+                borderRadius: 'var(--shape-control)',
                 backgroundColor: 'rgba(255, 255, 255, 0.05)',
                 border: '1px dashed var(--border-subtle)',
                 display: 'flex',

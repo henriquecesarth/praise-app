@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
+import { MinistryAccountActions } from '../MinistrySubHeader';
 
 interface Props {
   title: string;
@@ -28,6 +29,7 @@ export function SmartChordToolbar({
   onDelete,
 }: Props) {
   const menuRef = useRef<HTMLDetailsElement | null>(null);
+  const accountActions = useContext(MinistryAccountActions);
   return (
     <nav className="smart-chords-workbar no-print" aria-label="Ações da cifra">
       <button type="button" className="btn btn-secondary" onClick={onBack}>
@@ -89,6 +91,7 @@ export function SmartChordToolbar({
           </div>
         </details>
       )}
+      {accountActions && <div className="smart-chords-account">{accountActions}</div>}
     </nav>
   );
 }

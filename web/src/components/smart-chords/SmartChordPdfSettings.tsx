@@ -38,7 +38,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                     flexDirection: 'column',
                     gap: '12px',
                     padding: '14px 16px',
-                    borderRadius: '12px',
+                    borderRadius: 'var(--shape-list)',
                     backgroundColor: 'rgba(255, 255, 255, 0.04)',
                     border: '1px solid var(--border-color)'
                   }}
@@ -68,7 +68,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                           backgroundColor: 'var(--surface-variant)',
                           color: 'var(--text-primary)',
                           border: '1px solid var(--border-color)',
-                          borderRadius: '8px',
+                          borderRadius: 'var(--shape-control)',
                           cursor: 'pointer'
                         }}
                       >
@@ -89,7 +89,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                         data-testid="modal-font-size-decrease"
                         className="btn btn-secondary smart-chords-touch-btn"
                         disabled={pdfFontSize <= 10}
-                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: '8px' }}
+                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: 'var(--shape-control)' }}
                         onClick={() => setPdfFontSize(prev => Math.max(10, prev - 1))}
                       >
                         -
@@ -103,7 +103,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                         data-testid="modal-font-size-increase"
                         className="btn btn-secondary smart-chords-touch-btn"
                         disabled={pdfFontSize >= 24}
-                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: '8px' }}
+                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: 'var(--shape-control)' }}
                         onClick={() => setPdfFontSize(prev => Math.min(24, prev + 1))}
                       >
                         +
@@ -119,7 +119,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                         data-testid="modal-spacing-decrease"
                         className="btn btn-secondary smart-chords-touch-btn"
                         disabled={chordLineSpacingPx <= 0}
-                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: '8px' }}
+                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: 'var(--shape-control)' }}
                         onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx - 2)}
                       >
                         -
@@ -133,7 +133,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                         data-testid="modal-spacing-increase"
                         className="btn btn-secondary smart-chords-touch-btn"
                         disabled={chordLineSpacingPx >= 24}
-                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: '8px' }}
+                        style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '1.1rem', fontWeight: 700, borderRadius: 'var(--shape-control)' }}
                         onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx + 2)}
                       >
                         +
@@ -160,7 +160,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                           backgroundColor: 'var(--surface-variant)',
                           color: 'var(--text-primary)',
                           border: '1px solid var(--border-color)',
-                          borderRadius: '8px',
+                          borderRadius: 'var(--shape-control)',
                           flex: 1,
                           minWidth: '140px',
                           width: '100%'

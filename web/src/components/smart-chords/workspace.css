@@ -14,12 +14,12 @@
   width: min(680px, 100%);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--shape-sheet);
+  border: 0;
   padding: 24px;
   box-shadow: var(--shadow-elevated, 0 16px 64px rgb(0 0 0 / 30%));
 }
-.smart-chords-settings-dialog h2 { font-size: 1.35rem; font-weight: 700; margin: 0 0 8px; }
+.smart-chords-settings-dialog h2 { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; margin: 0 0 8px; }
 .smart-chords-settings-dialog p { color: var(--text-secondary); margin-bottom: 20px; }
 .smart-chords-settings-dialog #pdf-settings-panel { padding: 0 !important; border: 0 !important; background: transparent !important; }
 .smart-chords-settings-dialog #pdf-settings-panel > div:first-child { display: none !important; }
@@ -28,7 +28,7 @@
 .smart-chords-settings-dialog input, .smart-chords-settings-dialog select { min-width: 0 !important; max-width: 100%; }
 .smart-chords-settings-dialog #pdf-settings-panel > div:last-child > div:last-child { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 8px !important; }
 .smart-chords-settings-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 24px; }
-.smart-chords-settings-dialog footer button { min-height: 44px; }
+.smart-chords-settings-dialog footer button { min-height: 44px; border-radius: var(--shape-control); }
 .smart-chords-settings-dialog :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .smart-chords-workspace {
@@ -38,25 +38,27 @@
   min-width: 0;
 }
 .smart-chords-workspace .smart-chords-workbar {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  background: var(--surface-color);
+  border: 0;
+  border-radius: var(--shape-list);
   padding: 12px 16px;
-  box-shadow: var(--shadow-subtle, 0 1px 3px rgb(0 0 0 / 6%));
 }
+.smart-chords-workspace .btn,
+.smart-chords-actions summary { border-radius: var(--shape-control); }
+.smart-chords-workspace .form-control { border-radius: var(--shape-control); }
 .smart-chords-document-title { flex: 1 1 180px; min-width: 0; }
-.smart-chords-document-title strong { display: block; overflow-wrap: anywhere; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+.smart-chords-document-title strong { display: block; overflow-wrap: anywhere; font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
 .smart-chords-document-title small { display: block; color: var(--text-secondary); font-size: 0.78rem; margin-top: 2px; }
 
 .smart-chords-mode {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 10px;
-  background: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--shape-control);
+  background: var(--surface-variant);
 }
 .smart-chords-mode button {
+  border-radius: 11px !important;
   border-color: transparent !important;
   background: transparent;
   color: var(--text-secondary);
@@ -82,9 +84,9 @@
   gap: 8px;
   padding: 12px;
   width: 230px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--bg-surface);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--shape-control);
+  background: var(--surface-color);
   box-shadow: var(--shadow-elevated, 0 8px 24px rgb(0 0 0 / 20%));
 }
 
@@ -97,8 +99,9 @@
 .smart-chords-content { min-height: 360px; }
 
 .smart-chords-workspace .smart-chords-editor {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface-color);
+  border: 0;
+  border-radius: var(--shape-list);
   box-shadow: none;
   gap: 16px !important;
 }
@@ -116,12 +119,13 @@
 }
 .smart-chords-reading-tools {
   gap: 12px !important;
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-subtle) !important;
+  background: var(--surface-color) !important;
+  border: 0 !important;
+  border-radius: var(--shape-list) !important;
   padding: 12px 16px !important;
 }
 .smart-chords-reading-options { min-width: 0; position: relative; }
-.smart-chords-reading-options summary { cursor: pointer; min-height: 44px; padding: 8px 12px; border-radius: 8px; list-style: none; }
+.smart-chords-reading-options summary { cursor: pointer; min-height: 44px; padding: 8px 12px; border-radius: var(--shape-control); list-style: none; }
 .smart-chords-reading-options summary::-webkit-details-marker { display: none; }
 .smart-chords-reading-options-body {
   position: absolute;
@@ -134,9 +138,9 @@
   gap: 16px;
   padding: 16px;
   align-items: center;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  border-radius: var(--shape-list);
+  background: var(--surface-color);
+  border: 1px solid var(--divider-color);
   box-shadow: var(--shadow-elevated, 0 12px 32px rgb(0 0 0 / 24%));
 }
 
@@ -189,20 +193,11 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.smart-chords-workspace .smart-chords-sidebar { max-height: none !important; box-shadow: none; }
-.smart-chords-sidebar > .smart-chords-library-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  align-content: start;
-  gap: 12px !important;
-}
-.smart-chord-library-item:hover {
-  background-color: var(--bg-surface-subtle) !important;
-  border-color: var(--border-strong) !important;
-}
+.smart-chord-library-key { color: var(--chord-text); font-family: var(--font-mono); }
+.smart-chord-library-item[aria-current='true'] { background: var(--surface-variant); }
 
 .smart-chords-workspace { flex-direction: column; min-width: 0; }
-.smart-chords-workspace .smart-chords-sidebar { width: 100% !important; box-sizing: border-box; }
+.smart-chords-workspace .smart-chords-sidebar { width: 100%; box-sizing: border-box; }
 .smart-chords-workspace[data-has-selection="true"] .smart-chords-sidebar { display: none !important; }
 .smart-chords-workspace[data-has-selection="false"] > .smart-chords-stage { display: none !important; }
 .smart-chords-workspace[data-workspace-mode="read"] .smart-chords-editor { display: none !important; }
@@ -219,9 +214,10 @@
   gap: 12px;
   padding: 12px;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
 }
 .smart-chords-workbar button { min-height: 44px; }
+.smart-chords-workspace .smart-chords-workbar { margin-bottom: 12px; box-shadow: 0 1px 0 var(--divider-color); }
+.smart-chords-account { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .smart-chords-pdf-modal { box-sizing: border-box; }
 .smart-chords-pdf-controls > div { flex: 1 1 220px; min-width: 0; }
 .smart-chords-pdf-controls select { max-width: 100%; min-width: 0; }

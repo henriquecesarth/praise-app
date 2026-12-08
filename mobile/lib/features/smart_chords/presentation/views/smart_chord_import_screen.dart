@@ -15,6 +15,8 @@ import '../widgets/song_link_picker_modal.dart';
 import '../widgets/chord_lyric_line.dart';
 import 'cifraclub_capture_screen.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../schedules/presentation/widgets/sereno_widgets.dart';
+import '../../../../app/theme/app_theme.dart';
 
 class SmartChordImportScreen extends ConsumerStatefulWidget {
   final SharedImportPayload? initialPayload;
@@ -133,7 +135,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red.shade800),
+          SnackBar(content: Text(msg), backgroundColor: Theme.of(context).colorScheme.error),
         );
       }
       return;
@@ -765,8 +767,9 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Importar Cifra'),
+        appBar: serenoAppBar(
+          context,
+          title: 'Importar Cifra',
           bottom: state.draft == null && state.status != ImportStatus.extracting
               ? TabBar(
                   controller: _tabController,
@@ -848,7 +851,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
         children: [
           InkWell(
             onTap: _pickPdfFile,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppShape.list),
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -858,7 +861,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                       : theme.colorScheme.outlineVariant,
                   width: 2,
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppShape.list),
                 color: theme.colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.25),
               ),
@@ -883,7 +886,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     Text(
                       '${((_pdfSize ?? 0) / 1024).toStringAsFixed(1)} KB (Máximo 3 MB)',
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -900,7 +903,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     Text(
                       'PDF de texto digital de até 3 MB (máx. 10 páginas)',
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                       textAlign: TextAlign.center,
@@ -914,7 +917,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             const SizedBox(height: 8),
             Text(
               _fileError!,
-              style: const TextStyle(color: Colors.red, fontSize: 13),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
               textAlign: TextAlign.center,
             ),
           ],
@@ -963,7 +966,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             decoration: const InputDecoration(
               hintText:
                   'G            D/F#        Em\nGraças Te dou pelo Teu amor\n\nIntro:\n||: A9 | A7M/9 | D9 | % :||',
-              border: OutlineInputBorder(),
+              border: serenoFieldBorder,
             ),
           ),
           const SizedBox(height: 16),
@@ -1009,7 +1012,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             decoration: const InputDecoration(
               labelText: 'URL da Cifra',
               hintText: 'https://www.cifraclub.com.br/artista/musica/',
-              border: OutlineInputBorder(),
+              border: serenoFieldBorder,
             ),
           ),
           const SizedBox(height: 8),
@@ -1017,7 +1020,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             !kIsWeb && defaultTargetPlatform == TargetPlatform.android
                 ? 'A cifra será preparada para revisão. Você confirma antes de salvar.'
                 : 'O link mantém a referência da origem e sugere título/artista. Para importar a cifra completa, forneça o texto ou uma imagem no próximo passo.',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -1041,25 +1044,28 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
         children: [
           InkWell(
             onTap: _pickImageFile,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppShape.list),
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 border: Border.all(
                   color: _imageError != null
-                      ? Colors.red
-                      : Colors.grey.withValues(alpha: 0.4),
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.outlineVariant,
                   width: 2,
                 ),
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.grey.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(AppShape.list),
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.25),
               ),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.image_outlined,
                     size: 54,
-                    color: Colors.blueAccent,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(height: 12),
                   if (_imageFileName != null) ...[
@@ -1075,7 +1081,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     Text(
                       '${((_imageSize ?? 0) / 1024).toStringAsFixed(1)} KB (Máximo 5 MB)',
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -1092,7 +1098,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     Text(
                       'Formatos PNG, JPEG ou WEBP de até 5 MB',
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                       textAlign: TextAlign.center,
@@ -1106,7 +1112,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             const SizedBox(height: 8),
             Text(
               _imageError!,
-              style: const TextStyle(color: Colors.red, fontSize: 13),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1154,7 +1160,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     border: Border.all(
                       color: cs.primary.withValues(alpha: 0.55),
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppShape.control),
                   ),
                   child: Row(
                     children: [
@@ -1232,7 +1238,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
               },
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: const InputDecoration(
-                border: OutlineInputBorder(),
+                border: serenoFieldBorder,
                 hintText:
                     'Cole a cifra copiada da página ou transcreva o conteúdo da imagem.',
               ),
@@ -1261,17 +1267,13 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
           if (draft.warnings.isNotEmpty) ...[
             Builder(
               builder: (context) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                final warningAccent =
-                    isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309);
+                final tones = SerenoTones.of(context);
+                final warningAccent = tones.onPendingContainer;
                 return Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: warningAccent.withValues(alpha: 0.12),
-                    border: Border.all(
-                      color: warningAccent.withValues(alpha: 0.55),
-                    ),
-                    borderRadius: BorderRadius.circular(8),
+                    color: tones.pendingContainer,
+                    borderRadius: BorderRadius.circular(AppShape.control),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1319,7 +1321,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                     .error
                     .withValues(alpha: 0.14),
                 border: Border.all(color: Theme.of(context).colorScheme.error),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppShape.control),
               ),
               child: Text(
                 state.errorMessage!,
@@ -1340,7 +1342,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
             },
             decoration: const InputDecoration(
               labelText: 'Título da Cifra *',
-              border: OutlineInputBorder(),
+              border: serenoFieldBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -1355,7 +1357,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                   decoration: const InputDecoration(
                     labelText: 'Artista / Banda',
                     hintText: 'Opcional',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                 ),
               ),
@@ -1380,7 +1382,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                   ),
                   decoration: const InputDecoration(
                     labelText: 'Tom original',
-                    border: OutlineInputBorder(),
+                    border: serenoFieldBorder,
                   ),
                   items: SmartChordParser.standardKeys.map((k) {
                     return DropdownMenuItem(value: k, child: Text(k));
@@ -1460,7 +1462,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
               maxLength: SharedImportPayload.maxSharedTextLength,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: const InputDecoration(
-                border: OutlineInputBorder(),
+                border: serenoFieldBorder,
                 hintText: '[G]Graças Te [D]dou...',
               ),
             )
@@ -1471,7 +1473,7 @@ class _SmartChordImportScreenState extends ConsumerState<SmartChordImportScreen>
                 border: Border.all(
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppShape.control),
                 color: Theme.of(context)
                     .colorScheme
                     .surfaceContainerHighest

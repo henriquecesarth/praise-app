@@ -1,3 +1,4 @@
+import { FileText, Image as ImageIcon } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import { api, SmartChord, SmartChordImportDraft, ImportWarning } from '../api';
 import { Song, SmartChordSongVersionSummary } from '../types';
@@ -487,7 +488,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: '12px',
+          borderRadius: 'var(--shape-list)',
           overflow: 'hidden',
           backgroundColor: 'var(--bg-surface)',
           color: 'var(--text-primary)',
@@ -497,7 +498,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
       >
         {/* Header */}
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <h3 id="smart-chord-import-modal-title" style={{ margin: 0, fontSize: '1.2rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <h3 id="smart-chord-import-modal-title" style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>
             {step === 'link_prompt' ? 'Vincular ao Repertório' : 'Importar Cifra'}
           </h3>
           <button
@@ -515,7 +516,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
         {/* Content Body */}
         <div style={{ padding: '20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {errorMessage && (
-            <div role="alert" style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--status-danger-bg)', border: '1px solid var(--status-danger-border)', color: 'var(--status-danger-text)', fontSize: '0.9rem' }}>
+            <div role="alert" style={{ padding: '12px', borderRadius: 'var(--shape-control)', backgroundColor: 'var(--status-danger-bg)', border: '1px solid var(--status-danger-border)', color: 'var(--status-danger-text)', fontSize: '0.9rem' }}>
               {errorMessage}
             </div>
           )}
@@ -605,7 +606,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                     }}
                     style={{
                       border: '2px dashed var(--border-strong)',
-                      borderRadius: '8px',
+                      borderRadius: 'var(--shape-control)',
                       padding: '32px 20px',
                       width: '100%',
                       textAlign: 'center',
@@ -621,7 +622,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                       style={{ display: 'none' }}
                       onChange={handleFileChange}
                     />
-                    <div style={{ fontSize: '2rem', marginBottom: '8px' }} aria-hidden="true">📄</div>
+                    <FileText size={30} strokeWidth={1.8} style={{ marginBottom: '8px' }} aria-hidden="true" />
                     {selectedFile ? (
                       <div>
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{selectedFile.name}</div>
@@ -768,7 +769,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                   <div
                     style={{
                       border: '2px dashed var(--border-strong)',
-                      borderRadius: '8px',
+                      borderRadius: 'var(--shape-control)',
                       padding: '32px 20px',
                       width: '100%',
                       textAlign: 'center',
@@ -786,7 +787,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                       }
                     }}
                   >
-                    <div style={{ fontSize: '2rem', marginBottom: '8px' }} aria-hidden="true">🖼️</div>
+                    <ImageIcon size={30} strokeWidth={1.8} style={{ marginBottom: '8px' }} aria-hidden="true" />
                     {selectedImageFile ? (
                       <div>
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{selectedImageFile.name}</div>
@@ -847,12 +848,12 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
           {step === 'preview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {requiresManualPaste && (
-                <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--status-info-bg)', border: '1px solid var(--status-info-border)', color: 'var(--status-info-text)', fontSize: '0.85rem' }}>
+                <div style={{ padding: '12px', borderRadius: 'var(--shape-control)', backgroundColor: 'var(--status-info-bg)', border: '1px solid var(--status-info-border)', color: 'var(--status-info-text)', fontSize: '0.85rem' }}>
                   <strong>Extração assistida:</strong> {sourceUrl ? 'Revise os metadados sugeridos pelo link (' + sourceUrl + '). ' : 'A leitura automática de imagens ainda não está disponível. '}Cole ou transcreva o texto da cifra no editor e normalize antes de salvar.
                 </div>
               )}
               {warnings.length > 0 && (
-                <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--status-warning-bg)', border: '1px solid var(--status-warning-border)', color: 'var(--status-warning-text)', fontSize: '0.85rem' }}>
+                <div style={{ padding: '12px', borderRadius: 'var(--shape-control)', backgroundColor: 'var(--status-warning-bg)', border: '1px solid var(--status-warning-border)', color: 'var(--status-warning-text)', fontSize: '0.85rem' }}>
                   <div style={{ fontWeight: 600, marginBottom: '4px' }}>Avisos da Importação:</div>
                   <ul style={{ margin: 0, paddingLeft: '18px' }}>
                     {warnings.map((w, idx) => (
@@ -987,7 +988,7 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
                 <div
                   style={{
                     padding: '16px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--shape-control)',
                     backgroundColor: 'var(--bg-surface-subtle)',
                     border: '1px solid var(--border-subtle)',
                     fontFamily: 'monospace',
@@ -1049,12 +1050,12 @@ export const SmartChordImportModal: React.FC<SmartChordImportModalProps> = ({
           {/* STEP 4: OPTIONAL REPERTOIRE LINK */}
           {step === 'link_prompt' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--status-success-bg)', border: '1px solid var(--status-success-border)', color: 'var(--status-success-text)', fontSize: '0.9rem' }}>
+              <div style={{ padding: '12px', borderRadius: 'var(--shape-control)', backgroundColor: 'var(--status-success-bg)', border: '1px solid var(--status-success-border)', color: 'var(--status-success-text)', fontSize: '0.9rem' }}>
                 ✓ Cifra salva com sucesso na sua biblioteca pessoal!
               </div>
 
               {linkError && (
-                <div role="alert" style={{ padding: '12px', borderRadius: '8px', backgroundColor: 'var(--status-danger-bg)', border: '1px solid var(--status-danger-border)', color: 'var(--status-danger-text)', fontSize: '0.9rem' }}>
+                <div role="alert" style={{ padding: '12px', borderRadius: 'var(--shape-control)', backgroundColor: 'var(--status-danger-bg)', border: '1px solid var(--status-danger-border)', color: 'var(--status-danger-text)', fontSize: '0.9rem' }}>
                   {linkError}
                 </div>
               )}

@@ -60,8 +60,10 @@ Correção após a conferência (2026-12-08, commit próprio): no Android, quem 
 
 Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; capturas claro e escuro, 1440 e 390. Após os ajustes da revisão, os 214 testes das telas afetadas e o e2e de assinatura. `billing-reviewer`: 1 bloqueio (contraste no cartão atual, tema escuro) e os apontamentos de foco, contorno, divisórias e selo corrigidos. O revisor não viu o diff nem executou testes.
 
-### 6. Cifras e editor — pendente
-- [ ] Biblioteca de cifras e editor (50, 51), importação e diagrama de acorde no Android. A fonte da cifra escolhida pelo usuário é preservada.
+### 6. Cifras e editor — commitado, aguarda conferência no navegador e no tablet
+- [x] Biblioteca de cifras e editor (50, 51), importação e diagrama de acorde no Android. A fonte da cifra escolhida pelo usuário é preservada; PDF sem mudança. O painel de acorde da web já estava no padrão.
+
+Validação: web tipos, 1888 testes e build de teste PASS; Android análise e testes de cifras (630) e repertório PASS; e2e de cifras e `mobile-audit` PASS, exceto `smart-chord-gate2` e `smart-chord-gate5`: 10 casos falham igual no HEAD sem o lote (esperam o editor, a cifra abre em "Visualizar") e "real Preview", que consulta um deploy remoto, falhou por resposta que não é JSON (não executado no HEAD). `feature-reviewer`: sem bloqueios; corrigidos o botão de tema ausente com a cifra aberta e o título encolhido no leitor do Android, revalidados (255 testes web, 320 do Android, e2e). O revisor não viu o diff nem executou testes.
 
 ### 7. Restante — pendente
 - [ ] Escala nova (60), música e versão (61, 62): só visual; abas, campos e passos iguais.
@@ -72,6 +74,11 @@ Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (3
 - [ ] Android: a barra de posição do mixer acompanhar o dedo ao arrastar (hoje só salta ao soltar).
 
 ## Investigar à parte
+Cifras, anteriores a este trabalho (revisão do lote 6, por leitura, não reproduzidos):
+- No Android, o diálogo após importar diz que o vínculo "é privado e não expõe sua cifra a outros integrantes", mas o vínculo ativo de admin publica a cifra para os membros; "Vincular" é oferecido sem checar o papel.
+- Web: a busca promete "título ou artista" e o backend filtra só por título; a lista para em 50 cifras e o contador conta só essa página; o selo "Vinculada" não distingue o ministério.
+- E2E `smart-chord-gate2` e `smart-chord-gate5` desatualizados (ver lote 6).
+
 Plano e assinatura, anteriores a este trabalho (achados do `billing-reviewer`, por leitura, não reproduzidos): "Ir para Pagamento" não é desabilitado durante a requisição (`setCheckoutLoading(true)` não existe), e dois cliques chamariam o checkout duas vezes (se o backend deduplica: **Unknown / Not yet verified**); o cartão "Seu plano" mostra preço e capacidade sem os adicionais contratados.
 
 Android, criar e entrar em ministério (achados da revisão, por leitura, não reproduzidos): a folha pode ser fechada por toque fora ou "voltar" durante o envio; erro anterior reaparece ao reabrir; resposta atrasada de Início ou Escalas pode chegar a um controller já descartado na troca.

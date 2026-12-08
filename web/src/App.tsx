@@ -1295,8 +1295,8 @@ export default function App() {
 
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {/* Module Header Bar; Início, Escalas, Repertório and Ministério draw their own title. */}
-        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {/* Module Header Bar; Início, Escalas, Repertório, Cifras and Ministério draw their own title. */}
+        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire' || mainModule === 'cifrador')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1647,6 +1647,7 @@ export default function App() {
               )}
 
               {mainModule === 'cifrador' && (
+                <MinistryAccountActions.Provider value={headerActions}>
                 <RoutedSmartChords
                   currentUserId={currentUser?.id}
                   userRole={userRole}
@@ -1668,6 +1669,7 @@ export default function App() {
                     });
                   }}
                 />
+                </MinistryAccountActions.Provider>
               )}
 
               {ministryAudioRoute && ministryAudioEnabled && MinistryAudioLibraryView && (
