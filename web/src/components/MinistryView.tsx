@@ -467,6 +467,7 @@ export function MinistryView({
     return (
       <SubscriptionPlanView
         ministryId={activeMinistry.id}
+        ministryName={activeMinistry.name}
         canManageBilling={userRole === 'admin'}
         onBack={() => navigateSection()}
         showToast={showToast}

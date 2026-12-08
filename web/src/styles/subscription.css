@@ -1,0 +1,50 @@
+/* Plano e assinatura — direção "Sereno" (docs/design/direcao-visual.md). */
+
+.plan-screen { max-width: 960px; gap: 0; }
+.plan-screen .ministry-subhead { margin-bottom: 16px; }
+.plan-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 24px; }
+.plan-screen h2,
+.plan-screen h3 { font-family: var(--font-display); }
+
+/* Toque de 44 px em botões, atalhos e no controle de blocos. */
+.plan-screen button,
+.plan-screen a.btn,
+.plan-screen a[target='_blank'],
+.plan-screen input[type='range'] { min-height: var(--touch-target-min); }
+.plan-screen input[type='range'] { min-width: 0; }
+.plan-screen button[aria-label] { min-width: var(--touch-target-min); }
+.plan-screen a[target='_blank'] { align-items: center; display: inline-flex; }
+
+.plan-card { background: var(--surface-color); border-radius: var(--shape-card); }
+
+/* O plano atual é o cartão de destaque, na cor da marca. Os papéis de cor mudam
+   só dentro dele. */
+.plan-card--current {
+  --text-primary: var(--sereno-on-brand);
+  --text-secondary: var(--sereno-on-brand-2);
+  --primary-light: var(--sereno-accent-on-brand);
+  --status-success-text: var(--sereno-on-brand-2);
+  --status-warning-text: var(--sereno-accent-on-brand);
+  --surface-variant: rgba(245, 239, 230, 0.1);
+  --border-strong: rgba(245, 239, 230, 0.4);
+  --focus-ring: var(--sereno-accent-on-brand);
+  background: var(--sereno-brand);
+  color: var(--sereno-on-brand);
+}
+/* No escuro o véu claro deixaria o destaque abaixo de 4,5:1. */
+.dark .plan-card--current { --surface-variant: rgba(0, 0, 0, 0.2); background: var(--dusk-brand); }
+
+.plan-screen .plan-card__current-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--sereno-accent-on-brand);
+  border-radius: var(--shape-control);
+  color: var(--sereno-accent-on-brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: default;
+  opacity: 1;
+}

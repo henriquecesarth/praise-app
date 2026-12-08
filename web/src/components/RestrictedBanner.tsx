@@ -25,9 +25,9 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
         aria-live="polite"
         className="restricted-banner suspended animate-fade-in"
         style={{
-          background: 'rgba(184, 90, 60, 0.12)',
-          border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-          borderRadius: '12px',
+          background: 'var(--status-danger-bg)',
+          border: 'none',
+          borderRadius: 'var(--shape-list)',
           padding: '14px 16px',
           marginBottom: '16px',
           display: 'flex',
@@ -39,7 +39,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
           <div
             style={{
               padding: '6px',
-              borderRadius: '8px',
+              borderRadius: 'var(--shape-control)',
               background: 'var(--action-primary-bg)',
               color: 'var(--text-on-accent)',
               display: 'flex',
@@ -52,9 +52,10 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
             <h4
               style={{
                 margin: 0,
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                color: 'var(--text-primary, #F5EFE6)',
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.05rem',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
               }}
             >
               Ministério suspenso
@@ -63,7 +64,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 margin: '4px 0 0 0',
                 fontSize: '0.85rem',
-                color: 'var(--text-secondary, #A0AAB0)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.4,
               }}
             >
@@ -82,10 +83,10 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 minHeight: '44px',
                 padding: '8px 16px',
-                borderRadius: '8px',
+                borderRadius: 'var(--shape-control)',
                 background: 'transparent',
-                border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                color: 'var(--primary-light)',
+                border: '1px solid var(--status-danger-text)',
+                color: 'var(--status-danger-text)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -114,9 +115,9 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
         aria-live="polite"
         className="restricted-banner grace animate-fade-in"
         style={{
-          background: 'rgba(217, 119, 6, 0.12)',
-          border: '1px solid #D97706',
-          borderRadius: '12px',
+          background: 'var(--status-warning-bg)',
+          border: 'none',
+          borderRadius: 'var(--shape-list)',
           padding: '14px 16px',
           marginBottom: '16px',
           display: 'flex',
@@ -128,9 +129,9 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
           <div
             style={{
               padding: '6px',
-              borderRadius: '8px',
-              background: '#D97706',
-              color: '#FFFFFF',
+              borderRadius: 'var(--shape-control)',
+              background: 'var(--status-warning-text)',
+              color: 'var(--status-warning-bg)',
               display: 'flex',
               flexShrink: 0,
             }}
@@ -141,9 +142,10 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
             <h4
               style={{
                 margin: 0,
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                color: 'var(--text-primary, #F5EFE6)',
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.05rem',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
               }}
             >
               {isPaymentFailure ? 'Regularização de pagamento pendente' : 'Período de adaptação ativo'}
@@ -152,7 +154,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 margin: '4px 0 0 0',
                 fontSize: '0.85rem',
-                color: 'var(--text-secondary, #A0AAB0)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.4,
               }}
             >
@@ -190,8 +192,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       fontSize: '0.75rem',
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      background: 'rgba(217, 119, 6, 0.2)',
-                      color: '#F59E0B',
+                      background: 'var(--surface-color)',
+                      color: 'var(--status-warning-text)',
                       fontWeight: 600,
                     }}
                   >
@@ -204,8 +206,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       fontSize: '0.75rem',
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      background: 'rgba(217, 119, 6, 0.2)',
-                      color: '#F59E0B',
+                      background: 'var(--surface-color)',
+                      color: 'var(--status-warning-text)',
                       fontWeight: 600,
                     }}
                   >
@@ -225,10 +227,10 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 minHeight: '44px',
                 padding: '8px 16px',
-                borderRadius: '8px',
-                background: '#D97706',
+                borderRadius: 'var(--shape-control)',
+                background: 'var(--action-primary-bg)',
                 border: 'none',
-                color: '#FFFFFF',
+                color: 'var(--text-on-accent)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -256,9 +258,9 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
         aria-live="polite"
         className="restricted-banner over-limit animate-fade-in"
         style={{
-          background: 'rgba(184, 90, 60, 0.12)',
-          border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-          borderRadius: '12px',
+          background: 'var(--status-danger-bg)',
+          border: 'none',
+          borderRadius: 'var(--shape-list)',
           padding: '14px 16px',
           marginBottom: '16px',
           display: 'flex',
@@ -270,7 +272,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
           <div
             style={{
               padding: '6px',
-              borderRadius: '8px',
+              borderRadius: 'var(--shape-control)',
               background: 'var(--action-primary-bg)',
               color: 'var(--text-on-accent)',
               display: 'flex',
@@ -283,9 +285,10 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
             <h4
               style={{
                 margin: 0,
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                color: 'var(--text-primary, #F5EFE6)',
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.05rem',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
               }}
             >
               {isPaymentRestricted ? 'Acesso restrito por pendência financeira' : 'Uso acima do limite do plano'}
@@ -294,7 +297,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 margin: '4px 0 0 0',
                 fontSize: '0.85rem',
-                color: 'var(--text-secondary, #A0AAB0)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.4,
               }}
             >
@@ -327,8 +330,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       fontSize: '0.75rem',
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      background: 'rgba(184, 90, 60, 0.2)',
-                      color: 'var(--primary-light)',
+                      background: 'var(--surface-color)',
+                      color: 'var(--status-danger-text)',
                       fontWeight: 600,
                     }}
                   >
@@ -341,8 +344,8 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
                       fontSize: '0.75rem',
                       padding: '2px 8px',
                       borderRadius: '4px',
-                      background: 'rgba(184, 90, 60, 0.2)',
-                      color: 'var(--primary-light)',
+                      background: 'var(--surface-color)',
+                      color: 'var(--status-danger-text)',
                       fontWeight: 600,
                     }}
                   >
@@ -362,7 +365,7 @@ export const RestrictedBanner: React.FC<Props> = ({ summary, onNavigateToPlans }
               style={{
                 minHeight: '44px',
                 padding: '8px 16px',
-                borderRadius: '8px',
+                borderRadius: 'var(--shape-control)',
                 background: 'var(--action-primary-bg)',
                 border: 'none',
                 color: 'var(--text-on-accent)',

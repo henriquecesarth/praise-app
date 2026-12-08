@@ -1261,10 +1261,10 @@ export default function App() {
     </>
   );
 
-  // Plano e WhatsApp ainda usam o cabeçalho do módulo.
+  // WhatsApp ainda usa o cabeçalho do módulo.
   const ministryDrawsTitle = mainModule === 'ministry' && Boolean(activeGroup)
     && (!ministryAudioRoute || !ministryAudioEnabled)
-    && !['plano', 'assinatura', 'whatsapp'].includes(routeState.ministrySection ?? '');
+    && routeState.ministrySection !== 'whatsapp';
 
   return (
     <div className="app-shell"style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>

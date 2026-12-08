@@ -11,8 +11,9 @@ import {
   CustomerFacingTransitionStatus,
 } from '../types';
 import { formatDatePtBR } from '../utils/locale';
+import { MinistrySubHeader } from './MinistrySubHeader';
+import '../styles/subscription.css';
 import {
-  ArrowLeft,
   CheckCircle2,
   AlertTriangle,
   AlertCircle,
@@ -35,6 +36,7 @@ import {
 
 interface Props {
   ministryId: string;
+  ministryName?: string;
   canManageBilling?: boolean;
   onBack: () => void;
   showToast?: (msg: string, type?: 'success' | 'error') => void;
@@ -56,6 +58,7 @@ const CHECKOUT_INTENT_KEY = 'louvaio_checkout_intent';
 
 export const SubscriptionPlanView: React.FC<Props> = ({
   ministryId,
+  ministryName,
   canManageBilling = true,
   onBack,
   showToast,
@@ -467,41 +470,41 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         return {
           label: 'Aguardando confirmação do pagamento',
           icon: Clock,
-          bg: 'rgba(217, 119, 6, 0.18)',
-          color: '#F59E0B',
-          border: '1px solid #D97706',
+          bg: 'var(--status-warning-bg)',
+          color: 'var(--status-warning-text)',
+          border: 'none',
         };
       case 'processing':
         return {
           label: 'Processando alteração',
           icon: RefreshCw,
-          bg: 'rgba(59, 130, 246, 0.18)',
-          color: '#60A5FA',
-          border: '1px solid #3B82F6',
+          bg: 'var(--status-info-bg)',
+          color: 'var(--status-info-text)',
+          border: 'none',
         };
       case 'scheduled':
         return {
           label: 'Alteração agendada',
           icon: Clock,
-          bg: 'rgba(217, 119, 6, 0.18)',
-          color: '#F59E0B',
-          border: '1px solid #D97706',
+          bg: 'var(--status-warning-bg)',
+          color: 'var(--status-warning-text)',
+          border: 'none',
         };
       case 'attention_required':
         return {
           label: 'Revisão necessária',
           icon: AlertTriangle,
-          bg: 'rgba(184, 90, 60, 0.18)',
-          color: 'var(--primary-light)',
-          border: '1px solid var(--louvaio-terracotta, #B85A3C)',
+          bg: 'var(--status-danger-bg)',
+          color: 'var(--status-danger-text)',
+          border: 'none',
         };
       default:
         return {
           label: status,
           icon: Clock,
-          bg: 'rgba(255, 255, 255, 0.1)',
-          color: 'var(--text-secondary, #A0AAB0)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
+          bg: 'var(--surface-variant)',
+          color: 'var(--text-secondary)',
+          border: 'none',
         };
     }
   };
@@ -519,27 +522,27 @@ export const SubscriptionPlanView: React.FC<Props> = ({
       return {
         label: 'Ministério suspenso',
         icon: ShieldAlert,
-        bg: 'rgba(184, 90, 60, 0.18)',
-        color: 'var(--primary-light)',
-        border: '1px solid var(--louvaio-terracotta, #B85A3C)',
+        bg: 'var(--status-danger-bg)',
+        color: 'var(--status-danger-text)',
+        border: 'none',
       };
     }
     if (subscriptionMode === 'complimentary') {
       return {
         label: 'Cortesia da plataforma',
         icon: ShieldCheck,
-        bg: 'rgba(52, 211, 153, 0.18)',
-        color: '#34D399',
-        border: '1px solid #10B981',
+        bg: 'var(--status-success-bg)',
+        color: 'var(--status-success-text)',
+        border: 'none',
       };
     }
     if (cancelAtPeriodEnd) {
       return {
         label: 'Cancelamento agendado',
         icon: Clock,
-        bg: 'rgba(217, 119, 6, 0.18)',
-        color: '#F59E0B',
-        border: '1px solid #D97706',
+        bg: 'var(--status-warning-bg)',
+        color: 'var(--status-warning-text)',
+        border: 'none',
       };
     }
     const isPastDue = billingStatus === 'past_due' || paymentHealthState === 'past_due';
@@ -547,35 +550,35 @@ export const SubscriptionPlanView: React.FC<Props> = ({
       return {
         label: isPastDue ? 'Pagamento pendente (restrito)' : 'Uso acima do plano',
         icon: AlertTriangle,
-        bg: 'rgba(184, 90, 60, 0.18)',
-        color: 'var(--primary-light)',
-        border: '1px solid var(--louvaio-terracotta, #B85A3C)',
+        bg: 'var(--status-danger-bg)',
+        color: 'var(--status-danger-text)',
+        border: 'none',
       };
     }
     if (accessMode === 'grace') {
       return {
         label: isPastDue ? 'Pagamento pendente (em carência)' : 'Período de adaptação',
         icon: Clock,
-        bg: 'rgba(217, 119, 6, 0.18)',
-        color: '#F59E0B',
-        border: '1px solid #D97706',
+        bg: 'var(--status-warning-bg)',
+        color: 'var(--status-warning-text)',
+        border: 'none',
       };
     }
     if (isPastDue) {
       return {
         label: 'Pagamento pendente',
         icon: AlertTriangle,
-        bg: 'rgba(217, 119, 6, 0.18)',
-        color: '#F59E0B',
-        border: '1px solid #D97706',
+        bg: 'var(--status-warning-bg)',
+        color: 'var(--status-warning-text)',
+        border: 'none',
       };
     }
     return {
       label: 'Ativo',
       icon: CheckCircle2,
-      bg: 'rgba(22, 59, 44, 0.25)',
-      color: '#34D399',
-      border: '1px solid #10B981',
+      bg: 'var(--status-success-bg)',
+      color: 'var(--status-success-text)',
+      border: 'none',
     };
   };
 
@@ -1033,19 +1036,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
   const getTransactionStatusInfo = (status: string) => {
     switch (status) {
       case 'paid':
-        return { label: 'Pago', bg: 'rgba(16, 185, 129, 0.15)', color: '#10B981' };
+        return { label: 'Pago', bg: 'var(--status-success-bg)', color: 'var(--status-success-text)' };
       case 'pending':
-        return { label: 'Pendente', bg: 'rgba(217, 119, 6, 0.15)', color: '#F59E0B' };
+        return { label: 'Pendente', bg: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' };
       case 'overdue':
-        return { label: 'Em atraso', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--primary-light)' };
+        return { label: 'Em atraso', bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' };
       case 'refunded':
-        return { label: 'Estornado', bg: 'rgba(59, 130, 246, 0.15)', color: '#60A5FA' };
+        return { label: 'Estornado', bg: 'var(--status-info-bg)', color: 'var(--status-info-text)' };
       case 'canceled':
-        return { label: 'Cancelado', bg: 'rgba(255, 255, 255, 0.08)', color: 'var(--text-secondary, #A0AAB0)' };
+        return { label: 'Cancelado', bg: 'var(--surface-color)', color: 'var(--text-secondary)' };
       case 'failed':
-        return { label: 'Falhou', bg: 'rgba(184, 90, 60, 0.2)', color: 'var(--primary-light)' };
+        return { label: 'Falhou', bg: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' };
       default:
-        return { label: status, bg: 'rgba(255, 255, 255, 0.05)', color: 'var(--text-secondary, #A0AAB0)' };
+        return { label: status, bg: 'var(--surface-color)', color: 'var(--text-secondary)' };
     }
   };
 
@@ -1065,33 +1068,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
 
   if (loading) {
     return (
-      <div className="subscription-view-container animate-fade-in" style={{ padding: '16px 0 40px 0' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          className="back-link-btn"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-secondary, #A0AAB0)',
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            minHeight: '44px',
-            padding: '0 8px',
-          }}
-        >
-          <ArrowLeft size={18} />
-          <span>Voltar para Ministério</span>
-        </button>
+      <div className="lv-page ministry-screen plan-screen subscription-view-container animate-fade-in">
+        <MinistrySubHeader
+          title="Plano e assinatura"
+          description="Acompanhe o consumo de recursos e gerencie a assinatura do seu ministério com segurança."
+          onBack={onBack}
+          backLabel="Voltar para Ministério"
+        />
 
         <div style={{ marginTop: '24px' }}>
-          <div className="shimmer" style={{ height: '32px', width: '220px', borderRadius: '8px', marginBottom: '12px' }} />
-          <div className="shimmer" style={{ height: '18px', width: '380px', borderRadius: '6px', marginBottom: '24px' }} />
-          <div className="shimmer" style={{ height: '180px', width: '100%', borderRadius: '16px', marginBottom: '32px' }} />
-          <div className="shimmer" style={{ height: '260px', width: '100%', borderRadius: '16px' }} />
+          <div className="shimmer" style={{ height: '32px', width: '220px', borderRadius: 'var(--shape-control)', marginBottom: '12px' }} />
+          <div className="shimmer" style={{ height: '18px', width: '380px', borderRadius: 'var(--shape-control)', marginBottom: '24px' }} />
+          <div className="shimmer" style={{ height: '180px', width: '100%', borderRadius: 'var(--shape-list)', marginBottom: '32px' }} />
+          <div className="shimmer" style={{ height: '260px', width: '100%', borderRadius: 'var(--shape-list)' }} />
         </div>
       </div>
     );
@@ -1099,43 +1088,30 @@ export const SubscriptionPlanView: React.FC<Props> = ({
 
   if (error || !summary) {
     return (
-      <div className="subscription-view-container animate-fade-in" style={{ padding: '16px 0 40px 0' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-secondary, #A0AAB0)',
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            minHeight: '44px',
-            padding: '0 8px',
-          }}
-        >
-          <ArrowLeft size={18} />
-          <span>Voltar para Ministério</span>
-        </button>
+      <div className="lv-page ministry-screen plan-screen subscription-view-container animate-fade-in">
+        <MinistrySubHeader
+          title="Plano e assinatura"
+          description="Acompanhe o consumo de recursos e gerencie a assinatura do seu ministério com segurança."
+          onBack={onBack}
+          backLabel="Voltar para Ministério"
+        />
 
         <div
           role="alert"
           style={{
             marginTop: '24px',
-            background: 'rgba(184, 90, 60, 0.12)',
-            border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-            borderRadius: '16px',
+            background: 'var(--status-danger-bg)',
+            border: 'none',
+            borderRadius: 'var(--shape-list)',
             padding: '24px',
             textAlign: 'center',
           }}
         >
-          <AlertCircle size={36} color="var(--louvaio-terracotta, #B85A3C)" style={{ margin: '0 auto 12px auto' }} />
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: 'var(--text-primary, #F5EFE6)' }}>
+          <AlertCircle size={36} color="var(--chord-text)" style={{ margin: '0 auto 12px auto' }} />
+          <h3 style={{ margin: '0 0 8px 0', fontSize: '1.2rem', color: 'var(--text-primary)' }}>
             Erro ao carregar informações
           </h3>
-          <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary, #A0AAB0)', fontSize: '0.9rem' }}>
+          <p style={{ margin: '0 0 16px 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             {error || 'Não foi possível carregar as informações do plano.'}
           </p>
           <button
@@ -1172,59 +1148,29 @@ export const SubscriptionPlanView: React.FC<Props> = ({
   const songsLimitNum = typeof quotas.songs === 'number' ? quotas.songs : null;
 
   const getProgressColor = (current: number, limit: number | 'unlimited') => {
-    if (limit === 'unlimited') return '#10B981';
-    if (current > limit) return 'var(--louvaio-terracotta, #B85A3C)';
-    if (current >= limit * 0.8) return '#F59E0B';
-    return '#10B981';
+    if (limit === 'unlimited') return 'var(--status-success-text)';
+    if (current > limit) return 'var(--status-danger-text)';
+    if (current >= limit * 0.8) return 'var(--status-warning-text)';
+    return 'var(--status-success-text)';
   };
 
   return (
-    <div className="subscription-view-container animate-fade-in" style={{ padding: '16px 0 40px 0', maxWidth: '960px', margin: '0 auto' }}>
-      {/* Header com link de retorno e botão de faturas/histórico */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-secondary, #A0AAB0)',
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            minHeight: '44px',
-            padding: '0 8px',
-          }}
-        >
-          <ArrowLeft size={18} />
-          <span>Voltar para Ministério</span>
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {subscription.subscriptionMode === 'paid' && (
-            <button
-              type="button"
-              onClick={handleOpenHistory}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid var(--border-color, #2D3A34)',
-                color: 'var(--text-primary, #F5EFE6)',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-              }}
-            >
-              <Receipt size={15} />
-              <span>Faturas</span>
-            </button>
-          )}
-
+    <div className="lv-page ministry-screen plan-screen subscription-view-container animate-fade-in">
+      {/* Retorno, faturas e título */}
+      <MinistrySubHeader
+        title="Plano e assinatura"
+        description="Acompanhe o consumo de recursos e gerencie a assinatura do seu ministério com segurança."
+        onBack={onBack}
+        backLabel="Voltar para Ministério"
+        action={subscription.subscriptionMode === 'paid' ? (
+          <button type="button" className="lv-btn" onClick={handleOpenHistory}>
+            <Receipt size={16} aria-hidden="true" />
+            <span>Faturas</span>
+          </button>
+        ) : undefined}
+      />
+      <div className="plan-status">
+        {ministryName && <span className="lv-eyebrow">{ministryName}</span>}
           <span
             style={{
               display: 'inline-flex',
@@ -1242,7 +1188,6 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             <StatusIcon size={14} aria-hidden="true" />
             <span>{statusBadge.label}</span>
           </span>
-        </div>
       </div>
 
       {/* Banner de Processamento Pós-Checkout com ação de atualização */}
@@ -1251,9 +1196,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           role="status"
           aria-live="polite"
           style={{
-            background: 'rgba(52, 211, 153, 0.15)',
-            border: '1px solid #10B981',
-            borderRadius: '12px',
+            background: 'var(--status-success-bg)',
+            border: 'none',
+            borderRadius: 'var(--shape-control)',
             padding: '16px',
             marginBottom: '24px',
             display: 'flex',
@@ -1264,12 +1209,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '240px' }}>
-            <RefreshCw size={20} className="animate-spin" color="#10B981" />
+            <RefreshCw size={20} className="animate-spin" color="var(--status-success-text)" />
             <div>
-              <div style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', fontSize: '0.95rem' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                 Pagamento em processamento
               </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '2px' }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 Estamos aguardando a confirmação do gateway de pagamento. A tela será atualizada automaticamente assim que o processamento for concluído.
               </div>
             </div>
@@ -1280,10 +1225,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             onClick={() => loadData()}
             style={{
               padding: '6px 12px',
-              borderRadius: '8px',
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              color: 'var(--text-primary, #F5EFE6)',
+              borderRadius: 'var(--shape-control)',
+              background: 'var(--surface-variant)',
+              border: 'none',
+              color: 'var(--text-primary)',
               fontSize: '0.8rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -1294,23 +1239,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Título Principal */}
-      <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ margin: '0 0 6px 0', fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
-          Plano e assinatura
-        </h1>
-        <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-secondary, #A0AAB0)' }}>
-          Acompanhe o consumo de recursos e gerencie a assinatura do seu ministério com segurança.
-        </p>
-      </div>
-
       {/* Banner de Cancelamento Agendado */}
       {subscription.cancelAtPeriodEnd && !summary.pendingTransition && (
         <div
           style={{
-            background: 'rgba(217, 119, 6, 0.15)',
-            border: '1px solid #D97706',
-            borderRadius: '12px',
+            background: 'var(--status-warning-bg)',
+            border: 'none',
+            borderRadius: 'var(--shape-control)',
             padding: '16px',
             marginBottom: '24px',
             display: 'flex',
@@ -1321,12 +1256,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Clock size={20} color="#F59E0B" />
+            <Clock size={20} color="var(--status-warning-text)" />
             <div>
-              <div style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', fontSize: '0.95rem' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                 Cancelamento agendado
               </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                 Seu plano permanece ativo até {formatDateLocal(subscription.currentPeriodEnd)}. Nenhum dado será apagado e você pode reativar a qualquer momento.
               </div>
             </div>
@@ -1355,9 +1290,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           <div
             role="alert"
             style={{
-              background: 'rgba(217, 119, 6, 0.15)',
-              border: '1px solid #D97706',
-              borderRadius: '12px',
+              background: 'var(--status-warning-bg)',
+              border: 'none',
+              borderRadius: 'var(--shape-control)',
               padding: '16px',
               marginBottom: '24px',
               display: 'flex',
@@ -1365,14 +1300,14 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               gap: '12px',
             }}
           >
-            <Clock size={22} color="#F59E0B" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <Clock size={22} color="var(--status-warning-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', fontSize: '0.95rem' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                 {isPaymentFailure
                   ? `Não conseguimos confirmar a renovação da assinatura (${summary.graceDaysRemaining} ${summary.graceDaysRemaining === 1 ? 'dia restante' : 'dias restantes'})`
                   : `Período de adaptação ativo (${summary.graceDaysRemaining} ${summary.graceDaysRemaining === 1 ? 'dia restante' : 'dias restantes'})`}
               </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '4px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px', lineHeight: 1.4 }}>
                 {isPaymentFailure ? (
                   <>
                     Seu acesso continua disponível durante o período de regularização até{' '}
@@ -1405,7 +1340,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             className="btn btn-primary"
                             style={{
                               padding: '8px 16px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--shape-control)',
                               fontSize: '0.85rem',
                               fontWeight: 700,
                               textDecoration: 'none',
@@ -1425,7 +1360,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             className="btn btn-primary"
                             style={{
                               padding: '8px 16px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--shape-control)',
                               fontSize: '0.85rem',
                               fontWeight: 700,
                               display: 'inline-flex',
@@ -1445,7 +1380,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                         className="btn btn-secondary"
                         style={{
                           padding: '8px 14px',
-                          borderRadius: '8px',
+                          borderRadius: 'var(--shape-control)',
                           fontSize: '0.85rem',
                           fontWeight: 600,
                           display: 'inline-flex',
@@ -1458,7 +1393,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       </button>
                     </>
                   ) : (
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                       Entre em contato com um administrador do ministério para regularizar o pagamento.
                     </span>
                   )}
@@ -1478,9 +1413,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           <div
             role="alert"
             style={{
-              background: 'rgba(184, 90, 60, 0.15)',
-              border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-              borderRadius: '12px',
+              background: 'var(--status-danger-bg)',
+              border: 'none',
+              borderRadius: 'var(--shape-control)',
               padding: '16px',
               marginBottom: '24px',
               display: 'flex',
@@ -1488,12 +1423,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               gap: '12px',
             }}
           >
-            <AlertTriangle size={22} color="var(--louvaio-terracotta, #B85A3C)" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <AlertTriangle size={22} color="var(--chord-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', fontSize: '0.95rem' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                 {isPaymentRestricted ? 'Acesso restrito por pendência financeira' : 'Uso acima do limite do plano'}
               </div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '4px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px', lineHeight: 1.4 }}>
                 {isPaymentRestricted ? (
                   <>
                     O período de regularização expirou. Seus dados continuam <strong>100% preservados para consulta</strong>. Novas inclusões de integrantes ou músicas estão temporariamente bloqueadas. Regularize o pagamento para restaurar o acesso completo.
@@ -1522,7 +1457,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             className="btn btn-primary"
                             style={{
                               padding: '8px 16px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--shape-control)',
                               fontSize: '0.85rem',
                               fontWeight: 700,
                               textDecoration: 'none',
@@ -1542,7 +1477,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             className="btn btn-primary"
                             style={{
                               padding: '8px 16px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--shape-control)',
                               fontSize: '0.85rem',
                               fontWeight: 700,
                               display: 'inline-flex',
@@ -1562,7 +1497,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                         className="btn btn-secondary"
                         style={{
                           padding: '8px 14px',
-                          borderRadius: '8px',
+                          borderRadius: 'var(--shape-control)',
                           fontSize: '0.85rem',
                           fontWeight: 600,
                           display: 'inline-flex',
@@ -1575,7 +1510,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       </button>
                     </>
                   ) : (
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                       Entre em contato com um administrador do ministério para regularizar o pagamento.
                     </span>
                   )}
@@ -1597,14 +1532,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           <section
             aria-labelledby="pending-transition-heading"
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '16px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-list)',
               padding: '24px',
-              border: isAttention
-                ? '1px solid var(--louvaio-terracotta, #B85A3C)'
-                : '1px solid rgba(217, 119, 6, 0.5)',
+              border: 'none',
               marginBottom: '32px',
-              boxShadow: 'var(--brand-shadow, 0 12px 32px rgba(0,0,0,0.2))',
             }}
           >
             {/* Header da Transição */}
@@ -1625,7 +1557,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
                     fontWeight: 700,
-                    color: isAttention ? 'var(--primary-light)' : '#F59E0B',
+                    color: isAttention ? 'var(--primary-light)' : 'var(--status-warning-text)',
                   }}
                 >
                   Solicitação em andamento
@@ -1635,8 +1567,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   style={{
                     margin: '4px 0 0 0',
                     fontSize: '1.35rem',
-                    fontWeight: 800,
-                    color: 'var(--text-primary, #F5EFE6)',
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
                   }}
                 >
                   {getTransitionKindLabel(pending.kind)}
@@ -1670,16 +1602,16 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
-                  background: 'rgba(184, 90, 60, 0.15)',
-                  border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                  borderRadius: '10px',
+                  background: 'var(--status-danger-bg)',
+                  border: 'none',
+                  borderRadius: 'var(--shape-control)',
                   padding: '12px 16px',
                   marginBottom: '16px',
-                  color: 'var(--text-primary, #F5EFE6)',
+                  color: 'var(--text-primary)',
                   fontSize: '0.85rem',
                 }}
               >
-                <AlertTriangle size={20} color="var(--louvaio-terracotta, #B85A3C)" style={{ flexShrink: 0 }} />
+                <AlertTriangle size={20} color="var(--chord-text)" style={{ flexShrink: 0 }} />
                 <span>Recebemos sua solicitação, mas ela precisa de revisão antes de ser concluída.</span>
               </div>
             )}
@@ -1696,19 +1628,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {/* Contrato Atual (Source) */}
               <div
                 style={{
-                  background: 'var(--surface-variant, #23322D)',
-                  borderRadius: '12px',
+                  background: 'var(--surface-variant)',
+                  borderRadius: 'var(--shape-control)',
                   padding: '14px 16px',
-                  border: '1px solid var(--border-color, #2D3A34)',
+                  border: 'none',
                 }}
               >
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #7D8881)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
                   Contrato de Origem
                 </div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {getPlanDisplayName(pending.source.planId)}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                   Ciclo: {pending.source.interval === 'annual' ? 'Anual' : 'Mensal'}
                   {pending.source.addonBlocks > 0 && ` · +${pending.source.addonBlocks * 10} membros`}
                 </div>
@@ -1717,19 +1649,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {/* Contrato Futuro (Target) */}
               <div
                 style={{
-                  background: 'var(--surface-variant, #23322D)',
-                  borderRadius: '12px',
+                  background: 'var(--surface-variant)',
+                  borderRadius: 'var(--shape-control)',
                   padding: '14px 16px',
-                  border: '1px solid rgba(217, 119, 6, 0.3)',
+                  border: 'none',
                 }}
               >
-                <div style={{ fontSize: '0.75rem', color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--status-warning-text)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
                   Novo Contrato (Destino)
                 </div>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {getPlanDisplayName(pending.target.planId)}
                 </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                   Ciclo: {pending.target.interval === 'annual' ? 'Anual' : 'Mensal'}
                   {pending.target.addonBlocks > 0 && ` · +${pending.target.addonBlocks * 10} membros`}
                 </div>
@@ -1740,17 +1672,17 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             <div
               style={{
                 fontSize: '0.85rem',
-                color: 'var(--text-secondary, #A0AAB0)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.5,
                 paddingTop: '8px',
-                borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                borderTop: '1px solid var(--border-strong)',
               }}
             >
               {pending.effectiveAt ? (
                 pending.kind === 'cancel_to_free' ? (
                   <div>
                     Seu plano atual permanece ativo até{' '}
-                    <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>
                       {formatDateLocal(pending.effectiveAt)}
                     </strong>
                     . Nenhum dado será apagado do seu ministério. Músicas, escalas e integrantes continuam 100% preservados.
@@ -1758,7 +1690,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 ) : (
                   <div>
                     Entra em vigor em{' '}
-                    <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>
                       {formatDateLocal(pending.effectiveAt)}
                     </strong>
                     . Até lá, você mantém o acesso integral aos recursos do seu plano atual.
@@ -1777,7 +1709,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   style={{
                     marginTop: '16px',
                     paddingTop: '16px',
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                    borderTop: '1px solid var(--border-strong)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'flex-end',
@@ -1814,11 +1746,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         marginTop: '16px',
                         paddingTop: '16px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                        borderTop: '1px solid var(--border-strong)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: '#10B981',
+                        color: 'var(--status-success-text)',
                         fontSize: '0.85rem',
                         fontWeight: 600,
                       }}
@@ -1835,7 +1767,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         marginTop: '16px',
                         paddingTop: '16px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                        borderTop: '1px solid var(--border-strong)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1848,7 +1780,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '8px',
-                          color: '#F59E0B',
+                          color: 'var(--status-warning-text)',
                           fontSize: '0.85rem',
                         }}
                       >
@@ -1884,7 +1816,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         marginTop: '16px',
                         paddingTop: '16px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                        borderTop: '1px solid var(--border-strong)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1895,7 +1827,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       <div
                         style={{
                           fontSize: '0.85rem',
-                          color: 'var(--text-secondary, #A0AAB0)',
+                          color: 'var(--text-secondary)',
                           maxWidth: '520px',
                           lineHeight: 1.4,
                         }}
@@ -1931,12 +1863,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
       <section
         aria-labelledby="current-plan-heading"
         style={{
-          background: 'var(--surface-color, #1A2421)',
-          borderRadius: '16px',
+          background: 'var(--surface-color)',
+          borderRadius: 'var(--shape-list)',
           padding: '24px',
-          border: '1px solid var(--border-color, #2D3A34)',
+          border: 'none',
           marginBottom: '32px',
-          boxShadow: 'var(--brand-shadow, 0 12px 32px rgba(0,0,0,0.2))',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
@@ -1953,19 +1884,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               Plano atual do seu ministério
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-              <h2 id="current-plan-heading" style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+              <h2 id="current-plan-heading" style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {plan.name}
               </h2>
               {plan.id !== 'free' && subscription.billingInterval && (
                 <span
                   style={{
                     padding: '2px 8px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--shape-control)',
                     fontSize: '0.75rem',
                     fontWeight: 600,
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    color: 'var(--text-secondary, #A0AAB0)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    background: 'var(--surface-variant)',
+                    color: 'var(--text-secondary)',
+                    border: 'none',
                   }}
                 >
                   {subscription.billingInterval === 'annual' ? 'Anual' : 'Mensal'}
@@ -1973,7 +1904,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               )}
             </div>
             {subscription.currentPeriodStart && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #7D8881)', marginTop: '4px' }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                 Período atual: {formatDateLocal(subscription.currentPeriodStart)}
                 {subscription.currentPeriodEnd ? ` → ${formatDateLocal(subscription.currentPeriodEnd)}` : ''}
               </div>
@@ -1985,10 +1916,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div
                 style={{
                   padding: '6px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(52, 211, 153, 0.15)',
-                  border: '1px solid #10B981',
-                  color: '#34D399',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-success-bg)',
+                  border: 'none',
+                  color: 'var(--status-success-text)',
                   fontSize: '0.8rem',
                   fontWeight: 600,
                 }}
@@ -2002,10 +1933,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div
                 style={{
                   padding: '6px 12px',
-                  borderRadius: '8px',
-                  background: 'rgba(184, 90, 60, 0.15)',
-                  border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                  color: 'var(--primary-light)',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--status-warning-bg)',
+                  border: 'none',
+                  color: 'var(--status-warning-text)',
                   fontSize: '0.8rem',
                   fontWeight: 600,
                 }}
@@ -2032,12 +1963,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      color: 'var(--text-muted, #7D8881)',
+                      background: 'var(--surface-variant)',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
                       fontSize: '0.8rem',
                       padding: '6px 12px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--shape-control)',
                       cursor: 'not-allowed',
                       fontWeight: 600,
                     }}
@@ -2054,12 +1985,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      color: 'var(--text-muted, #7D8881)',
+                      background: 'var(--surface-variant)',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
                       fontSize: '0.8rem',
                       padding: '6px 12px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--shape-control)',
                       cursor: 'not-allowed',
                       fontWeight: 600,
                     }}
@@ -2075,12 +2006,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-primary, #F5EFE6)',
+                      background: 'var(--surface-variant)',
+                      border: 'none',
+                      color: 'var(--text-primary)',
                       fontSize: '0.8rem',
                       padding: '6px 12px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--shape-control)',
                       cursor: 'pointer',
                       fontWeight: 600,
                     }}
@@ -2105,11 +2036,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   disabled={actionLoading}
                   style={{
                     background: 'none',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: 'var(--text-secondary, #A0AAB0)',
+                    border: '1px solid var(--border-strong)',
+                    color: 'var(--text-secondary)',
                     fontSize: '0.8rem',
                     padding: '6px 10px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--shape-control)',
                     cursor: 'pointer',
                   }}
                 >
@@ -2124,18 +2055,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           {/* Membros Card */}
           <div
             style={{
-              background: 'var(--surface-variant, #23322D)',
-              borderRadius: '12px',
+              background: 'var(--surface-variant)',
+              borderRadius: 'var(--shape-control)',
               padding: '16px',
-              border: '1px solid var(--border-color, #2D3A34)',
+              border: 'none',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary, #F5EFE6)' }}>
-                <Users size={16} color="var(--louvaio-terracotta, #B85A3C)" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <Users size={16} color="var(--chord-text)" />
                 <span>Membros</span>
               </span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+              <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {quotas.members === 'unlimited' ? (
                   `${usage.membersCount} · Ilimitado`
                 ) : (
@@ -2155,7 +2086,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   style={{
                     height: '8px',
                     width: '100%',
-                    background: 'rgba(255,255,255,0.08)',
+                    background: 'var(--border-strong)',
                     borderRadius: '999px',
                     overflow: 'hidden',
                   }}
@@ -2173,7 +2104,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               </div>
             )}
 
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #A0AAB0)', lineHeight: 1.4 }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
               {quotas.members === 'unlimited' ? (
                 'Capacidade sem limites de integrantes.'
               ) : subscription.memberAddonBlocks > 0 ? (
@@ -2191,18 +2122,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           {/* Músicas Card */}
           <div
             style={{
-              background: 'var(--surface-variant, #23322D)',
-              borderRadius: '12px',
+              background: 'var(--surface-variant)',
+              borderRadius: 'var(--shape-control)',
               padding: '16px',
-              border: '1px solid var(--border-color, #2D3A34)',
+              border: 'none',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary, #F5EFE6)' }}>
-                <Music size={16} color="var(--louvaio-terracotta, #B85A3C)" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <Music size={16} color="var(--chord-text)" />
                 <span>Músicas</span>
               </span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+              <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {quotas.songs === 'unlimited' ? (
                   `${usage.songsCount} · Ilimitado`
                 ) : (
@@ -2222,7 +2153,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   style={{
                     height: '8px',
                     width: '100%',
-                    background: 'rgba(255,255,255,0.08)',
+                    background: 'var(--border-strong)',
                     borderRadius: '999px',
                     overflow: 'hidden',
                   }}
@@ -2240,7 +2171,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               </div>
             )}
 
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #A0AAB0)', lineHeight: 1.4 }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
               {quotas.songs === 'unlimited' ? (
                 'Repertório sem limite de músicas cadastradas.'
               ) : usage.songsCount > (songsLimitNum ?? 0) ? (
@@ -2259,10 +2190,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
       <section aria-labelledby="available-plans-heading">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h2 id="available-plans-heading" style={{ margin: '0 0 6px 0', fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+            <h2 id="available-plans-heading" style={{ margin: '0 0 6px 0', fontSize: '1.4rem', fontWeight: 600, color: 'var(--text-primary)' }}>
               Planos disponíveis
             </h2>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
               Escolha a capacidade ideal para o seu ministério.
             </p>
           </div>
@@ -2272,10 +2203,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              background: 'rgba(255, 255, 255, 0.05)',
+              background: 'var(--surface-variant)',
               borderRadius: '999px',
               padding: '4px',
-              border: '1px solid var(--border-color, #2D3A34)',
+              border: 'none',
             }}
           >
             <button
@@ -2286,7 +2217,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 borderRadius: '999px',
                 border: 'none',
                 background: interval === 'monthly' ? 'var(--action-primary-bg)' : 'transparent',
-                color: interval === 'monthly' ? 'var(--text-on-accent)' : 'var(--text-secondary, #A0AAB0)',
+                color: interval === 'monthly' ? 'var(--text-on-accent)' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -2303,7 +2234,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 borderRadius: '999px',
                 border: 'none',
                 background: interval === 'annual' ? 'var(--action-primary-bg)' : 'transparent',
-                color: interval === 'annual' ? 'var(--text-on-accent)' : 'var(--text-secondary, #A0AAB0)',
+                color: interval === 'annual' ? 'var(--text-on-accent)' : 'var(--text-secondary)',
                 fontWeight: 700,
                 fontSize: '0.85rem',
                 cursor: 'pointer',
@@ -2316,10 +2247,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <span>Anual</span>
               <span
                 style={{
-                  background: '#10B981',
-                  color: '#062B1D',
+                  background: 'var(--status-success-bg)',
+                  color: 'var(--status-success-text)',
                   fontSize: '0.7rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   padding: '2px 6px',
                   borderRadius: '999px',
                 }}
@@ -2338,15 +2269,15 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               alignItems: 'center',
               gap: '8px',
               padding: '10px 14px',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: 'var(--shape-control)',
+              background: 'var(--surface-variant)',
+              border: 'none',
               fontSize: '0.85rem',
-              color: 'var(--text-secondary, #A0AAB0)',
+              color: 'var(--text-secondary)',
               marginBottom: '16px',
             }}
           >
-            <ShieldAlert size={16} color="var(--text-muted, #7D8881)" />
+            <ShieldAlert size={16} color="var(--text-secondary)" />
             <span>Somente administradores do ministério podem alterar a assinatura.</span>
           </div>
         )}
@@ -2381,24 +2312,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             return (
               <div
                 key={p.id}
+                className={isCurrent ? 'plan-card plan-card--current' : 'plan-card'}
                 style={{
-                  background: isCurrent ? 'rgba(15, 42, 31, 0.45)' : 'var(--surface-color, #1A2421)',
-                  borderRadius: '16px',
                   padding: '24px',
-                  border: isCurrent
-                    ? '2px solid var(--louvaio-terracotta, #B85A3C)'
-                    : '1px solid var(--border-color, #2D3A34)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: '20px',
                   position: 'relative',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
                 }}
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {p.name}
                     </h3>
                     {isCurrent && (
@@ -2420,16 +2346,16 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   {/* Preço */}
                   <div style={{ marginBottom: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-                      <span style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-primary, #F5EFE6)' }}>
+                      <span style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                         {formatCents(totalPriceCents)}
                       </span>
-                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                         {interval === 'annual' ? '/ano' : '/mês'}
                       </span>
                     </div>
 
                     {interval === 'annual' && p.monthlyPriceCents > 0 && (
-                      <div style={{ fontSize: '0.78rem', color: '#10B981', fontWeight: 600, marginTop: '2px' }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--status-success-text)', fontWeight: 600, marginTop: '2px' }}>
                         Equivalente a {formatCents(Math.round(totalPriceCents / 12))}/mês
                       </div>
                     )}
@@ -2445,18 +2371,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       flexDirection: 'column',
                       gap: '10px',
                       fontSize: '0.88rem',
-                      color: 'var(--text-secondary, #A0AAB0)',
+                      color: 'var(--text-secondary)',
                     }}
                   >
                     <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Users size={16} color="var(--primary-light, #10B981)" aria-hidden="true" />
+                      <Users size={16} color="var(--primary-light)" aria-hidden="true" />
                       <span>
                         {p.baseMembers === 'unlimited' ? (
-                          <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>Membros ilimitados</strong>
+                          <strong style={{ color: 'var(--text-primary)' }}>Membros ilimitados</strong>
                         ) : (
                           <>
                             Até{' '}
-                            <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                            <strong style={{ color: 'var(--text-primary)' }}>
                               {typeof p.baseMembers === 'number' ? p.baseMembers + addonBlocks * 10 : p.baseMembers} membros
                             </strong>
                           </>
@@ -2465,13 +2391,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     </li>
 
                     <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Music size={16} color="var(--primary-light, #10B981)" aria-hidden="true" />
+                      <Music size={16} color="var(--primary-light)" aria-hidden="true" />
                       <span>
                         {p.baseSongs === 'unlimited' ? (
-                          <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>Músicas ilimitadas</strong>
+                          <strong style={{ color: 'var(--text-primary)' }}>Músicas ilimitadas</strong>
                         ) : (
                           <>
-                            Até <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>{p.baseSongs} músicas</strong>
+                            Até <strong style={{ color: 'var(--text-primary)' }}>{p.baseSongs} músicas</strong>
                           </>
                         )}
                       </span>
@@ -2482,18 +2408,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   {p.allowMemberAddons && p.maxMemberAddonBlocks > 0 && (
                     <div
                       style={{
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        borderRadius: '10px',
+                        background: 'var(--surface-variant)',
+                        borderRadius: 'var(--shape-control)',
                         padding: '12px',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        border: 'none',
                         marginBottom: '16px',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                           Adicionar integrantes (+10)
                         </span>
-                        <span style={{ fontSize: '0.8rem', color: '#F59E0B', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--status-warning-text)', fontWeight: 700 }}>
                           +{addonBlocks * 10} membros
                         </span>
                       </div>
@@ -2510,12 +2436,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             }))
                           }
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            background: 'rgba(255,255,255,0.06)',
-                            border: '1px solid var(--border-color, #2D3A34)',
-                            color: 'var(--text-primary, #F5EFE6)',
+                            width: '44px',
+                            flexShrink: 0,
+                            height: '44px',
+                            borderRadius: 'var(--shape-control)',
+                            background: 'var(--surface-variant)',
+                            border: '1px solid var(--border-strong)',
+                            color: 'var(--text-primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -2541,7 +2468,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                           }
                           style={{
                             flex: 1,
-                            accentColor: 'var(--louvaio-terracotta, #B85A3C)',
+                            accentColor: 'var(--action-primary-bg)',
                             cursor: !canManageBilling ? 'not-allowed' : 'pointer',
                             opacity: !canManageBilling ? 0.6 : 1,
                           }}
@@ -2558,12 +2485,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                             }))
                           }
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '6px',
-                            background: 'rgba(255,255,255,0.06)',
-                            border: '1px solid var(--border-color, #2D3A34)',
-                            color: 'var(--text-primary, #F5EFE6)',
+                            width: '44px',
+                            flexShrink: 0,
+                            height: '44px',
+                            borderRadius: 'var(--shape-control)',
+                            background: 'var(--surface-variant)',
+                            border: '1px solid var(--border-strong)',
+                            color: 'var(--text-primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -2574,12 +2502,12 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                           <Plus size={14} />
                         </button>
 
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', width: '20px', textAlign: 'right' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', width: '20px', textAlign: 'right' }}>
                           {addonBlocks}
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #7D8881)', marginTop: '6px' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
                         {formatCents(addonUnitPriceCents)} por bloco de 10 ({interval === 'annual' ? 'ano' : 'mês'})
                       </div>
                     </div>
@@ -2592,18 +2520,9 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     <button
                       type="button"
                       disabled
-                      style={{
-                        width: '100%',
-                        padding: '12px',
-                        borderRadius: '10px',
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid var(--border-color, #2D3A34)',
-                        color: 'var(--text-muted, #7D8881)',
-                        fontWeight: 700,
-                        fontSize: '0.9rem',
-                        cursor: 'default',
-                      }}
+                      className="plan-card__current-mark"
                     >
+                      <Check size={16} aria-hidden="true" />
                       Plano atual
                     </button>
                   ) : !canManageBilling ? (
@@ -2613,10 +2532,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         width: '100%',
                         padding: '12px',
-                        borderRadius: '10px',
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        color: 'var(--text-muted, #7D8881)',
+                        borderRadius: 'var(--shape-control)',
+                        background: 'var(--surface-variant)',
+                        border: 'none',
+                        color: 'var(--text-secondary)',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'not-allowed',
@@ -2632,10 +2551,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         width: '100%',
                         padding: '12px',
-                        borderRadius: '10px',
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        color: 'var(--text-muted, #7D8881)',
+                        borderRadius: 'var(--shape-control)',
+                        background: 'var(--surface-variant)',
+                        border: 'none',
+                        color: 'var(--text-secondary)',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'not-allowed',
@@ -2650,10 +2569,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         width: '100%',
                         padding: '12px',
-                        borderRadius: '10px',
-                        background: 'rgba(255, 255, 255, 0.03)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        color: 'var(--text-muted, #7D8881)',
+                        borderRadius: 'var(--shape-control)',
+                        background: 'var(--surface-variant)',
+                        border: 'none',
+                        color: 'var(--text-secondary)',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'not-allowed',
@@ -2670,7 +2589,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       style={{
                         width: '100%',
                         padding: '12px',
-                        borderRadius: '10px',
+                        borderRadius: 'var(--shape-control)',
                         fontWeight: 700,
                         fontSize: '0.9rem',
                         display: 'inline-flex',
@@ -2705,7 +2624,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2716,19 +2635,19 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-sheet)',
               maxWidth: '520px',
               width: '100%',
               padding: '24px',
-              border: '1px solid var(--border-color, #2D3A34)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              border: 'none',
+              boxShadow: 'var(--shadow-elevated)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CreditCard size={22} color="var(--louvaio-terracotta, #B85A3C)" />
-                <h3 id="checkout-preview-title" style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+                <CreditCard size={22} color="var(--chord-text)" />
+                <h3 id="checkout-preview-title" style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                   Confirmar Assinatura
                 </h3>
               </div>
@@ -2739,7 +2658,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   setPreviewPlan(null);
                   setPreviewData(null);
                 }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-secondary, #A0AAB0)', cursor: 'pointer', padding: '4px' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}
               >
                 <X size={20} />
               </button>
@@ -2748,71 +2667,71 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             {previewLoading ? (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
                 <RefreshCw size={30} className="animate-spin" style={{ margin: '0 auto 12px auto', color: 'var(--primary-light)' }} />
-                <p style={{ color: 'var(--text-secondary, #A0AAB0)', margin: 0 }}>Calculando valores oficiais...</p>
+                <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Calculando valores oficiais...</p>
               </div>
             ) : previewData ? (
               <div>
                 {/* Resumo da compra */}
                 <div
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    borderRadius: '12px',
+                    background: 'var(--surface-variant)',
+                    borderRadius: 'var(--shape-control)',
                     padding: '16px',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    border: 'none',
                     marginBottom: '20px',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.95rem' }}>
-                    <span style={{ color: 'var(--text-secondary, #A0AAB0)' }}>Plano:</span>
-                    <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>{previewData.planName}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Plano:</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>{previewData.planName}</strong>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.95rem' }}>
-                    <span style={{ color: 'var(--text-secondary, #A0AAB0)' }}>Ciclo de faturamento:</span>
-                    <span style={{ color: 'var(--text-primary, #F5EFE6)', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Ciclo de faturamento:</span>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                       {previewData.interval === 'annual' ? 'Anual (10% de desconto)' : 'Mensal'}
                     </span>
                   </div>
 
                   {previewData.addonBlocks > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.95rem' }}>
-                      <span style={{ color: 'var(--text-secondary, #A0AAB0)' }}>Integrantes adicionais:</span>
-                      <span style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>Integrantes adicionais:</span>
+                      <span style={{ color: 'var(--text-primary)' }}>
                         +{previewData.addonBlocks * 10} ({formatCents(previewData.addonsPriceCents)})
                       </span>
                     </div>
                   )}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '0.95rem' }}>
-                    <span style={{ color: 'var(--text-secondary, #A0AAB0)' }}>Capacidade de membros:</span>
-                    <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Capacidade de membros:</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>
                       {previewData.effectiveMembersQuota === 'unlimited' ? 'Ilimitado' : `${previewData.effectiveMembersQuota} membros`}
                     </strong>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '0.95rem' }}>
-                    <span style={{ color: 'var(--text-secondary, #A0AAB0)' }}>Capacidade de músicas:</span>
-                    <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Capacidade de músicas:</span>
+                    <strong style={{ color: 'var(--text-primary)' }}>
                       {previewData.effectiveSongsQuota === 'unlimited' ? 'Ilimitado' : `${previewData.effectiveSongsQuota} músicas`}
                     </strong>
                   </div>
 
                   <div
                     style={{
-                      borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderTop: '1px solid var(--border-strong)',
                       paddingTop: '12px',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'baseline',
                     }}
                   >
-                    <span style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>Total:</span>
+                    <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Total:</span>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--primary-light)' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 600, color: 'var(--primary-light)' }}>
                         {formatCents(previewData.totalPriceCents)}
                       </div>
                       {previewData.annualSavingsCents > 0 && (
-                        <div style={{ fontSize: '0.78rem', color: '#10B981', fontWeight: 600 }}>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--status-success-text)', fontWeight: 600 }}>
                           Economia de {formatCents(previewData.annualSavingsCents)} no ano
                         </div>
                       )}
@@ -2824,16 +2743,16 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 {previewData.isDowngrade && previewData.downgradeImpact?.isOverLimit && (
                   <div
                     style={{
-                      background: 'rgba(217, 119, 6, 0.15)',
-                      border: '1px solid #D97706',
-                      borderRadius: '10px',
+                      background: 'var(--status-warning-bg)',
+                      border: 'none',
+                      borderRadius: 'var(--shape-control)',
                       padding: '12px',
                       marginBottom: '20px',
                       fontSize: '0.85rem',
-                      color: 'var(--text-primary, #F5EFE6)',
+                      color: 'var(--text-primary)',
                     }}
                   >
-                    <div style={{ display: 'center', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#F59E0B', marginBottom: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--status-warning-text)', marginBottom: '4px' }}>
                       <AlertTriangle size={16} />
                       <span>Aviso de capacidade</span>
                     </div>
@@ -2852,10 +2771,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       flex: 1,
                       padding: '12px',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--shape-control)',
                       background: 'transparent',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-secondary, #A0AAB0)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--text-secondary)',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -2871,7 +2790,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       flex: 2,
                       padding: '12px',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--shape-control)',
                       fontWeight: 700,
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -2907,7 +2826,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
@@ -2921,13 +2840,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              border: '1px solid var(--border-color, #2D3A34)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              border: 'none',
+              borderRadius: 'var(--shape-sheet)',
               padding: '24px',
               maxWidth: '520px',
               width: '100%',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+              boxShadow: 'var(--shadow-elevated)',
               maxHeight: '90vh',
               overflowY: 'auto',
             }}
@@ -2938,11 +2857,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div>
                 <h3
                   id="addon-modal-title"
-                  style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}
+                  style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}
                 >
                   Gerenciar Membros Adicionais
                 </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                   {plan.name} · Ciclo {subscription.billingInterval === 'annual' ? 'Anual' : 'Mensal'}
                 </p>
               </div>
@@ -2954,7 +2873,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: 'var(--text-secondary, #A0AAB0)',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                   padding: '4px',
                 }}
@@ -2966,25 +2885,25 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             {/* Configuração atual vs nova */}
             <div
               style={{
-                background: 'var(--surface-variant, #23322D)',
-                borderRadius: '12px',
+                background: 'var(--surface-variant)',
+                borderRadius: 'var(--shape-control)',
                 padding: '16px',
                 marginBottom: '16px',
-                border: '1px solid var(--border-color, #2D3A34)',
+                border: 'none',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #7D8881)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Capacidade Atual
                 </span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+                <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {quotas.members} membros ({subscription.memberAddonBlocks || 0} {subscription.memberAddonBlocks === 1 ? 'bloco' : 'blocos'})
                 </span>
               </div>
 
               {/* Seletor de blocos alvo */}
               <div>
-                <div style={{ fontSize: '0.8rem', color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px', fontWeight: 700 }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--status-warning-text)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px', fontWeight: 700 }}>
                   Nova Quantidade de Blocos
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -2996,10 +2915,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       minWidth: '44px',
                       minHeight: '44px',
-                      borderRadius: '8px',
-                      background: 'rgba(255,255,255,0.08)',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-primary, #F5EFE6)',
+                      borderRadius: 'var(--shape-control)',
+                      background: 'var(--surface-color)',
+                      border: 'none',
+                      color: 'var(--text-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -3011,10 +2930,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   </button>
 
                   <div style={{ textAlign: 'center', flex: 1 }}>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--text-primary, #F5EFE6)' }}>
+                    <div style={{ fontSize: '1.4rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {addonTargetBlocks} {addonTargetBlocks === 1 ? 'bloco' : 'blocos'}
                     </div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                       +{addonTargetBlocks * 10} membros adicionais ({typeof plan.baseMembers === 'number' ? plan.baseMembers + addonTargetBlocks * 10 : plan.baseMembers} membros no total)
                     </div>
                   </div>
@@ -3027,10 +2946,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       minWidth: '44px',
                       minHeight: '44px',
-                      borderRadius: '8px',
-                      background: 'rgba(255,255,255,0.08)',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-primary, #F5EFE6)',
+                      borderRadius: 'var(--shape-control)',
+                      background: 'var(--surface-color)',
+                      border: 'none',
+                      color: 'var(--text-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -3043,7 +2962,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #7D8881)', textAlign: 'center', marginTop: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '10px' }}>
                 Limite máximo do plano {plan.name}: {plan.maxMemberAddonBlocks} blocos (+{plan.maxMemberAddonBlocks * 10} membros extras)
               </div>
             </div>
@@ -3053,11 +2972,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div
                 style={{
                   padding: '12px 14px',
-                  borderRadius: '10px',
-                  background: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  borderRadius: 'var(--shape-control)',
+                  background: 'var(--surface-variant)',
+                  border: 'none',
                   fontSize: '0.85rem',
-                  color: 'var(--text-secondary, #A0AAB0)',
+                  color: 'var(--text-secondary)',
                   marginBottom: '16px',
                   textAlign: 'center',
                 }}
@@ -3068,7 +2987,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
 
             {/* Carregamento de Prévia */}
             {addonPreviewLoading && (
-              <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-secondary, #A0AAB0)', fontSize: '0.85rem' }}>
+              <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                 <RefreshCw size={16} className="animate-spin" style={{ display: 'inline-block', marginRight: '6px' }} />
                 Calculando nova prévia...
               </div>
@@ -3079,18 +2998,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div style={{ marginBottom: '16px' }}>
                 <div
                   style={{
-                    background: 'var(--surface-variant, #23322D)',
-                    borderRadius: '10px',
+                    background: 'var(--surface-variant)',
+                    borderRadius: 'var(--shape-control)',
                     padding: '12px 16px',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    border: 'none',
                     marginBottom: '12px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>
                     <span>Plano base ({plan.name}):</span>
                     <span>{formatCents(addonPreviewData.basePriceCents)}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                     <span>Adicionais ({addonTargetBlocks} blocos):</span>
                     <span>{formatCents(addonPreviewData.addonsPriceCents)}</span>
                   </div>
@@ -3099,16 +3018,16 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'baseline',
-                      borderTop: '1px solid rgba(255,255,255,0.1)',
+                      borderTop: '1px solid var(--border-strong)',
                       paddingTop: '8px',
                     }}
                   >
-                    <span style={{ fontWeight: 700, color: 'var(--text-primary, #F5EFE6)', fontSize: '0.95rem' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                       Novo Total:
                     </span>
-                    <span style={{ fontWeight: 900, color: 'var(--text-primary, #F5EFE6)', fontSize: '1.2rem' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '1.2rem' }}>
                       {formatCents(addonPreviewData.totalPriceCents)}
-                      <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary, #A0AAB0)' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
                         {subscription.billingInterval === 'annual' ? '/ano' : '/mês'}
                       </span>
                     </span>
@@ -3119,11 +3038,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   <div
                     style={{
                       padding: '10px 14px',
-                      borderRadius: '8px',
-                      background: 'rgba(16, 185, 129, 0.1)',
-                      border: '1px solid rgba(16, 185, 129, 0.3)',
+                      borderRadius: 'var(--shape-control)',
+                      background: 'var(--status-success-bg)',
+                      border: 'none',
                       fontSize: '0.82rem',
-                      color: 'var(--text-primary, #F5EFE6)',
+                      color: 'var(--text-primary)',
                       lineHeight: 1.4,
                     }}
                   >
@@ -3139,15 +3058,15 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                           alignItems: 'flex-start',
                           gap: '10px',
                           padding: '12px 14px',
-                          borderRadius: '8px',
-                          background: 'rgba(184, 90, 60, 0.15)',
-                          border: '1px solid var(--louvaio-terracotta, #B85A3C)',
-                          color: 'var(--text-primary, #F5EFE6)',
+                          borderRadius: 'var(--shape-control)',
+                          background: 'var(--status-danger-bg)',
+                          border: 'none',
+                          color: 'var(--text-primary)',
                           fontSize: '0.82rem',
                           lineHeight: 1.4,
                         }}
                       >
-                        <AlertTriangle size={18} color="var(--louvaio-terracotta, #B85A3C)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <AlertTriangle size={18} color="var(--chord-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <div>
                           <strong>Atenção ao limite de integrantes:</strong> seu ministério possui {usage.membersCount} integrantes e a nova capacidade será {typeof plan.baseMembers === 'number' ? plan.baseMembers + addonTargetBlocks * 10 : 0} integrantes. Nenhum integrante será apagado, mas novas adições serão bloqueadas após a carência.
                         </div>
@@ -3156,11 +3075,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       <div
                         style={{
                           padding: '10px 14px',
-                          borderRadius: '8px',
-                          background: 'rgba(217, 119, 6, 0.1)',
-                          border: '1px solid rgba(217, 119, 6, 0.3)',
+                          borderRadius: 'var(--shape-control)',
+                          background: 'var(--status-warning-bg)',
+                          border: 'none',
                           fontSize: '0.82rem',
-                          color: 'var(--text-primary, #F5EFE6)',
+                          color: 'var(--text-primary)',
                           lineHeight: 1.4,
                         }}
                       >
@@ -3180,10 +3099,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 disabled={addonCheckoutLoading}
                 style={{
                   padding: '10px 18px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   background: 'transparent',
-                  border: '1px solid var(--border-color, #2D3A34)',
-                  color: 'var(--text-secondary, #A0AAB0)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text-secondary)',
                   fontWeight: 600,
                   fontSize: '0.9rem',
                   cursor: addonCheckoutLoading ? 'not-allowed' : 'pointer',
@@ -3204,7 +3123,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 className="btn btn-primary"
                 style={{
                   padding: '10px 20px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   fontWeight: 700,
                   fontSize: '0.9rem',
                   minHeight: '44px',
@@ -3244,7 +3163,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3255,34 +3174,34 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-sheet)',
               maxWidth: '480px',
               width: '100%',
               padding: '24px',
-              border: '1px solid var(--border-color, #2D3A34)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              border: 'none',
+              boxShadow: 'var(--shadow-elevated)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <AlertTriangle size={24} color="#F59E0B" />
-              <h3 id="cancel-modal-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+              <AlertTriangle size={24} color="var(--status-warning-text)" />
+              <h3 id="cancel-modal-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                 Cancelar renovação da assinatura
               </h3>
             </div>
 
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary, #A0AAB0)', lineHeight: 1.5, marginBottom: '16px' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '16px' }}>
               Tem certeza que deseja cancelar a renovação da sua assinatura?
             </p>
 
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                borderRadius: '10px',
+                background: 'var(--surface-variant)',
+                borderRadius: 'var(--shape-control)',
                 padding: '14px',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: 'none',
                 fontSize: '0.85rem',
-                color: 'var(--text-primary, #F5EFE6)',
+                color: 'var(--text-primary)',
                 lineHeight: 1.5,
                 marginBottom: '20px',
               }}
@@ -3300,10 +3219,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 style={{
                   flex: 1,
                   padding: '12px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   background: 'transparent',
-                  border: '1px solid var(--border-color, #2D3A34)',
-                  color: 'var(--text-secondary, #A0AAB0)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text-secondary)',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
@@ -3318,7 +3237,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 style={{
                   flex: 1,
                   padding: '12px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   background: 'var(--action-primary-bg)',
                   border: 'none',
                   color: 'var(--text-on-accent)',
@@ -3353,7 +3272,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3369,34 +3288,34 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-sheet)',
               maxWidth: '480px',
               width: '100%',
               padding: '24px',
-              border: '1px solid var(--border-color, #2D3A34)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              border: 'none',
+              boxShadow: 'var(--shadow-elevated)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <Clock size={24} color="#F59E0B" />
-              <h3 id="uncancel-modal-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+              <Clock size={24} color="var(--status-warning-text)" />
+              <h3 id="uncancel-modal-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                 Desfazer cancelamento?
               </h3>
             </div>
 
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary, #A0AAB0)', lineHeight: 1.5, marginBottom: '16px' }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '16px' }}>
               Sua assinatura continuará ativa e as cobranças recorrentes voltarão a ocorrer normalmente a partir do próximo ciclo.
             </p>
 
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                borderRadius: '10px',
+                background: 'var(--surface-variant)',
+                borderRadius: 'var(--shape-control)',
                 padding: '14px',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: 'none',
                 fontSize: '0.85rem',
-                color: 'var(--text-primary, #F5EFE6)',
+                color: 'var(--text-primary)',
                 lineHeight: 1.5,
                 marginBottom: '20px',
               }}
@@ -3414,10 +3333,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 style={{
                   flex: 1,
                   padding: '12px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   background: 'transparent',
-                  border: '1px solid var(--border-color, #2D3A34)',
-                  color: 'var(--text-secondary, #A0AAB0)',
+                  border: '1px solid var(--border-strong)',
+                  color: 'var(--text-secondary)',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
@@ -3432,7 +3351,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 style={{
                   flex: 1,
                   padding: '12px',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--shape-control)',
                   background: 'var(--action-primary-bg)',
                   border: 'none',
                   color: 'var(--text-on-accent)',
@@ -3467,7 +3386,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3483,24 +3402,24 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-sheet)',
               maxWidth: '520px',
               width: '100%',
               padding: '24px',
-              border: '1px solid var(--border-color, #2D3A34)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              border: 'none',
+              boxShadow: 'var(--shadow-elevated)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-              <Zap size={24} color="#10B981" />
+              <Zap size={24} color="var(--chord-text)" />
               <h3
                 id="early-activation-modal-title"
                 style={{
                   margin: 0,
                   fontSize: '1.25rem',
-                  fontWeight: 800,
-                  color: 'var(--text-primary, #F5EFE6)',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
                 }}
               >
                 Ativar upgrade agora?
@@ -3508,7 +3427,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
             </div>
 
             {earlyActivationQuoteLoading && (
-              <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--text-secondary, #A0AAB0)' }}>
+              <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--text-secondary)' }}>
                 <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 12px' }} />
                 <p style={{ margin: 0, fontSize: '0.95rem' }}>Calculando valor proporcional...</p>
               </div>
@@ -3518,11 +3437,11 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               <div>
                 <div
                   style={{
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    borderRadius: '10px',
+                    background: 'var(--status-danger-bg)',
+                    border: 'none',
+                    borderRadius: 'var(--shape-control)',
                     padding: '14px',
-                    color: '#F87171',
+                    color: 'var(--status-danger-text)',
                     fontSize: '0.9rem',
                     lineHeight: 1.5,
                     marginBottom: '20px',
@@ -3536,10 +3455,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     onClick={() => setShowEarlyActivationModal(false)}
                     style={{
                       padding: '10px 20px',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--shape-control)',
                       background: 'transparent',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-secondary, #A0AAB0)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--text-secondary)',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -3555,7 +3474,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 <p
                   style={{
                     fontSize: '0.9rem',
-                    color: 'var(--text-secondary, #A0AAB0)',
+                    color: 'var(--text-secondary)',
                     lineHeight: 1.5,
                     marginBottom: '16px',
                   }}
@@ -3565,10 +3484,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
 
                 <div
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    borderRadius: '12px',
+                    background: 'var(--surface-variant)',
+                    borderRadius: 'var(--shape-control)',
                     padding: '16px',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    border: 'none',
                     marginBottom: '20px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -3576,16 +3495,16 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>Transição</span>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary, #F5EFE6)' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Transição</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {getPlanDisplayName(earlyActivationQuote.sourcePlanId)} &rarr;{' '}
                       {getPlanDisplayName(earlyActivationQuote.targetPlanId)}
                     </span>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #A0AAB0)' }}>Período restante</span>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-primary, #F5EFE6)' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Período restante</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)' }}>
                       {earlyActivationQuote.remainingDays} de {earlyActivationQuote.totalDays} dias
                     </span>
                   </div>
@@ -3596,13 +3515,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       justifyContent: 'space-between',
                       alignItems: 'baseline',
                       paddingTop: '10px',
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                      borderTop: '1px solid var(--border-strong)',
                     }}
                   >
-                    <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary, #F5EFE6)' }}>
+                    <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                       Valor proporcional
                     </span>
-                    <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#10B981' }}>
+                    <span style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--status-success-text)' }}>
                       {formatCents(earlyActivationQuote.proratedAdjustmentCents)}
                     </span>
                   </div>
@@ -3611,18 +3530,18 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     <div
                       style={{
                         paddingTop: '10px',
-                        borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                        borderTop: '1px solid var(--border-strong)',
                         fontSize: '0.8rem',
-                        color: 'var(--text-secondary, #A0AAB0)',
+                        color: 'var(--text-secondary)',
                         lineHeight: 1.4,
                       }}
                     >
                       A renovação regular no valor de{' '}
-                      <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>
                         {formatCents(earlyActivationQuote.nextRecurringAmountCents)}
                       </strong>{' '}
                       ocorrerá em{' '}
-                      <strong style={{ color: 'var(--text-primary, #F5EFE6)' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>
                         {formatDateLocal(earlyActivationQuote.nextRenewalBillingDate)}
                       </strong>.
                     </div>
@@ -3637,10 +3556,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       flex: 1,
                       padding: '12px',
-                      borderRadius: '10px',
+                      borderRadius: 'var(--shape-control)',
                       background: 'transparent',
-                      border: '1px solid var(--border-color, #2D3A34)',
-                      color: 'var(--text-secondary, #A0AAB0)',
+                      border: '1px solid var(--border-strong)',
+                      color: 'var(--text-secondary)',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -3655,10 +3574,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                     style={{
                       flex: 1,
                       padding: '12px',
-                      borderRadius: '10px',
-                      background: '#10B981',
+                      borderRadius: 'var(--shape-control)',
+                      background: 'var(--action-primary-bg)',
                       border: 'none',
-                      color: '#FFFFFF',
+                      color: 'var(--text-on-accent)',
                       fontWeight: 700,
                       cursor: 'pointer',
                       display: 'inline-flex',
@@ -3692,7 +3611,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'var(--bg-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3703,13 +3622,13 @@ export const SubscriptionPlanView: React.FC<Props> = ({
         >
           <div
             style={{
-              background: 'var(--surface-color, #1A2421)',
-              borderRadius: '20px',
+              background: 'var(--surface-color)',
+              borderRadius: 'var(--shape-sheet)',
               maxWidth: '640px',
               width: '100%',
               padding: '24px',
-              border: '1px solid var(--border-color, #2D3A34)',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              border: 'none',
+              boxShadow: 'var(--shadow-elevated)',
               maxHeight: '80vh',
               display: 'flex',
               flexDirection: 'column',
@@ -3717,8 +3636,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <Receipt size={22} color="var(--louvaio-terracotta, #B85A3C)" />
-                <h3 id="history-modal-title" style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary, #F5EFE6)' }}>
+                <Receipt size={22} color="var(--chord-text)" />
+                <h3 id="history-modal-title" style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                   Histórico de Faturas
                 </h3>
               </div>
@@ -3726,7 +3645,7 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                 type="button"
                 aria-label="Fechar histórico"
                 onClick={() => setShowHistoryModal(false)}
-                style={{ background: 'none', border: 'none', color: 'var(--text-secondary, #A0AAB0)', cursor: 'pointer', padding: '4px' }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}
               >
                 <X size={20} />
               </button>
@@ -3736,10 +3655,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
               {historyLoading ? (
                 <div style={{ textAlign: 'center', padding: '40px 0' }}>
                   <RefreshCw size={28} className="animate-spin" style={{ margin: '0 auto 10px auto', color: 'var(--primary-light)' }} />
-                  <p style={{ color: 'var(--text-secondary, #A0AAB0)', margin: 0 }}>Carregando faturas...</p>
+                  <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Carregando faturas...</p>
                 </div>
               ) : historyTransactions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary, #A0AAB0)' }}>
+                <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
                   <Receipt size={36} style={{ margin: '0 auto 12px auto', opacity: 0.5 }} />
                   <p style={{ margin: 0 }}>Nenhuma fatura registrada até o momento.</p>
                 </div>
@@ -3751,10 +3670,10 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                       <div
                         key={tx.id}
                         style={{
-                          background: 'rgba(255, 255, 255, 0.03)',
-                          borderRadius: '12px',
+                          background: 'var(--surface-variant)',
+                          borderRadius: 'var(--shape-control)',
                           padding: '16px',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                          border: 'none',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -3763,15 +3682,15 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                         }}
                       >
                         <div>
-                          <div style={{ fontWeight: 800, color: 'var(--text-primary, #F5EFE6)', fontSize: '1.05rem' }}>
+                          <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '1.05rem' }}>
                             {formatCents(tx.amount_cents)}
                           </div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #A0AAB0)', marginTop: '3px' }}>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
                             Vencimento: {formatDateLocal(tx.due_date)}
                             {tx.paid_billing_date || tx.paid_at ? ` · Pago em ${formatDateLocal(tx.paid_billing_date || tx.paid_at)}` : ''}
                           </div>
                           {tx.payment_method && (
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #7D8881)', marginTop: '2px' }}>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                               Forma: {getPaymentMethodLabel(tx.payment_method)}
                             </div>
                           )}
@@ -3805,8 +3724,8 @@ export const SubscriptionPlanView: React.FC<Props> = ({
                                 alignItems: 'center',
                                 gap: '4px',
                                 padding: '6px 10px',
-                                borderRadius: '6px',
-                                background: 'rgba(184, 90, 60, 0.1)',
+                                borderRadius: 'var(--shape-control)',
+                                background: 'var(--surface-color)',
                               }}
                             >
                               <span>Ver fatura</span>

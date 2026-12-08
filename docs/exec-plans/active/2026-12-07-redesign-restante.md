@@ -38,7 +38,7 @@ Validação: web 1888 testes e build de teste PASS; Android análise PASS e `app
 Inclui correção do lote 1: os testes de dispositivo `m22f`/`m22g` localizavam os campos do login pelo rótulo; agora usam chaves. Os `m22_*` não versionados e o `m22_e1` (alterado localmente) não foram tocados e ainda usam o rótulo.
 Observado, anterior a este trabalho e não corrigido: no mixer do Android a barra de posição não acompanha o dedo (só salta ao soltar); com fonte muito grande os subtítulos apertam a barra de topo.
 
-### 3. Ministério e equipe — commitado, aguarda conferência no tablet
+### 3. Ministério e equipe — concluído (conferido no tablet e enviado em 2026-12-08)
 - [x] Ministério (20): ações agrupadas em listas (Equipe, Escalas, Músicas e ensaio, Plano e notificações, Zona de Perigo); "Gravações de seis faixas" passa a "Gravações multitrack". Na web, estas telas desenham o próprio título; Plano e WhatsApp seguem com o cabeçalho do módulo (lotes 5 e 7).
 - [x] Equipes, Funções, Classificações, Administradores, Modelos (22–26): cabeçalho e lista das telas já redesenhadas. O Android só tem Equipes.
 - [x] Disponibilidade (27, 28): idem, filtros de período em chips; o filtro por integrante segue como lista de seleção.
@@ -46,7 +46,7 @@ Observado, anterior a este trabalho e não corrigido: no mixer do Android a barr
 
 Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; Android análise PASS e `app`, `teams`, `members`, `availability`, `ministry_context`, `dashboard`, `session_state`, `schedules` PASS. `feature-reviewer`: sem bloqueios; os 9 apontamentos foram corrigidos (cascata do `index.css` sobre o estilo novo, `/ministerio/assinatura` sem menu de conta, contraste, estouros em tela estreita e fonte grande, nomes para o TalkBack). O revisor não viu o diff nem executou testes.
 
-### 4. Conta e telas de apoio — commitado, aguarda conferência no tablet
+### 4. Conta e telas de apoio — concluído (conferido no tablet e enviado em 2026-12-08)
 - [x] Perfil (40). Android: cartão da conta e ações agrupadas; barra de topo desta aba na cor da página. Web: menu de conta e rodapé lateral.
 - [x] Exclusão de conta, Privacidade, Licenças (43–45): textos idênticos (conferido por comparação do JSX); o botão de excluir e o "Verificar" não passam mais da borda. Privacidade e Licenças estavam sem espaçamento porque `* { margin: 0; padding: 0 }` do `index.css` anula o Tailwind; usam classes próprias (`styles/account.css`).
 - [x] Notificações, "sem ministério" e pacotes de ensaio: só visual. Corrigido também: na web, os pacotes estavam ilegíveis no tema claro por usar o cartão escuro do aquecimento vocal. O Android não tem tela de Privacidade.
@@ -55,8 +55,10 @@ Validação: web 1888 testes, tipos e build de teste PASS (após os ajustes da r
 
 Correção após a conferência (2026-12-08, commit próprio): no Android, quem tinha um só ministério não tinha como criar ou entrar em outro. O nome no topo de Início, Escalas e Repertório abre sempre a folha de ministérios; o botão do Perfil sempre aparece; tocar no ministério atual só fecha a folha.
 
-### 5. Plano e assinatura (web) — pendente
-- [ ] Plano (30) e aviso de restrição: tokens; o cartão do plano atual parece desativado. Exige `billing-reviewer`.
+### 5. Plano e assinatura (web) — commitado, aguarda conferência no navegador
+- [x] Plano (30) e aviso de restrição: tokens, cabeçalho das telas de ministério (com o nome do ministério) e plano atual como cartão de destaque. Ações, permissões e textos sem mudança.
+
+Validação: web 1888 testes, tipos e build de teste PASS; e2e `mobile-audit` (320, 360, 390) PASS; capturas claro e escuro, 1440 e 390. Após os ajustes da revisão, os 214 testes das telas afetadas e o e2e de assinatura. `billing-reviewer`: 1 bloqueio (contraste no cartão atual, tema escuro) e os apontamentos de foco, contorno, divisórias e selo corrigidos. O revisor não viu o diff nem executou testes.
 
 ### 6. Cifras e editor — pendente
 - [ ] Biblioteca de cifras e editor (50, 51), importação e diagrama de acorde no Android. A fonte da cifra escolhida pelo usuário é preservada.
@@ -70,6 +72,8 @@ Correção após a conferência (2026-12-08, commit próprio): no Android, quem 
 - [ ] Android: a barra de posição do mixer acompanhar o dedo ao arrastar (hoje só salta ao soltar).
 
 ## Investigar à parte
+Plano e assinatura, anteriores a este trabalho (achados do `billing-reviewer`, por leitura, não reproduzidos): "Ir para Pagamento" não é desabilitado durante a requisição (`setCheckoutLoading(true)` não existe), e dois cliques chamariam o checkout duas vezes (se o backend deduplica: **Unknown / Not yet verified**); o cartão "Seu plano" mostra preço e capacidade sem os adicionais contratados.
+
 Android, criar e entrar em ministério (achados da revisão, por leitura, não reproduzidos): a folha pode ser fechada por toque fora ou "voltar" durante o envio; erro anterior reaparece ao reabrir; resposta atrasada de Início ou Escalas pode chegar a um controller já descartado na troca.
 
 Consumo de CPU e memória no tablet (Lenovo TB-J616F, `m22f_multitrack_open_test`, sintética de 8 × 600 s MP3). Fora dos lotes de visual.
