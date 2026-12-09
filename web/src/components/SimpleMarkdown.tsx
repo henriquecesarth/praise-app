@@ -1,33 +1,88 @@
 import React from 'react';
 
 /**
- * The small subset used by weekly studies: headings, lists, paragraphs, **bold** and *italic*.
- * Everything becomes React text nodes, so authored HTML is shown literally and never executed.
+ * The subset written by the study editor (and by the old textarea): headings, lists, quotes, paragraphs,
+ * **bold**, *italic* and [links](https://…). Everything becomes React elements and text nodes, so authored
+ * HTML is shown literally and never executed; a link that is not http/https is shown as plain text.
  */
-const inline = (text: string): React.ReactNode[] =>
-  text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).map((part, i) => {
-    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (/^\*[^*\s][^*]*\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
-    return part;
+
+// Markdown escapes (`\*`, `\_`…) are swapped for private-use characters while matching, then restored.
+const ESCAPE = /\\([\\`*_{}[\]()#+\-.!>~|])/g;
+const HIDDEN = /[\uE000-\uE07F]/g;
+const hide = (text: string) => text.replace(ESCAPE, (_, char: string) => String.fromCharCode(0xe000 + char.charCodeAt(0)));
+const show = (text: string) => text.replace(HIDDEN, (char) => String.fromCharCode(char.charCodeAt(0) - 0xe000));
+
+// Any address is matched so that a non-http one (javascript:, mailto:, data:) is shown as its label only.
+const TOKEN = /(\[[^\][]{1,300}\]\((?:[^\s()]|\([^\s()]*\))+\)|\*\*\*(?!\s)[^*]+\*\*\*|\*\*(?!\s)(?:(?!\*\*)[\s\S])+?\*\*|\*(?![\s*])[^*]*[^*\s]\*)/g;
+const LINK = /^\[([^\][]{1,300})\]\(((?:[^\s()]|\([^\s()]*\))+)\)$/;
+
+const safeHref = (url: string): string | null => {
+  try {
+    const parsed = new URL(show(url));
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const inline = (text: string, depth = 0): React.ReactNode[] =>
+  text.split(TOKEN).map((part, i) => {
+    if (depth < 4) {
+      const link = LINK.exec(part);
+      if (link) {
+        const href = safeHref(link[2]);
+        return href ? (
+          <a key={i} href={href} target="_blank" rel="noopener noreferrer">{inline(link[1], depth + 1)}</a>
+        ) : (
+          show(link[1])
+        );
+      }
+      if (/^\*\*\*[^*]+\*\*\*$/.test(part)) return <strong key={i}><em>{inline(part.slice(3, -3), depth + 1)}</em></strong>;
+      if (/^\*\*[\s\S]+\*\*$/.test(part) && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2), depth + 1)}</strong>;
+      if (/^\*[^*\s](?:[^*]*[^*\s])?\*$/.test(part)) return <em key={i}>{inline(part.slice(1, -1), depth + 1)}</em>;
+    }
+    return show(part);
   });
 
 const BULLET = /^\s*[-*]\s+/;
 const NUMBER = /^\s*\d+[.)]\s+/;
-const HEADING = /^\s*#{1,3}\s+/;
+const HEADING = /^\s*(#{1,6})\s+/;
+const QUOTE = /^\s*>\s?/;
+const startsBlock = (line: string) => BULLET.test(line) || NUMBER.test(line) || HEADING.test(line) || QUOTE.test(line);
 
 export const SimpleMarkdown: React.FC<{ text: string }> = ({ text }) => {
-  const lines = text.replace(/\r/g, '').split('\n');
+  const lines = hide(text.replace(/\r/g, '')).split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
 
   while (i < lines.length) {
     const line = lines[i];
     const list = BULLET.test(line) ? BULLET : NUMBER.test(line) ? NUMBER : null;
+    const heading = HEADING.exec(line);
     if (!line.trim()) {
       i += 1;
-    } else if (HEADING.test(line)) {
-      blocks.push(<h3 key={i} className="lv-md__heading">{inline(line.replace(HEADING, ''))}</h3>);
+    } else if (heading) {
+      const content = inline(line.replace(HEADING, ''));
+      blocks.push(
+        heading[1].length === 1
+          ? <h3 key={i} className="lv-md__heading">{content}</h3>
+          : <h4 key={i} className="lv-md__subheading">{content}</h4>,
+      );
       i += 1;
+    } else if (QUOTE.test(line)) {
+      const start = i;
+      const paragraphs: string[][] = [[]];
+      while (i < lines.length && QUOTE.test(lines[i])) {
+        const content = lines[i].replace(QUOTE, '').trim();
+        if (content) paragraphs[paragraphs.length - 1].push(content);
+        else if (paragraphs[paragraphs.length - 1].length) paragraphs.push([]);
+        i += 1;
+      }
+      blocks.push(
+        <blockquote key={start}>
+          {paragraphs.filter((p) => p.length).map((p, n) => <p key={n}>{inline(p.join(' '))}</p>)}
+        </blockquote>,
+      );
     } else if (list) {
       const start = i;
       const items: React.ReactNode[] = [];
@@ -39,7 +94,7 @@ export const SimpleMarkdown: React.FC<{ text: string }> = ({ text }) => {
     } else {
       const start = i;
       const paragraph: string[] = [];
-      while (i < lines.length && lines[i].trim() && !BULLET.test(lines[i]) && !NUMBER.test(lines[i]) && !HEADING.test(lines[i])) {
+      while (i < lines.length && lines[i].trim() && !startsBlock(lines[i])) {
         paragraph.push(lines[i]);
         i += 1;
       }

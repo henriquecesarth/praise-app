@@ -1,12 +1,33 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Devotional, DevotionalInput } from '../types';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { SimpleMarkdown } from './SimpleMarkdown';
+import { STUDY_BODY_MAX } from './studyLimits';
 import '../styles/home-schedules.css';
 import '../styles/preparation.css';
 
-const weekLabel = (weekStart: string) => {
+// The editor (Tiptap) is only needed by leaders who publish; everyone else never downloads it.
+const StudyEditor = lazy(() => import('./StudyEditor').then((m) => ({ default: m.StudyEditor })));
+
+/** The editor is a separate download; offline or after a deploy it can fail, and the page must stay usable. */
+class EditorLoadBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p className="lv-editor__error" role="alert">
+        Não foi possível carregar o editor. Verifique a conexão, recarregue a página e tente de novo.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+const weekLabel =(weekStart: string) => {
   const [y, m, d] = weekStart.split('-').map(Number);
   return `Semana de ${new Date(y, m - 1, d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
 };
@@ -45,6 +66,7 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id?: string; input: DevotionalInput } | null>(null);
   const [removing, setRemoving] = useState<Devotional | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
   const request = useRef(0);
@@ -94,6 +116,10 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
+    const length = editing.input.body.trim().length;
+    if (length === 0) return setFormError('Escreva o texto do estudo.');
+    if (length > STUDY_BODY_MAX) return setFormError(`O texto passou do limite de ${STUDY_BODY_MAX} caracteres.`);
+    setFormError(null);
     void run(() =>
       editing.id
         ? api.updateDevotional(groupId, editing.id, editing.input)
@@ -113,6 +139,8 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
         <button
           type="button"
           className="lv-link"
+          // The editor only reads its text when it opens, so a second "Editar" would drop unsaved changes.
+          disabled={Boolean(editing)}
           onClick={() => setEditing({
             id: item.id,
             input: { title: item.title, body: item.body, bibleRef: item.bibleRef, linkUrl: item.linkUrl, weekStart: item.weekStart },
@@ -151,11 +179,24 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
           <label>Semana<input className="input-field" type="date" required {...field('weekStart')} /></label>
           <label>Referência bíblica (opcional)<input className="input-field" maxLength={80} {...field('bibleRef')} /></label>
           <label>Link (opcional)<input className="input-field" type="url" maxLength={500} placeholder="https://" {...field('linkUrl')} /></label>
-          <label>Texto<textarea className="textarea-field" required rows={12} maxLength={10000} {...field('body')} /></label>
-          <p className="lv-prep__meta">Use **negrito**, *itálico*, "- " para listas e "# " para subtítulos.</p>
+          <div className="lv-study-form__text">
+            <span id="study-body-label" className="lv-study-form__label">Texto</span>
+            <EditorLoadBoundary>
+              <Suspense fallback={<span className="shimmer lv-study-form__editor-loading" role="status" aria-label="Carregando editor" />}>
+                <StudyEditor
+                  key={editing.id ?? 'new'}
+                  labelId="study-body-label"
+                  initialMarkdown={editing.input.body}
+                  disabled={busy}
+                  onChange={(body) => setEditing((prev) => prev && { ...prev, input: { ...prev.input, body } })}
+                />
+              </Suspense>
+            </EditorLoadBoundary>
+          </div>
+          {formError && <p className="lv-editor__error" role="alert">{formError}</p>}
           <div className="lv-prep__actions">
             <button type="submit" className="lv-btn lv-btn--accent" disabled={busy}>Salvar estudo</button>
-            <button type="button" className="lv-btn" disabled={busy} onClick={() => setEditing(null)}>Cancelar</button>
+            <button type="button" className="lv-btn" disabled={busy} onClick={() => { setFormError(null); setEditing(null); }}>Cancelar</button>
           </div>
         </form>
       )}

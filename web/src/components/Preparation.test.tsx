@@ -27,12 +27,54 @@ describe('Preparação and reports', () => {
     expect(container.textContent).toContain('<img');
   });
 
+  it('renders quotes, two heading levels and nested bold/italic written by the editor', () => {
+    const { container } = render(
+      <SimpleMarkdown text={'## Subtítulo\n\n> Lâmpada para os meus pés\n> e luz para o meu caminho\n\n***ambos*** e **forte com *leve* dentro** e \\*literal\\* e a\\_b'} />,
+    );
+    expect(container.querySelector('h4')?.textContent).toBe('Subtítulo');
+    expect(container.querySelector('blockquote')?.textContent).toBe('Lâmpada para os meus pés e luz para o meu caminho');
+    expect(container.querySelector('strong > em')?.textContent).toBe('ambos');
+    expect(container.querySelector('strong em')?.textContent).toBeTruthy();
+    expect(container.textContent).toContain('*literal*');
+    expect(container.textContent).toContain('a_b');
+  });
+
+  it('links only http and https addresses, opening them safely, and shows the rest as text', () => {
+    const { container } = render(
+      <SimpleMarkdown text={'[Bíblia](https://biblia.com/x) e [**forte**](http://a.com) e [perigo](javascript:alert(1)) e [mail](mailto:a@b.com) e [x](data:text/html,x)'} />,
+    );
+    const links = Array.from(container.querySelectorAll('a'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://biblia.com/x', 'http://a.com/']);
+    links.forEach((a) => {
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(a.getAttribute('target')).toBe('_blank');
+    });
+    expect(container.querySelector('a strong')?.textContent).toBe('forte');
+    expect(container.textContent).toContain('perigo e mail e x');
+    expect(container.textContent).not.toMatch(/\]\(/);
+    expect(container.innerHTML).not.toMatch(/href="(javascript|mailto|data):/i);
+  });
+
   it('highlights the newest study and keeps publishing for leaders only', async () => {
     vi.mocked(api.getDevotionals).mockResolvedValue({ items: [study('2', 'Novo'), study('1', 'Antigo')], nextCursor: null });
     render(<PreparationView groupId="min-1" isAdmin={false} />);
     expect(await screen.findByRole('heading', { name: 'Novo' })).toBeTruthy();
     expect(screen.getByText('Estudos anteriores')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publicar estudo' })).toBeNull();
+  });
+
+  it('opens the visual editor for leaders and refuses to save a study without text', async () => {
+    vi.mocked(api.getDevotionals).mockResolvedValue({ items: [], nextCursor: null });
+    const create = vi.fn();
+    (api as any).createDevotional = create;
+    render(<PreparationView groupId="min-1" isAdmin />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar estudo' }));
+    expect(await screen.findByRole('textbox', { name: 'Texto' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Negrito' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Título' }), { target: { value: 'Salmo 23' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar estudo' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Escreva o texto do estudo.');
+    expect(create).not.toHaveBeenCalled();
   });
 
   const rate = (confirmed: number, declined: number, total: number) => ({ confirmed, declined, total });
