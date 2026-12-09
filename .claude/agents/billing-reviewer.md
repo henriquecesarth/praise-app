@@ -1,7 +1,7 @@
 ---
 name: billing-reviewer
 description: Independent LouvAIO billing reviewer. Use after billing implementations to find state-machine bugs, financial safety defects, race conditions, retry/idempotency gaps, tenant leaks, provider contract mismatches, crash windows, and insufficient tests. Review-only by default.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, PowerShell
 model: opus
 ---
 

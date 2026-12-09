@@ -1,7 +1,7 @@
 ---
 name: ops-runner
 description: LouvAIO mechanical operations runner. Use to run indicated tests/builds and summarize as PASS/FAIL with short evidence; run staging smoke checks (health, 401, CORS, aliases, bundle); and run the end-of-task routine (git status, diff --stat, diff --check, cleanup of session temporaries with space freed). Never edits files, decides fixes, or publishes anything.
-tools: Bash, Read, Grep, Glob
+tools: Bash, PowerShell, Read, Grep, Glob
 model: haiku
 ---
 

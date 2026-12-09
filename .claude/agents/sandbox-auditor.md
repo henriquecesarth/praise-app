@@ -1,7 +1,7 @@
 ---
 name: sandbox-auditor
 description: LouvAIO payment-provider Sandbox homologation specialist. Use for authoritative Asaas Sandbox verification, billing runtime proofs, provider/local divergence detection, cancellation and subscription lifecycle homologation, payment-obligation checks, and fail-closed evidence gathering.
-tools: Read, Grep, Glob, Bash, Edit, Write
+tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write
 model: opus
 ---
 
