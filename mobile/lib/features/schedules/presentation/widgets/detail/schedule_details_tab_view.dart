@@ -11,6 +11,7 @@ import '../../../../repertoire/domain/song_summary.dart';
 import '../../controllers/schedule_overview_providers.dart';
 import '../sereno_widgets.dart';
 import '../../../domain/song_timeline.dart';
+import 'prep_events_section.dart';
 import 'schedule_detail_header.dart';
 import 'schedule_detail_surface.dart';
 import 'schedule_detail_tabs.dart';
@@ -32,8 +33,12 @@ class ScheduleDetailsTabView extends ConsumerWidget {
   final ValueChanged<ScheduleDetailSectionTab> onNavigateTab;
   final void Function(int index, ScheduleSong song) onOpenSong;
 
+  /// Admins add, edit and remove preparation events.
+  final bool isAdmin;
+
   const ScheduleDetailsTabView({
     super.key,
+    this.isAdmin = false,
     required this.schedule,
     required this.isConfirming,
     required this.confirmationError,
@@ -111,6 +116,11 @@ class ScheduleDetailsTabView extends ConsumerWidget {
             error: confirmationError,
             onConfirm: onConfirm,
             onClearError: onClearConfirmationError,
+          ),
+          PrepEventsSection(
+            schedule: schedule,
+            participant: myParticipant,
+            isAdmin: isAdmin,
           ),
 
           if (songs.isNotEmpty) ...[

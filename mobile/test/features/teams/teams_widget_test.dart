@@ -348,6 +348,9 @@ void main() {
       expect(find.text('Equipes'), findsOneWidget);
       expect(find.text('Grupos de integrantes para organização e escalas'), findsOneWidget);
 
+      // The list grew (Estudos tile): scroll the tile into view first.
+      await tester.ensureVisible(teamsTileFinder);
+      await tester.pumpAndSettle();
       await tester.tap(teamsTileFinder);
       await tester.pumpAndSettle();
 

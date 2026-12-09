@@ -2,6 +2,14 @@
 
 Atualizado em 2026-12-09. Atualize ao fim de cada marco.
 
+## Concluído: eventos de preparação e Estudos no Android, 2026-12-09 (sessão 1; relatórios seguem só na web)
+
+- Detalhe da escala: linhas compactas de ensaio, repasse e reunião com Vou/Não vou, folha de pendências só logo após confirmar a escala (ao abrir uma escala já confirmada apenas destaca as pendentes), "Sem resposta" em evento passado e admin cria, edita e remove (PUT com a lista completa). Mesmos endpoints e regras da web (409 sem escala confirmada, 400 evento passado).
+- Estudos (leitura): card "Estudo da semana" no Início (só com estudo), item "Estudos" na aba Ministério (destaque mais histórico paginado) e markdown da web renderizado sem executar HTML; só links http/https, no navegador externo.
+- Decisão: o corte de "evento passado" no mobile usa o relógio do aparelho, como a web (o backend usa Fortaleza); mantido.
+- **Pendência para a web:** adotar a regra do mobile para o "estudo da semana": o mais recente cuja semana já começou (`week_start` <= hoje; se todos forem futuros, o primeiro). Hoje a web destaca o primeiro da lista, e um estudo agendado para semana futura aparece como o da semana.
+- Local: Android análise PASS e suíte completa em lotes PASS (testes novos de preparação e estudos incluídos); `feature-reviewer` sem bloqueios, apontamentos de busy preso, pop duplo e refresh silencioso corrigidos. Aparelho/tablet: NOT_EXECUTED. CI: ver o run do commit.
+
 ## Concluído: organização do ferramental, 2026-12-09
 
 - `8ff8dc7`: os 4 subagentes de `.claude/agents/` ganharam `PowerShell` em `tools:` (Windows).

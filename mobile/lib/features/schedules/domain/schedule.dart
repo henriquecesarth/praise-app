@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/date_utils.dart';
+import 'prep_event.dart';
 import 'schedule_participant.dart';
 
 String? _readNonEmptyString(dynamic value) {
@@ -342,6 +343,9 @@ class ScheduleDetail {
   final List<ScheduleSong> songs;
   final List<ScheduleTimelineItem> timeline;
   final List<ScheduleClothingPiece> clothingPieces;
+
+  /// Rehearsal / run-through / alignment meetings (`prep_events`).
+  final List<PrepEvent> prepEvents;
   final String createdAt;
   final String updatedAt;
 
@@ -360,6 +364,7 @@ class ScheduleDetail {
     this.songs = const [],
     this.timeline = const [],
     this.clothingPieces = const [],
+    this.prepEvents = const [],
     this.createdAt = '',
     this.updatedAt = '',
   });
@@ -417,6 +422,7 @@ class ScheduleDetail {
       songs: parseSongs(json['songs']),
       timeline: parseTimeline(json['timeline']),
       clothingPieces: parseClothing(json['clothingPieces']),
+      prepEvents: PrepEvent.parseList(json['prep_events']),
       createdAt: json['created_at'] as String? ?? '',
       updatedAt: json['updated_at'] as String? ?? '',
     );

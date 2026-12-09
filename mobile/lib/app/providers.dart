@@ -23,6 +23,7 @@ import '../features/ministry_context/presentation/controllers/ministry_context_c
 import 'environment/app_environment.dart';
 import 'router/app_router.dart';
 import '../features/schedules/presentation/controllers/schedule_providers.dart';
+import '../features/studies/presentation/controllers/studies_providers.dart';
 import '../features/repertoire/presentation/controllers/repertoire_providers.dart';
 import '../features/availability/presentation/controllers/availability_providers.dart';
 import '../features/push_notifications/presentation/controllers/push_notification_providers.dart';
@@ -36,6 +37,7 @@ import '../features/teams/presentation/controllers/teams_providers.dart';
 import '../features/vocal/presentation/controllers/vocal_providers.dart';
 import '../features/rehearsal_packages/presentation/controllers/rehearsal_package_controller.dart';
 export '../features/schedules/presentation/controllers/schedule_providers.dart';
+export '../features/studies/presentation/controllers/studies_providers.dart';
 export '../features/repertoire/presentation/controllers/repertoire_providers.dart';
 export '../features/availability/presentation/controllers/availability_providers.dart';
 export '../features/push_notifications/presentation/controllers/push_notification_providers.dart';
@@ -82,6 +84,9 @@ void resetAuthenticatedFeatures(
   } catch (_) {}
   try {
     container.read(dashboardNotifierProvider.notifier).reset();
+  } catch (_) {}
+  try {
+    container.read(studiesNotifierProvider.notifier).reset();
   } catch (_) {}
   try {
     container.read(scheduleListNotifierProvider.notifier).reset();
@@ -162,6 +167,7 @@ void resetAuthenticatedFeatures(
   container.invalidate(joinMinistryNotifierProvider);
   container.invalidate(inviteCodeNotifierProvider);
   container.invalidate(dashboardNotifierProvider);
+  container.invalidate(studiesNotifierProvider);
   container.invalidate(scheduleListNotifierProvider);
   container.invalidate(scheduleDetailNotifierProvider);
   container.invalidate(scheduleFormNotifierProvider);

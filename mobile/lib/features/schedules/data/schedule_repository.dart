@@ -3,6 +3,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/http/api_client.dart';
 import '../domain/ministry_member.dart';
 import '../domain/ministry_role.dart';
+import '../domain/prep_event.dart';
 import '../domain/schedule.dart';
 import '../domain/schedule_comment.dart';
 
@@ -80,11 +81,55 @@ extension ScheduleRepositoryTemplateExtension on ScheduleRepository {
   }
 }
 
+/// Optional capability for preparation events (rehearsal, run-through, alignment).
+abstract class SchedulePrepEventsCapable extends ScheduleRepository {
+  /// Admin: replaces the schedule's full event list (omitting a type removes it).
+  Future<ScheduleDetail> savePrepEvents(
+    String ministryId,
+    String scheduleId,
+    List<PrepEventDraft> events,
+  );
+
+  /// Member: answers an event. [date] and [time] echo what the member saw, so
+  /// an answer never lands on a rescheduled event (409 PREP_EVENT_CHANGED).
+  Future<ScheduleDetail> answerPrepEvent(
+    String ministryId,
+    String scheduleId,
+    PrepEvent event,
+    bool confirmed,
+  );
+}
+
+extension SchedulePrepEventsExtension on ScheduleRepository {
+  SchedulePrepEventsCapable get _prepCapable {
+    final self = this;
+    if (self is SchedulePrepEventsCapable) return self;
+    throw const AppFailure(
+        message: 'Eventos de preparação indisponíveis neste cliente.');
+  }
+
+  Future<ScheduleDetail> savePrepEvents(
+    String ministryId,
+    String scheduleId,
+    List<PrepEventDraft> events,
+  ) =>
+      _prepCapable.savePrepEvents(ministryId, scheduleId, events);
+
+  Future<ScheduleDetail> answerPrepEvent(
+    String ministryId,
+    String scheduleId,
+    PrepEvent event,
+    bool confirmed,
+  ) =>
+      _prepCapable.answerPrepEvent(ministryId, scheduleId, event, confirmed);
+}
+
 class HttpScheduleRepository
     implements
         ScheduleRepository,
         ScheduleDeletionCapable,
-        ScheduleTemplateCapable {
+        ScheduleTemplateCapable,
+        SchedulePrepEventsCapable {
   final ApiClient _apiClient;
 
   HttpScheduleRepository({required ApiClient apiClient})
@@ -291,6 +336,57 @@ class HttpScheduleRepository
     } catch (e) {
       if (e is AppFailure) rethrow;
       throw AppFailure(message: 'Erro ao excluir escala: $e');
+    }
+  }
+
+  @override
+  Future<ScheduleDetail> savePrepEvents(
+    String ministryId,
+    String scheduleId,
+    List<PrepEventDraft> events,
+  ) async {
+    try {
+      final response = await _apiClient.dio.put<Map<String, dynamic>>(
+        '/ministries/$ministryId/schedules/$scheduleId/prep-events',
+        data: {'events': events.map((e) => e.toJson()).toList()},
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AppFailure(
+            message: 'Resposta inesperada do servidor ao salvar os eventos.');
+      }
+      return ScheduleDetail.fromJson(data);
+    } on DioException catch (e) {
+      throw _apiClient.mapDioException(e);
+    } catch (e) {
+      if (e is AppFailure) rethrow;
+      throw AppFailure(message: 'Erro ao salvar os eventos: $e');
+    }
+  }
+
+  @override
+  Future<ScheduleDetail> answerPrepEvent(
+    String ministryId,
+    String scheduleId,
+    PrepEvent event,
+    bool confirmed,
+  ) async {
+    try {
+      final response = await _apiClient.dio.patch<Map<String, dynamic>>(
+        '/ministries/$ministryId/schedules/$scheduleId/prep-events/${event.type.wire}/response',
+        data: {'confirmed': confirmed, 'date': event.date, 'time': event.time},
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AppFailure(
+            message: 'Resposta inesperada do servidor ao responder o evento.');
+      }
+      return ScheduleDetail.fromJson(data);
+    } on DioException catch (e) {
+      throw _apiClient.mapDioException(e);
+    } catch (e) {
+      if (e is AppFailure) rethrow;
+      throw AppFailure(message: 'Erro ao responder o evento: $e');
     }
   }
 

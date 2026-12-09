@@ -7,10 +7,12 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/views/song_detail_view.dart';
+import '../../domain/prep_event.dart';
 import '../../domain/schedule.dart';
 import '../../domain/schedule_presence.dart';
 import '../../domain/schedule_actions.dart';
 import '../../domain/schedule_song_sequence.dart';
+import '../widgets/detail/prep_events_section.dart';
 import '../widgets/detail/schedule_comments_fab.dart';
 import '../widgets/detail/schedule_detail_header.dart';
 import '../widgets/detail/schedule_detail_tabs.dart';
@@ -70,6 +72,34 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
         if (mounted) _load();
       });
     }
+  }
+
+  /// Confirms presence; right after a successful "confirm", offers the
+  /// preparation events still unanswered (only here, never on opening).
+  Future<void> _confirmAndAskPrepEvents(
+    bool confirmed,
+    String? userId,
+    String? userName,
+  ) async {
+    final notifier = ref.read(scheduleDetailNotifierProvider.notifier);
+    await notifier.confirm(widget.ministryId, widget.scheduleId, confirmed);
+    if (!mounted || !confirmed) return;
+    final state = ref.read(scheduleDetailNotifierProvider);
+    final schedule = state.schedule;
+    if (state.confirmationError != null ||
+        state.ministryId != widget.ministryId ||
+        state.scheduleId != widget.scheduleId ||
+        schedule == null) {
+      return;
+    }
+    final me = findUserParticipant(schedule.participants,
+        userId: userId, userName: userName);
+    if (pendingPrepEvents(schedule.prepEvents, me).isEmpty) return;
+    await showPendingPrepEventsSheet(
+      context,
+      userId: userId,
+      userName: userName,
+    );
   }
 
   void _load() {
@@ -398,9 +428,9 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
               scheduleSlotIndex: slotIdx,
               song: song,
             ),
-            onConfirm: (confirmed) => ref
-                .read(scheduleDetailNotifierProvider.notifier)
-                .confirm(widget.ministryId, widget.scheduleId, confirmed),
+            isAdmin: isAdmin,
+            onConfirm: (confirmed) =>
+                _confirmAndAskPrepEvents(confirmed, authUser?.id, authUser?.name),
             onClearConfirmationError: () => ref
                 .read(scheduleDetailNotifierProvider.notifier)
                 .clearConfirmationError(),

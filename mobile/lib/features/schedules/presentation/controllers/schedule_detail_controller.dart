@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../data/schedule_repository.dart';
+import '../../domain/prep_event.dart';
 import '../../domain/schedule.dart';
 import '../../domain/schedule_comment.dart';
 
@@ -23,6 +24,10 @@ class ScheduleDetailState {
   final bool isDeleting;
   final String? deleteError;
 
+  /// True while a preparation-event request (answer or admin save) is in-flight.
+  final bool isPrepBusy;
+  final String? prepError;
+
   const ScheduleDetailState({
     this.ministryId,
     this.scheduleId,
@@ -33,6 +38,8 @@ class ScheduleDetailState {
     this.confirmationError,
     this.isDeleting = false,
     this.deleteError,
+    this.isPrepBusy = false,
+    this.prepError,
   });
 
   ScheduleDetailState copyWith({
@@ -48,6 +55,9 @@ class ScheduleDetailState {
     bool? isDeleting,
     String? deleteError,
     bool clearDeleteError = false,
+    bool? isPrepBusy,
+    String? prepError,
+    bool clearPrepError = false,
   }) {
     return ScheduleDetailState(
       ministryId: ministryId ?? this.ministryId,
@@ -61,6 +71,8 @@ class ScheduleDetailState {
           : (confirmationError ?? this.confirmationError),
       isDeleting: isDeleting ?? this.isDeleting,
       deleteError: clearDeleteError ? null : (deleteError ?? this.deleteError),
+      isPrepBusy: isPrepBusy ?? this.isPrepBusy,
+      prepError: clearPrepError ? null : (prepError ?? this.prepError),
     );
   }
 
@@ -77,7 +89,9 @@ class ScheduleDetailState {
           isConfirming == other.isConfirming &&
           confirmationError == other.confirmationError &&
           isDeleting == other.isDeleting &&
-          deleteError == other.deleteError;
+          deleteError == other.deleteError &&
+          isPrepBusy == other.isPrepBusy &&
+          prepError == other.prepError;
 
   @override
   int get hashCode =>
@@ -89,7 +103,9 @@ class ScheduleDetailState {
       isConfirming.hashCode ^
       confirmationError.hashCode ^
       isDeleting.hashCode ^
-      deleteError.hashCode;
+      deleteError.hashCode ^
+      isPrepBusy.hashCode ^
+      prepError.hashCode;
 }
 
 // ─── Schedule Detail Notifier ─────────────────────────────────────────────────
@@ -97,6 +113,7 @@ class ScheduleDetailState {
 class ScheduleDetailNotifier extends StateNotifier<ScheduleDetailState> {
   final ScheduleRepository _repository;
   int _loadSequence = 0;
+  int _prepSequence = 0;
 
   ScheduleDetailNotifier({required ScheduleRepository repository})
       : _repository = repository,
@@ -221,11 +238,91 @@ class ScheduleDetailNotifier extends StateNotifier<ScheduleDetailState> {
     state = state.copyWith(clearConfirmationError: true);
   }
 
+  /// Answers a preparation event (PATCH /prep-events/:type/response).
+  /// Returns true when the server accepted it; the schedule is then replaced by
+  /// the authoritative response. A 409 PREP_EVENT_CHANGED reloads the schedule.
+  Future<bool> answerPrepEvent(
+    String ministryId,
+    String scheduleId,
+    PrepEvent event,
+    bool confirmed,
+  ) =>
+      _runPrep(
+        ministryId,
+        scheduleId,
+        () => _repository.answerPrepEvent(
+            ministryId, scheduleId, event, confirmed),
+        fallback: 'Não foi possível responder ao evento.',
+      );
+
+  /// Admin: replaces the schedule's full list of preparation events.
+  Future<bool> savePrepEvents(
+    String ministryId,
+    String scheduleId,
+    List<PrepEventDraft> events,
+  ) =>
+      _runPrep(
+        ministryId,
+        scheduleId,
+        () => _repository.savePrepEvents(ministryId, scheduleId, events),
+        fallback: 'Não foi possível salvar os eventos.',
+      );
+
+  Future<bool> _runPrep(
+    String ministryId,
+    String scheduleId,
+    Future<ScheduleDetail> Function() request, {
+    required String fallback,
+  }) async {
+    if (state.isPrepBusy ||
+        state.isConfirming ||
+        !_isActive(ministryId, scheduleId)) {
+      return false;
+    }
+    // Own sequence: a concurrent load()/confirm() must neither drop this
+    // result nor leave isPrepBusy stuck. A key change or reset() already
+    // replaced the state, so a stale result has nothing to clear.
+    final seq = ++_prepSequence;
+    state = state.copyWith(isPrepBusy: true, clearPrepError: true);
+    try {
+      final updated = await request();
+      if (seq != _prepSequence || !_isActive(ministryId, scheduleId)) {
+        return false;
+      }
+      state = state.copyWith(
+        schedule: updated,
+        isPrepBusy: false,
+        clearPrepError: true,
+      );
+      return true;
+    } on AppFailure catch (e) {
+      if (seq != _prepSequence || !_isActive(ministryId, scheduleId)) {
+        return false;
+      }
+      state = state.copyWith(isPrepBusy: false, prepError: e.message);
+      if (e.code == 'PREP_EVENT_CHANGED') {
+        await load(ministryId, scheduleId);
+      }
+      return false;
+    } catch (_) {
+      if (seq != _prepSequence || !_isActive(ministryId, scheduleId)) {
+        return false;
+      }
+      state = state.copyWith(isPrepBusy: false, prepError: fallback);
+      return false;
+    }
+  }
+
+  void clearPrepError() {
+    state = state.copyWith(clearPrepError: true);
+  }
+
   bool _isActive(String ministryId, String scheduleId) =>
       state.ministryId == ministryId && state.scheduleId == scheduleId;
 
   void reset() {
     ++_loadSequence;
+    ++_prepSequence;
     state = const ScheduleDetailState();
   }
 }

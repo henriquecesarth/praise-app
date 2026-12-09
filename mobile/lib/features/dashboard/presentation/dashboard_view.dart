@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../ministry_context/domain/ministry.dart';
+import '../../studies/presentation/widgets/study_of_week_card.dart';
 import '../../ministry_context/presentation/widgets/ministry_switcher_sheet.dart';
 import '../domain/announcement.dart';
 import '../domain/dashboard_schedule_summary.dart';
@@ -144,6 +145,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     ];
 
     final side = <Widget>[
+      if (widget.selectedMinistry != null)
+        StudyOfWeekCard(
+          key: ValueKey('study_card_${widget.selectedMinistry!.id}'),
+          ministryId: widget.selectedMinistry!.id,
+        ),
       _buildAnnouncementsSection(
         context,
         dashboardState,

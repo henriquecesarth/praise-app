@@ -14,6 +14,7 @@ import '../../features/schedules/presentation/views/schedules_view.dart';
 import '../../features/notifications/presentation/controllers/notification_providers.dart';
 import '../../features/notifications/presentation/views/notification_center_screen.dart';
 import '../../features/smart_chords/presentation/views/smart_chords_screen.dart';
+import '../../features/studies/presentation/views/studies_screen.dart';
 import '../../features/teams/presentation/views/teams_screen.dart';
 import '../../features/schedules/presentation/widgets/sereno_widgets.dart';
 import '../../features/vocal/presentation/vocal_player_screen.dart';
@@ -610,6 +611,26 @@ class _ProfileView extends ConsumerWidget {
           // Actions
           if (selectedMinistry != null) ...[
             SerenoList(children: [
+            ListTile(
+              key: const ValueKey('studies_tile'),
+              contentPadding: _tilePadding,
+              leading: Icon(
+                Icons.menu_book_outlined,
+                color: SerenoTones.of(context).accentText,
+              ),
+              title: const Text('Estudos'),
+              subtitle: const Text('Estudo da semana e histórico'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => StudiesScreen(
+                      ministryId: selectedMinistry!.id,
+                    ),
+                  ),
+                );
+              },
+            ),
             ListTile(
               contentPadding: _tilePadding,
               leading: Icon(
