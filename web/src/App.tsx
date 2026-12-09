@@ -87,14 +87,9 @@ export default function App() {
   const navigate = useNavigate();
   const routeState = parseAppRoute(location.pathname, location.search);
   const mainModule = routeState.module;
-  const ministryAudioEnabled = MinistryAudioLibraryView !== null && isMinistryAudioLoopbackApi();
+  // Build capability (emulator bundle + loopback API). Whether this ministry may use it is the backend's answer.
+  const ministryAudioBuilt = MinistryAudioLibraryView !== null && isMinistryAudioLoopbackApi();
   const ministryAudioRoute = mainModule === 'ministry' && routeState.ministrySection === MINISTRY_AUDIO_LIBRARY_SECTION;
-  // Without the audio library "Ensaio" is the vocal player alone.
-  const rehearsalPath = ministryAudioEnabled ? REHEARSAL_PATH : MODULE_PATHS.vocal;
-  const routeRedirect = ministryAudioRoute && !ministryAudioEnabled ? MODULE_PATHS.ministry
-    : routeState.rehearsalView && !ministryAudioEnabled ? MODULE_PATHS.vocal
-    : routeState.isRehearsalPackages && !localRehearsalPackagesEnabled() ? MODULE_PATHS.dashboard
-    : routeState.redirectTo;
 
   const rehearsalManager = React.useMemo(() => getDefaultRehearsalPackageLibraryManager(), []);
   const rehearsalSession = React.useMemo(() => getDefaultGlobalRehearsalAudioSessionController(), []);
@@ -150,6 +145,15 @@ export default function App() {
   // Groups & Role States
   const [groups, setGroups] = useState<Group[]>([]);
   const [activeGroup, setActiveGroup] = useState<Group | null>(null);
+  // The backend decides per ministry (audio_library_enabled); until the active ministry is known nothing is redirected.
+  const ministryAudioEnabled = ministryAudioBuilt && activeGroup?.audioLibraryEnabled === true;
+  const ministryAudioDecided = !ministryAudioBuilt || activeGroup !== null;
+  // Without the audio library "Ensaio" is the vocal player alone.
+  const rehearsalPath = ministryAudioEnabled ? REHEARSAL_PATH : MODULE_PATHS.vocal;
+  const routeRedirect = ministryAudioRoute && ministryAudioDecided && !ministryAudioEnabled ? MODULE_PATHS.ministry
+    : routeState.rehearsalView && ministryAudioDecided && !ministryAudioEnabled ? MODULE_PATHS.vocal
+    : routeState.isRehearsalPackages && !localRehearsalPackagesEnabled() ? MODULE_PATHS.dashboard
+    : routeState.redirectTo;
   const [subscriptionSummary, setSubscriptionSummary] = useState<MinistrySubscriptionSummary | null>(null);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);

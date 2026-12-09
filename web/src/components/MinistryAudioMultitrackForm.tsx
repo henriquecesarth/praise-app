@@ -20,6 +20,10 @@ interface TrackEntry {
   name: string;
 }
 
+type TrackSendStatus = 'pending' | 'sending' | 'done' | 'failed';
+const SEND_LABEL: Record<TrackSendStatus, string> = { pending: 'Aguardando', sending: 'Enviando…', done: 'Enviada', failed: 'Falhou' };
+interface TrackSend { id: string; name: string; status: TrackSendStatus }
+
 interface PublicationAttempt {
   input: MinistryAudioTrackReservation;
   files: Map<string, File>;
@@ -48,6 +52,8 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
   const [locked, setLocked] = useState(false);
   const [ended, setEnded] = useState(false);
   const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
+  const [fileOver, setFileOver] = useState(false);
+  const [sends, setSends] = useState<TrackSend[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<ReturnType<typeof summarizeTracks>>(null);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
@@ -58,6 +64,31 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
   const runId = useRef(0);
   const attempt = useRef<PublicationAttempt | null>(null);
   const { start, cancel } = useAudioRequest();
+
+  function markSend(id: string, status: TrackSendStatus, run: number) {
+    // A cancelled run finishing late must not overwrite the status shown for a newer one.
+    if (runId.current !== run) return;
+    setSends((list) => list.map((item) => (item.id === id ? { ...item, status } : item)));
+  }
+
+  // Leaving the page while tracks are going up would drop the transfer in progress.
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy]);
+
+  // The picker filters by extension; a drop does not, so anything else is refused here with a clear message.
+  function dropFiles(dropped: readonly File[]) {
+    const audio = dropped.filter((file) => /\.(mp3|wav)$/i.test(file.name));
+    if (audio.length === 0) {
+      setError('Solte apenas arquivos MP3 ou WAV.');
+      return;
+    }
+    addFiles(audio);
+    if (audio.length < dropped.length) setError('Arquivos que não são MP3 ou WAV foram ignorados.');
+  }
 
   function addFiles(selected: readonly File[]) {
     setError(null);
@@ -155,12 +186,21 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
 
       const total = current.input.stems.length;
       setProgress({ sent: upload.uploadedStemIds.length, total });
+      const alreadySent = upload.uploadedStemIds;
+      setSends(current.input.stems.map(({ id, name }) => ({ id, name, status: alreadySent.includes(id) ? 'done' : 'pending' })));
       for (const { id, name } of current.input.stems) {
         if (upload.uploadedStemIds.includes(id)) continue;
         const file = current.files.get(id);
         if (!file) throw new Error(`Selecione o arquivo da faixa ${name}.`);
-        upload = await api.ministryAudio.uploadDirectStem(ministryId, current.uploadId, id, file, signal);
-        signal.throwIfAborted();
+        markSend(id, 'sending', myRun);
+        try {
+          upload = await api.ministryAudio.uploadDirectStem(ministryId, current.uploadId, id, file, signal);
+          signal.throwIfAborted();
+        } catch (failure) {
+          markSend(id, signal.aborted ? 'pending' : 'failed', myRun);
+          throw failure;
+        }
+        markSend(id, 'done', myRun);
         setProgress({ sent: upload.uploadedStemIds.length, total });
       }
       await api.ministryAudio.finalize(ministryId, current.uploadId, signal);
@@ -279,8 +319,25 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
             ))}
           </ol>
         )}
-        <label className="lv-import__add">
-          + Adicionar faixa (até {MAX_MINISTRY_TRACKS})
+        <label
+          className={`lv-import__add${fileOver ? ' lv-import__add--over' : ''}`} data-testid="audio-multitrack-dropzone"
+          onDragOver={(event) => {
+            if (!event.dataTransfer?.types.includes('Files')) return;
+            // Always claim a file drag: unclaimed, the browser would open the file and replace the page mid-upload.
+            event.preventDefault();
+            if (busy || locked) { event.dataTransfer.dropEffect = 'none'; return; }
+            setFileOver(true);
+          }}
+          onDragLeave={() => setFileOver(false)}
+          onDrop={(event) => {
+            setFileOver(false);
+            if (!event.dataTransfer?.files.length) return;
+            event.preventDefault();
+            if (busy || locked) return;
+            dropFiles(Array.from(event.dataTransfer.files));
+          }}
+        >
+          + Adicionar faixas (até {MAX_MINISTRY_TRACKS}) ou arraste os arquivos até aqui
           <input
             type="file" multiple accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" className="sr-only"
             data-testid="audio-multitrack-files"
@@ -300,6 +357,16 @@ export function MinistryAudioMultitrackForm({ ministryId, userId, song, onCancel
       </label>
       <div className="lv-import__footer">
         {busy && <p role="status">{progress === null ? 'Validando arquivos e preparando o envio…' : `Faixas enviadas: ${progress.sent} de ${progress.total}`}</p>}
+        {(busy || locked) && sends.length > 0 && (
+          <ul className="lv-import__sends" aria-label="Envio por faixa" data-testid="audio-multitrack-sends">
+            {sends.map((item) => (
+              <li key={item.id} className={`lv-import__send lv-import__send--${item.status}`} data-status={item.status}>
+                <span>{item.name}</span>
+                <span>{SEND_LABEL[item.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {error && (
           <div className="lv-import__error" role="alert">
             <p>{error}</p>

@@ -944,6 +944,7 @@ const mapMinistryFromApi =(apiMinistry: any): Ministry => ({
   ownerUserId: apiMinistry.owner_user_id,
   subscriptionStatus: apiMinistry.subscription_status,
   role: apiMinistry.role || 'member',
+  audioLibraryEnabled: apiMinistry.audio_library_enabled === true,
   createdAt: apiMinistry.created_at,
   updatedAt: apiMinistry.updated_at,
 });

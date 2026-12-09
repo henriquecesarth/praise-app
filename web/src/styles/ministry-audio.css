@@ -111,6 +111,24 @@
   cursor: pointer;
 }
 .lv-import__add:focus-within { outline: 2px solid var(--action-primary-bg); outline-offset: 2px; }
+.lv-import__add { transition: background-color 120ms ease, border-color 120ms ease; text-align: center; }
+.lv-import__add--over { border-color: var(--action-primary-bg); background: var(--sereno-success-bg); }
+.dark .lv-import__add--over { background: var(--dusk-success-bg); }
+/* Envio por faixa: uma linha por arquivo, no rodapé junto do botão Cancelar. */
+.lv-import__sends { flex-basis: 100%; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lv-import__send {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: var(--shape-control);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+.lv-import__send--sending { color: var(--text-primary); font-weight: 600; }
+.lv-import__send--done { background: var(--sereno-success-bg); color: var(--sereno-success-text); }
+.dark .lv-import__send--done { background: var(--dusk-success-bg); color: var(--dusk-success-text); }
+.lv-import__send--failed { background: var(--status-danger-bg); color: var(--status-danger-text); }
 .lv-import__hint { margin: 0; font-size: 0.8125rem; color: var(--text-secondary); }
 /* Andamento e erro ficam no rodapé fixo, junto do botão que os causou. */
 .lv-import__footer > p,

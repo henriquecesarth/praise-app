@@ -13,6 +13,10 @@ class Ministry {
   final String? organizationId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  /// Platform decision reflected from the API (`audio_library_enabled`). Absent
+  /// means not enabled; the backend enforces it regardless of this flag.
+  final bool audioLibraryEnabled;
   final Map<String, dynamic>? extraFields;
 
   const Ministry({
@@ -25,6 +29,7 @@ class Ministry {
     this.organizationId,
     this.createdAt,
     this.updatedAt,
+    this.audioLibraryEnabled = false,
     this.extraFields,
   });
 
@@ -72,6 +77,7 @@ class Ministry {
       'createdAt',
       'updated_at',
       'updatedAt',
+      'audio_library_enabled',
     };
 
     final extras = <String, dynamic>{};
@@ -93,6 +99,7 @@ class Ministry {
           (json['organization_id'] ?? json['organizationId']) as String?,
       createdAt: parseDate(json['created_at'] ?? json['createdAt']),
       updatedAt: parseDate(json['updated_at'] ?? json['updatedAt']),
+      audioLibraryEnabled: json['audio_library_enabled'] == true,
       extraFields: extras.isNotEmpty ? extras : null,
     );
   }
@@ -108,6 +115,7 @@ class Ministry {
         if (organizationId != null) 'organization_id': organizationId,
         if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
         if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+        if (audioLibraryEnabled) 'audio_library_enabled': true,
         if (extraFields != null) ...extraFields!,
       };
 
@@ -120,7 +128,8 @@ class Ministry {
           name == other.name &&
           role == other.role &&
           ownerUserId == other.ownerUserId &&
-          subscriptionStatus == other.subscriptionStatus;
+          subscriptionStatus == other.subscriptionStatus &&
+          audioLibraryEnabled == other.audioLibraryEnabled;
 
   @override
   int get hashCode =>
@@ -128,7 +137,8 @@ class Ministry {
       name.hashCode ^
       role.hashCode ^
       (ownerUserId?.hashCode ?? 0) ^
-      (subscriptionStatus?.hashCode ?? 0);
+      (subscriptionStatus?.hashCode ?? 0) ^
+      audioLibraryEnabled.hashCode;
 
   @override
   String toString() => 'Ministry(id: , name: , role: )';

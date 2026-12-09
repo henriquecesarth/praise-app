@@ -74,6 +74,8 @@ export interface Ministry {
   ownerUserId: string;
   subscriptionStatus: 'trialing' | 'active' | 'past_due' | 'canceled';
   role: MinistryRole;
+  /** Platform decision, reflected from the API; absent means not enabled. */
+  audioLibraryEnabled?: boolean;
   createdAt: string;
   updatedAt: string;
 }

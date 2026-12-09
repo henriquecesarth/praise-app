@@ -643,8 +643,15 @@ bool isMinistryAudioLibraryEnabled(
 }) =>
     !environment.isProduction && define;
 
+/// Build capability AND the backend's per-ministry answer for the active
+/// ministry (`Ministry.audioLibraryEnabled`); closed until it is known.
 final ministryAudioLibraryEnabledProvider = Provider<bool>((ref) {
-  return isMinistryAudioLibraryEnabled(ref.watch(appEnvironmentProvider));
+  if (!isMinistryAudioLibraryEnabled(ref.watch(appEnvironmentProvider))) {
+    return false;
+  }
+  return ref.watch(ministryContextNotifierProvider.select(
+    (state) => state.selectedMinistry?.audioLibraryEnabled ?? false,
+  ));
 });
 
 /// Library listing (published recordings of the active ministry). No UI state

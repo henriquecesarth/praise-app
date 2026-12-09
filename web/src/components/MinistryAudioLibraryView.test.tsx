@@ -120,6 +120,64 @@ describe('Biblioteca Ministerial', () => {
     fireEvent.change(screen.getByTestId('audio-multitrack-files'), { target: { files } });
   };
 
+  const dropZone = () => screen.getByTestId('audio-multitrack-dropzone');
+  const dropOnZone = (files: File[]) => fireEvent.drop(dropZone(), { dataTransfer: { files, types: ['Files'] } });
+
+  it('accepts several dropped files, ignores what is not MP3 or WAV and refuses a drop with nothing usable', async () => {
+    await addTracks([]);
+    dropOnZone([wavFile('b-drums.wav'), wavFile('a-vocals.wav'), new File(['x'], 'capa.png')]);
+    expect(trackNames()).toEqual(['Voz', 'Bateria']);
+    expect(screen.getByRole('alert')).toHaveTextContent('Arquivos que não são MP3 ou WAV foram ignorados.');
+    dropOnZone([new File(['x'], 'nota.txt')]);
+    expect(screen.getByRole('alert')).toHaveTextContent('Solte apenas arquivos MP3 ou WAV.');
+    expect(trackNames()).toEqual(['Voz', 'Bateria']);
+  });
+
+  it('highlights the drop target only while files are dragged over it', async () => {
+    await addTracks([]);
+    fireEvent.dragOver(dropZone(), { dataTransfer: { types: ['Files'] } });
+    expect(dropZone()).toHaveClass('lv-import__add--over');
+    fireEvent.dragLeave(dropZone());
+    expect(dropZone()).not.toHaveClass('lv-import__add--over');
+  });
+
+  it('shows each track status while sending, warns before leaving the page and stops warning afterwards', async () => {
+    let finishSecond!: (value: unknown) => void;
+    audio.reserve.mockResolvedValueOnce(reserved);
+    audio.uploadDirectStem
+      .mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1'] })
+      .mockImplementationOnce(() => new Promise((resolve) => { finishSecond = resolve; }));
+    audio.finalize.mockResolvedValueOnce(recording);
+    renderAdmin();
+    completePublicationForm([wavFile('a-vocals.wav'), wavFile('b-drums.wav'), wavFile('c-bass.wav')]);
+
+    const sends = await screen.findByTestId('audio-multitrack-sends');
+    await waitFor(() => expect([...sends.querySelectorAll('li')].map((li) => li.getAttribute('data-status'))).toEqual(['done', 'sending', 'pending']));
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    // A file dropped mid-upload is claimed (the browser must not open it over the page) and ignored.
+    expect(fireEvent.drop(dropZone(), { dataTransfer: { files: [wavFile('d-extra.wav')], types: ['Files'] } })).toBe(false);
+    expect(trackNames()).toEqual(['Voz', 'Bateria', 'Baixo']);
+
+    audio.uploadDirectStem.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1', 't2', 't3'] });
+    await act(async () => { finishSecond({ ...reserved, uploadedStemIds: ['t1', 't2'] }); });
+    await waitFor(() => expect(audio.finalize).toHaveBeenCalledTimes(1));
+    const after = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('marks the failing track and puts the cancelled one back to waiting', async () => {
+    audio.reserve.mockResolvedValueOnce(reserved);
+    audio.uploadDirectStem.mockResolvedValueOnce({ ...reserved, uploadedStemIds: ['t1'] }).mockRejectedValueOnce(new Error('Conexão interrompida'));
+    renderAdmin();
+    completePublicationForm();
+    expect(await screen.findByText('Conexão interrompida')).toBeInTheDocument();
+    const statuses = [...screen.getByTestId('audio-multitrack-sends').querySelectorAll('li')].map((li) => li.getAttribute('data-status'));
+    expect(statuses).toEqual(['done', 'failed', 'pending']);
+  });
+
   it('reorders tracks by dragging, in the same way as Subir and Descer', async () => {
     await addTracks([wavFile('a-vocals.wav'), wavFile('b-drums.wav'), wavFile('c-bass.wav')]);
     expect(trackNames()).toEqual(['Voz', 'Bateria', 'Baixo']);

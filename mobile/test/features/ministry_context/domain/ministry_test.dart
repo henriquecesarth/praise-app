@@ -2,6 +2,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
 
 void main() {
+  group('Ministry audio library enablement', () {
+    test('is closed unless the backend says exactly true', () {
+      expect(Ministry.fromJson({'id': 'a', 'name': 'A'}).audioLibraryEnabled,
+          isFalse);
+      for (final value in [false, 'true', 1, null]) {
+        expect(
+            Ministry.fromJson({
+              'id': 'a',
+              'name': 'A',
+              'audio_library_enabled': value,
+            }).audioLibraryEnabled,
+            isFalse);
+      }
+      final enabled = Ministry.fromJson(
+          {'id': 'a', 'name': 'A', 'audio_library_enabled': true});
+      expect(enabled.audioLibraryEnabled, isTrue);
+      expect(enabled.extraFields, isNull);
+      expect(Ministry.fromJson(enabled.toJson()).audioLibraryEnabled, isTrue);
+      expect(enabled == const Ministry(id: 'a', name: 'A'), isFalse);
+    });
+  });
+
   group('Ministry Domain Model', () {
     test('deserializes complete backend json correctly', () {
       final json = {
