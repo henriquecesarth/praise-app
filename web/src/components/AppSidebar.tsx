@@ -45,7 +45,7 @@ const ITEMS: Array<{ id: SidebarDestination; label: string; icon: typeof Home; t
   { id: 'repertoire', label: 'Repertório', icon: Music },
   { id: 'cifrador', label: 'Cifras', icon: FilePenLine },
   { id: 'vocal', label: 'Ensaio', icon: AudioLines },
-  { id: 'preparation', label: 'Preparação', icon: BookOpen },
+  { id: 'preparation', label: 'Estudos', icon: BookOpen },
   { id: 'reports', label: 'Relatórios', icon: BarChart3 },
   { id: 'packages', label: 'Pacotes de ensaio', icon: HardDrive, testId: 'sidebar-rehearsal-packages-btn' },
   { id: 'ministry', label: 'Ministério', icon: Building2 },

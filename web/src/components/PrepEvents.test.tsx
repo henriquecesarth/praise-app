@@ -59,9 +59,27 @@ describe('PrepEventsSection', () => {
     );
   });
 
-  it('lets the admin edit the events', () => {
+  it('lets the admin edit the events and collapses the fields of an unchecked one', () => {
     renderSection(true, true);
     fireEvent.click(screen.getByRole('button', { name: 'Editar eventos' }));
     expect(screen.getByLabelText('Data: Ensaio')).toBeTruthy();
+    expect(screen.queryByLabelText('Data: Repasse')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ensaio' }));
+    expect(screen.queryByLabelText('Data: Ensaio')).toBeNull();
+  });
+
+  it('shows an answered event in one line and reopens the choice on request', () => {
+    const answered = schedule(true);
+    answered.prepEvents![0].responses = { u1: { status: 'confirmed', updatedAt: '' } } as any;
+    render(
+      <PrepEventsSection schedule={answered} groupId="min-1" participant={participant(true)} isAdmin onUpdated={vi.fn()} />,
+    );
+    expect(screen.getByRole('listitem').textContent).toContain('Ensaio · ');
+    expect(screen.getByRole('listitem').textContent).toContain('Templo');
+    expect(screen.queryByRole('button', { name: 'Vou: Ensaio' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar resposta: Ensaio' }));
+    expect(screen.getByRole('button', { name: 'Vou: Ensaio' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Respostas de Ensaio/ }));
+    expect(screen.getByText('Vão: Ana')).toBeTruthy();
   });
 });

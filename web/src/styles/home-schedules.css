@@ -128,7 +128,35 @@
 .lv-prep__meta { font-size: 0.8rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .lv-prep__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lv-prep__toggle { display: flex; align-items: center; gap: 8px; min-height: var(--touch-target-min); font-weight: 600; }
-.lv-prep__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }
+.lv-prep__fields { display: grid; grid-template-columns: 160px 120px minmax(0, 1fr); gap: 8px; }
+.lv-prep__field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lv-prep__field > span { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+.lv-prep__field .input-field { height: 40px; min-height: 40px; padding: 6px 10px; }
+@media (max-width: 599px) {
+  .lv-prep__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lv-prep__field--place { grid-column: 1 / -1; }
+}
+.lv-prep__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 4px 10px;
+  border-radius: var(--shape-control);
+  background: var(--surface-color);
+  color: var(--text-primary);
+}
+.lv-prep__line { flex: 1 1 240px; min-width: 0; margin: 0; font-size: 0.86rem; overflow-wrap: anywhere; }
+@media (min-width: 600px) {
+  .lv-prep__line { flex-basis: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.lv-prep__end { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.lv-prep__end .lv-prep__actions { gap: 6px; flex-wrap: nowrap; }
+.lv-prep__end .lv-btn { min-height: var(--touch-target-min); padding: 4px 11px; font-size: 0.8rem; white-space: nowrap; }
+.lv-prep__status--confirmed { background: color-mix(in srgb, var(--accent-color, #e8a07f) 24%, transparent); }
+.lv-prep__status--pending { color: var(--text-secondary); }
+.lv-prep__names { flex-basis: 100%; padding-bottom: 6px; }
 
 /* ── Blocos ──────────────────────────────────── */
 .lv-grid {

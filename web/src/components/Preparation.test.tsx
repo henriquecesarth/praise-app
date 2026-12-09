@@ -4,7 +4,6 @@ import { api } from '../api';
 import { PreparationView } from './PreparationView';
 import { ReportsView } from './ReportsView';
 import { SimpleMarkdown } from './SimpleMarkdown';
-import { songsToStudy } from './StudyThisWeek';
 
 vi.mock('../api', () => ({ api: { getDevotionals: vi.fn(), getReport: vi.fn() } }));
 
@@ -48,16 +47,10 @@ describe('Preparação and reports', () => {
     expect(screen.getByText(/Relatório truncado/)).toBeTruthy();
   });
 
-  it('lists each song once, only from the person’s schedules of the next seven days', () => {
-    const schedule = (id: string, date: string, confirmed?: boolean) => ({
-      id, date, time: '19:00', title: id, participants: [{ id: 'u1', name: 'Ana', role: '', confirmed }],
-      songs: [{ id: 'song-1', title: 'A' }, { id: `only-${id}`, title: 'B' }],
-    }) as any;
-    const now = new Date(2026, 11, 8, 12, 0);
-    const result = songsToStudy(
-      [schedule('soon', '2026-12-13'), schedule('later', '2026-12-30'), schedule('declined', '2026-12-10', false)],
-      'u1', 'Ana', now,
-    );
-    expect(result.map((r) => r.song.id)).toEqual(['song-1', 'only-soon']);
+  it('shows a skeleton under the new title while the studies load', () => {
+    vi.mocked(api.getDevotionals).mockReturnValue(new Promise(() => {}));
+    render(<PreparationView groupId="min-1" isAdmin={false} />);
+    expect(screen.getByRole('heading', { name: 'Estudos Bíblicos' })).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Carregando estudos' })).toBeTruthy();
   });
 });

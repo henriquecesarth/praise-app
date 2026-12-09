@@ -136,7 +136,7 @@ export function MobileAccountMenu({
             </button>
             {onOpenPreparation && (
               <button type="button" role="menuitem" onClick={() => runAndClose(onOpenPreparation)}>
-                <BookOpen size={18} aria-hidden="true" /> Preparação
+                <BookOpen size={18} aria-hidden="true" /> Estudos
               </button>
             )}
             {onOpenReports && userRole === 'admin' && (

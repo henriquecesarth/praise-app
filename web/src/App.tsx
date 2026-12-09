@@ -28,7 +28,6 @@ import { SchedulesView } from './components/SchedulesView';
 import { ScheduleDetailView } from './components/ScheduleDetailView';
 import { PreparationView } from './components/PreparationView';
 import { ReportsView } from './components/ReportsView';
-import { StudyThisWeek } from './components/StudyThisWeek';
 import { CreateScheduleModal, ScheduleItem } from './components/CreateScheduleModal';
 import { MinistryView } from './components/MinistryView';
 import { VocalExercisePlayer } from './components/VocalExercisePlayer';
@@ -317,7 +316,7 @@ export default function App() {
   // Carregar dados específicos de módulo/aba sob demanda ao navegar
   useEffect(() => {
     if (!activeGroup || routeState.isRehearsalPackages) return;
-    if (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'preparation') {
+    if (mainModule === 'dashboard' || mainModule === 'schedules') {
       loadSchedules();
     } else if (mainModule === 'repertoire') {
       if (activeTab === 'songs') loadSongs();
@@ -1745,15 +1744,7 @@ export default function App() {
                   groupId={activeGroup.id}
                   isAdmin={userRole === 'admin'}
                   headerActions={headerActions}
-                >
-                  <StudyThisWeek
-                    groupId={activeGroup.id}
-                    schedules={schedules}
-                    userId={currentUser?.id}
-                    userName={currentUser?.name}
-                    onOpenSong={(song, context) => handleSelectSong(song, context)}
-                  />
-                </PreparationView>
+                />
               )}
 
               {mainModule === 'reports' && (

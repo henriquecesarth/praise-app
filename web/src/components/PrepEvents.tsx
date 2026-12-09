@@ -18,6 +18,13 @@ const PREP_EVENT_TYPES = Object.keys(PREP_EVENT_LABELS) as PrepEventType[];
 export const isPrepEventPast = (event: PrepEvent, now = new Date()) =>
   new Date(`${event.date}T${event.time}`) < now;
 
+/** "Sáb, 12/12": short enough to keep an event on one line. */
+const shortDay = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${date.slice(8)}/${date.slice(5, 7)}`;
+};
+
 /** Events the person still has to answer. Only whoever confirmed the schedule is asked. */
 export const pendingPrepEvents = (schedule: ScheduleItem, participant: Participant | null): PrepEvent[] =>
   participant?.confirmed === true
@@ -40,6 +47,8 @@ interface AnswersProps {
   onUpdated: (schedule: ScheduleItem) => void;
   /** Admin view: who answered what. */
   showNames?: boolean;
+  /** Schedule detail: one line per event, with the buttons only while there is something to choose. */
+  compact?: boolean;
 }
 
 export const PrepEventList: React.FC<AnswersProps> = ({
@@ -49,7 +58,10 @@ export const PrepEventList: React.FC<AnswersProps> = ({
   events,
   onUpdated,
   showNames,
+  compact,
 }) => {
+  const [changing, setChanging] = useState<PrepEventType | null>(null);
+  const [expanded, setExpanded] = useState<PrepEventType | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const contextKey = `${groupId}::${schedule.id}`;
@@ -64,7 +76,9 @@ export const PrepEventList: React.FC<AnswersProps> = ({
         date: event.date,
         time: event.time,
       });
-      if (isCurrent(contextKey)) onUpdated(updated);
+      if (!isCurrent(contextKey)) return;
+      setChanging(null);
+      onUpdated(updated);
     } catch (err: any) {
       if (isCurrent(contextKey)) setError(err?.message || 'Erro ao registrar sua resposta.');
     } finally {
@@ -86,51 +100,87 @@ export const PrepEventList: React.FC<AnswersProps> = ({
           const notGoing = names('declined');
           const waiting = names(undefined);
           const label = PREP_EVENT_LABELS[event.type];
+          const when = [formatLongScheduleDate(event.date, event.time), event.location].filter(Boolean).join(' · ');
+          const summary = `${going.length} confirmados · ${notGoing.length} não vão · ${waiting.length} pendentes`;
+          const namesList = (
+            <>
+              {going.length > 0 && <p>Vão: {going.join(', ')}</p>}
+              {notGoing.length > 0 && <p>Não vão: {notGoing.join(', ')}</p>}
+              {waiting.length > 0 && <p>Pendentes: {waiting.join(', ')}</p>}
+            </>
+          );
+          const buttons = canAnswer && (!compact || !mine || changing === event.type) && (
+            <div className="lv-prep__actions no-print">
+              <button
+                type="button"
+                className={`lv-btn ${mine === 'confirmed' ? 'lv-btn--accent' : ''}`}
+                disabled={busy}
+                aria-pressed={mine === 'confirmed'}
+                aria-label={`Vou: ${label}`}
+                onClick={() => answer(event, true)}
+              >
+                Vou
+              </button>
+              <button
+                type="button"
+                className={`lv-btn ${mine === 'declined' ? 'lv-btn--danger' : ''}`}
+                disabled={busy}
+                aria-pressed={mine === 'declined'}
+                aria-label={`Não vou: ${label}`}
+                onClick={() => answer(event, false)}
+              >
+                Não vou
+              </button>
+            </div>
+          );
+
+          if (compact) {
+            const line = [shortDay(event.date), event.time, event.location].filter(Boolean).join(' · ');
+            const status = mine === 'confirmed' ? 'Vou' : mine === 'declined' ? 'Não vou' : isPrepEventPast(event) ? 'Sem resposta' : 'Pendente';
+            return (
+              <li key={event.type} className="lv-prep__row">
+                <p className="lv-prep__line" title={`${label} · ${when}`}>
+                  <strong>{label}</strong> · {line}
+                </p>
+                <div className="lv-prep__end">
+                  {participant?.confirmed === true && (
+                    <span className={`lv-chip lv-prep__status lv-prep__status--${mine || 'pending'}`}>{status}</span>
+                  )}
+                  {buttons}
+                  {canAnswer && mine && changing !== event.type && (
+                    <button type="button" className="lv-link no-print" aria-label={`Alterar resposta: ${label}`}
+                      onClick={() => setChanging(event.type)}>
+                      Alterar
+                    </button>
+                  )}
+                  {showNames && (
+                    <button type="button" className="lv-link no-print" aria-expanded={expanded === event.type}
+                      aria-label={`Respostas de ${label}: ${summary}`}
+                      onClick={() => setExpanded(expanded === event.type ? null : event.type)}>
+                      {going.length}/{invited.length}
+                    </button>
+                  )}
+                </div>
+                {showNames && expanded === event.type && (
+                  <div className="lv-prep__meta lv-prep__names">
+                    <p>{summary}</p>
+                    {namesList}
+                  </div>
+                )}
+              </li>
+            );
+          }
+
           return (
             <li key={event.type} className="lv-prep__item">
               <div>
                 <p className="lv-prep__title">{label}</p>
-                <p className="lv-prep__meta">
-                  {[formatLongScheduleDate(event.date, event.time), event.location].filter(Boolean).join(' · ')}
-                </p>
+                <p className="lv-prep__meta">{when}</p>
                 {participant && mine && (
                   <p className="lv-prep__meta">{mine === 'confirmed' ? 'Você vai' : 'Você não vai'}</p>
                 )}
-                {showNames && (
-                  <details className="lv-prep__meta">
-                    <summary>
-                      {going.length} confirmados · {notGoing.length} não vão · {waiting.length} pendentes
-                    </summary>
-                    {going.length > 0 && <p>Vão: {going.join(', ')}</p>}
-                    {notGoing.length > 0 && <p>Não vão: {notGoing.join(', ')}</p>}
-                    {waiting.length > 0 && <p>Pendentes: {waiting.join(', ')}</p>}
-                  </details>
-                )}
               </div>
-              {canAnswer && (
-                <div className="lv-prep__actions no-print">
-                  <button
-                    type="button"
-                    className={`lv-btn ${mine === 'confirmed' ? 'lv-btn--accent' : ''}`}
-                    disabled={busy}
-                    aria-pressed={mine === 'confirmed'}
-                    aria-label={`Vou: ${label}`}
-                    onClick={() => answer(event, true)}
-                  >
-                    Vou
-                  </button>
-                  <button
-                    type="button"
-                    className={`lv-btn ${mine === 'declined' ? 'lv-btn--danger' : ''}`}
-                    disabled={busy}
-                    aria-pressed={mine === 'declined'}
-                    aria-label={`Não vou: ${label}`}
-                    onClick={() => answer(event, false)}
-                  >
-                    Não vou
-                  </button>
-                </div>
-              )}
+              {buttons}
             </li>
           );
         })}
@@ -227,12 +277,21 @@ export const PrepEventsSection: React.FC<SectionProps> = ({ schedule, groupId, p
               </label>
               {draft[type].enabled && (
                 <div className="lv-prep__fields">
-                  <input type="date" required className="input-field" aria-label={`Data: ${PREP_EVENT_LABELS[type]}`}
-                    value={draft[type].date} onChange={(e) => change(type, { date: e.target.value })} />
-                  <input type="time" required className="input-field" aria-label={`Horário: ${PREP_EVENT_LABELS[type]}`}
-                    value={draft[type].time} onChange={(e) => change(type, { time: e.target.value })} />
-                  <input type="text" maxLength={200} className="input-field" placeholder="Local" aria-label={`Local: ${PREP_EVENT_LABELS[type]}`}
-                    value={draft[type].location} onChange={(e) => change(type, { location: e.target.value })} />
+                  <label className="lv-prep__field">
+                    <span>Data</span>
+                    <input type="date" required className="input-field" aria-label={`Data: ${PREP_EVENT_LABELS[type]}`}
+                      value={draft[type].date} onChange={(e) => change(type, { date: e.target.value })} />
+                  </label>
+                  <label className="lv-prep__field">
+                    <span>Horário</span>
+                    <input type="time" required className="input-field" aria-label={`Horário: ${PREP_EVENT_LABELS[type]}`}
+                      value={draft[type].time} onChange={(e) => change(type, { time: e.target.value })} />
+                  </label>
+                  <label className="lv-prep__field lv-prep__field--place">
+                    <span>Local</span>
+                    <input type="text" maxLength={200} className="input-field" aria-label={`Local: ${PREP_EVENT_LABELS[type]}`}
+                      value={draft[type].location} onChange={(e) => change(type, { location: e.target.value })} />
+                  </label>
                 </div>
               )}
             </fieldset>
@@ -250,12 +309,14 @@ export const PrepEventsSection: React.FC<SectionProps> = ({ schedule, groupId, p
             <p className="lv-prep__meta">Confirme a escala para responder aos eventos.</p>
           )}
           <PrepEventList
+            key={contextKey}
             schedule={schedule}
             groupId={groupId}
             participant={participant}
             events={events}
             onUpdated={onUpdated}
             showNames={isAdmin}
+            compact
           />
         </>
       ) : (

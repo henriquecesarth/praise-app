@@ -36,10 +36,9 @@ interface PreparationViewProps {
   groupId: string;
   isAdmin: boolean;
   headerActions?: React.ReactNode;
-  children?: React.ReactNode;
 }
 
-export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdmin, headerActions, children }) => {
+export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdmin, headerActions }) => {
   const [items, setItems] = useState<Devotional[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -131,7 +130,7 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
     <div className="lv-page lv-page--narrow">
       <header className="lv-head">
         <div className="lv-head__titles">
-          <h1 className="lv-title">Preparação</h1>
+          <h1 className="lv-title">Estudos Bíblicos</h1>
         </div>
         <div className="lv-head__account">{headerActions}</div>
         <div className="lv-head__actions">
@@ -161,8 +160,6 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
         </form>
       )}
 
-      {children}
-
       {featured && (
         <article className="lv-card lv-study">
           <p className="lv-prep__meta">{weekLabel(featured.weekStart)}</p>
@@ -188,7 +185,21 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
         </section>
       )}
 
-      {loading && <p className="lv-prep__meta">Carregando estudos...</p>}
+      {loading && (
+        <div className="lv-study-skeleton" role="status" aria-label="Carregando estudos">
+          {items.length === 0 && (
+            <div className="lv-card lv-study" aria-hidden="true">
+              <span className="shimmer lv-study-skeleton__line" style={{ width: '25%' }} />
+              <span className="shimmer lv-study-skeleton__line lv-study-skeleton__line--title" />
+              <span className="shimmer lv-study-skeleton__line" />
+              <span className="shimmer lv-study-skeleton__line" />
+              <span className="shimmer lv-study-skeleton__line" style={{ width: '70%' }} />
+            </div>
+          )}
+          <span className="shimmer lv-study-skeleton__row" aria-hidden="true" />
+          <span className="shimmer lv-study-skeleton__row" aria-hidden="true" />
+        </div>
+      )}
       {!loading && !error && items.length === 0 && <p className="lv-prep__meta">Nenhum estudo publicado ainda.</p>}
       {!loading && nextCursor && (
         <button type="button" className="lv-btn" onClick={() => void load(nextCursor)}>Carregar mais</button>
