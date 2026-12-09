@@ -95,8 +95,8 @@ describe('MP3 v2 persistence and finalization (Firestore Emulator + local simula
     memberToken = users.generateAuthToken(memberId, 'member@example.test');
     otherAdminToken = users.generateAuthToken(otherAdminId, 'other@example.test');
     const batch = db.batch();
-    batch.set(db.collection('ministries').doc(ministryId), { name: 'MP3 v2', owner_user_id: adminId });
-    batch.set(db.collection('ministries').doc(otherMinistryId), { name: 'Other', owner_user_id: otherAdminId });
+    batch.set(db.collection('ministries').doc(ministryId), { name: 'MP3 v2', owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
+    batch.set(db.collection('ministries').doc(otherMinistryId), { name: 'Other', owner_user_id: otherAdminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
     batch.set(db.collection('ministry_members').doc(`${ministryId}_${memberId}`), { ministry_id: ministryId, user_id: memberId, role: 'member', status: 'active' });
     await batch.commit();
   });

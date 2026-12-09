@@ -54,7 +54,7 @@ describe('Ministry audio recordings linked to songs, with the Firestore Emulator
     const adminId = `admin-${randomUUID()}`;
     const memberId = `member-${randomUUID()}`;
     const batch = db.batch();
-    batch.set(db.collection('ministries').doc(ministryId), { name: `Song link ${label}`, owner_user_id: adminId });
+    batch.set(db.collection('ministries').doc(ministryId), { name: `Song link ${label}`, owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
     batch.set(db.collection('ministry_members').doc(`${ministryId}_${memberId}`), { ministry_id: ministryId, user_id: memberId, role: 'member', status: 'active' });
     await batch.commit();
     return {

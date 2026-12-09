@@ -70,8 +70,8 @@ async function startHarness(mode: ModeTag) {
     adminB: users.generateAuthToken(adminB, 'b@example.test'),
   };
   const batch = db.batch();
-  batch.set(db.collection('ministries').doc(ministries.a), { name: 'C0 A', owner_user_id: adminA });
-  batch.set(db.collection('ministries').doc(ministries.b), { name: 'C0 B', owner_user_id: adminB });
+  batch.set(db.collection('ministries').doc(ministries.a), { name: 'C0 A', owner_user_id: adminA, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
+  batch.set(db.collection('ministries').doc(ministries.b), { name: 'C0 B', owner_user_id: adminB, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
   batch.set(db.collection('ministry_members').doc(`${ministries.a}_${memberA}`), { ministry_id: ministries.a, user_id: memberA, role: 'member', status: 'active' });
   await batch.commit();
 

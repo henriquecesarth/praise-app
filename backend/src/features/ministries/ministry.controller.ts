@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { BaseController } from '../../controllers/BaseController';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { MinistryService } from './ministry.service';
+import { withPublicAudioLibrary } from '../ministry_audio/audio-library-access';
 
 export class MinistryController extends BaseController {
   constructor(private readonly ministryService: MinistryService = new MinistryService()) {
@@ -12,7 +13,7 @@ export class MinistryController extends BaseController {
     try {
       const userId = req.user!.id;
       const ministries = await this.ministryService.getUserMinistries(userId);
-      this.handleSuccess(res, ministries);
+      this.handleSuccess(res, ministries.map(withPublicAudioLibrary));
     } catch (err) {
       this.handleError(err, res, next);
     }
@@ -23,7 +24,7 @@ export class MinistryController extends BaseController {
       const userId = req.user!.id;
       const ministryId = (req.params.ministryId || req.params.groupId) as string;
       const ministry = await this.ministryService.getMinistryById(ministryId, userId);
-      this.handleSuccess(res, ministry);
+      this.handleSuccess(res, withPublicAudioLibrary(ministry));
     } catch (err) {
       this.handleError(err, res, next);
     }
@@ -44,7 +45,7 @@ export class MinistryController extends BaseController {
       const userId = req.user!.id;
       const ministryId = (req.params.ministryId || req.params.groupId) as string;
       const updated = await this.ministryService.updateMinistry(ministryId, userId, req.body);
-      this.handleSuccess(res, updated);
+      this.handleSuccess(res, withPublicAudioLibrary(updated));
     } catch (err) {
       this.handleError(err, res, next);
     }
@@ -76,7 +77,8 @@ export class MinistryController extends BaseController {
     try {
       const userId = req.user!.id;
       const result = await this.ministryService.joinMinistryByCode(userId, req.body);
-      this.handleSuccess(res, result);
+      const ministry = (result as { ministry?: { audio_library?: unknown } }).ministry;
+      this.handleSuccess(res, ministry ? { ...result, ministry: withPublicAudioLibrary(ministry) } : result);
     } catch (err) {
       this.handleError(err, res, next);
     }

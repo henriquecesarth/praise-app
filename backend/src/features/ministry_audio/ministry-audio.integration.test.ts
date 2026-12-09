@@ -133,7 +133,7 @@ describe('Ministry audio HTTP integration with Firestore Emulator and simulated 
 
     const batch = db.batch();
     for (const id of [ministryId, otherMinistryId]) {
-      batch.set(db.collection('ministries').doc(id), { name: 'Audio integration', owner_user_id: adminId });
+      batch.set(db.collection('ministries').doc(id), { name: 'Audio integration', owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
     }
     batch.set(db.collection('ministry_members').doc(memberDocumentId), {
       ministry_id: ministryId,

@@ -62,7 +62,7 @@ async function main() {
   const adminId = (await users.createUser({ email: ADMIN, name: 'E1 Admin', password: PASSWORD })).id;
   const memberId = (await users.createUser({ email: MEMBER, name: 'E1 Membro', password: PASSWORD })).id;
   const batch = db.batch();
-  batch.set(db.collection('ministries').doc(MINISTRY), { name: 'Ministério E1 A', owner_user_id: adminId });
+  batch.set(db.collection('ministries').doc(MINISTRY), { name: 'Ministério E1 A', owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
   for (const [id, role] of [[adminId, 'admin'], [memberId, 'member']] as const) {
     batch.set(db.collection('ministry_members').doc(`${MINISTRY}_${id}`), { ministry_id: MINISTRY, user_id: id, role, status: 'active' });
   }

@@ -59,8 +59,8 @@ describe('ministry audio catalog pagination with hidden codecs (Firestore Emulat
     memberToken = users.generateAuthToken(member, 'm@example.test');
     otherToken = users.generateAuthToken(other, 'o@example.test');
     const batch = db.batch();
-    batch.set(db.collection('ministries').doc(ministryId), { name: 'Page', owner_user_id: `owner-${randomUUID()}` });
-    batch.set(db.collection('ministries').doc(otherId), { name: 'Other', owner_user_id: other });
+    batch.set(db.collection('ministries').doc(ministryId), { name: 'Page', owner_user_id: `owner-${randomUUID()}`, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
+    batch.set(db.collection('ministries').doc(otherId), { name: 'Other', owner_user_id: other, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
     batch.set(db.collection('ministry_members').doc(`${ministryId}_${member}`), { ministry_id: ministryId, user_id: member, role: 'member', status: 'active' });
     await batch.commit();
   });

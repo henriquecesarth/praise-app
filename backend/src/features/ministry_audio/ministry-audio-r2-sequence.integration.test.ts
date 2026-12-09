@@ -147,7 +147,7 @@ describe('M22-C.4 scenario 7 sequence: ranged + copy with persisted verification
     ministryId = `audio-r2-seq-${randomUUID()}`;
     const adminId = `admin-${randomUUID()}`;
     token = users.generateAuthToken(adminId, 'admin@example.test');
-    await db.collection('ministries').doc(ministryId).set({ name: 'R2 sequence', owner_user_id: adminId });
+    await db.collection('ministries').doc(ministryId).set({ name: 'R2 sequence', owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
   });
 
   afterEach(() => vi.restoreAllMocks());

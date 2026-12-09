@@ -104,7 +104,7 @@ describe('Ministry audio direct HTTP with Firestore Emulator and signed object s
 
     const batch = db.batch();
     for (const id of [ministryId, otherMinistryId]) {
-      batch.set(db.collection('ministries').doc(id), { name: 'Direct audio integration', owner_user_id: adminId });
+      batch.set(db.collection('ministries').doc(id), { name: 'Direct audio integration', owner_user_id: adminId, audio_library: { enabled: true, granted_by: 'test', granted_at: '2026-01-01T00:00:00.000Z', reason: 'test' } });
     }
     batch.set(membership, { ministry_id: ministryId, user_id: memberId, role: 'member', status: 'active' });
     await batch.commit();

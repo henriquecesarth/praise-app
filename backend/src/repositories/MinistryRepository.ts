@@ -14,6 +14,8 @@ export interface MinistryRecord {
   updated_at: string;
   role?: 'admin' | 'member';
   organization_id?: string | null;
+  /** Platform-granted audio library enablement; see features/ministry_audio/audio-library-access.ts. */
+  audio_library?: unknown;
 }
 
 export interface MinistryMemberRecord {

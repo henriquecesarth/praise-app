@@ -1,4 +1,5 @@
 import { FieldPath, FieldValue, type Transaction } from 'firebase-admin/firestore';
+import { isAudioLibraryEnabled } from './audio-library-access';
 import { db } from '../../lib/firebase';
 import { AppError } from '../../middleware/error-handler';
 import { MinistryRepository } from '../../repositories/MinistryRepository';
@@ -61,6 +62,10 @@ export class MinistryAudioRepository {
 
   async authorize(scope: AudioScope, admin: boolean, transaction?: Transaction): Promise<void> {
     const ministry = await this.ministries.getMinistryById(scope.ministryId, scope.userId, transaction);
+    // Fail-closed: the platform must have enabled the library for this ministry, whatever its plan.
+    if (!isAudioLibraryEnabled(ministry)) {
+      throw new AppError(403, 'A biblioteca de áudio não está habilitada para este ministério.', { code: 'AUDIO_LIBRARY_NOT_ENABLED' });
+    }
     if (admin && ministry.role !== 'admin') {
       throw new AppError(403, 'Ação restrita a administradores do ministério.');
     }
