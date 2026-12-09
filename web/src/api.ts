@@ -53,6 +53,7 @@ import {
   Devotional,
   DevotionalInput,
   LeaderReport,
+  PersonReport,
 } from './types';
 import type {
   AccountDeletionBlocker,
@@ -1473,6 +1474,14 @@ export const api = {
       { headers: getHeaders() },
     );
     return handleResponse<LeaderReport>(response);
+  },
+
+  getPersonReport: async (ministryId: string, personId: string, from: string, to: string): Promise<PersonReport> => {
+    const response = await fetch(
+      `${API_URL}/ministries/${ministryId}/reports/people/${encodeURIComponent(personId)}?${new URLSearchParams({ from, to })}`,
+      { headers: getHeaders() },
+    );
+    return handleResponse<PersonReport>(response);
   },
 
   // Contadores do Repertório

@@ -5,7 +5,7 @@ import { PreparationView } from './PreparationView';
 import { ReportsView, periodRange } from './ReportsView';
 import { SimpleMarkdown } from './SimpleMarkdown';
 
-vi.mock('../api', () => ({ api: { getDevotionals: vi.fn(), getReport: vi.fn() } }));
+vi.mock('../api', () => ({ api: { getDevotionals: vi.fn(), getReport: vi.fn(), getPersonReport: vi.fn() } }));
 
 const study = (id: string, title: string) => ({
   id, title, body: 'Texto', bibleRef: '', linkUrl: '', weekStart: '2026-12-07',
@@ -87,7 +87,7 @@ describe('Preparação and reports', () => {
     const none = rate(0, 0, 0);
     vi.mocked(api.getReport).mockResolvedValue({
       ...emptyReport, truncated: true, totalSchedules: 500,
-      confirmations: [{ name: 'Bruno', noAccount: true, roles: ['Baixo'], schedule: none, rehearsal: none, run_through: none, alignment: none }],
+      confirmations: [{ id: 'm2', name: 'Bruno', noAccount: true, roles: ['Baixo'], schedule: none, rehearsal: none, run_through: none, alignment: none }],
     });
     render(<ReportsView groupId="min-1" ministryName="Louvor" />);
     expect(await screen.findByText('sem conta')).toBeTruthy();
@@ -99,8 +99,8 @@ describe('Preparação and reports', () => {
     vi.mocked(api.getReport).mockResolvedValue({
       ...emptyReport, totalSchedules: 4,
       confirmations: [
-        { name: 'Ana', noAccount: false, roles: ['Vocal'], schedule: rate(3, 1, 4), rehearsal: rate(1, 1, 2), run_through: rate(0, 0, 0), alignment: rate(0, 0, 1) },
-        { name: 'Bruno', noAccount: true, roles: [], schedule: rate(0, 0, 4), rehearsal: rate(0, 0, 0), run_through: rate(0, 0, 0), alignment: rate(0, 0, 0) },
+        { id: 'u1', name: 'Ana', noAccount: false, roles: ['Vocal'], schedule: rate(3, 1, 4), rehearsal: rate(1, 1, 2), run_through: rate(0, 0, 0), alignment: rate(0, 0, 1) },
+        { id: 'm2', name: 'Bruno', noAccount: true, roles: [], schedule: rate(0, 0, 4), rehearsal: rate(0, 0, 0), run_through: rate(0, 0, 0), alignment: rate(0, 0, 0) },
       ],
       participation: [{ name: 'Ana', total: 3, roles: [] }, { name: 'Bruno', total: 2, roles: [] }],
     });
@@ -110,9 +110,163 @@ describe('Preparação and reports', () => {
     expect(screen.getByText('Confirmação geral').previousSibling?.textContent).toBe('75%');
     expect(screen.getByText('Presença em ensaios').previousSibling?.textContent).toBe('50%');
     expect(screen.getByText('Pessoas escaladas').previousSibling?.textContent).toBe('2');
-    expect(screen.getByRole('img', { name: 'Ana, Escala: 3 confirmou, 1 recusou, 0 sem resposta' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Ana, Reunião: 0 confirmou, 0 recusou, 1 sem resposta' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Ana, Escala: Confirmou 3 · Recusou 1 · Sem resposta 0. 75% confirmaram.' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Ana, Reunião: Confirmou 0 · Recusou 0 · Sem resposta 1. 0% confirmaram.' })).toBeTruthy();
     expect(screen.getByText('Vocal')).toBeTruthy();
+  });
+
+  const withPeople = () => {
+    vi.mocked(api.getReport).mockResolvedValue({
+      ...emptyReport, totalSchedules: 4,
+      confirmations: [
+        { id: 'u1', name: 'Ana', noAccount: false, roles: ['Vocal'], schedule: rate(3, 1, 4), rehearsal: rate(1, 1, 2), run_through: rate(0, 0, 0), alignment: rate(0, 0, 1) },
+        { id: 'm2', name: 'Bruno', noAccount: true, roles: ['Baixo'], schedule: rate(0, 0, 4), rehearsal: rate(0, 0, 0), run_through: rate(0, 0, 0), alignment: rate(0, 0, 0) },
+      ],
+      participation: [{ name: 'Ana', total: 3, roles: [] }],
+    });
+  };
+  const sheet = (over: Record<string, unknown> = {}) => ({
+    from: '2026-09-01', to: '2026-12-31', truncated: false,
+    person: { id: 'u1', name: 'Ana', noAccount: false, roles: ['Vocal', 'Violão'] },
+    timesScheduled: 3, schedule: rate(3, 1, 4), rehearsal: rate(1, 1, 2), run_through: rate(0, 0, 0), alignment: rate(0, 0, 1),
+    history: [
+      { scheduleId: 'a', title: 'Culto de domingo', date: '2026-12-06', roles: ['Vocal'], status: 'declined', events: [] },
+      { scheduleId: 'b', title: 'Culto de domingo', date: '2026-12-13', roles: ['Vocal', 'Violão'], status: 'confirmed',
+        events: [{ type: 'rehearsal', date: '2026-12-11', status: 'confirmed' }, { type: 'alignment', date: '2026-12-12', status: 'pending' }] },
+    ],
+    songs: [{ title: 'Grande é o Senhor', artist: 'Adhemar', count: 2 }],
+    ...over,
+  });
+
+  it('shows the values in a balloon on hover and on keyboard focus, never printed, closed with Escape', async () => {
+    withPeople();
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    const bar = await screen.findByRole('img', { name: /Ana, Escala/ });
+    expect(bar.getAttribute('tabindex')).toBe('0');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.mouseEnter(bar);
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toContain('Confirmou 3 · Recusou 1 · Sem resposta 0');
+    expect(tip.textContent).toContain('75% confirmaram');
+    expect(tip.className).toContain('no-print');
+    expect(bar.getAttribute('aria-describedby')).toBe(tip.id);
+    // The pointer may travel onto the balloon without closing it; leaving both closes it shortly after.
+    fireEvent.mouseLeave(bar);
+    fireEvent.mouseEnter(screen.getByRole('tooltip'));
+    await new Promise((r) => setTimeout(r, 250));
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.mouseLeave(screen.getByRole('tooltip'));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+
+    // Escape dismisses it even when only the mouse is over the bar.
+    fireEvent.mouseEnter(bar);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.focus(bar);
+    expect(screen.getByRole('tooltip').textContent).toContain('75% confirmaram');
+    fireEvent.keyDown(bar, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.focus(bar);
+    fireEvent.blur(bar);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('opens a person sheet for the same period, with numbers, history and songs, and goes back', async () => {
+    withPeople();
+    vi.mocked(api.getPersonReport).mockResolvedValue(sheet() as any);
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir ficha de Ana' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ficha de Ana' })).toBeTruthy();
+    expect(api.getPersonReport).toHaveBeenCalledWith('min-1', 'u1', '2026-09-01', '2026-12-31');
+    expect(screen.getByText('Período: 01/09/2026 a 31/12/2026')).toBeTruthy();
+    expect(screen.getByText('Vezes escalada').previousSibling?.textContent).toBe('3');
+    expect(screen.getByText('Confirmação nas escalas').previousSibling?.textContent).toBe('75%');
+    expect(screen.getByText('Presença em ensaios').previousSibling?.textContent).toBe('50%');
+    expect(screen.getByText('Presença em reuniões').previousSibling?.textContent).toBe('0%');
+    expect(screen.getByText('Vocal · Violão')).toBeTruthy();
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('06/12/2026');
+    expect(rows[0].textContent).toContain('Recusou');
+    expect(rows[1].textContent).toContain('13/12/2026');
+    expect(rows[1].textContent).toContain('Confirmou');
+    expect(rows[1].textContent).toContain('Sem resposta');
+    expect(screen.getByText('Grande é o Senhor')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar aos relatórios' }));
+    expect(await screen.findByText('Compromisso da equipe')).toBeTruthy();
+    expect(api.getReport).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the leader minimize and expand the history, keeping the state exposed to screen readers', async () => {
+    withPeople();
+    vi.mocked(api.getPersonReport).mockResolvedValue(sheet() as any);
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir ficha de Ana' }));
+    const toggle = await screen.findByRole('button', { name: /Histórico de escalas/ });
+    const body = document.getElementById('lv-person-history')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe('lv-person-history');
+    expect(body.className).not.toContain('closed');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(body.className).toContain('lv-report__fold--closed');
+    expect(toggle.textContent).toContain('Expandir');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('prints only the sheet: the title carries name and period while printing, and is restored after', async () => {
+    withPeople();
+    vi.mocked(api.getPersonReport).mockResolvedValue(sheet() as any);
+    document.title = 'LouvAIO';
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir ficha de Ana' }));
+    await screen.findByText('Grande é o Senhor');
+    // The team report is not rendered at all while the sheet is open.
+    expect(screen.queryByText('Compromisso da equipe')).toBeNull();
+    window.dispatchEvent(new Event('beforeprint'));
+    expect(document.title).toBe('Ficha de Ana — 01/09/2026 a 31/12/2026');
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.title).toBe('LouvAIO');
+  });
+
+  it('gives a sheet to a person without an account, with no answer columns or rates', async () => {
+    withPeople();
+    vi.mocked(api.getPersonReport).mockResolvedValue(sheet({
+      person: { id: 'm2', name: 'Bruno', noAccount: true, roles: ['Baixo'] },
+      timesScheduled: 2,
+      history: [{ scheduleId: 'a', title: 'Culto', date: '2026-12-06', roles: ['Baixo'], status: 'pending', events: [] }],
+    }) as any);
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir ficha de Bruno' }));
+    expect(await screen.findByRole('heading', { name: 'Ficha de Bruno' })).toBeTruthy();
+    expect(screen.getByText(/não responde a convites/)).toBeTruthy();
+    expect(screen.queryByText('Confirmação nas escalas')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Ensaio' })).toBeNull();
+    expect(screen.queryByText('Sem resposta')).toBeNull();
+    expect(screen.getByText('06/12/2026')).toBeTruthy();
+  });
+
+  it('shows the error of a person that is not found and lets the leader go back', async () => {
+    withPeople();
+    vi.mocked(api.getPersonReport).mockRejectedValue(new Error('Pessoa não encontrada neste ministério.'));
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir ficha de Ana' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Pessoa não encontrada neste ministério.');
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar aos relatórios' }));
+    expect(await screen.findByText('Compromisso da equipe')).toBeTruthy();
+  });
+
+  it('keeps people without an account at the end of the list, in the order the API sent', async () => {
+    withPeople();
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    const names = (await screen.findAllByRole('button', { name: /^Abrir ficha de/ })).map((b) => b.textContent);
+    expect(names).toEqual(['Ana', 'Bruno']);
   });
 
   it('lets the leader retry after a failed request', async () => {

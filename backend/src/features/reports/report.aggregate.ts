@@ -21,7 +21,8 @@ export interface Rate {
   total: number;
 }
 
-type ConfirmationRow = { name: string; noAccount: boolean; schedule: Rate } & Record<PrepEventType, Rate>;
+/** `id` is the stable person key (account id, member document id or the guest id) used by the person report. */
+type ConfirmationRow = { id: string; name: string; noAccount: boolean; schedule: Rate } & Record<PrepEventType, Rate>;
 type ConfirmationAccumulator = ConfirmationRow & { roleCounts: Map<string, number> };
 
 const emptyRate = (): Rate => ({ confirmed: 0, declined: 0, total: 0 });
@@ -48,25 +49,29 @@ const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key
 
 export const songIdOf = (song: any): string => String(song?.id || song?.songId || song?.song_id || '').trim();
 
-export function buildReport(input: {
-  schedules: ScheduleRecord[];
-  members: ReportMember[];
-  ownerUserId: string;
-  songs: Map<string, ReportSong>;
-}) {
-  const byDocId = new Map(input.members.map((m) => [m.id, m]));
+/** The library record wins over what the schedule saved; a song without a title is not counted. */
+export function resolveSong(raw: any, found: ReportSong | undefined) {
+  const title = found?.title || raw?.title;
+  if (!title) return null;
+  const artist = found?.artist || raw?.artistName || (typeof raw?.artist === 'string' ? raw.artist : '');
+  return { title: String(title), artist: String(artist || ''), classification: found?.classification };
+}
+
+/** Who a schedule participant is, resolved against this ministry's members only. */
+export function createIdentifier(members: ReportMember[], ownerUserId: string) {
+  const byDocId = new Map(members.map((m) => [m.id, m]));
   const byUserId = new Map<string, ReportMember>();
   // An active link wins over an old removed one of the same account.
   const rank = (m: ReportMember) => (m.status === 'removed' ? 0 : 1);
-  for (const member of [...input.members].sort((a, b) => rank(a) - rank(b))) {
+  for (const member of [...members].sort((a, b) => rank(a) - rank(b))) {
     if (member.user_id) byUserId.set(member.user_id, member);
   }
 
-  const identify = (p: any) => {
+  return (p: any) => {
     const ids: string[] = [p.id, p.userId, p.user_id].filter((v): v is string => typeof v === 'string' && v !== '');
     const member =
       ids.map((id) => byUserId.get(id)).find(Boolean) ?? ids.map((id) => byDocId.get(id)).find(Boolean);
-    const account = member?.user_id || (ids.includes(input.ownerUserId) ? input.ownerUserId : null);
+    const account = member?.user_id || (ids.includes(ownerUserId) ? ownerUserId : null);
     return {
       key: account || member?.id || p.id,
       name: member?.name || p.name || 'Integrante',
@@ -74,6 +79,43 @@ export function buildReport(input: {
       removed: member?.status === 'removed',
     };
   };
+}
+
+/** Presence is only measured where it was asked for. */
+export const wasAsked = (schedule: ScheduleRecord, p: any): boolean =>
+  Boolean(schedule.requireConfirmation) || (schedule.prep_events ?? []).length > 0 || typeof p.confirmed === 'boolean';
+
+type Counters = { schedule: Rate } & Record<PrepEventType, Rate>;
+
+/** Adds one participation to a person's counters. Events are only asked of whoever confirmed the schedule. */
+export function tally(row: Counters, p: any, events: NonNullable<ScheduleRecord['prep_events']>) {
+  row.schedule.total += 1;
+  if (p.confirmed === false) row.schedule.declined += 1;
+  if (p.confirmed !== true) return;
+  row.schedule.confirmed += 1;
+  for (const event of events) {
+    if (!PREP_EVENT_TYPES.includes(event.type)) continue;
+    row[event.type].total += 1;
+    const answer = event.responses?.[p.id]?.status;
+    if (answer === 'confirmed') row[event.type].confirmed += 1;
+    if (answer === 'declined') row[event.type].declined += 1;
+  }
+}
+
+export const newCounters = (): Counters => ({
+  schedule: emptyRate(),
+  rehearsal: emptyRate(),
+  run_through: emptyRate(),
+  alignment: emptyRate(),
+});
+
+export function buildReport(input: {
+  schedules: ScheduleRecord[];
+  members: ReportMember[];
+  ownerUserId: string;
+  songs: Map<string, ReportSong>;
+}) {
+  const identify = createIdentifier(input.members, input.ownerUserId);
 
   const confirmations = new Map<string, ConfirmationAccumulator>();
   const participation = new Map<string, { name: string; total: number; roles: Map<string, number> }>();
@@ -84,36 +126,24 @@ export function buildReport(input: {
 
   for (const schedule of input.schedules) {
     const events = schedule.prep_events ?? [];
+    // One person counts once per schedule even if listed twice (the first entry wins); the person sheet does the same.
+    const counted = new Set<string>();
     for (const p of schedule.participants ?? []) {
       const person = identify(p);
+      if (counted.has(person.key)) continue;
+      counted.add(person.key);
 
-      // Presence is only measured where it was asked for.
-      const asked = schedule.requireConfirmation || events.length > 0 || typeof p.confirmed === 'boolean';
-      if (asked && !person.removed) {
+      if (wasAsked(schedule, p) && !person.removed) {
         const row = confirmations.get(person.key) ?? {
+          id: person.key,
           name: person.name,
           noAccount: person.noAccount,
-          schedule: emptyRate(),
-          rehearsal: emptyRate(),
-          run_through: emptyRate(),
-          alignment: emptyRate(),
+          ...newCounters(),
           roleCounts: new Map<string, number>(),
         };
         confirmations.set(person.key, row);
         for (const role of musicalRoles(p.role)) add(row.roleCounts, role);
-        row.schedule.total += 1;
-        if (p.confirmed === false) row.schedule.declined += 1;
-        if (p.confirmed === true) {
-          row.schedule.confirmed += 1;
-          // Events are only asked of whoever confirmed the schedule.
-          for (const event of events) {
-            if (!PREP_EVENT_TYPES.includes(event.type)) continue;
-            row[event.type].total += 1;
-            const answer = event.responses?.[p.id]?.status;
-            if (answer === 'confirmed') row[event.type].confirmed += 1;
-            if (answer === 'declined') row[event.type].declined += 1;
-          }
-        }
+        tally(row, p, events);
       }
 
       if (p.confirmed === false) continue;
@@ -129,13 +159,11 @@ export function buildReport(input: {
     }
 
     for (const raw of schedule.songs ?? []) {
-      const found = input.songs.get(songIdOf(raw));
-      const title = found?.title || raw?.title;
-      if (!title) continue;
-      const artist = found?.artist || raw?.artistName || (typeof raw?.artist === 'string' ? raw.artist : '');
-      add(songs, artist ? `${title}\u0000${artist}` : title);
-      if (artist) add(artists, artist);
-      if (found?.classification) add(classifications, found.classification);
+      const song = resolveSong(raw, input.songs.get(songIdOf(raw)));
+      if (!song) continue;
+      add(songs, song.artist ? `${song.title}\u0000${song.artist}` : song.title);
+      if (song.artist) add(artists, song.artist);
+      if (song.classification) add(classifications, song.classification);
     }
   }
 
@@ -143,9 +171,10 @@ export function buildReport(input: {
 
   return {
     totalSchedules: input.schedules.length,
+    // People without an account never answer, so they close the list.
     confirmations: [...confirmations.values()]
       .map(({ roleCounts, ...row }) => ({ ...row, roles: ranked(roleCounts, 2).map((r) => r.name) }))
-      .sort(byName),
+      .sort((a, b) => Number(a.noAccount) - Number(b.noAccount) || byName(a, b)),
     participation: [...participation.values()]
       .sort((a, b) => b.total - a.total || byName(a, b))
       .map((e) => ({ name: e.name, total: e.total, roles: ranked(e.roles) })),

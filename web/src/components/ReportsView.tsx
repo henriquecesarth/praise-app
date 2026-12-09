@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { LeaderReport, ReportRate } from '../types';
+import { Bars, Kpi, Stack, TYPES, brDate, percent } from './ReportParts';
+import { PersonReportView } from './PersonReportView';
 import '../styles/home-schedules.css';
 import '../styles/reports.css';
 
@@ -14,8 +16,6 @@ const shifted = (days: number) => {
   date.setDate(date.getDate() + days);
   return isoDate(date);
 };
-
-const brDate = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Every period runs to 30 days ahead, so the next schedules and their events are counted. */
 const AHEAD_DAYS = 30;
@@ -32,8 +32,6 @@ export const periodRange = (days: number) => ({
   from: shifted(Math.max(-days, AHEAD_DAYS - MAX_SPAN_DAYS)),
   to: shifted(AHEAD_DAYS),
 });
-
-const percent = (part: number, total: number) => (total === 0 ? null : Math.round((part / total) * 100));
 
 /** The four headline numbers. People without an account never answer, so they stay out of the rates. */
 export function summarize(report: LeaderReport) {
@@ -53,61 +51,6 @@ export function summarize(report: LeaderReport) {
   };
 }
 
-const Kpi: React.FC<{ value: string; label: string; detail?: string }> = ({ value, label, detail }) => (
-  <div className="lv-card lv-report__kpi">
-    <strong className="lv-report__kpi-value">{value}</strong>
-    <span className="lv-report__kpi-label">{label}</span>
-    {detail && <span className="lv-prep__meta">{detail}</span>}
-  </div>
-);
-
-const Stack: React.FC<{ rate: ReportRate; label: string }> = ({ rate, label }) => {
-  if (rate.total === 0) return <span className="lv-prep__meta" aria-label={`${label}: sem dados`}>—</span>;
-  const none = Math.max(rate.total - rate.confirmed - rate.declined, 0);
-  const width = (n: number) => `${(n / rate.total) * 100}%`;
-  return (
-    <div className="lv-report__cell">
-      <div
-        className="lv-report__stack"
-        role="img"
-        aria-label={`${label}: ${rate.confirmed} confirmou, ${rate.declined} recusou, ${none} sem resposta`}
-      >
-        <span className="lv-report__seg lv-report__seg--yes" style={{ width: width(rate.confirmed) }} />
-        <span className="lv-report__seg lv-report__seg--no" style={{ width: width(rate.declined) }} />
-        <span className="lv-report__seg lv-report__seg--none" style={{ width: width(none) }} />
-      </div>
-      <span className="lv-report__count" aria-hidden="true">{rate.confirmed}/{rate.total}</span>
-    </div>
-  );
-};
-
-const Bars: React.FC<{ rows: Array<{ label: string; detail?: string; count: number }>; empty?: string }> = ({ rows, empty }) =>
-  rows.length === 0 ? (
-    <p className="lv-prep__meta">{empty ?? 'Sem dados no período.'}</p>
-  ) : (
-    <ol className="lv-report__ranking">
-      {rows.map((row) => (
-        <li key={`${row.label}-${row.detail ?? ''}`}>
-          <span className="lv-report__ranking-label">
-            {row.label}
-            {row.detail && <span className="lv-prep__meta"> · {row.detail}</span>}
-          </span>
-          <strong>{row.count}×</strong>
-          <span className="lv-report__track" aria-hidden="true">
-            <span className="lv-report__bar" style={{ width: `${(row.count / rows[0].count) * 100}%` }} />
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-
-const TYPES = [
-  ['schedule', 'Escala'],
-  ['rehearsal', 'Ensaio'],
-  ['run_through', 'Repasse'],
-  ['alignment', 'Reunião'],
-] as const;
-
 interface ReportsViewProps {
   /** Remount with `key={groupId}`: nothing here survives a ministry switch. */
   groupId: string;
@@ -120,6 +63,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
   const [report, setReport] = useState<LeaderReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [person, setPerson] = useState<{ id: string; name: string } | null>(null);
   const request = useRef(0);
 
   const load = useCallback(async (days: number) => {
@@ -145,6 +89,22 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
 
   const totals = report ? summarize(report) : null;
   const shown = (value: number | null) => (value === null ? '—' : `${value}%`);
+
+  // The sheet covers exactly the period the team report was built for; going back keeps the report on screen.
+  if (person && report) {
+    return (
+      <PersonReportView
+        groupId={groupId}
+        ministryName={ministryName}
+        personId={person.id}
+        personName={person.name}
+        from={report.from}
+        to={report.to}
+        onBack={() => setPerson(null)}
+        headerActions={headerActions}
+      />
+    );
+  }
 
   return (
     <div className="lv-page lv-report">
@@ -236,7 +196,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
                       <tr key={`${row.name}-${i}`}>
                         <th scope="row">
                           <span className="lv-report__person">
-                            <strong>{row.name}</strong>
+                            <button
+                              type="button"
+                              className="lv-link lv-report__name"
+                              aria-label={`Abrir ficha de ${row.name}`}
+                              onClick={() => setPerson({ id: row.id, name: row.name })}
+                            >
+                              {row.name}
+                            </button>
                             {row.noAccount && <span className="lv-chip">sem conta</span>}
                           </span>
                           {row.roles.length > 0 && <span className="lv-prep__meta">{row.roles.join(' · ')}</span>}

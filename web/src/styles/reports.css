@@ -23,6 +23,32 @@
 .lv-report tbody th > .lv-prep__meta { display: block; }
 .lv-report__person { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+.lv-report__stack { cursor: default; }
+.lv-report__stack:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+/* Fixed, so the table's own scrolling never clips it; Stack closes it on scroll and resize. */
+.lv-report__tip {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, calc(-100% - 8px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--surface-color);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+.lv-report__name { font-weight: 600; text-align: left; min-height: 0; padding: 4px 0; }
+.lv-report__status { white-space: nowrap; font-size: 0.8rem; }
+.lv-report__status--confirmed { color: var(--success-color); }
+.lv-report__status--declined { color: var(--error-color); font-weight: 600; }
+.lv-report__status--pending, .lv-report__status--not_asked { color: var(--text-secondary); }
+.lv-report__what { min-width: 160px; }
 .lv-report__cell { display: flex; align-items: center; gap: 8px; min-width: 96px; }
 .lv-report__stack { display: flex; flex: 1; height: 10px; border-radius: 5px; overflow: hidden; background: var(--rp-none); }
 .lv-report__count { font-size: 0.72rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -32,7 +58,7 @@
 .lv-report__stack .lv-report__seg--none { background: transparent; box-shadow: none; }
 
 /* Phones: one card per person, the four types in two columns, each with its own label. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .lv-report thead { display: none; }
   .lv-report table, .lv-report tbody { display: block; }
   .lv-report tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
@@ -40,12 +66,12 @@
   .lv-report tbody th { grid-column: 1 / -1; }
   .lv-report td[data-label]::before { content: attr(data-label); display: block; font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 2px; }
   .lv-report td:empty { display: none; }
+  .lv-report td.lv-report__what { grid-column: 1 / -1; }
   .lv-report__cell { min-width: 0; }
 }
-@media print and (max-width: 767px) { .lv-report td[data-label]::before { display: none; } }
 
 .lv-report__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-@media (max-width: 767px) { .lv-report__pair { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 767px) { .lv-report__pair { grid-template-columns: minmax(0, 1fr); } }
 .lv-report__sub { margin: 4px 0 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
 .lv-report__ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lv-report__ranking li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-size: 0.88rem; }
@@ -55,7 +81,18 @@
 
 @page { size: A4 portrait; margin: 12mm; }
 
+.lv-report__fold-title { margin: 0; }
+.lv-report__fold-btn {
+  display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 12px;
+  background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.lv-report__fold-btn:focus-visible { outline: 2px solid var(--lv-accent, #b4553a); outline-offset: 3px; border-radius: 4px; }
+.lv-report__fold--closed { display: none; }
+
 @media print {
+  /* A minimized history still prints in full. */
+  .lv-report__fold--closed { display: block !important; }
+  .lv-report__fold-btn { cursor: default; }
   .no-print, .app-sidebar, .bottom-nav { display: none !important; }
   body, .app-shell { background: #fff !important; }
   /* The app shell reserves viewport height and room for the bottom nav; on paper that spills onto a blank page. */
@@ -79,7 +116,20 @@
   .lv-report .lv-title { color: #111; font-size: 20pt; }
   .lv-report .lv-eyebrow, .lv-report .lv-prep__meta { color: #444; font-size: 8.5pt; }
   .lv-report .lv-card { border: 1px solid #bbb; border-radius: 6px; padding: 8px 10px; box-shadow: none; }
+  .lv-report__tip { display: none !important; }
+  .lv-report__name { color: #111; text-decoration: none; padding: 0; }
+  .lv-report__status { font-size: 8.5pt; }
+  .lv-report__status--confirmed, .lv-report__status--declined, .lv-report__status--pending, .lv-report__status--not_asked { color: #111; }
   .lv-report__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  /* The sheet has up to five numbers and a long history: tighter, so one A4 page is enough when possible. */
+  .lv-report--person .lv-report__kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .lv-report--person { gap: 6px; }
+  .lv-report--person .lv-card { padding: 6px 8px; }
+  .lv-report--person .lv-report__kpi-value { font-size: 15pt; }
+  .lv-report--person table { font-size: 8pt; }
+  .lv-report--person th, .lv-report--person td { padding: 2px 4px; }
+  .lv-report--person .lv-report__what { min-width: 0; }
+  .lv-report--person .lv-report__ranking { gap: 3px; }
   .lv-report__kpi-value { font-size: 18pt; }
   .lv-report__kpi-label { font-size: 8.5pt; }
   .lv-report table { font-size: 9pt; }
@@ -90,6 +140,8 @@
   .lv-report__ranking { gap: 5px; }
   .lv-report__ranking li { font-size: 9pt; }
   .lv-report__block, .lv-report__kpi { break-inside: avoid; }
+  /* A long history may run onto a second page rather than jump there whole. */
+  .lv-report--person .lv-report__block { break-inside: auto; }
   .lv-report tr, .lv-report__ranking li { break-inside: avoid; }
   .lv-report__seg, .lv-report__bar, .lv-report__swatch, .lv-report__stack, .lv-report__track {
     print-color-adjust: exact;

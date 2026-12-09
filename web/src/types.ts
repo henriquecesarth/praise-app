@@ -13,14 +13,36 @@ export interface LeaderReport {
   to: string;
   truncated: boolean;
   totalSchedules: number;
+  /** People with an account first, then people without one; each group by name. */
   confirmations: Array<
-    { name: string; noAccount: boolean; roles: string[]; schedule: ReportRate } & Record<PrepEventType, ReportRate>
+    { id: string; name: string; noAccount: boolean; roles: string[]; schedule: ReportRate } & Record<PrepEventType, ReportRate>
   >;
   participation: Array<{ name: string; total: number; roles: Array<{ name: string; count: number }> }>;
   roles: Array<{ role: string; people: Array<{ name: string; count: number }> }>;
   songs: Array<{ title: string; artist: string; count: number }>;
   artists: Array<{ name: string; count: number }>;
   classifications: Array<{ name: string; count: number }>;
+}
+
+/** `not_asked`: the schedule did not ask this person to confirm anything. */
+export type ReportItemStatus = 'confirmed' | 'declined' | 'pending' | 'not_asked';
+
+export interface PersonReport extends Record<PrepEventType | 'schedule', ReportRate> {
+  from: string;
+  to: string;
+  truncated: boolean;
+  person: { id: string; name: string; noAccount: boolean; roles: string[] };
+  timesScheduled: number;
+  /** Oldest first. */
+  history: Array<{
+    scheduleId: string;
+    title: string;
+    date: string;
+    roles: string[];
+    status: ReportItemStatus;
+    events: Array<{ type: PrepEventType; date: string; status: ReportItemStatus }>;
+  }>;
+  songs: Array<{ title: string; artist: string; count: number }>;
 }
 
 export interface DevotionalInput {
