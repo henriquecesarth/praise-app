@@ -90,6 +90,8 @@ npx ts-node scripts/grant-complimentary.ts <ministryId> <planId> [grantedBy] [gr
 npx ts-node scripts/grant-complimentary.ts min_abc123 premium "admin@louvaio.com" "Parceria Igreja Central" 365
 ```
 
+O script é fail-closed quanto ao ambiente: só grava quando o projeto Firebase efetivo é `louvaio-staging` (outro projeto exige `--allow-production`), aborta com emulador do Firebase ativo e imprime o projeto alvo antes de escrever. `GRANT_DRY_RUN` com qualquer valor não vazio valida a trava e sai sem escrever.
+
 ---
 
 ## 5. Validação de Contrato & Valor (Amount Validation)

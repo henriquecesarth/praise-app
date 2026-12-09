@@ -6,23 +6,29 @@
  *   definindo status, quotas e validade no Firestore via SubscriptionService.
  *
  * Required env / args:
- *   npx ts-node scripts/grant-complimentary.ts <ministryId> <planId> <grantedBy> <grantReason> [expiresInDays]
+ *   npx ts-node scripts/grant-complimentary.ts <ministryId> <planId> <grantedBy> <grantReason> [expiresInDays] [--allow-production]
  *
  * Operation type:
  *   Mutating (atualiza documentos no Firestore).
  *
  * Environment restrictions:
- *   Pode ser executado em dev, staging ou production por administradores com credenciais válidas.
+ *   Fail-closed: aborta se o projeto Firebase efetivo não for exatamente "louvaio-staging",
+ *   a menos que --allow-production seja passado. Imprime o projectId alvo antes de escrever.
+ *   GRANT_DRY_RUN=1 valida a trava e sai sem escrever.
  *
  * Exemplo:
  *   npx ts-node scripts/grant-complimentary.ts min_123 premium "admin@louvaio.com" "Parceria Igreja Central" 365
  */
 
-import { SubscriptionService } from '../src/features/subscriptions/subscription.service';
 import { PlanId, PLANS_CATALOG } from '../src/config/plans.config';
+import dotenv from 'dotenv';
+import { isGrantDryRun, resolveGrantTarget, splitGrantArgs } from '../src/scripts/grant-complimentary.helpers';
+
+// A trava precisa enxergar o mesmo ambiente do runtime (que carrega o .env); variáveis do shell têm precedência.
+dotenv.config();
 
 async function main() {
-  const args = process.argv.slice(2);
+  const { positional: args, allowProduction } = splitGrantArgs(process.argv.slice(2));
 
   if (args.length < 4) {
     console.error('Uso: npx ts-node scripts/grant-complimentary.ts <ministryId> <planId> <grantedBy> <grantReason> [expiresInDays]');
@@ -58,6 +64,17 @@ async function main() {
     expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
   }
 
+  // Trava fail-closed ANTES de carregar o serviço (que abre o Firestore): só louvaio-staging,
+  // a menos que --allow-production seja passado explicitamente.
+  const target = resolveGrantTarget(process.env, allowProduction);
+  console.log(`Projeto Firebase alvo: ${target.projectId}${target.isStaging ? '' : ' (NÃO é staging; --allow-production)'}`);
+
+  if (isGrantDryRun(process.env)) {
+    console.log('GRANT_DRY_RUN ativo: trava validada, nada foi escrito.');
+    return;
+  }
+
+  const { SubscriptionService } = await import('../src/features/subscriptions/subscription.service');
   const subscriptionService = new SubscriptionService();
 
   console.log(`Concedendo plano cortesia "${planId}" para o ministério "${ministryId}"...`);
