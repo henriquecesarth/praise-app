@@ -224,8 +224,12 @@ void main() {
         ),
       );
 
-  Future<void> pump(WidgetTester tester, {String role = 'member'}) async {
-    tester.view.physicalSize = const Size(1024, 2400);
+  Future<void> pump(
+    WidgetTester tester, {
+    String role = 'member',
+    Size size = const Size(1024, 2400),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(subject(role: role));
@@ -345,6 +349,258 @@ void main() {
     });
   });
 
+  group('Prep section: minimize', () {
+    final answered = {'p1': PrepAnswer.confirmed};
+
+    testWidgets('open by default with a pending event; closes to a summary',
+        (tester) async {
+      repo.detail = _schedule(confirmed: true, events: [
+        _event(PrepEventType.rehearsal),
+        _event(PrepEventType.runThrough, responses: answered),
+      ]);
+      await pump(tester);
+
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prep_summary')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsNothing);
+      expect(find.text('2 eventos · 1 pendente'), findsOneWidget);
+    });
+
+    testWidgets('closed by default when everything is answered',
+        (tester) async {
+      repo.detail = _schedule(confirmed: true, events: [
+        _event(PrepEventType.rehearsal, responses: answered),
+        _event(PrepEventType.runThrough, responses: answered),
+        _event(PrepEventType.alignment, responses: answered),
+      ]);
+      await pump(tester);
+
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsNothing);
+      expect(find.text('3 eventos · tudo confirmado'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsOneWidget);
+      expect(find.byKey(const ValueKey('prep_summary')), findsNothing);
+    });
+
+    testWidgets('a declined answer reads "sem pendências", not confirmed',
+        (tester) async {
+      repo.detail = _schedule(confirmed: true, events: [
+        _event(PrepEventType.rehearsal,
+            responses: {'p1': PrepAnswer.declined}),
+      ]);
+      await pump(tester);
+
+      expect(find.text('1 evento · sem pendências'), findsOneWidget);
+    });
+
+    testWidgets('unconfirmed schedule: closed, summary asks to confirm',
+        (tester) async {
+      repo.detail =
+          _schedule(confirmed: null, events: [_event(PrepEventType.rehearsal)]);
+      await pump(tester);
+
+      expect(find.text('1 evento · confirme a escala para responder'),
+          findsOneWidget);
+    });
+
+    testWidgets('answering the last pending event keeps it open',
+        (tester) async {
+      repo.detail =
+          _schedule(confirmed: true, events: [_event(PrepEventType.rehearsal)]);
+      await pump(tester);
+
+      await tester.tap(find.byKey(const ValueKey('prep_going_rehearsal')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsOneWidget);
+    });
+
+    testWidgets('confirming the schedule opens a closed section',
+        (tester) async {
+      repo.detail =
+          _schedule(confirmed: null, events: [_event(PrepEventType.rehearsal)]);
+      await pump(tester);
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsNothing);
+
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('prep_pending_skip')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('prep_going_rehearsal')), findsOneWidget);
+    });
+
+    testWidgets('a manual choice is not overridden', (tester) async {
+      repo.detail =
+          _schedule(confirmed: null, events: [_event(PrepEventType.rehearsal)]);
+      await pump(tester);
+      // Member opens it, then closes it again before confirming.
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('prep_pending_skip')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('prep_row_rehearsal')), findsNothing);
+      expect(find.text('1 evento · 1 pendente'), findsOneWidget);
+    });
+
+    testWidgets('accessible: button with state, label and a 48 dp target',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      repo.detail = _schedule(confirmed: true, events: [
+        _event(PrepEventType.rehearsal, responses: answered),
+      ]);
+      await pump(tester);
+
+      final toggle = find.byKey(const ValueKey('prep_toggle'));
+      expect(tester.getSize(toggle).height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getSemantics(toggle),
+        matchesSemantics(
+          label: 'Preparação, 1 evento · tudo confirmado',
+          hint: 'Toque para expandir',
+          isButton: true,
+          hasTapAction: true,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(toggle),
+        matchesSemantics(
+          label: 'Preparação, 1 evento · tudo confirmado',
+          hint: 'Toque para minimizar',
+          isButton: true,
+          hasTapAction: true,
+          hasExpandedState: true,
+          isExpanded: true,
+        ),
+      );
+      handle.dispose();
+    });
+  });
+
+  group('Schedule detail layout by width', () {
+    final songs = [
+      const ScheduleSong(id: 's1', title: 'Bondade de Deus'),
+    ];
+
+    ScheduleDetail wideSchedule() {
+      final base = _schedule(confirmed: true, events: [
+        _event(PrepEventType.rehearsal),
+      ]);
+      return ScheduleDetail(
+        id: base.id,
+        ministryId: base.ministryId,
+        title: base.title,
+        date: base.date,
+        time: base.time,
+        notes: 'Chegar cedo.',
+        participants: base.participants,
+        prepEvents: base.prepEvents,
+        songs: songs,
+      );
+    }
+
+    Future<void> expectColumns(
+        WidgetTester tester, Size size, bool twoColumns) async {
+      repo.detail = wideSchedule();
+      await pump(tester, size: size);
+      expect(find.byKey(const ValueKey('schedule_details_two_columns')),
+          twoColumns ? findsOneWidget : findsNothing);
+      expect(find.byKey(const ValueKey('schedule_details_one_column')),
+          twoColumns ? findsNothing : findsOneWidget);
+    }
+
+    testWidgets('narrow (phone): one column in reading order', (tester) async {
+      await expectColumns(tester, const Size(600, 3000), false);
+
+      double top(String key) =>
+          tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+      expect(top('prep_events_section'),
+          lessThan(top('schedule_details_songs_card')));
+      expect(top('schedule_details_songs_card'),
+          lessThan(top('schedule_details_confirmed_card')));
+      expect(top('schedule_details_confirmed_card'),
+          lessThan(top('schedule_details_order_summary_card')));
+    });
+
+    testWidgets('wide (tablet landscape): two columns, left reads first',
+        (tester) async {
+      await expectColumns(tester, const Size(1280, 2400), true);
+
+      Offset at(String key) => tester.getTopLeft(find.byKey(ValueKey(key)));
+      final left = find.byKey(const ValueKey('schedule_details_column_left'));
+      final right = find.byKey(const ValueKey('schedule_details_column_right'));
+      // Left: preparation, songs, team. Right: roteiro (and the rest).
+      for (final key in [
+        'prep_events_section',
+        'schedule_details_songs_card',
+        'schedule_details_confirmed_card',
+      ]) {
+        expect(find.descendant(of: left, matching: find.byKey(ValueKey(key))),
+            findsOneWidget,
+            reason: key);
+      }
+      expect(
+          find.descendant(
+              of: right,
+              matching: find.byKey(
+                  const ValueKey('schedule_details_order_summary_card'))),
+          findsOneWidget);
+      expect(at('schedule_details_confirmed_card').dx,
+          lessThan(at('schedule_details_order_summary_card').dx));
+      // Same order inside the left column.
+      expect(at('prep_events_section').dy,
+          lessThan(at('schedule_details_songs_card').dy));
+      expect(at('schedule_details_songs_card').dy,
+          lessThan(at('schedule_details_confirmed_card').dy));
+    });
+
+    testWidgets('the width decides: 839 dp is one column, 840 dp is two',
+        (tester) async {
+      await expectColumns(tester, const Size(839, 3000), false);
+      await expectColumns(tester, const Size(840, 3000), true);
+    });
+
+    testWidgets('portrait orientation with a wide width still gets two columns',
+        (tester) async {
+      await expectColumns(tester, const Size(900, 1600), true);
+    });
+
+    testWidgets('no overflow in two columns with the section closed',
+        (tester) async {
+      repo.detail = ScheduleDetail(
+        id: 'sch_1',
+        ministryId: 'min_1',
+        title: 'Culto',
+        date: '2099-10-04',
+        participants: _schedule(confirmed: true).participants,
+        prepEvents: [
+          _event(PrepEventType.rehearsal, responses: {'p1': PrepAnswer.confirmed}),
+        ],
+      );
+      await pump(tester, size: const Size(1280, 2400));
+
+      expect(find.byKey(const ValueKey('prep_summary')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Prep events on the schedule detail', () {
     testWidgets('shows compact rows and highlights pending ones',
         (tester) async {
@@ -380,6 +636,9 @@ void main() {
           confirmed: true,
           events: [_event(PrepEventType.rehearsal, date: '2020-03-01')]);
       await pump(tester);
+      // Nothing to answer: closed by default.
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
 
       expect(find.text('Sem resposta'), findsOneWidget);
       expect(find.byKey(const ValueKey('prep_going_rehearsal')), findsNothing);
@@ -390,6 +649,8 @@ void main() {
       repo.detail =
           _schedule(confirmed: null, events: [_event(PrepEventType.rehearsal)]);
       await pump(tester);
+      await tester.tap(find.byKey(const ValueKey('prep_toggle')));
+      await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('prep_confirm_first')), findsOneWidget);
       expect(find.byKey(const ValueKey('prep_going_rehearsal')), findsNothing);

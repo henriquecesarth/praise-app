@@ -30,7 +30,7 @@ const _sheetTitleStyle = TextStyle(
 /// alignment meeting as compact rows (type · day and date · time · place ·
 /// status) with Vou / Não vou. Rows the member still owes an answer for are
 /// highlighted. Admins add, edit and remove events.
-class PrepEventsSection extends ConsumerWidget {
+class PrepEventsSection extends ConsumerStatefulWidget {
   final ScheduleDetail schedule;
   final ScheduleParticipant? participant;
   final bool isAdmin;
@@ -47,7 +47,74 @@ class PrepEventsSection extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PrepEventsSection> createState() => _PrepEventsSectionState();
+}
+
+/// One-line state of the section, shown while it is minimized.
+String prepEventsSummary(
+  List<PrepEvent> events,
+  ScheduleParticipant? participant, [
+  DateTime? now,
+]) {
+  if (events.isEmpty) return 'Nenhum evento';
+  final total =
+      '${events.length} ${events.length == 1 ? 'evento' : 'eventos'}';
+  if (participant != null && participant.confirmed != true) {
+    return '$total · confirme a escala para responder';
+  }
+  if (participant == null) return total;
+  final pending = pendingPrepEvents(events, participant, now).length;
+  if (pending > 0) {
+    return '$total · $pending ${pending == 1 ? 'pendente' : 'pendentes'}';
+  }
+  final allConfirmed =
+      events.every((e) => e.answerOf(participant) == PrepAnswer.confirmed);
+  return '$total · ${allConfirmed ? 'tudo confirmado' : 'sem pendências'}';
+}
+
+class _PrepEventsSectionState extends ConsumerState<PrepEventsSection> {
+  /// Open when the member owes an answer, closed when everything is answered.
+  late bool _open = _hasPending;
+
+  /// Once the member toggles it, their choice is never overridden.
+  bool _userToggled = false;
+
+  bool get _hasPending => pendingPrepEvents(
+        widget.schedule.prepEvents,
+        widget.participant,
+        widget.now,
+      ).isNotEmpty;
+
+  @override
+  void didUpdateWidget(covariant PrepEventsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.schedule.id != widget.schedule.id ||
+        oldWidget.schedule.ministryId != widget.schedule.ministryId) {
+      _userToggled = false;
+      _open = _hasPending;
+      return;
+    }
+    // A new pending answer (e.g. right after confirming the schedule) opens
+    // the section; answering never closes it under the member's finger.
+    final hadPending = pendingPrepEvents(
+      oldWidget.schedule.prepEvents,
+      oldWidget.participant,
+      widget.now,
+    ).isNotEmpty;
+    if (!_userToggled && !hadPending && _hasPending) _open = true;
+  }
+
+  void _toggle() => setState(() {
+        _userToggled = true;
+        _open = !_open;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final schedule = widget.schedule;
+    final participant = widget.participant;
+    final isAdmin = widget.isAdmin;
+    final now = widget.now;
     final events = schedule.prepEvents;
     if (events.isEmpty && !isAdmin) return const SizedBox.shrink();
 
@@ -59,31 +126,95 @@ class PrepEventsSection extends ConsumerWidget {
       scheduleDetailNotifierProvider.select((s) => s.prepError),
     );
     final confirmedMe = participant?.confirmed == true;
+    final open = events.isEmpty || _open;
+    final summary = prepEventsSummary(events, participant, now);
 
     return Column(
       key: const ValueKey('prep_events_section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 24),
-        SerenoSectionTitle(
-          'Preparação',
-          trailing: isAdmin
-              ? TextButton(
-                  key: const ValueKey('prep_edit_button'),
-                  onPressed: busy
-                      ? null
-                      : () => showPrepEventsEditor(context, schedule),
-                  child: Text(events.isEmpty ? 'Adicionar' : 'Editar eventos'),
-                )
-              : null,
-        ),
-        const SizedBox(height: 10),
         if (events.isEmpty)
+          SerenoSectionTitle(
+            'Preparação',
+            trailing: isAdmin
+                ? TextButton(
+                    key: const ValueKey('prep_edit_button'),
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48)),
+                    onPressed: busy
+                        ? null
+                        : () => showPrepEventsEditor(context, schedule),
+                    child: const Text('Adicionar'),
+                  )
+                : null,
+          )
+        else
+          Semantics(
+            button: true,
+            expanded: open,
+            label: 'Preparação, $summary',
+            hint: open ? 'Toque para minimizar' : 'Toque para expandir',
+            onTap: _toggle,
+            excludeSemantics: true,
+            child: InkWell(
+              key: const ValueKey('prep_toggle'),
+              onTap: _toggle,
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Preparação',
+                            style: TextStyle(
+                              fontFamily: AppFonts.display,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 19,
+                            ),
+                          ),
+                          if (!open)
+                            Text(
+                              summary,
+                              key: const ValueKey('prep_summary'),
+                              style:
+                                  TextStyle(color: tones.muted, fontSize: 13),
+                            ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(Icons.expand_more, color: tones.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (events.isEmpty) ...[
+          const SizedBox(height: 10),
           Text(
             'Nenhum ensaio, repasse ou reunião marcado.',
             style: TextStyle(color: tones.muted, fontSize: 14),
-          )
-        else ...[
+          ),
+        ] else if (open) ...[
+          const SizedBox(height: 6),
+          if (isAdmin)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('prep_edit_button'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed:
+                    busy ? null : () => showPrepEventsEditor(context, schedule),
+                child: const Text('Editar eventos'),
+              ),
+            ),
           if (participant != null && !confirmedMe)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -116,7 +247,7 @@ class PrepEventsSection extends ConsumerWidget {
             ],
           ),
         ],
-        if (error != null)
+        if (error != null && open)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(

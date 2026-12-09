@@ -473,7 +473,12 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
       body = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
+          // The details tab has two columns from 840 dp, so it needs room.
+          constraints: BoxConstraints(
+            maxWidth: _selectedTab == ScheduleDetailSectionTab.details
+                ? 1080
+                : 780,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

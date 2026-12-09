@@ -87,44 +87,37 @@ class ScheduleDetailsTabView extends ConsumerWidget {
     final totalCount = schedule.totalParticipants;
     final notes = schedule.notes?.trim() ?? '';
 
-    return SingleChildScrollView(
-      key: const ValueKey('schedule_details_scroll'),
-      padding: EdgeInsets.fromLTRB(
-        AppShape.mobileGutter,
-        8,
-        AppShape.mobileGutter,
-        100 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (notes.isNotEmpty) ...[
-            Text(
-              notes,
-              style: TextStyle(fontSize: 15, height: 1.45, color: tones.muted),
-            ),
-            const SizedBox(height: 16),
-          ],
-          _PresenceBanner(
-            schedule: schedule,
-            myParticipant: myParticipant,
-            role: myParticipant == null
-                ? ''
-                : participantFunction(myParticipant, functions),
-            isExplicitlyUnscheduledUser: isExplicitlyUnscheduledUser,
-            isConfirming: isConfirming,
-            error: confirmationError,
-            onConfirm: onConfirm,
-            onClearError: onClearConfirmationError,
-          ),
-          PrepEventsSection(
+    final notesBlock = notes.isEmpty
+        ? null
+        : Text(
+            notes,
+            style: TextStyle(fontSize: 15, height: 1.45, color: tones.muted),
+          );
+    final presence = _PresenceBanner(
+      schedule: schedule,
+      myParticipant: myParticipant,
+      role: myParticipant == null
+          ? ''
+          : participantFunction(myParticipant, functions),
+      isExplicitlyUnscheduledUser: isExplicitlyUnscheduledUser,
+      isConfirming: isConfirming,
+      error: confirmationError,
+      onConfirm: onConfirm,
+      onClearError: onClearConfirmationError,
+    );
+    final prep = schedule.prepEvents.isNotEmpty || isAdmin
+        ? PrepEventsSection(
             schedule: schedule,
             participant: myParticipant,
             isAdmin: isAdmin,
-          ),
+          )
+        : null;
 
-          if (songs.isNotEmpty) ...[
-            const SizedBox(height: 24),
+    final songsBlock = songs.isEmpty
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             const SerenoSectionTitle('Roteiro de músicas'),
             const SizedBox(height: 10),
             SerenoList(
@@ -148,11 +141,11 @@ class ScheduleDetailsTabView extends ConsumerWidget {
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: 24),
+            ],
+          );
 
-          // Team: who confirmed and who is still pending
-          Column(
+    // Team: who confirmed and who is still pending
+    final team = Column(
             key: const ValueKey('schedule_details_confirmed_card'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -202,11 +195,10 @@ class ScheduleDetailsTabView extends ConsumerWidget {
                   ],
                 ),
             ],
-          ),
-          const SizedBox(height: 24),
+          );
 
-          // Quick actions row: Share + Google Calendar
-          LayoutBuilder(
+    // Quick actions row: Share + Google Calendar
+    final actions = LayoutBuilder(
             builder: (context, constraints) {
               final hasCalendar =
                   calendarUri != null && onOpenGoogleCalendar != null;
@@ -268,11 +260,10 @@ class ScheduleDetailsTabView extends ConsumerWidget {
                 ],
               );
             },
-          ),
-          const SizedBox(height: 12),
+          );
 
-          // Roteiro summary card
-          ScheduleDetailSectionCard(
+    // Roteiro summary card
+    final roteiro = ScheduleDetailSectionCard(
             cardKey: const ValueKey('schedule_details_order_summary_card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,24 +360,110 @@ class ScheduleDetailsTabView extends ConsumerWidget {
                 ],
               ],
             ),
-          ),
-          const SizedBox(height: 12),
+          );
 
-          // Clothing & Color Palette
-          _ClothingCard(
-            pieces: schedule.clothingPieces,
-            palette: schedule.colorPalette,
-          ),
+    final clothing = _ClothingCard(
+      pieces: schedule.clothingPieces,
+      palette: schedule.colorPalette,
+    );
+    // History card (real createdAt / updatedAt timestamps only)
+    final history = _HistoryCard(schedule: schedule);
 
-          const SizedBox(height: 12),
-
-          // History card (real createdAt / updatedAt timestamps only)
-          _HistoryCard(schedule: schedule),
+    List<Widget> spaced(List<Widget?> items, double gap) {
+      final present = items.whereType<Widget>().toList();
+      return [
+        for (var i = 0; i < present.length; i++) ...[
+          if (i > 0) SizedBox(height: gap),
+          present[i],
         ],
-      ),
+      ];
+    }
+
+    // The width decides, not the orientation: two columns from 840 dp of
+    // available width (tablet landscape), one column below. Reading order is
+    // kept: the left column reads first, then the right one.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoColumns = constraints.maxWidth >= kScheduleTwoColumnWidth;
+        return SingleChildScrollView(
+          key: const ValueKey('schedule_details_scroll'),
+          padding: EdgeInsets.fromLTRB(
+            AppShape.mobileGutter,
+            8,
+            AppShape.mobileGutter,
+            100 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: twoColumns
+              ? Column(
+                  key: const ValueKey('schedule_details_two_columns'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (notesBlock != null) ...[
+                      notesBlock,
+                      const SizedBox(height: 16),
+                    ],
+                    presence,
+                    const SizedBox(height: 24),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            key: const ValueKey('schedule_details_column_left'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: spaced([prep, songsBlock, team], 24),
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            key:
+                                const ValueKey('schedule_details_column_right'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: spaced(
+                              [actions, roteiro, clothing, history],
+                              12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : Column(
+                  key: const ValueKey('schedule_details_one_column'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (notesBlock != null) ...[
+                      notesBlock,
+                      const SizedBox(height: 16),
+                    ],
+                    presence,
+                    if (prep != null) ...[const SizedBox(height: 24), prep],
+                    if (songsBlock != null) ...[
+                      const SizedBox(height: 24),
+                      songsBlock,
+                    ],
+                    const SizedBox(height: 24),
+                    team,
+                    const SizedBox(height: 24),
+                    actions,
+                    const SizedBox(height: 12),
+                    roteiro,
+                    const SizedBox(height: 12),
+                    clothing,
+                    const SizedBox(height: 12),
+                    history,
+                  ],
+                ),
+        );
+      },
     );
   }
 }
+
+/// Available width (dp) from which the schedule detail uses two columns.
+const double kScheduleTwoColumnWidth = 840;
 
 /// Status strip of the user's own presence. Once answered, the buttons stay
 /// behind "Alterar".
