@@ -1,0 +1,10 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "theme": "dark",
+  "pages": 1,
+  "generationMs": 1384.9046999999991,
+  "html2pdfCalls": 1,
+  "afterReopenCalls": 1,
+  "environment": "Chrome + local compiled Vite preview, real html2pdf, synthetic API; elapsed includes Playwright waits"
+}
