@@ -1,6 +1,13 @@
 # Estado atual
 
-Atualizado em 2026-12-08. Atualize ao fim de cada marco.
+Atualizado em 2026-12-09. Atualize ao fim de cada marco.
+
+## Concluído: organização do ferramental, 2026-12-09
+
+- `8ff8dc7`: os 4 subagentes de `.claude/agents/` ganharam `PowerShell` em `tools:` (Windows).
+- `220c0af`: ferramental do M22 (6 scripts de `backend/scripts/m22*` para R2/MP3 e 7 testes de integração Android, mais `support/`) versionado.
+- Backup local `backup/poc-m22-20261209` (`74482a6`): `poc/m22c5-mp3` sem `node_modules` nem `out/` (WAV/MP3 gerados, reproduzíveis); `poc/` removido da árvore de trabalho (38,69 MB liberados).
+- `docs/exec-plans/evidence/m20-c14-gate3/` continua fora do controle de versão.
 
 ## Em andamento: novidades para a demonstração, 2026-12-08 (sem push)
 
