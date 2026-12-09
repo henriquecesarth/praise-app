@@ -61,6 +61,26 @@ describe('Leader reports', () => {
     expect(confirmations[1]).toMatchObject({ noAccount: true, rehearsal: { confirmed: 0, total: 0 } });
   });
 
+  it('separates declined from unanswered, for the schedule and for each event, and lists the functions', () => {
+    const { confirmations } = report([
+      schedule({
+        participants: [
+          { id: 'u1', userId: 'u1', name: 'Ana', role: '🎤 Vocal • 🎸 Violão', confirmed: true },
+          { id: 'm2', userId: 'm2', name: 'Bruno', role: 'Baixo', confirmed: false },
+        ],
+        prep_events: [{ type: 'rehearsal', responses: { u1: { status: 'declined' } } }, { type: 'run_through', responses: {} }],
+      }),
+    ]);
+    expect(confirmations[0]).toMatchObject({
+      roles: ['Violão', 'Vocal'],
+      schedule: { confirmed: 1, declined: 0, total: 1 },
+      rehearsal: { confirmed: 0, declined: 1, total: 1 },
+      run_through: { confirmed: 0, declined: 0, total: 1 },
+    });
+    expect(confirmations[1]).toMatchObject({ roles: ['Baixo'], schedule: { confirmed: 0, declined: 1, total: 1 } });
+    expect(confirmations[1].rehearsal).toEqual({ confirmed: 0, declined: 0, total: 0 });
+  });
+
   it('ranks participation, functions, songs, artists and classifications', () => {
     const result = report([schedule()]);
     expect(result.participation[0]).toMatchObject({ total: 1 });

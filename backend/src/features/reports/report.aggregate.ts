@@ -14,12 +14,17 @@ export interface ReportSong {
   classification?: string;
 }
 
+/** `total - confirmed - declined` is "sem resposta". */
 export interface Rate {
   confirmed: number;
+  declined: number;
   total: number;
 }
 
 type ConfirmationRow = { name: string; noAccount: boolean; schedule: Rate } & Record<PrepEventType, Rate>;
+type ConfirmationAccumulator = ConfirmationRow & { roleCounts: Map<string, number> };
+
+const emptyRate = (): Rate => ({ confirmed: 0, declined: 0, total: 0 });
 
 const GENERIC_ROLES = new Set(['líder / administrador', 'admin', 'member', 'integrante', 'integrante do louvor']);
 const TOP = 15;
@@ -70,7 +75,7 @@ export function buildReport(input: {
     };
   };
 
-  const confirmations = new Map<string, ConfirmationRow>();
+  const confirmations = new Map<string, ConfirmationAccumulator>();
   const participation = new Map<string, { name: string; total: number; roles: Map<string, number> }>();
   const roles = new Map<string, Map<string, number>>();
   const songs = new Map<string, number>();
@@ -88,20 +93,25 @@ export function buildReport(input: {
         const row = confirmations.get(person.key) ?? {
           name: person.name,
           noAccount: person.noAccount,
-          schedule: { confirmed: 0, total: 0 },
-          rehearsal: { confirmed: 0, total: 0 },
-          run_through: { confirmed: 0, total: 0 },
-          alignment: { confirmed: 0, total: 0 },
+          schedule: emptyRate(),
+          rehearsal: emptyRate(),
+          run_through: emptyRate(),
+          alignment: emptyRate(),
+          roleCounts: new Map<string, number>(),
         };
         confirmations.set(person.key, row);
+        for (const role of musicalRoles(p.role)) add(row.roleCounts, role);
         row.schedule.total += 1;
+        if (p.confirmed === false) row.schedule.declined += 1;
         if (p.confirmed === true) {
           row.schedule.confirmed += 1;
           // Events are only asked of whoever confirmed the schedule.
           for (const event of events) {
             if (!PREP_EVENT_TYPES.includes(event.type)) continue;
             row[event.type].total += 1;
-            if (event.responses?.[p.id]?.status === 'confirmed') row[event.type].confirmed += 1;
+            const answer = event.responses?.[p.id]?.status;
+            if (answer === 'confirmed') row[event.type].confirmed += 1;
+            if (answer === 'declined') row[event.type].declined += 1;
           }
         }
       }
@@ -133,7 +143,9 @@ export function buildReport(input: {
 
   return {
     totalSchedules: input.schedules.length,
-    confirmations: [...confirmations.values()].sort(byName),
+    confirmations: [...confirmations.values()]
+      .map(({ roleCounts, ...row }) => ({ ...row, roles: ranked(roleCounts, 2).map((r) => r.name) }))
+      .sort(byName),
     participation: [...participation.values()]
       .sort((a, b) => b.total - a.total || byName(a, b))
       .map((e) => ({ name: e.name, total: e.total, roles: ranked(e.roles) })),

@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import { PreparationView } from './PreparationView';
-import { ReportsView } from './ReportsView';
+import { ReportsView, periodRange } from './ReportsView';
 import { SimpleMarkdown } from './SimpleMarkdown';
 
 vi.mock('../api', () => ({ api: { getDevotionals: vi.fn(), getReport: vi.fn() } }));
@@ -35,16 +35,64 @@ describe('Preparação and reports', () => {
     expect(screen.queryByRole('button', { name: 'Publicar estudo' })).toBeNull();
   });
 
+  const rate = (confirmed: number, declined: number, total: number) => ({ confirmed, declined, total });
+  const emptyReport = {
+    from: '2026-09-01', to: '2026-12-31', truncated: false, totalSchedules: 0,
+    confirmations: [], participation: [], roles: [], songs: [], artists: [], classifications: [],
+  };
+
   it('marks people without account and warns about a truncated report', async () => {
-    const rate = { confirmed: 0, total: 0 };
+    const none = rate(0, 0, 0);
     vi.mocked(api.getReport).mockResolvedValue({
-      from: '2026-09-01', to: '2026-12-31', truncated: true, totalSchedules: 500,
-      confirmations: [{ name: 'Bruno', noAccount: true, schedule: rate, rehearsal: rate, run_through: rate, alignment: rate }],
-      participation: [], roles: [], songs: [], artists: [], classifications: [],
+      ...emptyReport, truncated: true, totalSchedules: 500,
+      confirmations: [{ name: 'Bruno', noAccount: true, roles: ['Baixo'], schedule: none, rehearsal: none, run_through: none, alignment: none }],
     });
     render(<ReportsView groupId="min-1" ministryName="Louvor" />);
     expect(await screen.findByText('sem conta')).toBeTruthy();
     expect(screen.getByText(/Relatório truncado/)).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('shows the four headline numbers and a stacked bar per type for people with an account', async () => {
+    vi.mocked(api.getReport).mockResolvedValue({
+      ...emptyReport, totalSchedules: 4,
+      confirmations: [
+        { name: 'Ana', noAccount: false, roles: ['Vocal'], schedule: rate(3, 1, 4), rehearsal: rate(1, 1, 2), run_through: rate(0, 0, 0), alignment: rate(0, 0, 1) },
+        { name: 'Bruno', noAccount: true, roles: [], schedule: rate(0, 0, 4), rehearsal: rate(0, 0, 0), run_through: rate(0, 0, 0), alignment: rate(0, 0, 0) },
+      ],
+      participation: [{ name: 'Ana', total: 3, roles: [] }, { name: 'Bruno', total: 2, roles: [] }],
+    });
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    expect(await screen.findByText('Compromisso da equipe')).toBeTruthy();
+    expect(screen.getByText('Escalas no período').previousSibling?.textContent).toBe('4');
+    expect(screen.getByText('Confirmação geral').previousSibling?.textContent).toBe('75%');
+    expect(screen.getByText('Presença em ensaios').previousSibling?.textContent).toBe('50%');
+    expect(screen.getByText('Pessoas escaladas').previousSibling?.textContent).toBe('2');
+    expect(screen.getByRole('img', { name: 'Ana, Escala: 3 confirmou, 1 recusou, 0 sem resposta' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Ana, Reunião: 0 confirmou, 0 recusou, 1 sem resposta' })).toBeTruthy();
+    expect(screen.getByText('Vocal')).toBeTruthy();
+  });
+
+  it('lets the leader retry after a failed request', async () => {
+    vi.mocked(api.getReport).mockRejectedValueOnce(new Error('Falhou')).mockResolvedValue(emptyReport);
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByText(/inclui as escalas/)).toBeTruthy();
+  });
+
+  it('asks for each period up to 30 days ahead and never beyond what the API accepts', async () => {
+    vi.mocked(api.getReport).mockResolvedValue(emptyReport);
+    render(<ReportsView groupId="min-1" ministryName="Louvor" />);
+    await screen.findByText(/inclui as escalas/);
+    fireEvent.click(screen.getByRole('button', { name: '12 meses' }));
+    await waitFor(() => expect(api.getReport).toHaveBeenCalledTimes(2));
+    const [, from, to] = vi.mocked(api.getReport).mock.calls[1];
+    expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBeLessThanOrEqual(366);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect((Date.parse(to) - Date.parse(today)) / 86_400_000).toBe(30);
+    const short = periodRange(30);
+    expect(Math.round((Date.parse(short.to) - Date.parse(short.from)) / 86_400_000)).toBe(60);
   });
 
   it('shows a skeleton under the new title while the studies load', () => {

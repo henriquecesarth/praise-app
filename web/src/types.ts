@@ -3,6 +3,8 @@ export type GroupRole = MinistryRole;
 
 export interface ReportRate {
   confirmed: number;
+  declined: number;
+  /** `total - confirmed - declined` is "sem resposta". */
   total: number;
 }
 
@@ -11,7 +13,9 @@ export interface LeaderReport {
   to: string;
   truncated: boolean;
   totalSchedules: number;
-  confirmations: Array<{ name: string; noAccount: boolean; schedule: ReportRate } & Record<PrepEventType, ReportRate>>;
+  confirmations: Array<
+    { name: string; noAccount: boolean; roles: string[]; schedule: ReportRate } & Record<PrepEventType, ReportRate>
+  >;
   participation: Array<{ name: string; total: number; roles: Array<{ name: string; count: number }> }>;
   roles: Array<{ role: string; people: Array<{ name: string; count: number }> }>;
   songs: Array<{ title: string; artist: string; count: number }>;
