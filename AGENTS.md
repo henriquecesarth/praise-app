@@ -34,7 +34,8 @@
 
 ## Agentes e sessões
 - Claude Code é a ferramenta principal. Gemini é usado só quando o responsável pedir; nenhuma tarefa depende dele.
-- Subagentes em `.claude/agents/`: `feature-reviewer`, `billing-reviewer` e `sandbox-auditor`. Planejamento e implementação ficam na sessão principal.
+- Divisão de modelos: Opus planeja (`opusplan`), Sonnet implementa na sessão principal, Haiku faz trabalho mecânico. Planejamento e implementação ficam na sessão principal.
+- Subagentes em `.claude/agents/`: `feature-reviewer` (sonnet); `billing-reviewer` e `sandbox-auditor` (opus); `ops-runner` (haiku: roda testes/builds indicados e resume em PASS/FAIL, smoke checks de staging, e rotina de encerramento). `ops-runner` nunca edita arquivos, decide correções, faz commit/push/deploy nem escrita externa; se algo falhar, relata e para. O registro de ids no CURRENT_PROJECT_STATE.md é da sessão principal.
 - Mudanças de código relevantes passam por revisor separado, em contexto próprio e somente leitura, antes do commit. Relatório vazio não é aprovação.
 - Delegue apenas trabalho independente e útil; não simule agentes nem crie supervisor externo.
 - Mantenha a sessão para a mesma tarefa; abra outra para trabalho independente. Ao encerrar um marco, atualize `docs/development/CURRENT_PROJECT_STATE.md`.
