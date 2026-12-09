@@ -139,8 +139,6 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
         <button
           type="button"
           className="lv-link"
-          // The editor only reads its text when it opens, so a second "Editar" would drop unsaved changes.
-          disabled={Boolean(editing)}
           onClick={() => setEditing({
             id: item.id,
             input: { title: item.title, body: item.body, bibleRef: item.bibleRef, linkUrl: item.linkUrl, weekStart: item.weekStart },
@@ -154,27 +152,25 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
 
   const [featured, ...history] = items;
 
-  return (
-    <div className="lv-page lv-page--narrow">
-      <header className="lv-head">
-        <div className="lv-head__titles">
-          <h1 className="lv-title">Estudos Bíblicos</h1>
-        </div>
-        <div className="lv-head__account">{headerActions}</div>
-        <div className="lv-head__actions">
-          {isAdmin && !editing && (
-            <button type="button" className="lv-btn lv-btn--accent" onClick={() => setEditing({ input: emptyInput() })}>
-              Publicar estudo
-            </button>
-          )}
-        </div>
-      </header>
+  const leaveEditor = () => { setFormError(null); setEditing(null); };
 
-      {error && <div className="lv-alert" role="alert">{error}</div>}
+  // Writing or editing a study gets a screen of its own, with nothing else to scroll past or click by mistake.
+  if (editing) {
+    return (
+      <div className="lv-page lv-page--narrow">
+        <header className="lv-head">
+          <div className="lv-head__titles">
+            <h1 className="lv-title">{editing.id ? 'Editar estudo' : 'Novo estudo'}</h1>
+          </div>
+          <div className="lv-head__account">{headerActions}</div>
+          <div className="lv-head__actions">
+            <button type="button" className="lv-btn" disabled={busy} onClick={leaveEditor}>← Voltar aos estudos</button>
+          </div>
+        </header>
 
-      {editing && (
+        {error && <div className="lv-alert" role="alert">{error}</div>}
+
         <form className="lv-section lv-study-form" onSubmit={submit}>
-          <h2 className="lv-section__title">{editing.id ? 'Editar estudo' : 'Novo estudo'}</h2>
           <label>Título<input className="input-field" required maxLength={120} {...field('title')} /></label>
           <label>Semana<input className="input-field" type="date" required {...field('weekStart')} /></label>
           <label>Referência bíblica (opcional)<input className="input-field" maxLength={80} {...field('bibleRef')} /></label>
@@ -196,10 +192,30 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
           {formError && <p className="lv-editor__error" role="alert">{formError}</p>}
           <div className="lv-prep__actions">
             <button type="submit" className="lv-btn lv-btn--accent" disabled={busy}>Salvar estudo</button>
-            <button type="button" className="lv-btn" disabled={busy} onClick={() => { setFormError(null); setEditing(null); }}>Cancelar</button>
+            <button type="button" className="lv-btn" disabled={busy} onClick={leaveEditor}>Cancelar</button>
           </div>
         </form>
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="lv-page lv-page--narrow">
+      <header className="lv-head">
+        <div className="lv-head__titles">
+          <h1 className="lv-title">Estudos Bíblicos</h1>
+        </div>
+        <div className="lv-head__account">{headerActions}</div>
+        <div className="lv-head__actions">
+          {isAdmin && (
+            <button type="button" className="lv-btn lv-btn--accent" onClick={() => setEditing({ input: emptyInput() })}>
+              Publicar estudo
+            </button>
+          )}
+        </div>
+      </header>
+
+      {error && <div className="lv-alert" role="alert">{error}</div>}
 
       {featured && (
         <article className="lv-card lv-study">

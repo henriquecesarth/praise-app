@@ -77,6 +77,27 @@ describe('Preparação and reports', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('gives writing and editing a study a screen of its own, and goes back to the list', async () => {
+    const study = { id: 'd1', title: 'Salmo 23', body: 'Texto do estudo', bibleRef: '', linkUrl: '', weekStart: '2026-12-07', createdAt: '', updatedAt: '' };
+    vi.mocked(api.getDevotionals).mockResolvedValue({ items: [study as any], nextCursor: null });
+    render(<PreparationView groupId="min-1" isAdmin />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    expect(await screen.findByRole('heading', { name: 'Editar estudo' })).toBeTruthy();
+    // Nothing of the list is on screen while editing.
+    expect(screen.queryByRole('heading', { name: 'Estudos Bíblicos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publicar estudo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Excluir' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '← Voltar aos estudos' }));
+    expect(await screen.findByRole('heading', { name: 'Estudos Bíblicos' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publicar estudo' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar estudo' }));
+    expect(await screen.findByRole('heading', { name: 'Novo estudo' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Estudos Bíblicos' })).toBeNull();
+  });
+
   const rate = (confirmed: number, declined: number, total: number) => ({ confirmed, declined, total });
   const emptyReport = {
     from: '2026-09-01', to: '2026-12-31', truncated: false, totalSchedules: 0,
