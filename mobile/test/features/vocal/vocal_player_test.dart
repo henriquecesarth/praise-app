@@ -501,7 +501,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
 
       // Audio stopped and state reset
-      expect(find.text('Iniciar exercício'), findsOneWidget);
+      expect(find.text('Iniciar'), findsOneWidget);
       expect(find.text('Aguardando nota'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());

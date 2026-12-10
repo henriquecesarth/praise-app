@@ -2249,7 +2249,7 @@ class _VocalBottomPlaybackBar extends StatelessWidget {
               label: Text(
                 playing
                     ? (paused ? 'Em pausa' : 'Tocando...')
-                    : 'Iniciar exercício',
+                    : 'Iniciar',
               ),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 44),
