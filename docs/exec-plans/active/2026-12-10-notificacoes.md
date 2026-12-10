@@ -112,6 +112,17 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
   - `notification_jobs` não entra na exclusão de conta e depende do TTL (7 dias); um envio simultâneo à exclusão pode recriar um item na lista;
   - se um envio durar mais que o lease de 60 s, as novas tentativas dele se perdem.
 
+### Sessão 2 (local, sem deploy)
+- Tipos novos na lista: `schedule_cancelled`, `prep_event`, `study_published`, `study_reminder`. Push de estudo usa `type: study`. Preferências em `GET`/`PUT /api/v1/auth/notifications/preferences`.
+- Lembretes: planejados no tick (terça e quinta, 12:00 às 18:00, 50 escalas por execução); descartados se não saírem no mesmo dia, fora do silêncio.
+- Varredura diária apaga até 200 aparelhos sem uso há mais de 60 dias.
+- Sessão 6: nenhum índice composto novo; ligar TTL de `expires_at` também em `notification_planner`.
+- **Obrigatório na sessão 3 (Android):** a lista atual abre qualquer tipo desconhecido como escala, e estudo e cancelamento caem em "não encontrada" (o toque no push já cai no Início). APKs já instalados continuam assim. Tratar também página vazia com cursor (hoje mostra "Nenhuma notificação" sem carregar mais).
+- Limitações aceitas na revisão:
+  - editar o estudo antes do envio não altera o título nem a data do aviso já agendado;
+  - quem está em duas escalas recebe um lembrete; numa nova tentativa, o toque pode levar à outra escala;
+  - lembrete que falhou para uma escala não é replanejado naquele dia.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

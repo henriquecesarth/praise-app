@@ -95,3 +95,27 @@ export async function markAllAsRead(
     next(err);
   }
 }
+
+export async function getPreferences(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new AppError(401, 'Não autenticado.');
+    }
+    res.json(await notificationService.getPreferences(userId));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updatePreferences(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new AppError(401, 'Não autenticado.');
+    }
+    res.json(await notificationService.updatePreferences(userId, req.body));
+  } catch (err) {
+    next(err);
+  }
+}

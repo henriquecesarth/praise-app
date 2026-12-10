@@ -192,24 +192,25 @@ export class NotificationRepository {
   }
 
   /**
-   * Counts unread notifications for a user.
+   * Counts unread notifications of a user in the given ministries. Equality filters only, so the
+   * single-field indexes serve it.
    */
-  async getUnreadCount(userId: string): Promise<number> {
-    try {
-      const snap = await this.col
-        .where('user_id', '==', userId)
-        .where('read_at', '==', null)
-        .count()
-        .get();
-      return snap.data().count;
-    } catch {
-      // Fallback if count() aggregation or index fails
-      const snap = await this.col
-        .where('user_id', '==', userId)
-        .where('read_at', '==', null)
-        .get();
-      return snap.size;
-    }
+  async getUnreadCount(userId: string, ministryIds: string[]): Promise<number> {
+    const counts = await Promise.all(
+      ministryIds.map(async (ministryId) => {
+        const query = this.col
+          .where('user_id', '==', userId)
+          .where('read_at', '==', null)
+          .where('ministry_id', '==', ministryId);
+        try {
+          return (await query.count().get()).data().count;
+        } catch {
+          // Fallback if count() aggregation fails
+          return (await query.get()).size;
+        }
+      })
+    );
+    return counts.reduce((total, count) => total + count, 0);
   }
 
   /**

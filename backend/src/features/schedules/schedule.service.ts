@@ -97,8 +97,23 @@ export class ScheduleService {
     return updated;
   }
 
-  async deleteSchedule(scheduleId: string, ministryId: string): Promise<void> {
+  async deleteSchedule(scheduleId: string, ministryId: string, actorId?: string): Promise<void> {
+    let removed: ScheduleRecord | null = null;
+    try {
+      removed = await this.scheduleRepository.getScheduleById(scheduleId, ministryId);
+    } catch {
+      // If get fails, let deleteSchedule handle repository error
+    }
+
     await this.scheduleRepository.deleteSchedule(scheduleId, ministryId);
+
+    if (removed) {
+      try {
+        await this.notificationService.notifyScheduleCancelled(ministryId, removed, actorId);
+      } catch (err) {
+        console.warn('Falha não-bloqueante ao avisar o cancelamento da escala:', err);
+      }
+    }
   }
 
   async updateConfirmation(
@@ -112,8 +127,24 @@ export class ScheduleService {
     return this.scheduleRepository.updateParticipantConfirmation(scheduleId, ministryId, userId, userName, confirmed, isAdmin);
   }
 
-  async replacePrepEvents(scheduleId: string, ministryId: string, events: PrepEventInput[]): Promise<ScheduleRecord> {
-    return this.scheduleRepository.replacePrepEvents(scheduleId, ministryId, events);
+  async replacePrepEvents(
+    scheduleId: string,
+    ministryId: string,
+    events: PrepEventInput[],
+    actorId?: string
+  ): Promise<ScheduleRecord> {
+    const updated = await this.scheduleRepository.replacePrepEvents(scheduleId, ministryId, events);
+
+    // The merge stamps only what is new or different with this write's time.
+    const changed = (updated.prep_events ?? []).filter((event) => event.updated_at === updated.updated_at);
+    if (changed.length > 0) {
+      try {
+        await this.notificationService.notifyPrepEvents(ministryId, updated, changed, actorId);
+      } catch (err) {
+        console.warn('Falha não-bloqueante ao avisar a preparação da escala:', err);
+      }
+    }
+    return updated;
   }
 
   async answerPrepEvent(

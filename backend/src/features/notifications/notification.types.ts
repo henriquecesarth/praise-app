@@ -1,11 +1,16 @@
 import { z } from 'zod';
+import type { PushNotificationType } from '../push_notifications/push-notifications.types';
 import { AppError } from '../../middleware/error-handler';
 
 export type UserNotificationType =
   | 'schedule_assigned'
   | 'schedule_updated'
   | 'schedule_comment'
-  | 'announcement';
+  | 'announcement'
+  | 'schedule_cancelled'
+  | 'prep_event'
+  | 'study_published'
+  | 'study_reminder';
 
 export interface UserNotificationRecord {
   id: string;
@@ -22,17 +27,24 @@ export interface UserNotificationRecord {
 }
 
 /** Server-side delivery state of one list item; never part of the API response. */
-export type PushStatus = 'pending' | 'sending' | 'sent' | 'no_device' | 'failed';
+export type PushStatus = 'pending' | 'sending' | 'sent' | 'no_device' | 'failed' | 'muted';
 
 /** One event to tell several people about, with the same text. */
 export interface NotificationBatch {
   ministryId: string;
   type: UserNotificationType;
-  pushType: 'schedule' | 'schedule_comment' | 'announcement';
+  pushType: PushNotificationType;
   resourceId: string;
   title: string;
   body: string;
   recipients: Array<{ userId: string; dedupeKey: string }>;
+  /**
+   * Set instead of `recipients` when they are only known at send time: whoever the audience rule
+   * allows then, each deduplicated by `<prefix>_<userId>`.
+   */
+  dedupePrefix?: string;
+  /** Extra routing identifiers for the tap (a song, a video). */
+  data?: Record<string, string>;
   /** Who caused it: never told, even when grouped with someone else's edit. */
   actorId?: string;
   /** Local date and time before and after a change; either can make it urgent. */
@@ -48,6 +60,37 @@ export interface NotificationJobRecord extends NotificationBatch {
   created_at: string;
   expires_at: Date;
 }
+
+export const NOTIFICATION_CATEGORIES = [
+  'schedules',
+  'comments',
+  'announcements',
+  'preparation',
+  'studies',
+  'reminders',
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+export type NotificationPreferences = Record<NotificationCategory, boolean>;
+
+export const CATEGORY_OF: Record<UserNotificationType, NotificationCategory> = {
+  schedule_assigned: 'schedules',
+  schedule_updated: 'schedules',
+  schedule_cancelled: 'schedules',
+  schedule_comment: 'comments',
+  announcement: 'announcements',
+  prep_event: 'preparation',
+  study_published: 'studies',
+  study_reminder: 'reminders',
+};
+
+export const updatePreferencesBodySchema = z
+  .object(
+    Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, z.boolean().optional()])) as Record<
+      NotificationCategory,
+      z.ZodOptional<z.ZodBoolean>
+    >
+  )
+  .strict();
 
 export interface NotificationCursorData {
   id: string;

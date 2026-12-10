@@ -99,6 +99,18 @@ export class ScheduleRepository {
     return list;
   }
 
+  /** A ministry's schedules between two local dates, inclusive. */
+  async getSchedulesBetween(ministryId: string, from: string, to: string, limit = 50): Promise<ScheduleRecord[]> {
+    const snap = await this.schedulesCol
+      .where('ministry_id', '==', ministryId)
+      .where('date', '>=', from)
+      .where('date', '<=', to)
+      .orderBy('date', 'desc')
+      .limit(limit)
+      .get();
+    return snap.docs.map((doc) => ({ ...(doc.data() as ScheduleRecord), id: doc.id }));
+  }
+
   async getScheduleById(scheduleId: string, ministryId: string): Promise<ScheduleRecord> {
     const doc = await this.schedulesCol.doc(scheduleId).get();
     if (!doc.exists) {

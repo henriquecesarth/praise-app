@@ -31,6 +31,7 @@ describe('Account Deletion H13 & M03 Adversarial Regressions', () => {
       group_invites: new Map(),
       push_devices: new Map(),
       user_notifications: new Map(),
+      notification_preferences: new Map([[userId, { reminders: false }]]),
       ministry_members: new Map([
         [
           'mm-active-a',
@@ -260,6 +261,7 @@ describe('Account Deletion H13 & M03 Adversarial Regressions', () => {
 
     expect(stores.users.has(userId)).toBe(false);
     expect(customVocalStore.size).toBe(0);
+    expect(stores.notification_preferences.has(userId)).toBe(false);
   });
 
   it('H13: detachMemberships permanently purges all ministry_members (including soft-removed) with zero residual PII and decrements quota once for active member only', async () => {

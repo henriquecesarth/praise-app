@@ -49,7 +49,12 @@ export function isPushDeviceActive(
   return now.getTime() - lastSeenMs <= thresholdMs;
 }
 
-export type PushNotificationType = 'schedule' | 'schedule_comment' | 'announcement';
+export type PushNotificationType =
+  | 'schedule'
+  | 'schedule_comment'
+  | 'announcement'
+  | 'schedule_cancelled'
+  | 'study';
 
 export interface PushNotificationPayload {
   title: string;

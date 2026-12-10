@@ -167,6 +167,7 @@ export class AccountDeletionRepository {
   private readonly whatsappOnboardingSessionsCol = db.collection('whatsapp_onboarding_sessions');
   private readonly pushDevicesCol = db.collection('push_devices');
   private readonly userNotificationsCol = db.collection('user_notifications');
+  private readonly notificationPreferencesCol = db.collection('notification_preferences');
 
   private readonly subscriptionRepo = new SubscriptionRepository();
 
@@ -409,6 +410,9 @@ export class AccountDeletionRepository {
 
     // 8. user_notifications
     await deleteQueryDocsChunked(this.userNotificationsCol.where('user_id', '==', userId));
+
+    // 9. notification_preferences (one document, keyed by the user id)
+    await this.notificationPreferencesCol.doc(userId).delete();
   }
 
   async detachMemberships(userId: string, manifest?: DeletionManifest | null): Promise<void> {

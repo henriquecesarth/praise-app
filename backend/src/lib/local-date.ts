@@ -31,3 +31,9 @@ export function mondayOf(value: string): string {
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
   return date.toISOString().slice(0, 10);
 }
+
+/** Calendar arithmetic on YYYY-MM-DD, with no timezone involved. */
+export function addDays(value: string, days: number): string {
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}

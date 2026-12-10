@@ -61,7 +61,7 @@ export class ScheduleController extends BaseController {
     try {
       const ministryId = (req.params.groupId || req.params.ministryId) as string;
       const scheduleId = req.params.scheduleId as string;
-      await this.scheduleService.deleteSchedule(scheduleId, ministryId);
+      await this.scheduleService.deleteSchedule(scheduleId, ministryId, req.user?.id);
       this.handleNoContent(res);
     } catch (err) {
       this.handleError(err, res, next);
@@ -99,7 +99,7 @@ export class ScheduleController extends BaseController {
     try {
       const ministryId = (req.params.groupId || req.params.ministryId) as string;
       const scheduleId = req.params.scheduleId as string;
-      const schedule = await this.scheduleService.replacePrepEvents(scheduleId, ministryId, req.body.events);
+      const schedule = await this.scheduleService.replacePrepEvents(scheduleId, ministryId, req.body.events, req.user?.id);
       this.handleSuccess(res, schedule);
     } catch (err) {
       this.handleError(err, res, next);

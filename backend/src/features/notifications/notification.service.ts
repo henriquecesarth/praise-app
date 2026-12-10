@@ -5,8 +5,13 @@ import { ScheduleRecord, ScheduleCommentRecord } from '../../repositories/Schedu
 import { AnnouncementRecord } from '../../repositories/AnnouncementRepository';
 import { MinistryRepository } from '../../repositories/MinistryRepository';
 import { isHiddenFrom } from '../schedules/schedule-visibility';
+import type { PrepEventRecord } from '../schedules/prep-events';
+import type { DevotionalRecord } from '../../repositories/DevotionalRepository';
+import { NotificationPreferenceRepository } from '../../repositories/NotificationPreferenceRepository';
+import { addDays, nowInFortaleza } from '../../lib/local-date';
 import {
   UserNotificationRecord,
+  NotificationPreferences,
 } from './notification.types';
 
 export const MATERIAL_SCHEDULE_FIELDS = [
@@ -69,7 +74,8 @@ export class NotificationService {
   constructor(
     private readonly repo: NotificationRepository = new NotificationRepository(),
     private readonly delivery: NotificationDelivery = new NotificationDelivery(),
-    private readonly ministryRepo: MinistryRepository = new MinistryRepository()
+    private readonly ministryRepo: MinistryRepository = new MinistryRepository(),
+    private readonly preferences: NotificationPreferenceRepository = new NotificationPreferenceRepository()
   ) {}
 
   /** Who may be told about a schedule: everyone given, or only the admins when it is private. */
@@ -87,15 +93,41 @@ export class NotificationService {
     return sanitizeAuthorDisplayName(rawName);
   }
 
+  /** Ministries the person is in now, as member or owner. */
+  async activeMinistryIds(userId: string): Promise<string[]> {
+    const [memberships, owned] = await Promise.all([
+      db.collection('ministry_members').where('user_id', '==', userId).get(),
+      db.collection('ministries').where('owner_user_id', '==', userId).get(),
+    ]);
+    const ids = memberships.docs.filter((d) => d.data().status !== 'removed').map((d) => d.data().ministry_id);
+    return [...new Set<string>([...ids, ...owned.docs.map((d) => d.id)].filter(Boolean))];
+  }
+
   async listUserNotifications(
     userId: string,
     options: { limit: number; cursor?: string }
   ): Promise<{ items: UserNotificationRecord[]; nextCursor: string | null }> {
-    return this.repo.getNotificationsByUser(userId, options);
+    const current = new Set(await this.activeMinistryIds(userId));
+    let cursor = options.cursor;
+    // A page made only of hidden items would look like the end of the list, so read on a little.
+    for (let read = 1; ; read++) {
+      const page = await this.repo.getNotificationsByUser(userId, { ...options, cursor });
+      const items = page.items.filter((item) => current.has(item.ministry_id));
+      if (items.length > 0 || !page.nextCursor || read === 5) return { items, nextCursor: page.nextCursor };
+      cursor = page.nextCursor;
+    }
   }
 
   async getUnreadCount(userId: string): Promise<number> {
-    return this.repo.getUnreadCount(userId);
+    return this.repo.getUnreadCount(userId, await this.activeMinistryIds(userId));
+  }
+
+  getPreferences(userId: string): Promise<NotificationPreferences> {
+    return this.preferences.get(userId);
+  }
+
+  updatePreferences(userId: string, changes: Partial<NotificationPreferences>): Promise<NotificationPreferences> {
+    return this.preferences.update(userId, changes);
   }
 
   async markAsRead(notificationId: string, userId: string): Promise<UserNotificationRecord> {
@@ -379,5 +411,75 @@ export class NotificationService {
         dedupeKey: `announcement_${announcement.id}_${userId}`,
       })),
     });
+  }
+
+  /** A schedule that was still to happen and was deleted. Who was on it must be decided now. */
+  async notifyScheduleCancelled(ministryId: string, schedule: ScheduleRecord, actorId?: string): Promise<void> {
+    if (schedule.date < nowInFortaleza().date) return;
+    const participants = await this.resolveParticipantUserIds(ministryId, schedule.participants || []);
+    const userIds = await this.scheduleRecipients(ministryId, schedule, participants);
+
+    await this.delivery.dispatch({
+      ministryId,
+      type: 'schedule_cancelled',
+      pushType: 'schedule_cancelled',
+      resourceId: schedule.id,
+      title: `Escala cancelada: ${schedule.title}`,
+      body: `A escala de ${formatDateBr(schedule.date)} foi cancelada.`,
+      actorId,
+      moments: [{ date: schedule.date, time: schedule.time }],
+      recipients: userIds
+        .filter((userId) => userId !== actorId)
+        .map((userId) => ({ userId, dedupeKey: `sched_cancel_${schedule.id}_${userId}` })),
+    });
+  }
+
+  /** Preparation events created or changed; who confirmed the schedule is read at send time. */
+  async notifyPrepEvents(
+    ministryId: string,
+    schedule: ScheduleRecord,
+    changed: PrepEventRecord[],
+    actorId?: string
+  ): Promise<void> {
+    const today = nowInFortaleza().date;
+    const upcoming = changed.filter((event) => event.date >= today);
+    if (upcoming.length === 0) return;
+
+    await this.delivery.dispatch(
+      {
+        ministryId,
+        type: 'prep_event',
+        pushType: 'schedule',
+        resourceId: schedule.id,
+        title: `Preparação: ${schedule.title}`,
+        body: `Há novidades na preparação de "${schedule.title}". Veja data, horário e local.`,
+        actorId,
+        recipients: [],
+        dedupePrefix: `prep_${schedule.id}_${schedule.updated_at}`,
+        moments: upcoming.map((event) => ({ date: event.date, time: event.time })),
+      },
+      { coalesceKey: `prep_${schedule.id}` }
+    );
+  }
+
+  /** A study of the current week goes out now; of a future week, on its Monday morning. */
+  async notifyStudyPublished(study: DevotionalRecord): Promise<void> {
+    if (addDays(study.week_start, 6) < nowInFortaleza().date) return;
+
+    await this.delivery.dispatch(
+      {
+        ministryId: study.ministry_id,
+        type: 'study_published',
+        pushType: 'study',
+        resourceId: study.id,
+        title: 'Novo estudo da semana',
+        body: study.title,
+        actorId: study.created_by,
+        recipients: [],
+        dedupePrefix: `study_${study.id}`,
+      },
+      // 08:00 in Fortaleza, which has no daylight saving time.
+      { notBefore: new Date(`${study.week_start}T08:00:00-03:00`) }
+    );
   }
 }

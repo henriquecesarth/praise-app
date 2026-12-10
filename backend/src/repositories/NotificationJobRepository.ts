@@ -5,7 +5,7 @@ import type { NotificationBatch, NotificationJobRecord } from '../features/notif
 const MAX_COALESCE_MS = 30 * 60_000;
 const JOB_TTL_MS = 7 * 24 * 60 * 60_000;
 
-const toDoc = ({ ministryId, type, pushType, resourceId, title, body, actorId }: NotificationBatch) => ({
+const toDoc = ({ ministryId, type, pushType, resourceId, title, body, actorId, dedupePrefix, data }: NotificationBatch) => ({
   ministry_id: ministryId,
   type,
   push_type: pushType,
@@ -13,6 +13,8 @@ const toDoc = ({ ministryId, type, pushType, resourceId, title, body, actorId }:
   title,
   body,
   actor_id: actorId ?? null,
+  dedupe_prefix: dedupePrefix ?? null,
+  data: data ?? {},
 });
 
 const toRecord = (data: any): NotificationJobRecord => ({
@@ -24,6 +26,8 @@ const toRecord = (data: any): NotificationJobRecord => ({
   title: data.title,
   body: data.body,
   actorId: data.actor_id ?? undefined,
+  dedupePrefix: data.dedupe_prefix ?? undefined,
+  data: data.data ?? {},
   moments: data.moments ?? [],
   recipients: data.recipients.map((r: any) => ({ userId: r.user_id, dedupeKey: r.dedupe_key })),
   status: data.status,
@@ -57,7 +61,8 @@ export class NotificationJobRepository {
       if (current && !options.coalesce) return;
 
       const open = current?.status === 'pending' ? current : null;
-      const createdAt = open?.created_at ?? nowIso;
+      // For a notice scheduled ahead this is when it becomes due, so waiting does not make it stale.
+      const createdAt = open?.created_at ?? new Date(options.now.getTime() + (options.coalesce ? 0 : options.delayMs)).toISOString();
       const recipients = new Map((open?.recipients ?? []).map((r) => [r.userId, r]));
       if (batch.actorId) recipients.delete(batch.actorId);
       for (const recipient of batch.recipients) recipients.set(recipient.userId, recipient);
@@ -77,7 +82,7 @@ export class NotificationJobRepository {
         attempts: 0,
         version: (current?.version ?? 0) + 1,
         created_at: createdAt,
-        expires_at: new Date(options.now.getTime() + JOB_TTL_MS),
+        expires_at: new Date(options.now.getTime() + options.delayMs + JOB_TTL_MS),
       });
     });
   }

@@ -1,11 +1,13 @@
 import { createHash } from 'crypto';
 import { config } from '../../config/unifiedConfig';
+import { nowInFortaleza } from '../../lib/local-date';
 import { NotificationJobRepository } from '../../repositories/NotificationJobRepository';
+import { NotificationPreferenceRepository } from '../../repositories/NotificationPreferenceRepository';
 import { NotificationRepository } from '../../repositories/NotificationRepository';
 import { PushNotificationService, PushOutcome } from '../push_notifications/push-notification.service';
 import { Audience, resolveAudience } from './notification-audience';
 import { isImminent, isUrgent, quietEnd } from './quiet-hours';
-import type { NotificationBatch, NotificationJobRecord, PushStatus } from './notification.types';
+import { CATEGORY_OF, NotificationBatch, NotificationJobRecord, PushStatus } from './notification.types';
 
 const LEASE_MS = 60_000;
 const COALESCE_MS = 5 * 60_000;
@@ -13,6 +15,14 @@ const STALE_MS = 24 * 60 * 60_000;
 const MAX_ATTEMPTS = 5;
 const TICK_LIMIT = 20;
 const TICK_BUDGET_MS = 40_000;
+
+export interface DispatchOptions {
+  /** Edits with the same key inside a few minutes become one notice. */
+  coalesceKey?: string;
+  /** Job identity, when the dedupe keys of two different jobs can coincide. */
+  key?: string;
+  notBefore?: Date;
+}
 
 export type JobResult = 'sent' | 'deferred' | 'retry' | 'failed' | 'skipped';
 
@@ -26,7 +36,8 @@ export class NotificationDelivery {
     private readonly inbox: NotificationRepository = new NotificationRepository(),
     private readonly push: PushNotificationService = new PushNotificationService(),
     private readonly audienceOf: (job: NotificationJobRecord) => Promise<Audience> = resolveAudience,
-    private readonly options: { schedulerEnabled?: boolean; now?: () => Date } = {}
+    private readonly options: { schedulerEnabled?: boolean; now?: () => Date } = {},
+    private readonly preferences: NotificationPreferenceRepository = new NotificationPreferenceRepository()
   ) {}
 
   private now(): Date {
@@ -39,26 +50,34 @@ export class NotificationDelivery {
   }
 
   /**
-   * Queues one event and, unless it is waiting to be grouped with later edits, sends it now.
+   * Queues one event and, unless it has to wait, sends it now.
    * Never throws: a notification must not fail the change that caused it.
    */
-  async dispatch(batch: NotificationBatch, options: { coalesceKey?: string } = {}): Promise<void> {
-    if (batch.recipients.length === 0) return;
+  async dispatch(batch: NotificationBatch, options: DispatchOptions = {}): Promise<void> {
     try {
-      const imminent = (batch.moments ?? []).some((m) => isImminent(this.now(), m.date, m.time));
-      const coalesce = !!options.coalesceKey && this.schedulerEnabled && !imminent;
-      const identity = coalesce
-        ? `coalesce:${options.coalesceKey}`
-        : batch.recipients.map((r) => r.dedupeKey).sort().join('|');
-      const id = `job_${createHash('sha256').update(identity, 'utf8').digest('hex')}`;
-
-      await this.jobs.enqueue(id, batch, { now: this.now(), delayMs: coalesce ? COALESCE_MS : 0, coalesce });
-      if (!coalesce) await this.process(id);
+      const id = await this.enqueue(batch, options);
+      if (id) await this.process(id);
     } catch (err) {
       console.warn('Falha não-bloqueante ao enfileirar notificação:', err);
     }
   }
 
+  /** Stores the job and returns its id when it is due right away. */
+  async enqueue(batch: NotificationBatch, options: DispatchOptions = {}): Promise<string | null> {
+    if (batch.recipients.length === 0 && !batch.dedupePrefix) return null;
+    const now = this.now();
+    const imminent = (batch.moments ?? []).some((m) => isImminent(now, m.date, m.time));
+    const coalesce = !!options.coalesceKey && this.schedulerEnabled && !imminent;
+    const wait = this.schedulerEnabled && options.notBefore ? options.notBefore.getTime() - now.getTime() : 0;
+    const identity = coalesce
+      ? `coalesce:${options.coalesceKey}`
+      : (options.key ?? batch.dedupePrefix ?? batch.recipients.map((r) => r.dedupeKey).sort().join('|'));
+    const id = `job_${createHash('sha256').update(identity, 'utf8').digest('hex')}`;
+    const delayMs = coalesce ? COALESCE_MS : Math.max(0, wait);
+
+    await this.jobs.enqueue(id, batch, { now, delayMs, coalesce });
+    return delayMs > 0 ? null : id;
+  }
   async process(id: string): Promise<JobResult> {
     const now = this.now();
     const job = await this.jobs.claim(id, now, LEASE_MS);
@@ -78,10 +97,27 @@ export class NotificationDelivery {
   }
 
   private async send(job: NotificationJobRecord, now: Date): Promise<JobResult> {
+    // A reminder that missed its time is worth nothing at night or on another day.
+    const missed =
+      job.type === 'study_reminder' &&
+      this.schedulerEnabled &&
+      (!!quietEnd(now) || nowInFortaleza(now).date !== nowInFortaleza(new Date(job.created_at)).date);
+    if (missed) {
+      await this.jobs.settle(job, { status: 'done' });
+      return 'skipped';
+    }
+
     const { allowed, event } = await this.audienceOf(job);
 
     // The in-app list is the record of truth: it is written even when the push has to wait.
-    const userIds = job.recipients.filter((r) => allowed.has(r.userId));
+    const intended = job.dedupePrefix
+      ? [...allowed].map((userId) => ({ userId, dedupeKey: `${job.dedupePrefix}_${userId}` }))
+      : job.recipients.filter((r) => allowed.has(r.userId));
+    const eligible = intended.filter((r) => !job.dedupePrefix || r.userId !== job.actorId);
+    const prefs = await this.preferences.getMany(eligible.map((r) => r.userId));
+    const wants = (userId: string) => prefs.get(userId)?.[CATEGORY_OF[job.type]] !== false;
+    // Turning a category off stops the push, not the list. A reminder switched off is not even listed.
+    const userIds = job.type === 'study_reminder' ? eligible.filter((r) => wants(r.userId)) : eligible;
     const ids = await this.inbox.createMany(
       userIds.map((r) => ({
         user_id: r.userId,
@@ -90,7 +126,7 @@ export class NotificationDelivery {
         resource_id: job.resourceId,
         title: job.title,
         body: job.body,
-        data: { type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId },
+        data: { ...job.data, type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId },
         dedupe_key: r.dedupeKey,
       }))
     );
@@ -110,9 +146,13 @@ export class NotificationDelivery {
     }
 
     const claimed = new Set(await this.inbox.claimPush(ids));
-    const targets = userIds
+    const mine = userIds
       .map((r, i) => ({ userId: r.userId, notificationId: ids[i] }))
       .filter((target) => claimed.has(target.notificationId));
+    const targets = mine.filter((target) => wants(target.userId));
+    const muted = mine
+      .filter((target) => !wants(target.userId))
+      .map((target): [string, PushStatus] => [target.notificationId, 'muted']);
 
     let outcomes: Map<string, PushOutcome>;
     try {
@@ -124,13 +164,14 @@ export class NotificationDelivery {
           payload: {
             title: job.title,
             body: job.body,
-            data: { type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId, notificationId },
+            data: { ...job.data, type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId, notificationId },
           },
         }))
       );
     } catch (err) {
       // `sendBatch` handles provider errors itself, so it only throws before anything was sent.
-      await this.inbox.setPushStatus(new Map(targets.map((t) => [t.notificationId, 'pending' as const])));
+      const released = targets.map((t): [string, PushStatus] => [t.notificationId, 'pending']);
+      await this.inbox.setPushStatus(new Map([...released, ...muted]));
       throw err;
     }
 
@@ -141,7 +182,7 @@ export class NotificationDelivery {
         return [notificationId, outcome === 'retry' ? (retry ? 'pending' : 'failed') : outcome];
       })
     );
-    await this.inbox.setPushStatus(statuses);
+    await this.inbox.setPushStatus(new Map([...statuses, ...muted]));
 
     if ([...statuses.values()].includes('pending')) {
       await this.jobs.settle(job, { send_at: new Date(now.getTime() + backoffMs(job.attempts)).toISOString() });

@@ -38,6 +38,7 @@ function fakeFirestore() {
   });
   let queue: Promise<unknown> = Promise.resolve();
   vi.spyOn(db, 'collection').mockImplementation((name: string): any => query(name));
+  vi.spyOn(db, 'getAll').mockImplementation((async (...refs: any[]) => refs.map(snapOf)) as any);
   vi.spyOn(db, 'batch').mockImplementation((): any => ({ update: merge, commit: async () => {} }));
   vi.spyOn(db, 'runTransaction').mockImplementation((fn: any) => {
     const run = queue.then(() =>
@@ -162,6 +163,18 @@ describe('NotificationDelivery', () => {
     expect(await delivery.runDue()).toMatchObject({ sent: 0 });
 
     now = new Date(MORNING);
+    expect(await delivery.runDue()).toMatchObject({ sent: 1 });
+    expect(pushed()).toEqual(['u1', 'u2']);
+  });
+
+  it('aviso marcado para dias depois ainda é enviado e não expira antes', async () => {
+    const notBefore = new Date('2099-12-21T11:00:00.000Z');
+
+    await delivery.dispatch(batch(), { notBefore });
+    expect(push.sendBatch).not.toHaveBeenCalled();
+    expect(job().expires_at.getTime()).toBeGreaterThan(notBefore.getTime());
+
+    now = notBefore;
     expect(await delivery.runDue()).toMatchObject({ sent: 1 });
     expect(pushed()).toEqual(['u1', 'u2']);
   });
