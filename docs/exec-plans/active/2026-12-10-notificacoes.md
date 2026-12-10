@@ -1,0 +1,113 @@
+# Notificações: levantamento e plano
+
+Status: **aprovado em 2026-12-10** (decisões na seção 4). Antes da sessão 1: correção da escala privada. Levantamento em 2026-12-10 sobre `d3ff722`, por leitura de código; nenhum teste ou envio real executado.
+
+## 1. O que já existe
+
+| Item | Situação |
+| --- | --- |
+| Lista in-app (backend) | `user_notifications`, ID determinístico por `dedupe_key`, paginação por cursor, contagem e marcar como lida; índices no arquivo |
+| Tokens | `push_devices` (ID = SHA-256 do token), plataformas `android`/`ios`/`web`, 409 se o token é de outro usuário, ignorados após 60 dias sem uso, apagados na exclusão de conta |
+| Envio | `sendEachForMulticast` em blocos de 500, um usuário por vez, dentro do request HTTP |
+| Gatilhos | escala criada; escalado novo; data/hora/título/duração alterados; comentário; comunicado |
+| Android | FCM, canal local, registro e rotação de token, central de notificações, roteador com troca segura de ministério (escala, comentário, comunicado) |
+| Web/PWA | Nada: sem lista, sem Web Push, sem dependência `firebase`. Há service worker gerado por `vite-plugin-pwa` (`generateSW`) |
+| Agendamento | Nenhum `crons` em `backend/vercel.json`. Há padrão de rota interna autenticada por `CRON_SECRET` (limpeza do WhatsApp) |
+| Fuso | `nowInFortaleza`, `mondayOf` em `backend/src/lib/local-date.ts` |
+| WhatsApp | Desacoplado: nenhum gatilho de escala ou notificação o chama |
+| FCM em staging | CI injeta o `google-services.json` do flavor. Entrega real de push: **Unknown / Not yet verified** |
+
+Não existem: aviso de evento de preparação, de estudo, de cancelamento de escala, lembretes, preferências, horário silencioso, nova tentativa de envio.
+
+### Defeitos encontrados no que existe
+
+1. `messaging/invalid-argument` apaga o token; esse código também sai por payload inválido, o que apagaria tokens válidos.
+2. Falha de push nunca é reenviada: a notificação já gravada bloqueia nova tentativa.
+3. Escala marcada "Privado (apenas para admins)" notifica os escalados. O backend não usa `isVisible` em nenhuma leitura (fora deste escopo; avaliar à parte).
+4. Manifesto Android sem canal FCM padrão: push com o app em segundo plano não usa o canal do LouvAIO.
+5. Envio sequencial no request (membros relidos, uma transação e uma consulta por destinatário).
+6. `markAllAsRead` usa um lote sem limite (falha acima de 500); `user_notifications` cresce sem retenção.
+
+## 2. Proposta
+
+### Canais
+Lista in-app é o registro de verdade, sempre gravada. Push Android e Web Push são entregas dela. Quem não tem token ou permissão vê tudo na lista. Membros manuais (sem conta) ficam de fora. WhatsApp fora do escopo.
+
+Web Push: FCM para Web (reaproveita `push_devices`, envio e limpeza). Módulo próprio na web (não componente) para obter o token; service worker trata `push`/`notificationclick` via `workbox.importScripts`, mensagem só de dados. Adiciona a dependência `firebase` na web. Permissão só por clique; no iPhone só com o PWA instalado.
+
+### Gatilhos
+
+| Gatilho | Destinatários | Quando |
+| --- | --- | --- |
+| Escala criada / escalado novo | escalados | imediato |
+| Data, hora ou título alterados | escalados | agrupado (5 min) |
+| Escala cancelada (acréscimo sugerido) | escalados | imediato |
+| Preparação criada ou editada | confirmados da escala (`confirmed === true`) | agrupado (5 min) |
+| Estudo publicado | confirmados de escalas na semana do estudo | na publicação; se a semana é futura, na segunda 08:00. Edição não reavisa |
+| Lembrete de estudo | idem | terça e quinta, 12:00; no máximo um por pessoa por dia |
+
+O autor da ação nunca é avisado. Escala privada não notifica. Destinatários são calculados **no envio**, não na criação do job.
+
+Lembrete: o toque abre a escala no LouvAIO (ou a música, se houver só uma). YouTube (`youtube_url`) é botão no item e na tela da música, restrito a `youtube.com`/`youtu.be`.
+
+### Fila, agendamento e idempotência
+- `notification_jobs`: ID determinístico (tipo + recurso + ocorrência), `send_at`, `status`, `attempts`, lease transacional. Edições dentro da janela atualizam o mesmo job (adiamento com teto).
+- `GET /api/v1/internal/notifications/tick` com `CRON_SECRET`: lê `status == pending && send_at <= agora`, com limite e orçamento de 45 s. Imediatos tentam envio no próprio request e o tick recolhe o que sobrar.
+- Estado do push por destinatário no item da lista. FCM não tem chave de idempotência: resultado ambíguo (queda no meio) não é reenviado; só erro explicitamente repetível. `tag`/`collapseKey` por recurso para substituir duplicata no aparelho.
+- Planejador de lembretes no mesmo tick: escalas com `date` nos próximos 7 dias, paginado.
+
+**Agendador.** Vercel Cron só roda em Production, é "best effort", sem nova tentativa, pode duplicar; no plano Hobby é uma vez por dia. O staging é Preview, então não roda lá. Plano Vercel da conta: **Unknown / Not yet verified**.
+Recomendação: Google Cloud Scheduler a cada 10 min, um job por ambiente (3 grátis por conta de faturamento; US$ 0,10/mês por job extra). Exige faturamento ativo no projeto Google (**não verificado**) e é infraestrutura nova.
+Alternativa: Vercel Cron (Pro) só em produção, com disparo manual no staging. GitHub Actions agendado: descartado (atrasa e só roda no branch padrão).
+
+### Horário silencioso (America/Fortaleza)
+21:00 às 08:00. A lista é gravada na hora; o push é adiado para 08:00. Exceção: mudança ou cancelamento de algo que acontece antes das 12:00 do dia seguinte sai na hora. Fixo na primeira versão.
+
+### Preferências
+`notification_preferences/{userId}`, por usuário: escalas, comentários, comunicados, preparação, estudos, lembretes (todas ligadas). Desligar corta o push; a lista continua, exceto lembrete desligado, que não é criado. `GET`/`PUT` com usuário vindo da sessão; entra na exclusão de conta. Sem restrição por plano.
+
+### Deep link
+
+| Tipo | Android | Web |
+| --- | --- | --- |
+| escala, comentário, preparação | detalhe da escala | `/escalas/:id` |
+| estudo | tela de Estudos no item | `/preparacao` |
+| lembrete | escala ou música | `/escalas/:id` ou `/repertorio/:id?version&fromSchedule` |
+| comunicado | Início | `/` |
+
+Payload leva só tipo, `ministryId`, `resourceId`, `notificationId`. Na web o link precisa levar o ministério e trocar o contexto só se o usuário pertencer a ele. Android antigo cai no Início em tipo novo.
+
+### RBAC e isolamento
+Destinatários saem de `ministry_members` ativos do ministério do recurso; nenhum ID de destinatário vem do cliente. Texto sem corpo de estudo ou comentário, e-mail ou telefone. A lista passa a ocultar (sem apagar) itens de ministério do qual o usuário saiu. Abrir o link passa pela autorização normal da API.
+
+### Custos e robustez
+- Membros lidos uma vez por job; preferências por `getAll`; tokens por `user_id in` (até 30 por consulta); multicast de até 500.
+- Tick com limite de jobs; fila vazia custa 1 leitura (144 por dia a cada 10 min).
+- Remover só `registration-token-not-registered` e `invalid-registration-token`; varredura diária limitada de tokens parados há mais de 60 dias.
+- 429, 503 e erro interno: reagendar o job (sem `sleep` na função) respeitando `Retry-After`, senão 60 s, exponencial com variação, até 5 tentativas; lembrete vencido é descartado.
+- Retenção de 90 dias por campo `expires_at` + política TTL do Firestore (ação externa).
+- Índice novo: `notification_jobs (status, send_at)`.
+
+## 3. Sessões
+
+Cada uma com testes direcionados e `feature-reviewer` antes do commit.
+
+1. **Fundação (backend):** corrigir defeitos 1, 2, 5, 6 e o aviso de escala privada; fila, tick, lease, envio em lote, backoff, horário silencioso. Gatilhos atuais migrados sem mudar o contrato HTTP.
+2. **Gatilhos e preferências (backend):** preparação, estudo, cancelamento, lembretes, preferências, exclusão de conta.
+3. **Android:** tipos e destinos novos, tela de preferências, canal FCM padrão, convite de permissão.
+4. **Web, lista in-app:** sino com contagem, lista, preferências, deep link com ministério.
+5. **Web Push:** token, service worker, permissão, desregistro no logout.
+6. **Staging:** índices, deploy, agendador, TTL e teste em aparelho e navegador reais. Cada ação externa pede autorização própria.
+
+## 4. Decisões (2026-12-10)
+
+1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**
+2. Escala sem exigência de confirmação (`requireConfirmation: false`): para estudo e lembretes, contam todos os escalados que não recusaram. Preparação: só quem confirmou.
+3. Padrão: silêncio das 21:00 às 08:00; lembretes terça e quinta às 12:00.
+4. Web Push via FCM; dependência `firebase` na web autorizada.
+
+## Fontes externas
+- https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs
+- https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing
+- https://cloud.google.com/scheduler/pricing
+- https://firebase.google.com/docs/cloud-messaging/scale-fcm
