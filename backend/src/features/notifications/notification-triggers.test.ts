@@ -244,6 +244,8 @@ describe('study reminder planner', () => {
   it('identificador que não é de documento não vira consulta nem vai no push', async () => {
     stubCollections({
       ...content,
+      // The stored song exists: only the shape check keeps it from being looked up.
+      songs: { ...content.songs, __x__: { ministry_id: 'min-1' } },
       schedules: {
         a: schedule({ songs: [{ id: '__x__' }] }),
         b: schedule({ songs: [{ id: 'song-1', versionId: 'https://evil.test' }] }),
@@ -333,7 +335,49 @@ describe('preferences and the in-app list', () => {
     expect(result.statuses).toContainEqual(['k-off', 'muted']);
   });
 
-  it('lembrete que passou do dia é descartado sem entrar na lista', async () => {
+  it('o estado "muted" só é gravado depois do envio, inclusive quando o envio falha', async () => {
+    const order: string[] = [];
+    const written: Array<[string, string]> = [];
+    const inbox = {
+      createMany: vi.fn(async (items: any[]) => items.map((i) => i.dedupe_key)),
+      claimPush: vi.fn(async (ids: string[]) => ids),
+      setPushStatus: vi.fn(async (statuses: Map<string, string>) => {
+        order.push('status');
+        written.push(...statuses);
+      }),
+    };
+    const push = {
+      sendBatch: vi.fn(async () => {
+        order.push('send');
+        throw new Error('x');
+      }),
+    };
+    const job = {
+      id: 'j',
+      type: 'announcement',
+      recipients: [{ userId: 'on', dedupeKey: 'k-on' }, { userId: 'off', dedupeKey: 'k-off' }],
+      attempts: 1,
+      created_at: THURSDAY_NOON.toISOString(),
+    };
+    const delivery = new NotificationDelivery(
+      { claim: vi.fn().mockResolvedValue(job), settle: vi.fn() } as any,
+      inbox as any,
+      push as any,
+      async () => ({ allowed: new Set(['on', 'off']) }),
+      { now: () => THURSDAY_NOON, schedulerEnabled: true },
+      { getMany: async () => new Map([['off', { announcements: false }]]) } as any
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await delivery.process('j')).toBe('retry');
+    expect(order).toEqual(['send', 'status']);
+    expect(written).toEqual([['k-on', 'pending'], ['k-off', 'muted']]);
+  });
+
+  it.each([
+    ['no mesmo dia, já no silêncio', '2099-12-11T01:00:00.000Z'],
+    ['em outro dia', '2099-12-11T12:00:00.000Z'],
+  ])('lembrete atrasado %s é descartado sem entrar na lista', async (_, when) => {
     const settle = vi.fn();
     const inbox = { createMany: vi.fn() };
     const job = { id: 'j', type: 'study_reminder', created_at: THURSDAY_NOON.toISOString(), attempts: 1 };
@@ -342,7 +386,7 @@ describe('preferences and the in-app list', () => {
       inbox as any,
       {} as any,
       vi.fn(),
-      { now: () => new Date('2099-12-11T12:00:00.000Z'), schedulerEnabled: true },
+      { now: () => new Date(when), schedulerEnabled: true },
       {} as any
     );
 

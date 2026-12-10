@@ -4,11 +4,23 @@ enum UserNotificationType {
   scheduleUpdated,
   scheduleComment,
   announcement,
+  scheduleCancelled,
+  prepEvent,
+  studyPublished,
+  studyReminder,
   unknown;
 
   static UserNotificationType fromString(String? val) {
     if (val == null) return UserNotificationType.unknown;
     switch (val.toLowerCase().trim()) {
+      case 'schedule_cancelled':
+        return UserNotificationType.scheduleCancelled;
+      case 'prep_event':
+        return UserNotificationType.prepEvent;
+      case 'study_published':
+        return UserNotificationType.studyPublished;
+      case 'study_reminder':
+        return UserNotificationType.studyReminder;
       case 'schedule_assigned':
         return UserNotificationType.scheduleAssigned;
       case 'schedule_updated':
@@ -32,6 +44,14 @@ enum UserNotificationType {
         return 'schedule_comment';
       case UserNotificationType.announcement:
         return 'announcement';
+      case UserNotificationType.scheduleCancelled:
+        return 'schedule_cancelled';
+      case UserNotificationType.prepEvent:
+        return 'prep_event';
+      case UserNotificationType.studyPublished:
+        return 'study_published';
+      case UserNotificationType.studyReminder:
+        return 'study_reminder';
       case UserNotificationType.unknown:
         return 'unknown';
     }
@@ -65,6 +85,15 @@ class UserNotification {
   });
 
   bool get isRead => readAt != null;
+
+  /// The song's video, only when it really is an https YouTube address.
+  Uri? get videoUrl {
+    final uri = Uri.tryParse(data['videoUrl']?.toString() ?? '');
+    const hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'};
+    return uri != null && uri.scheme == 'https' && hosts.contains(uri.host)
+        ? uri
+        : null;
+  }
 
   factory UserNotification.fromMap(Map<String, dynamic> map) {
     return UserNotification(

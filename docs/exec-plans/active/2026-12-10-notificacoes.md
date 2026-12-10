@@ -123,6 +123,13 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
   - quem está em duas escalas recebe um lembrete; numa nova tentativa, o toque pode levar à outra escala;
   - lembrete que falhou para uma escala não é replanejado naquele dia.
 
+### Sessão 3 (Android, local)
+- Tipos e destinos novos; música única abre direto; botão do YouTube no item; preferências pelo ícone na lista; canal FCM padrão; convite de permissão na lista (só quando o aparelho bloqueia).
+- Estudo abre a tela de Estudos (o da semana em destaque), não o item: um aviso antigo mostra o estudo atual, com o dele no histórico.
+- Corrigido junto (defeito anterior): o toque feito antes de a sessão e o ministério estarem prontos se perdia.
+- **Antes da sessão 6:** a tela de preferências mostra erro enquanto a API não for publicada.
+- Ficam para o teste em aparelho (sessão 6): abertura com app fechado; toque num aviso local depois de o app ser encerrado (anterior, não tratado); o aviso de permissão só some ao reabrir a lista; o toque guardado não expira enquanto o app estiver aberto.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

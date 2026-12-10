@@ -19,6 +19,8 @@ import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import 'package:louvaio_mobile/features/push_notifications/data/push_device_repository.dart';
 import 'package:louvaio_mobile/features/push_notifications/domain/push_notification_payload.dart';
+import 'package:louvaio_mobile/features/studies/data/study_repository.dart';
+import 'package:louvaio_mobile/features/studies/presentation/views/studies_screen.dart';
 import 'package:louvaio_mobile/features/push_notifications/services/push_notification_service.dart';
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repository.dart';
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repertoire_link_repository.dart';
@@ -106,6 +108,27 @@ class _EmptyMinistryNotifier extends _MinistryNotifier {
   Future<void> bootstrap({String? userId}) async {
     state = const MinistryContextState(status: MinistryBootstrapStatus.empty);
   }
+}
+
+class _ChoosingMinistryNotifier extends _MinistryNotifier {
+  @override
+  Future<void> bootstrap({String? userId}) async {
+    state = const MinistryContextState(
+      status: MinistryBootstrapStatus.needsSelection,
+      availableMinistries: [_ministry],
+    );
+  }
+
+  void choose() => state = const MinistryContextState(
+        status: MinistryBootstrapStatus.ready,
+        selectedMinistry: _ministry,
+        availableMinistries: [_ministry],
+      );
+}
+
+class _StudyRepository implements StudyRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const _user = AuthUser(
@@ -386,6 +409,59 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'a notification tapped before login survives choosing the ministry',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final auth = _AuthNotifier();
+      final ministry = _ChoosingMinistryNotifier();
+      final container = ProviderContainer(
+        overrides: [
+          preferencesStorageProvider.overrideWithValue(
+            SharedPreferencesStorage(preferences),
+          ),
+          authNotifierProvider.overrideWith((ref) => auth),
+          ministryContextNotifierProvider.overrideWith((ref) => ministry),
+          shareIntentServiceProvider.overrideWithValue(_ShareService()),
+          dashboardRepositoryProvider.overrideWithValue(_DashboardRepository()),
+          studyRepositoryProvider.overrideWithValue(_StudyRepository()),
+          pushNotificationServiceProvider.overrideWithValue(_PushService()),
+        ],
+      );
+      Future<void> frames() async {
+        for (var frame = 0; frame < 12; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      container.read(routerProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const LouvAioApp(),
+        ),
+      );
+      await frames();
+      await container.read(notificationRouterProvider).handlePayload(
+        PushNotificationPayload.fromMap(
+          {'type': 'study', 'ministryId': 'min-keep', 'resourceId': 'd1'},
+        ),
+      );
+      auth.authenticate(_user);
+      await frames();
+      expect(ministry.state.needsSelection, isTrue);
+      expect(find.byType(StudiesScreen), findsNothing);
+
+      ministry.choose();
+      await frames();
+
+      expect(find.byType(StudiesScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+    },
+  );
 
   for (final initiallyAuthenticated in [false, true]) {
     testWidgets(

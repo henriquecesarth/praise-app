@@ -144,6 +144,20 @@ class PushNotificationService {
     }
   }
 
+  /// Whether the device currently allows notifications, without prompting.
+  /// Null when it cannot be known.
+  Future<bool?> hasPermission() async {
+    try {
+      final settings = await _messaging?.getNotificationSettings();
+      if (settings == null) return null;
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (e) {
+      _logger.warning('Failed to read notification permission: $e');
+      return null;
+    }
+  }
+
   /// Requests notification permission on Android 13+ / iOS.
   /// On Android <= 12 (API <= 32), runtime POST_NOTIFICATIONS prompt is not required.
   Future<bool> requestPermission() async {

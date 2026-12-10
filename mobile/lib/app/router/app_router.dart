@@ -271,7 +271,6 @@ class _RouterRefreshNotifier extends ChangeNotifier {
           preservePendingShareIntent: isInitialUnauthenticated,
         );
         _hasAuthenticatedSession = false;
-        ref.read(notificationRouterProvider).clearPendingPayload();
       }
       notifyListeners();
     });
@@ -287,10 +286,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
               .read(pushNotificationNotifierProvider.notifier)
               .initializeAndSync();
         } catch (_) {}
-        try {
-          // Dispatch any pending notification intent
-          ref.read(notificationRouterProvider).dispatchPendingIfReady();
-        } catch (_) {}
+        _dispatchPendingNotificationAfterNavigationReady(ref, _rootNavKey);
       }
       if (next.isReady || next.isEmpty) {
         _dispatchPendingShareAfterNavigationReady(ref, _rootNavKey);
@@ -323,6 +319,21 @@ class _RouterRefreshNotifier extends ChangeNotifier {
       });
     }
   }
+}
+
+/// Waits for the frame, so a redirect away from the ministry picker does not
+/// take the opened screen with it.
+void _dispatchPendingNotificationAfterNavigationReady(
+  Ref ref,
+  GlobalKey<NavigatorState> navigatorKey,
+) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (navigatorKey.currentState == null) return;
+    try {
+      ref.read(notificationRouterProvider).dispatchPendingIfReady();
+    } catch (_) {}
+  });
+  WidgetsBinding.instance.ensureVisualUpdate();
 }
 
 void _dispatchPendingShareAfterNavigationReady(

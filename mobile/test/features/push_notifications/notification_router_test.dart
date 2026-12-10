@@ -11,12 +11,22 @@ import 'package:louvaio_mobile/features/ministry_context/data/ministry_repositor
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import 'package:louvaio_mobile/features/push_notifications/domain/push_notification_payload.dart';
+import 'package:louvaio_mobile/features/repertoire/presentation/views/song_detail_view.dart';
 import 'package:louvaio_mobile/features/schedules/presentation/views/schedule_detail_view.dart';
+import 'package:louvaio_mobile/features/studies/presentation/views/studies_screen.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
 class MockMinistryRepository extends Mock implements MinistryRepository {}
 class MockPreferencesStorage extends Mock implements PreferencesStorage {}
+
+class _Pushed extends NavigatorObserver {
+  Route<dynamic>? last;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      last = route;
+}
 
 void main() {
   late MockAuthRepository mockAuthRepo;
@@ -220,6 +230,118 @@ void main() {
 
       expect(ministryNotifier.state.selectedMinistry?.id, 'min-2');
       expect(container.read(appShellTabProvider), 0);
+    });
+
+    testWidgets('study, single-song and cancelled notices go to their own screens',
+        (tester) async {
+      const user = AuthUser(id: 'usr-1', email: 'test@louvaio.com', name: 'Test User');
+      const ministry = Ministry(id: 'min-1', name: 'Louvor Alpha', role: 'member');
+      final authNotifier = AuthNotifier(mockAuthRepo);
+      authNotifier.state = const AuthState.authenticated(user);
+      final ministryNotifier = MinistryContextNotifier(
+        repository: mockMinistryRepo,
+        preferencesStorage: mockStorage,
+      );
+      ministryNotifier.state = const MinistryContextState(
+        status: MinistryBootstrapStatus.ready,
+        availableMinistries: [ministry],
+        selectedMinistry: ministry,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authNotifierProvider.overrideWith((ref) => authNotifier),
+          ministryContextNotifierProvider.overrideWith((ref) => ministryNotifier),
+          preferencesStorageProvider.overrideWithValue(mockStorage),
+        ],
+      );
+      final router = NotificationRouter(
+        ref: container,
+        navigatorKey: navigatorKey,
+        logger: logger,
+      );
+      final pushed = _Pushed();
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: navigatorKey,
+        navigatorObservers: [pushed],
+        home: const Scaffold(body: Text('Home')),
+      ));
+
+      // The destination is built from its route without mounting the screen.
+      Future<Widget?> open(Map<String, String> data) async {
+        pushed.last = null;
+        await router.handlePayload(PushNotificationPayload.fromMap(
+            {'ministryId': 'min-1', ...data}));
+        final route = pushed.last;
+        final screen = route is MaterialPageRoute
+            ? route.builder(navigatorKey.currentContext!)
+            : null;
+        navigatorKey.currentState!.popUntil((r) => r.isFirst);
+        return screen;
+      }
+
+      expect(await open({'type': 'study', 'resourceId': 'd1'}),
+          isA<StudiesScreen>());
+
+      final song = await open(
+          {'type': 'schedule', 'resourceId': 's1', 'songId': 'song-1', 'versionId': 'v2'});
+      expect(song, isA<SongDetailView>());
+      expect((song! as SongDetailView).initialVersionId, 'v2');
+
+      container.read(appShellTabProvider.notifier).state = 0;
+      expect(await open({'type': 'schedule_cancelled', 'resourceId': 's1'}), isNull);
+      expect(container.read(appShellTabProvider), 1);
+    });
+
+    testWidgets('a tap while ministries load is held, not refused', (tester) async {
+      const user = AuthUser(id: 'usr-1', email: 'test@louvaio.com', name: 'Test User');
+      final authNotifier = AuthNotifier(mockAuthRepo);
+      authNotifier.state = const AuthState.authenticated(user);
+      final ministryNotifier = MinistryContextNotifier(
+        repository: mockMinistryRepo,
+        preferencesStorage: mockStorage,
+      );
+      ministryNotifier.state = const MinistryContextState(
+        status: MinistryBootstrapStatus.loading,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authNotifierProvider.overrideWith((ref) => authNotifier),
+          ministryContextNotifierProvider.overrideWith((ref) => ministryNotifier),
+          preferencesStorageProvider.overrideWithValue(mockStorage),
+        ],
+      );
+      final router = NotificationRouter(
+        ref: container,
+        navigatorKey: navigatorKey,
+        logger: logger,
+      );
+      await tester.pumpWidget(
+        buildTestApp(tester: tester, container: container, child: const Text('Home')),
+      );
+
+      await router.handlePayload(PushNotificationPayload.fromMap(
+          {'type': 'schedule', 'ministryId': 'min-1', 'songId': 'song-1'}));
+      await tester.pump();
+
+      expect(router.pendingPayload?.songId, 'song-1');
+      expect(find.text('Você não tem acesso ao ministério desta notificação.'),
+          findsNothing);
+
+      // The first authentication keeps it; a later change of account drops it.
+      // The reset starts real work in other providers, so it runs outside fake time.
+      await tester.runAsync(() async {
+        final reset = ProviderContainer(
+          overrides: [
+            notificationRouterProvider.overrideWithValue(router),
+            preferencesStorageProvider.overrideWithValue(mockStorage),
+          ],
+        );
+        resetAuthenticatedFeatures(reset, preservePendingShareIntent: true);
+        expect(router.pendingPayload, isNotNull);
+        resetAuthenticatedFeatures(reset);
+        expect(router.pendingPayload, isNull);
+        reset.dispose();
+      });
     });
 
     testWidgets(

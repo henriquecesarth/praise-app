@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'notification_preferences_screen.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../push_notifications/domain/push_notification_payload.dart';
 import '../../../push_notifications/presentation/controllers/push_notification_providers.dart';
@@ -47,12 +49,30 @@ class NotificationCenterScreen extends ConsumerWidget {
               icon: const Icon(Icons.done_all, size: 18),
               label: const Text('Marcar lidas'),
             ),
+          IconButton(
+            key: const ValueKey('notification_preferences_button'),
+            tooltip: 'Preferências de avisos',
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const NotificationPreferencesScreen(),
+              ),
+            ),
+          ),
         ],
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
-          child: _buildBody(context, ref, state, notifier, theme),
+          child: Column(
+            children: [
+              if (ref.watch(pushPermissionProvider).valueOrNull == false)
+                const _PermissionInvite(),
+              Expanded(
+                child: _buildBody(context, ref, state, notifier, theme),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -126,6 +146,23 @@ class NotificationCenterScreen extends ConsumerWidget {
                         ),
                         textAlign: TextAlign.center,
                       ),
+                      // A page can come back empty and still have older items.
+                      if (state.hasMore) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton(
+                          onPressed: state.isLoadingMore
+                              ? null
+                              : () => notifier.loadMore(),
+                          child: const Text('Carregar mais antigas'),
+                        ),
+                        if (state.hasLoadMoreError) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            state.loadMoreErrorMessage!,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 ),
@@ -194,28 +231,76 @@ class NotificationCenterScreen extends ConsumerWidget {
 
               // 2. Map and navigate via NotificationRouter
               if (ctx.mounted) {
-                final pushType = item.type == UserNotificationType.scheduleComment
-                    ? PushNotificationType.scheduleComment
-                    : item.type == UserNotificationType.announcement
-                        ? PushNotificationType.announcement
-                        : PushNotificationType.schedule;
-
-                final payload = PushNotificationPayload(
-                  type: pushType,
-                  ministryId:
-                      item.ministryId.isNotEmpty ? item.ministryId : null,
-                  resourceId:
-                      item.resourceId.isNotEmpty ? item.resourceId : null,
-                  notificationId: item.id,
-                  title: item.title,
-                  body: item.body,
-                );
+                final payload = PushNotificationPayload.fromMap({
+                  // Extra routing ids (a song and its version) travel in data.
+                  ...item.data,
+                  'type': item.type.toTypeString(),
+                  'ministryId': item.ministryId,
+                  'resourceId': item.resourceId,
+                  'notificationId': item.id,
+                  'title': item.title,
+                  'body': item.body,
+                });
 
                 ref.read(notificationRouterProvider).handlePayload(payload, ctx);
               }
             },
           );
         },
+      ),
+    );
+  }
+}
+
+Future<void> _openVideo(BuildContext context, Uri url) async {
+  var opened = false;
+  try {
+    opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Não foi possível abrir o vídeo.')),
+    );
+  }
+}
+
+/// Shown only while the device blocks notifications; the list works without it.
+class _PermissionInvite extends ConsumerWidget {
+  const _PermissionInvite();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Material(
+        color: SerenoTones.of(context).card,
+        borderRadius: BorderRadius.circular(AppShape.list),
+        child: ListTile(
+          leading: const Icon(Icons.notifications_off_outlined),
+          title: const Text('Avisos desligados neste aparelho'),
+          subtitle: const Text('Ative para saber de escalas e estudos na hora.'),
+          trailing: TextButton(
+            key: const ValueKey('notification_permission_button'),
+            onPressed: () async {
+              // A second tap while the system dialog is open would read as "denied".
+              if (ref.read(pushNotificationNotifierProvider).isLoading) return;
+              final granted = await ref
+                  .read(pushNotificationNotifierProvider.notifier)
+                  .requestPermission();
+              if (!context.mounted) return;
+              ref.invalidate(pushPermissionProvider);
+              if (!granted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                        'Ative nas configurações do Android, em Notificações.'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Ativar'),
+          ),
+        ),
       ),
     );
   }
@@ -251,6 +336,22 @@ class _NotificationTile extends StatelessWidget {
       case UserNotificationType.announcement:
         icon = Icons.campaign_outlined;
         iconColor = SerenoTones.of(context).accentText;
+        break;
+      case UserNotificationType.scheduleCancelled:
+        icon = Icons.event_busy_outlined;
+        iconColor = theme.colorScheme.onSurface;
+        break;
+      case UserNotificationType.prepEvent:
+        icon = Icons.event_note_outlined;
+        iconColor = theme.colorScheme.onSurface;
+        break;
+      case UserNotificationType.studyPublished:
+        icon = Icons.menu_book_outlined;
+        iconColor = theme.colorScheme.onSurface;
+        break;
+      case UserNotificationType.studyReminder:
+        icon = Icons.music_note_outlined;
+        iconColor = theme.colorScheme.onSurface;
         break;
       case UserNotificationType.unknown:
         icon = Icons.notifications_outlined;
@@ -321,6 +422,13 @@ class _NotificationTile extends StatelessWidget {
                       height: 1.3,
                     ),
                   ),
+                  if (notification.videoUrl != null)
+                    TextButton.icon(
+                      key: ValueKey('notification_video_${notification.id}'),
+                      icon: const Icon(Icons.play_circle_outline, size: 18),
+                      label: const Text('Ouvir no YouTube'),
+                      onPressed: () => _openVideo(context, notification.videoUrl!),
+                    ),
                   if (formattedDate.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(

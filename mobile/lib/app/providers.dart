@@ -203,10 +203,14 @@ void resetAuthenticatedFeatures(
 
   container.invalidate(unreadNotificationCountProvider);
   container.invalidate(notificationListProvider);
-  try {
-    container.read(notificationRouterProvider).clearPendingPayload();
-  } catch (_) {}
+  // The first authentication after being signed out keeps what was opened before
+  // it: a shared text, or a tapped notification (only ids, and the router checks
+  // the ministry against the account that signed in). Signing out or switching
+  // accounts drops both.
   if (!preservePendingShareIntent) {
+    try {
+      container.read(notificationRouterProvider).clearPendingPayload();
+    } catch (_) {}
     try {
       container.read(shareIntentRouterProvider).clearPendingPayload();
     } catch (_) {}

@@ -5,14 +5,23 @@ enum PushNotificationType {
   schedule,
   scheduleComment,
   announcement,
+  scheduleCancelled,
+  study,
   unknown;
 
   static PushNotificationType fromString(String? value) {
     if (value == null) return PushNotificationType.unknown;
     switch (value.trim().toLowerCase()) {
+      case 'schedule_cancelled':
+        return PushNotificationType.scheduleCancelled;
+      case 'study':
+      case 'study_published':
+        return PushNotificationType.study;
       case 'schedule':
       case 'schedule_assigned':
       case 'schedule_updated':
+      case 'prep_event':
+      case 'study_reminder':
         return PushNotificationType.schedule;
       case 'schedule_comment':
         return PushNotificationType.scheduleComment;
@@ -31,6 +40,10 @@ enum PushNotificationType {
         return 'schedule_comment';
       case PushNotificationType.announcement:
         return 'announcement';
+      case PushNotificationType.scheduleCancelled:
+        return 'schedule_cancelled';
+      case PushNotificationType.study:
+        return 'study';
       case PushNotificationType.unknown:
         return 'unknown';
     }
@@ -46,6 +59,10 @@ class PushNotificationPayload {
   final String? ministryId;
   final String? resourceId;
   final String? notificationId;
+
+  /// Set when the notice is about a single song, which is then opened directly.
+  final String? songId;
+  final String? versionId;
   final String? title;
   final String? body;
   final Map<String, dynamic> rawData;
@@ -55,6 +72,8 @@ class PushNotificationPayload {
     this.ministryId,
     this.resourceId,
     this.notificationId,
+    this.songId,
+    this.versionId,
     this.title,
     this.body,
     this.rawData = const {},
@@ -108,10 +127,17 @@ class PushNotificationPayload {
       notificationId: rawNotificationId?.toString().trim().isNotEmpty == true
           ? rawNotificationId.toString().trim()
           : null,
+      songId: _idOrNull(normalized['songId']),
+      versionId: _idOrNull(normalized['versionId']),
       title: payloadTitle?.toString(),
       body: payloadBody?.toString(),
       rawData: normalized,
     );
+  }
+
+  static String? _idOrNull(Object? value) {
+    final id = value?.toString() ?? '';
+    return RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id) ? id : null;
   }
 
   factory PushNotificationPayload.fromJsonString(String jsonStr) {
@@ -132,6 +158,8 @@ class PushNotificationPayload {
       if (ministryId != null) 'ministryId': ministryId,
       if (resourceId != null) 'resourceId': resourceId,
       if (notificationId != null) 'notificationId': notificationId,
+      if (songId != null) 'songId': songId,
+      if (versionId != null) 'versionId': versionId,
       if (title != null) 'title': title,
       if (body != null) 'body': body,
     };

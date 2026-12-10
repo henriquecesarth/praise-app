@@ -8,7 +8,9 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 - Sessão 1 (fundação no backend: fila, tick do agendador, envio em lote, novas tentativas, horário silencioso): local, sem deploy. Typecheck e build PASS; suíte do backend 3055/3057 (2 falhas conhecidas de permissão no Windows); `feature-reviewer` PASS sem bloqueio, correções posteriores cobertas por teste e sem nova revisão. FCM real, emulador e agendador: NOT_EXECUTED.
 - Sessão 1 commitada em `582727c`, com push.
 - Sessão 2 (cancelamento, preparação, estudo, lembretes, preferências): local, sem deploy. Typecheck e build PASS; suíte do backend 3080/3082 (as mesmas 2 falhas); `feature-reviewer` bloqueou com 1 alto e 2 médios; alto e comentário corrompido corrigidos com teste, o médio do Android fica para a sessão 3; nova revisão só das correções: PASS sem bloqueio (faltam testes do push perdido, do lembrete no silêncio e do id inválido). Firestore real, FCM e agendador: NOT_EXECUTED.
-- Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler). Próxima: sessão 3 (Android).
+- Sessão 2 commitada em `cbdb070`, com push.
+- Sessão 3 (Android: tipos e destinos, preferências, canal FCM, convite de permissão, toque antes do login): local. Análise PASS; suíte Android em lotes PASS (2.506 testes) e, depois da última correção, os lotes afetados PASS; duas revisões sem bloqueio, a última correção (escolha de ministério) sem nova revisão. APK local, aparelho e push real: NOT_EXECUTED. O commit leva também três testes do backend que faltavam.
+- Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler). Próxima: sessão 4 (lista na web).
 - **Não publicar o backend em nenhum ambiente antes da sessão 6** (GAP-019). Se o staging precisar de deploy antes, usar o commit `612f7f1`.
 
 ## Editor de Estudos no Android, 2026-12-10 (sessão 2)

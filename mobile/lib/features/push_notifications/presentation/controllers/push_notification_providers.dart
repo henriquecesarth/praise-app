@@ -40,6 +40,11 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
   );
 });
 
+/// What the device says about permission right now; null when unknown.
+final pushPermissionProvider = FutureProvider.autoDispose<bool?>(
+  (ref) => ref.watch(pushNotificationServiceProvider).hasPermission(),
+);
+
 /// Push notification state notifier provider.
 final pushNotificationNotifierProvider =
     StateNotifierProvider<PushNotificationNotifier, PushNotificationState>((ref) {
