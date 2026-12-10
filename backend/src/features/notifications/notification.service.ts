@@ -3,6 +3,8 @@ import { NotificationRepository } from '../../repositories/NotificationRepositor
 import { PushNotificationService } from '../push_notifications/push-notification.service';
 import { ScheduleRecord, ScheduleCommentRecord } from '../../repositories/ScheduleRepository';
 import { AnnouncementRecord } from '../../repositories/AnnouncementRepository';
+import { MinistryRepository } from '../../repositories/MinistryRepository';
+import { isHiddenFrom } from '../schedules/schedule-visibility';
 import {
   UserNotificationRecord,
   UserNotificationType,
@@ -67,8 +69,20 @@ export function sanitizeAuthorDisplayName(rawName?: string): string {
 export class NotificationService {
   constructor(
     private readonly repo: NotificationRepository = new NotificationRepository(),
-    private readonly pushService: PushNotificationService = new PushNotificationService()
+    private readonly pushService: PushNotificationService = new PushNotificationService(),
+    private readonly ministryRepo: MinistryRepository = new MinistryRepository()
   ) {}
+
+  /** Who may be told about a schedule: everyone given, or only the admins when it is private. */
+  private async scheduleRecipients(
+    ministryId: string,
+    schedule: ScheduleRecord,
+    userIds: string[]
+  ): Promise<string[]> {
+    if (!isHiddenFrom(schedule, false) || userIds.length === 0) return userIds;
+    const adminIds = await this.ministryRepo.getAdminUserIds(ministryId);
+    return userIds.filter((id) => adminIds.has(id));
+  }
 
   sanitizeAuthorDisplayName(rawName?: string): string {
     return sanitizeAuthorDisplayName(rawName);
@@ -253,21 +267,22 @@ export class NotificationService {
     ministryId: string,
     schedule: ScheduleRecord,
     participantUserIds: string[],
-    actorId?: string
+    actorId?: string,
+    publication?: string
   ): Promise<void> {
     const dateFormatted = formatDateBr(schedule.date);
     const timeFormatted = schedule.time ? ` às ${schedule.time}` : '';
     const title = `Nova escala: ${schedule.title}`;
     const body = `Você foi escalado(a) para ${schedule.title} (${dateFormatted}${timeFormatted}).`;
 
-    for (const userId of participantUserIds) {
+    for (const userId of await this.scheduleRecipients(ministryId, schedule, participantUserIds)) {
       if (actorId && userId === actorId) continue;
 
       const participant = schedule.participants?.find(
         (p: any) => p.user_id === userId || p.id === userId
       );
       const occurrence =
-        participant?.assigned_at || schedule.updated_at || schedule.created_at || 'initial';
+        publication || participant?.assigned_at || schedule.updated_at || schedule.created_at || 'initial';
       const dedupeKey = `sched_assign_${schedule.id}_${userId}_${occurrence}`;
 
       await this.dispatchToUser({
@@ -302,16 +317,33 @@ export class NotificationService {
       updatedSchedule.participants || []
     );
 
-    // 1. Newly assigned participants get schedule_assigned
-    const newUserIds = updatedUserIds.filter((id) => !prevUserIds.includes(id));
-    if (newUserIds.length > 0) {
-      await this.notifyScheduleAssigned(ministryId, updatedSchedule, newUserIds, actorId);
+    // 1. Newly assigned participants get schedule_assigned. Someone who was on a private schedule
+    // never heard of it, so publishing it counts as a new assignment for them.
+    const knewIds = await this.scheduleRecipients(ministryId, previousSchedule, prevUserIds);
+    const newUserIds = updatedUserIds.filter((id) => !knewIds.includes(id));
+    const addedIds = newUserIds.filter((id) => !prevUserIds.includes(id));
+    if (addedIds.length > 0) {
+      await this.notifyScheduleAssigned(ministryId, updatedSchedule, addedIds, actorId);
+    }
+    // They may have been told about it before it went private, with an older date: the
+    // publication gets its own dedupe occurrence so the current one reaches them.
+    const revealedIds = newUserIds.filter((id) => prevUserIds.includes(id));
+    if (revealedIds.length > 0) {
+      await this.notifyScheduleAssigned(
+        ministryId,
+        updatedSchedule,
+        revealedIds,
+        actorId,
+        `published_${updatedSchedule.updated_at}`
+      );
     }
 
     // 2. Check material changes for remaining existing participants
     if (hasMaterialScheduleChanges(previousSchedule, updatedSchedule)) {
-      const remainingUserIds = updatedUserIds.filter(
-        (id) => prevUserIds.includes(id) && (!actorId || id !== actorId)
+      const remainingUserIds = await this.scheduleRecipients(
+        ministryId,
+        updatedSchedule,
+        updatedUserIds.filter((id) => knewIds.includes(id) && (!actorId || id !== actorId))
       );
 
       const title = `Escala alterada: ${updatedSchedule.title}`;
@@ -350,7 +382,11 @@ export class NotificationService {
       schedule.participants || []
     );
 
-    const recipientUserIds = participantUserIds.filter((id) => id !== authorId);
+    const recipientUserIds = await this.scheduleRecipients(
+      ministryId,
+      schedule,
+      participantUserIds.filter((id) => id !== authorId)
+    );
     if (recipientUserIds.length === 0) return;
 
     const safeAuthor = this.sanitizeAuthorDisplayName(authorName);

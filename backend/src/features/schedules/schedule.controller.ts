@@ -12,7 +12,7 @@ export class ScheduleController extends BaseController {
   listSchedules = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const groupId = (req.params.groupId || req.params.ministryId) as string;
-      const schedules = await this.scheduleService.listSchedules(groupId);
+      const schedules = await this.scheduleService.listSchedules(groupId, req.ministryRole === 'admin');
       this.handleSuccess(res, schedules);
     } catch (err) {
       this.handleError(err, res, next);
@@ -23,7 +23,7 @@ export class ScheduleController extends BaseController {
     try {
       const ministryId = (req.params.groupId || req.params.ministryId) as string;
       const scheduleId = req.params.scheduleId as string;
-      const schedule = await this.scheduleService.getScheduleById(scheduleId, ministryId);
+      const schedule = await this.scheduleService.getScheduleById(scheduleId, ministryId, req.ministryRole === 'admin');
       this.handleSuccess(res, schedule);
     } catch (err) {
       this.handleError(err, res, next);
@@ -86,7 +86,8 @@ export class ScheduleController extends BaseController {
         ministryId,
         userId,
         userName,
-        req.body.confirmed
+        req.body.confirmed,
+        req.ministryRole === 'admin'
       );
       this.handleSuccess(res, schedule);
     } catch (err) {
@@ -115,7 +116,8 @@ export class ScheduleController extends BaseController {
         ministryId,
         req.user!.id,
         type,
-        req.body
+        req.body,
+        req.ministryRole === 'admin'
       );
       this.handleSuccess(res, schedule);
     } catch (err) {

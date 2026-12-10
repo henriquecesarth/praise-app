@@ -2,6 +2,7 @@ import { ScheduleRepository, ScheduleRecord, ScheduleCommentRecord } from '../..
 import { NotificationService } from '../notifications/notification.service';
 import { AppError } from '../../middleware/error-handler';
 import { PrepEventInput, PrepEventType } from './prep-events';
+import { isHiddenFrom } from './schedule-visibility';
 
 export class ScheduleService {
   constructor(
@@ -24,12 +25,18 @@ export class ScheduleService {
     }
   }
 
-  async listSchedules(ministryId: string): Promise<ScheduleRecord[]> {
-    return this.scheduleRepository.getSchedulesByMinistry(ministryId);
+  async listSchedules(ministryId: string, isAdmin: boolean): Promise<ScheduleRecord[]> {
+    const schedules = await this.scheduleRepository.getSchedulesByMinistry(ministryId);
+    return schedules.filter((schedule) => !isHiddenFrom(schedule, isAdmin));
   }
 
-  async getScheduleById(scheduleId: string, ministryId: string): Promise<ScheduleRecord> {
-    return this.scheduleRepository.getScheduleById(scheduleId, ministryId);
+  async getScheduleById(scheduleId: string, ministryId: string, isAdmin: boolean): Promise<ScheduleRecord> {
+    const schedule = await this.scheduleRepository.getScheduleById(scheduleId, ministryId);
+    // Same answer as a missing record: a member must not learn that a private schedule exists.
+    if (isHiddenFrom(schedule, isAdmin)) {
+      throw new AppError(404, 'Escala não encontrada.');
+    }
+    return schedule;
   }
 
   async createSchedule(ministryId: string, userId: string, data: Partial<ScheduleRecord>): Promise<ScheduleRecord> {
@@ -99,9 +106,10 @@ export class ScheduleService {
     ministryId: string,
     userId: string,
     userName: string,
-    confirmed: boolean
+    confirmed: boolean,
+    isAdmin: boolean
   ): Promise<ScheduleRecord> {
-    return this.scheduleRepository.updateParticipantConfirmation(scheduleId, ministryId, userId, userName, confirmed);
+    return this.scheduleRepository.updateParticipantConfirmation(scheduleId, ministryId, userId, userName, confirmed, isAdmin);
   }
 
   async replacePrepEvents(scheduleId: string, ministryId: string, events: PrepEventInput[]): Promise<ScheduleRecord> {
@@ -113,9 +121,10 @@ export class ScheduleService {
     ministryId: string,
     userId: string,
     type: PrepEventType,
-    answer: { confirmed: boolean; date: string; time: string }
+    answer: { confirmed: boolean; date: string; time: string },
+    isAdmin: boolean
   ): Promise<ScheduleRecord> {
-    return this.scheduleRepository.answerPrepEvent(scheduleId, ministryId, userId, type, answer);
+    return this.scheduleRepository.answerPrepEvent(scheduleId, ministryId, userId, type, answer, isAdmin);
   }
 
   /** Comments belong to whoever is on the schedule, plus ministry admins. */
@@ -124,7 +133,7 @@ export class ScheduleService {
     ministryId: string,
     viewer: { userId: string; isAdmin: boolean }
   ): Promise<void> {
-    const schedule = await this.scheduleRepository.getScheduleById(scheduleId, ministryId);
+    const schedule = await this.getScheduleById(scheduleId, ministryId, viewer.isAdmin);
     if (viewer.isAdmin) return;
     if (await this.scheduleRepository.isScheduleParticipant(schedule, ministryId, viewer.userId)) return;
     throw new AppError(403, 'Os comentários são restritos a quem está na escala e aos administradores.', {

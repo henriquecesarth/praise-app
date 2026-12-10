@@ -2,6 +2,7 @@ import { FieldPath } from 'firebase-admin/firestore';
 import { db } from '../lib/firebase';
 import { AppError } from '../middleware/error-handler';
 import { nowInFortaleza } from '../lib/local-date';
+import { isHiddenFrom } from '../features/schedules/schedule-visibility';
 import {
   mergePrepEvents,
   pruneResponses,
@@ -282,7 +283,8 @@ export class ScheduleRepository {
     transaction: FirebaseFirestore.Transaction,
     ref: FirebaseFirestore.DocumentReference,
     ministryId: string,
-    userId: string
+    userId: string,
+    isAdmin: boolean
   ): Promise<{ schedule: ScheduleRecord; isOwn: (p: ScheduleRecord['participants'][number]) => boolean }> {
     const scheduleDoc = await transaction.get(ref);
     if (!scheduleDoc.exists) {
@@ -297,7 +299,8 @@ export class ScheduleRepository {
       durationMinutes: raw.duration_minutes !== undefined ? raw.duration_minutes : raw.durationMinutes,
     } as ScheduleRecord;
 
-    if (schedule.ministry_id !== ministryId) {
+    // Checked before anything else, so a private schedule never answers differently from a missing one.
+    if (schedule.ministry_id !== ministryId || isHiddenFrom(schedule, isAdmin)) {
       throw new AppError(404, 'Escala não encontrada.');
     }
 
@@ -348,12 +351,13 @@ export class ScheduleRepository {
     ministryId: string,
     userId: string,
     _userName: string,
-    confirmed: boolean
+    confirmed: boolean,
+    isAdmin = false
   ): Promise<ScheduleRecord> {
     const ref = this.schedulesCol.doc(scheduleId);
 
     return await db.runTransaction(async (transaction) => {
-      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId);
+      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId, isAdmin);
       const now = new Date().toISOString();
       const participants = schedule.participants.map((p) =>
         isOwn(p) ? { ...p, confirmed, confirmation_updated_at: now } : p
@@ -397,12 +401,13 @@ export class ScheduleRepository {
     ministryId: string,
     userId: string,
     type: PrepEventType,
-    answer: { confirmed: boolean; date: string; time: string }
+    answer: { confirmed: boolean; date: string; time: string },
+    isAdmin = false
   ): Promise<ScheduleRecord> {
     const ref = this.schedulesCol.doc(scheduleId);
 
     return await db.runTransaction(async (transaction) => {
-      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId);
+      const { schedule, isOwn } = await this.readOwnSchedule(transaction, ref, ministryId, userId, isAdmin);
 
       const event = (schedule.prep_events || []).find((e) => e.type === type);
       if (!event) {

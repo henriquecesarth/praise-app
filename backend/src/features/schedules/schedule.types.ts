@@ -53,7 +53,12 @@ export const createScheduleSchema = z.object({
   ).optional(),
 });
 
-export const updateScheduleSchema = createScheduleSchema.partial().refine(
+// `.partial()` keeps `.default()`: an edit that omits these two must leave the stored value alone,
+// or a private schedule would turn public.
+export const updateScheduleSchema = createScheduleSchema.partial().extend({
+  isVisible: z.boolean().optional(),
+  durationMinutes: createScheduleSchema.shape.durationMinutes.unwrap(),
+}).refine(
   (data) => {
     if (!data.participants) return true;
     const ids = data.participants.map((p) => p.id?.trim()).filter(Boolean);
