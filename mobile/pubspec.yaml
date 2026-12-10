@@ -50,6 +50,9 @@ dependencies:
   image: ^4.5.4
   webview_flutter: 4.14.1
   webview_flutter_android: 4.14.1
+  # Study editor. Pinned: 1.28+ replaces the SDK Material library with the
+  # separate material_ui package, whose theme this app does not provide.
+  fleather: 1.27.0
 
 dev_dependencies:
   integration_test:

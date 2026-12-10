@@ -54,7 +54,10 @@ class _StudyOfWeekCardState extends ConsumerState<StudyOfWeekCard> {
         child: InkWell(
           key: const ValueKey('study_of_week_card'),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => StudyReaderScreen(study: study)),
+            MaterialPageRoute(
+              builder: (_) => StudyReaderScreen(
+                  ministryId: widget.ministryId, study: study),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),

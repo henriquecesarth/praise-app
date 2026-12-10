@@ -1,6 +1,16 @@
 # Estado atual
 
-Atualizado em 2026-12-09. Atualize ao fim de cada marco.
+Atualizado em 2026-12-10. Atualize ao fim de cada marco.
+
+## Editor de Estudos no Android, 2026-12-10 (sessão 2; aguarda ok para commit)
+
+- Admin publica, edita e exclui estudo no app (título, referência e link opcionais, corpo em editor visual; contrato `/ministries/:id/devotionals` sem mudança). O app não envia `week_start`: estudo novo fica na semana atual e a edição mantém a semana gravada; agendar semana futura segue só na web.
+- Dependência nova: `fleather: 1.27.0`, **versão fixa** (a 1.28+ troca o Material do SDK por `material_ui`). Conversor (`study_markdown.dart`) e barra de ferramentas são próprios. Corpo não alterado não é reenviado na edição; ao salvar um corpo alterado, o texto é reescrito no subconjunto (recuo some, lista numerada recomeça em 1, endereço não http/https fica só como texto).
+- O leitor do app passou a decodificar `&amp;`, `&lt;`, `&gt;` e `&nbsp;`, que o editor da web grava.
+- **Pendências na web (anteriores a esta sessão):** o leitor da web mostra essas entidades literalmente (ex.: "A &amp; B"); o editor da web perde escapes de início de linha (`1\. x` volta a ser lista).
+- Limitação conhecida: toque em notificação ou compartilhamento recebido fecha o formulário sem aviso, como nos outros formulários do app.
+- Local: análise PASS; suíte Android completa em 20 lotes PASS (2.497 testes); `feature-reviewer` sem bloqueio, os 2 achados médios corrigidos e conferidos no editor da web. APK profile arm64: 77.457.491 → 78.180.811 bytes (+723 KB). CI: NOT_EXECUTED.
+- Aparelho/tablet (digitação, teclado, gesto de voltar): NOT_EXECUTED.
 
 ## Concluído: eventos de preparação e Estudos no Android, 2026-12-09 (sessão 1; relatórios seguem só na web)
 

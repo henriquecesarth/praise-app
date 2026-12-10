@@ -41,6 +41,18 @@ class _Repo implements StudyRepository {
     final pages = pagesByMinistry[ministryId] ?? const [StudyPage()];
     return cursor == null ? pages.first : pages[int.parse(cursor)];
   }
+
+  @override
+  Future<Study> createStudy(String ministryId, StudyDraft draft) =>
+      throw UnimplementedError();
+
+  @override
+  Future<Study> updateStudy(String ministryId, String id, StudyDraft draft) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> deleteStudy(String ministryId, String id) =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -212,7 +224,11 @@ void main() {
     // A fresh scope (and state) for every pumpWidget in a test.
     Widget host(_Repo repo, Widget child) => ProviderScope(
           key: UniqueKey(),
-          overrides: [studyRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            studyRepositoryProvider.overrideWithValue(repo),
+            // Reading as a member; the admin screens are in study_editor_test.
+            canManageStudiesProvider.overrideWith((ref, ministryId) => false),
+          ],
           child: MaterialApp(theme: AppTheme.lightTheme, home: child),
         );
 

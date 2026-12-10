@@ -5,24 +5,69 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../domain/simple_markdown.dart';
 import '../../domain/study.dart';
+import '../controllers/studies_providers.dart';
 import '../widgets/simple_markdown_view.dart';
+import 'study_form_screen.dart';
+
+Future<StudyFormResult?> _openStudyForm(
+        BuildContext context, String ministryId, Study? study) =>
+    Navigator.of(context).push<StudyFormResult>(
+      MaterialPageRoute(
+        builder: (_) =>
+            StudyFormScreen(ministryId: ministryId, study: study),
+      ),
+    );
 
 /// Full reading of one study: reference, text (Markdown subset) and the
-/// optional link, opened in the external browser.
-class StudyReaderScreen extends StatelessWidget {
+/// optional link, opened in the external browser. The admin can edit it.
+class StudyReaderScreen extends ConsumerStatefulWidget {
+  final String ministryId;
   final Study study;
   final LinkOpener onOpenLink;
 
   const StudyReaderScreen({
     super.key,
+    required this.ministryId,
     required this.study,
     this.onOpenLink = openExternalLink,
   });
 
   @override
+  ConsumerState<StudyReaderScreen> createState() => _StudyReaderScreenState();
+}
+
+class _StudyReaderScreenState extends ConsumerState<StudyReaderScreen> {
+  late Study _study = widget.study;
+
+  Future<void> _edit() async {
+    final result = await _openStudyForm(context, widget.ministryId, _study);
+    if (result == null || !mounted) return;
+    final saved = result.study;
+    if (saved == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _study = saved);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final canManage =
+        ref.watch(canManageStudiesProvider(widget.ministryId));
     return Scaffold(
-      appBar: serenoAppBar(context, title: 'Estudo'),
+      appBar: serenoAppBar(
+        context,
+        title: 'Estudo',
+        actions: [
+          if (canManage)
+            IconButton(
+              key: const ValueKey('study_reader_edit'),
+              tooltip: 'Editar estudo',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _edit,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -32,7 +77,8 @@ class StudyReaderScreen extends StatelessWidget {
               key: const ValueKey('study_reader_scroll'),
               padding: const EdgeInsets.fromLTRB(
                   AppShape.mobileGutter, 8, AppShape.mobileGutter, 32),
-              child: StudyContent(study: study, onOpenLink: onOpenLink),
+              child:
+                  StudyContent(study: _study, onOpenLink: widget.onOpenLink),
             ),
           ),
         ),
@@ -143,6 +189,8 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
     final current = state.ministryId == widget.ministryId;
     final items = current ? state.items : const <Study>[];
     final featured = current ? state.ofTheWeek : null;
+    final canManage =
+        ref.watch(canManageStudiesProvider(widget.ministryId));
     final history = items.where((s) => s.id != featured?.id).toList();
     final loading = !current || (state.isLoading && !state.loaded);
 
@@ -184,8 +232,8 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
         child: ListView(
           key: const ValueKey('studies_list'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-              AppShape.mobileGutter, 8, AppShape.mobileGutter, 32),
+          padding: EdgeInsets.fromLTRB(AppShape.mobileGutter, 8,
+              AppShape.mobileGutter, canManage ? 96 : 32),
           children: [
             if (current && state.error != null)
               Padding(
@@ -200,6 +248,19 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
               const SerenoLabel('Estudo da semana'),
               const SizedBox(height: 8),
               StudyContent(study: featured, onOpenLink: widget.onOpenLink),
+              if (canManage) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('study_featured_edit'),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Editar estudo'),
+                    onPressed: () => _openStudyForm(
+                        context, widget.ministryId, featured),
+                  ),
+                ),
+              ],
               const SizedBox(height: 28),
             ],
             if (history.isNotEmpty) ...[
@@ -218,6 +279,7 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => StudyReaderScreen(
+                          ministryId: widget.ministryId,
                           study: study,
                           onOpenLink: widget.onOpenLink,
                         ),
@@ -255,6 +317,15 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
 
     return Scaffold(
       appBar: serenoAppBar(context, title: 'Estudos'),
+      floatingActionButton: canManage
+          ? FloatingActionButton.extended(
+              key: const ValueKey('studies_publish'),
+              icon: const Icon(Icons.add),
+              label: const Text('Publicar estudo'),
+              onPressed: () =>
+                  _openStudyForm(context, widget.ministryId, null),
+            )
+          : null,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

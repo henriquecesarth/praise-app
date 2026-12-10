@@ -148,6 +148,21 @@ class StudiesNotifier extends StateNotifier<StudiesState> {
     }
   }
 
+  /// Shows a saved edit at once, before the reload answers.
+  void replace(String ministryId, Study study) {
+    if (state.ministryId != ministryId) return;
+    state = state.copyWith(items: [
+      for (final item in state.items) item.id == study.id ? study : item,
+    ]);
+  }
+
+  /// Drops a deleted study at once, even if the reload fails.
+  void remove(String ministryId, String id) {
+    if (state.ministryId != ministryId) return;
+    state = state.copyWith(
+        items: state.items.where((s) => s.id != id).toList(growable: false));
+  }
+
   void reset() {
     ++_sequence;
     state = const StudiesState();

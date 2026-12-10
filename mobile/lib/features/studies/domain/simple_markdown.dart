@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// This is a parser only: it yields plain data (never HTML), so authored HTML
 /// is shown literally and nothing is executed. A link whose address is not
-/// http/https keeps only its label. Mirrors web/src/components/SimpleMarkdown.tsx.
+/// http/https keeps only its label. Mirrors web/src/components/SimpleMarkdown.tsx,
+/// and also decodes the entities the web editor writes (`&amp;`, `&lt;`, `&gt;`)
+/// and its empty-paragraph mark (`&nbsp;`).
 
 /// A run of text with its formatting; [href] is set only for safe http(s) links.
 @immutable
@@ -85,9 +87,20 @@ final _boldItalic = RegExp(r'^\*\*\*[^*]+\*\*\*$');
 final _bold = RegExp(r'^\*\*[\s\S]+\*\*$');
 final _italic = RegExp(r'^\*[^*\s](?:[^*]*[^*\s])?\*$');
 
+final _entity = RegExp(r'&(amp|lt|gt);');
+
+/// Final text of a run: escapes restored, then entities, in a single pass.
+String _text(String text) => _show(text).replaceAllMapped(
+    _entity,
+    (m) => switch (m[1]) {
+          'amp' => '&',
+          'lt' => '<',
+          _ => '>',
+        });
+
 /// Returns the normalized address of a http/https link, otherwise null.
 String? safeHref(String url) {
-  final uri = Uri.tryParse(_show(url));
+  final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
   final scheme = uri.scheme.toLowerCase();
   return scheme == 'http' || scheme == 'https' ? uri.toString() : null;
@@ -103,7 +116,7 @@ List<MdSpan> _inline(
   final spans = <MdSpan>[];
   void plain(String value) {
     if (value.isEmpty) return;
-    spans.add(MdSpan(_show(value), bold: bold, italic: italic, href: href));
+    spans.add(MdSpan(_text(value), bold: bold, italic: italic, href: href));
   }
 
   var last = 0;
@@ -117,7 +130,7 @@ List<MdSpan> _inline(
     }
     final link = _link.firstMatch(part);
     if (link != null) {
-      final safe = safeHref(link.group(2)!);
+      final safe = safeHref(_text(link.group(2)!));
       spans.addAll(_inline(
         link.group(1)!,
         depth: depth + 1,
@@ -154,7 +167,10 @@ bool _startsBlock(String line) =>
     _quote.hasMatch(line);
 
 List<MdBlock> parseSimpleMarkdown(String text) {
-  final lines = _hide(text.replaceAll('\r', '')).split('\n');
+  final lines = [
+    for (final line in _hide(text.replaceAll('\r', '')).split('\n'))
+      line.trim() == '&nbsp;' ? '' : line,
+  ];
   final blocks = <MdBlock>[];
   var i = 0;
 

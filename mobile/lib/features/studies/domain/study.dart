@@ -1,7 +1,33 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/utils/date_utils.dart';
 
-/// A weekly study (`devotional` on the API), read-only on mobile.
+/// What the admin writes. The week is not sent: the API uses the current one on
+/// a new study and keeps the stored one on an edit.
+@immutable
+class StudyDraft {
+  final String title;
+  final String bibleRef;
+  final String linkUrl;
+
+  /// Null keeps the stored text (edit only).
+  final String? body;
+
+  const StudyDraft({
+    required this.title,
+    this.bibleRef = '',
+    this.linkUrl = '',
+    this.body,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'title': title,
+        'bible_ref': bibleRef,
+        'link_url': linkUrl,
+        if (body != null) 'body': body,
+      };
+}
+
+/// A weekly study (`devotional` on the API).
 @immutable
 class Study {
   final String id;
