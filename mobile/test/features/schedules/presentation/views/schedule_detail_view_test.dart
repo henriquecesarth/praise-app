@@ -10,6 +10,9 @@ import 'package:louvaio_mobile/app/environment/app_environment.dart';
 import 'package:louvaio_mobile/app/providers.dart';
 import 'package:louvaio_mobile/app/theme/app_theme.dart';
 import 'package:louvaio_mobile/core/errors/app_failure.dart';
+import 'package:louvaio_mobile/core/logging/app_logger.dart';
+import 'package:louvaio_mobile/features/push_notifications/data/push_device_repository.dart';
+import 'package:louvaio_mobile/features/push_notifications/services/push_notification_service.dart';
 import 'package:louvaio_mobile/core/storage/preferences_storage.dart';
 import 'package:louvaio_mobile/features/ministry_context/data/ministry_repository.dart';
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
@@ -192,6 +195,25 @@ class FakeMinistryContextNotifier extends MinistryContextNotifier {
   }
 }
 
+class _NoDevices implements PushDeviceRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A device that currently blocks notifications.
+class _BlockedPush extends PushNotificationService {
+  _BlockedPush()
+      : super(
+          pushDeviceRepo: _NoDevices(),
+          logger: const AppLogger(isDebug: false),
+        );
+
+  @override
+  Future<bool?> hasPermission() async => false;
+  @override
+  void setNotificationTapHandler(NotificationTapCallback handler) {}
+}
+
 class TestAuthRepo implements AuthRepository {
   @override
   Stream<fb.User?> authStateChanges() => const Stream.empty();
@@ -281,10 +303,13 @@ void main() {
     List<SongSummary> repertoireSongs = const [],
     ThemeData? theme,
     Key? appKey,
+    PushNotificationService? push,
   }) {
     final repRepo = _FakeNavRepertoireRepo(const {}, listItems: repertoireSongs);
     return ProviderScope(
+      key: appKey,
       overrides: [
+        if (push != null) pushNotificationServiceProvider.overrideWithValue(push),
         authNotifierProvider.overrideWith((ref) => TestAuthNotifier()),
         appEnvironmentProvider.overrideWithValue(
           const AppEnvironment(
@@ -436,6 +461,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeRepo.lastConfirmed, isTrue);
+    });
+
+    testWidgets(
+        'invites to turn notifications on after confirming, not after declining',
+        (tester) async {
+      for (final (button, invite) in [
+        ('Não vou', findsNothing),
+        ('Confirmar', findsOneWidget),
+      ]) {
+        await tester.pumpWidget(createSubject(
+          appKey: ValueKey(button),
+          push: _BlockedPush(),
+        ));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text(button));
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('push_invite_accept')), invite,
+            reason: button);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('hides the presence strip when no confirmation is requested',

@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/app/environment/app_environment.dart';
 import 'package:louvaio_mobile/app/providers.dart';
+import 'package:louvaio_mobile/core/logging/app_logger.dart';
+import 'package:louvaio_mobile/features/push_notifications/data/push_device_repository.dart';
+import 'package:louvaio_mobile/features/push_notifications/services/push_notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:louvaio_mobile/features/auth/data/auth_repository.dart';
 import 'package:louvaio_mobile/features/auth/domain/auth_user.dart';
@@ -19,6 +22,25 @@ import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
 import 'package:louvaio_mobile/features/schedules/domain/schedule.dart';
 import 'package:louvaio_mobile/features/schedules/domain/schedule_participant.dart';
+
+class _NoDevices implements PushDeviceRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A device that currently blocks notifications.
+class _BlockedPush extends PushNotificationService {
+  _BlockedPush()
+      : super(
+          pushDeviceRepo: _NoDevices(),
+          logger: const AppLogger(isDebug: false),
+        );
+
+  @override
+  Future<bool?> hasPermission() async => false;
+  @override
+  void setNotificationTapHandler(NotificationTapCallback handler) {}
+}
 
 class FakeDashboardRepo implements DashboardRepository {
   List<DashboardScheduleSummary> schedules = [];
@@ -176,6 +198,7 @@ void main() {
     Size size = const Size(400, 800),
     bool dark = false,
     FakeScheduleRepo? schedules,
+    PushNotificationService? push,
   }) {
     final authRepo = FakeAuthRepo();
     final authNotifier = AuthNotifier(authRepo)
@@ -195,6 +218,7 @@ void main() {
         scheduleRepositoryProvider
             .overrideWithValue(schedules ?? FakeScheduleRepo()),
         membersRepositoryProvider.overrideWithValue(FakeMembersRepo()),
+        if (push != null) pushNotificationServiceProvider.overrideWithValue(push),
       ],
       child: MaterialApp(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
@@ -545,6 +569,22 @@ void main() {
 
       expect(schedules.confirmations, [('min_test_1', 'sch_next', true)]);
       expect(find.text('Presença confirmada'), findsOneWidget);
+    });
+
+    testWidgets('confirmar pelo Início também convida a ativar as notificações',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      repo.schedules = [nextSchedule()];
+
+      await tester.pumpWidget(createWidget(repo: repo, push: _BlockedPush()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar presença'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('push_invite_accept')), findsOneWidget);
     });
 
     testWidgets('próxima escala sem o usuário ou sem pedido de confirmação '

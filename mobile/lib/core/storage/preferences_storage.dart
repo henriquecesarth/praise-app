@@ -60,9 +60,31 @@ abstract class UserMinistrySelectionStorage {
   String? getSelectedMinistryIdForUser(String userId);
 }
 
+/// Capability interface for remembering, per user, when this device invited
+/// them to turn notifications on.
+abstract class UserNotificationInviteStorage {
+  Future<void> setNotificationInvite(String userId, String record);
+  String? getNotificationInvite(String userId);
+}
+
 /// Safe extension providing default non-throwing access to chord font preferences
 /// on any [PreferencesStorage] instance.
 extension UserChordFontPreferencesStorageExtension on PreferencesStorage {
+  Future<void> setNotificationInvite(String userId, String record) async {
+    final self = this;
+    if (self is UserNotificationInviteStorage) {
+      await (self as UserNotificationInviteStorage)
+          .setNotificationInvite(userId, record);
+    }
+  }
+
+  String? getNotificationInvite(String userId) {
+    final self = this;
+    return self is UserNotificationInviteStorage
+        ? (self as UserNotificationInviteStorage).getNotificationInvite(userId)
+        : null;
+  }
+
   Future<void> setUserChordFontFamily(String userId, String? fontFamily) async {
     final self = this;
     if (self is UserChordFontPreferencesStorage) {
@@ -180,7 +202,8 @@ class SharedPreferencesStorage
         UserVocalRangePreferencesStorage,
         UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
-        UserMinistrySelectionStorage {
+        UserMinistrySelectionStorage,
+        UserNotificationInviteStorage {
   final SharedPreferences _prefs;
 
   static const _keySelectedMinistryId = 'louvaio_selected_ministry_id';
@@ -359,6 +382,15 @@ class SharedPreferencesStorage
     }
     return null;
   }
+
+  @override
+  Future<void> setNotificationInvite(String userId, String record) async {
+    await _prefs.setString('louvaio_push_invite_user_$userId', record);
+  }
+
+  @override
+  String? getNotificationInvite(String userId) =>
+      _prefs.getString('louvaio_push_invite_user_$userId');
 
   @override
   Future<void> clear() async {

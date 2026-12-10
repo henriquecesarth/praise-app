@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/errors/app_failure.dart';
+import '../../../push_notifications/presentation/push_permission_prompt.dart';
 import '../../../repertoire/presentation/views/song_detail_view.dart';
 import '../../../schedules/domain/schedule.dart';
 import '../../../schedules/domain/schedule_participant.dart';
@@ -53,6 +56,10 @@ class _NextScheduleSectionState extends ConsumerState<NextScheduleSection> {
       if (!mounted) return;
       ref.invalidate(scheduleOverviewProvider(_key));
       await ref.read(dashboardNotifierProvider.notifier).refresh();
+      // Not awaited: the card must not stay busy while the invite is open.
+      if (confirmed && mounted) {
+        unawaited(offerPushAfterConfirmation(context, ref));
+      }
     } catch (error) {
       if (!mounted) return;
       messenger.showSnackBar(

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
+import '../../../push_notifications/presentation/push_permission_prompt.dart';
 import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/views/song_detail_view.dart';
 import '../../domain/prep_event.dart';
@@ -94,12 +95,14 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
     }
     final me = findUserParticipant(schedule.participants,
         userId: userId, userName: userName);
-    if (pendingPrepEvents(schedule.prepEvents, me).isEmpty) return;
-    await showPendingPrepEventsSheet(
-      context,
-      userId: userId,
-      userName: userName,
-    );
+    if (pendingPrepEvents(schedule.prepEvents, me).isNotEmpty) {
+      await showPendingPrepEventsSheet(
+        context,
+        userId: userId,
+        userName: userName,
+      );
+    }
+    if (mounted) await offerPushAfterConfirmation(context, ref);
   }
 
   void _load() {

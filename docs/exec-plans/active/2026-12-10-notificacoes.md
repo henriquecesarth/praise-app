@@ -130,6 +130,8 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 - **Antes da sessão 6:** a tela de preferências mostra erro enquanto a API não for publicada.
 - Ficam para o teste em aparelho (sessão 6): abertura com app fechado; toque num aviso local depois de o app ser encerrado (anterior, não tratado); o aviso de permissão só some ao reabrir a lista; o toque guardado não expira enquanto o app estiver aberto.
 
+- Ajuste pós-sessão: convite contextual logo após confirmar presença (Início ou detalhe da escala), só com as notificações bloqueadas; no máximo dois por conta no aparelho, o segundo depois de 3 dias.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

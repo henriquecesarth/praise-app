@@ -243,7 +243,16 @@ class InMemoryPreferencesStorage
         UserVocalRangePreferencesStorage,
         UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
-        UserMinistrySelectionStorage {
+        UserMinistrySelectionStorage,
+        UserNotificationInviteStorage {
+  @override
+  Future<void> setNotificationInvite(String userId, String record) async {
+    _data['pushInvite:$userId'] = record;
+  }
+
+  @override
+  String? getNotificationInvite(String userId) => _data['pushInvite:$userId'];
+
   final Map<String, String> _data = {};
   final Map<String, int> _intData = {};
   final Map<String, bool> _boolData = {};
