@@ -11,7 +11,8 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 - Sessão 2 commitada em `cbdb070`, com push.
 - Sessão 3 (Android: tipos e destinos, preferências, canal FCM, convite de permissão, toque antes do login): local. Análise PASS; suíte Android em lotes PASS (2.506 testes) e, depois da última correção, os lotes afetados PASS; duas revisões sem bloqueio, a última correção (escolha de ministério) sem nova revisão. APK local, aparelho e push real: NOT_EXECUTED. O commit leva também três testes do backend que faltavam.
 - Sessão 3 commitada em `cec9693`, com push. Depois: convite de notificação após confirmar presença (análise PASS; testes afetados PASS; aparelho NOT_EXECUTED).
-- Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler). Próxima: sessão 4 (lista na web).
+- Sessão 4 (web: sino, lista, preferências, links com ministério): `tsc` PASS, 1.950 testes web PASS, build em modo de teste PASS; revisão PASS; navegador real NOT_EXECUTED.
+- Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler). Próxima: sessão 5 (Web Push).
 - **Não publicar o backend em nenhum ambiente antes da sessão 6** (GAP-019). Se o staging precisar de deploy antes, usar o commit `612f7f1`.
 
 ## Editor de Estudos no Android, 2026-12-10 (sessão 2)

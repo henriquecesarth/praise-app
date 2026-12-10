@@ -132,6 +132,12 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 
 - Ajuste pós-sessão: convite contextual logo após confirmar presença (Início ou detalhe da escala), só com as notificações bloqueadas; no máximo dois por conta no aparelho, o segundo depois de 3 dias.
 
+### Sessão 4 (2026-12-10, web)
+- Sino com contagem nos cabeçalhos, `/notificacoes` (lista, marcar lida/todas, vídeo) e `/notificacoes/preferencias`.
+- Links levam `?ministerio=<id>`: troca o contexto só se o usuário pertencer (relê a lista de ministérios uma vez antes de negar). A sessão 5 (clique no Web Push) reutiliza este parâmetro.
+- A contagem atualiza ao navegar e ao voltar para a aba; não há atualização periódica.
+- Limites conhecidos: token expirado ao abrir um link leva ao Início após o login (comportamento anterior de todos os links); layout em 320–360 px e navegador real não verificados.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

@@ -64,6 +64,7 @@ import type {
   AccountDeletionResult,
 } from './types';
 import { COMPLIANCE_CONFIG } from './config/compliance.config';
+import type { NotificationPreferences, UserNotification } from './notifications';
 import type { VocalExercise } from './vocal-exercises';
 import {
   MAX_MINISTRY_WAV_TRACK_BYTES,
@@ -1985,6 +1986,50 @@ export const api = {
       body: JSON.stringify({ content }),
     });
     return handleResponse<any>(response);
+  },
+
+  // Notificações do usuário (todas as suas igrejas/ministérios)
+  listNotifications: async (cursor?: string): Promise<{ items: UserNotification[]; nextCursor: string | null }> => {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    const response = await fetch(`${API_URL}/auth/notifications${query}`, { headers: getHeaders() });
+    const result = await handleResponse<{ items?: UserNotification[]; nextCursor?: string | null }>(response);
+    return { items: result.items || [], nextCursor: result.nextCursor || null };
+  },
+
+  getUnreadNotificationCount: async (): Promise<number> => {
+    const response = await fetch(`${API_URL}/auth/notifications/unread-count`, { headers: getHeaders() });
+    const result = await handleResponse<{ unreadCount?: number }>(response);
+    return result.unreadCount || 0;
+  },
+
+  markNotificationRead: async (notificationId: string): Promise<void> => {
+    const response = await fetch(`${API_URL}/auth/notifications/${encodeURIComponent(notificationId)}/read`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    });
+    await handleResponse<unknown>(response);
+  },
+
+  markAllNotificationsRead: async (): Promise<void> => {
+    const response = await fetch(`${API_URL}/auth/notifications/read-all`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    });
+    await handleResponse<unknown>(response);
+  },
+
+  getNotificationPreferences: async (): Promise<NotificationPreferences> => {
+    const response = await fetch(`${API_URL}/auth/notifications/preferences`, { headers: getHeaders() });
+    return handleResponse<NotificationPreferences>(response);
+  },
+
+  updateNotificationPreferences: async (changes: Partial<NotificationPreferences>): Promise<NotificationPreferences> => {
+    const response = await fetch(`${API_URL}/auth/notifications/preferences`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(changes),
+    });
+    return handleResponse<NotificationPreferences>(response);
   },
 
   // Avisos do Ministério (Announcements)

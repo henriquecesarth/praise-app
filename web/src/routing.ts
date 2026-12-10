@@ -15,6 +15,7 @@ export interface AppRouteState {
   isAccountDeletion?: boolean;
   isLicenses?: boolean;
   isRehearsalPackages?: boolean;
+  notificationsView?: 'list' | 'preferences';
   /** The "Ensaio" tab: its two choices, or the songs with multitrack. Absent on the vocal player itself. */
   rehearsalView?: 'hub' | 'songs';
   isKnown: boolean;
@@ -34,6 +35,9 @@ export const MODULE_PATHS: Record<MainModuleType, string> = {
   preparation: '/preparacao',
   reports: '/relatorios',
 };
+
+export const NOTIFICATIONS_PATH = '/notificacoes';
+export const NOTIFICATION_PREFERENCES_PATH = '/notificacoes/preferencias';
 
 export const REHEARSAL_PATH = '/ensaio';
 export const REHEARSAL_SONGS_PATH = '/ensaio/multitracks';
@@ -60,6 +64,10 @@ export function parseAppRoute(pathname: string, search: string = ''): AppRouteSt
   if (normalized === '/escalas') return { module: 'schedules', isKnown: true };
   if (normalized === '/repertorio') return { module: 'repertoire', isKnown: true };
   if (normalized === '/preparacao') return { module: 'preparation', isKnown: true };
+  if (normalized === NOTIFICATIONS_PATH) return { module: 'dashboard', notificationsView: 'list', isKnown: true };
+  if (normalized === NOTIFICATION_PREFERENCES_PATH) {
+    return { module: 'dashboard', notificationsView: 'preferences', isKnown: true };
+  }
   if (normalized === '/relatorios') return { module: 'reports', isKnown: true };
   if (/^\/cifras\/(nova|[^/]+\/editar)$/.test(normalized)) return { module: 'cifrador', isKnown: true };
   if (normalized === '/cifras') return { module: 'cifrador', isKnown: true };

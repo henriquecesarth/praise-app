@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, isMinistryAudioLoopbackApi } from './api';
 import { bootstrapAuth } from './auth-bootstrap';
-import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, REHEARSAL_PATH, REHEARSAL_SONGS_PATH, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
+import { MINISTRY_PARAM, notificationPath, withMinistry, withoutMinistry } from './notifications';
+import { NotificationBell, NotificationPreferencesView, NotificationsView } from './components/NotificationsView';
+import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, NOTIFICATIONS_PATH, NOTIFICATION_PREFERENCES_PATH, REHEARSAL_PATH, REHEARSAL_SONGS_PATH, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
 import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Group, GroupRole, MinistrySubscriptionSummary } from './types';
 import { SongCard } from './components/SongCard';
 import './styles/repertoire.css';
@@ -145,6 +147,8 @@ export default function App() {
   // Groups & Role States
   const [groups, setGroups] = useState<Group[]>([]);
   const [activeGroup, setActiveGroup] = useState<Group | null>(null);
+  // True once the signed-in user's ministry list has arrived.
+  const [groupsReady, setGroupsReady] = useState(false);
   // The backend decides per ministry (audio_library_enabled); until the active ministry is known nothing is redirected.
   const ministryAudioEnabled = ministryAudioBuilt && activeGroup?.audioLibraryEnabled === true;
   const ministryAudioDecided = !ministryAudioBuilt || activeGroup !== null;
@@ -162,6 +166,8 @@ export default function App() {
   // Navigation & Detail States
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [loadingSchedules, setLoadingSchedules] = useState(true);
+  // Which ministry the schedule list in memory was loaded for.
+  const [schedulesMinistryId, setSchedulesMinistryId] = useState('');
   const [selectedSchedule, setSelectedSchedule] = useState<ScheduleItem | null>(null);
   const [scheduleToEdit, setScheduleToEdit] = useState<ScheduleItem | null>(null);
   const [showCreateScheduleModal, setShowCreateScheduleModal] = useState(false);
@@ -306,6 +312,7 @@ export default function App() {
     setFolders([]);
     setArtists([]);
     setSchedules([]);
+    setSchedulesMinistryId('');
     setCounts({ songs: 0, folders: 0, artists: 0 });
     setLoadingSongs(false);
     setLoadingFolders(false);
@@ -316,6 +323,70 @@ export default function App() {
       loadSubscription(activeGroup.id);
     }
   }, [activeGroup]);
+
+  // A link from a notification names its ministry: switch to it, only if the user belongs to it.
+  const linkedMinistryId = new URLSearchParams(location.search).get(MINISTRY_PARAM);
+  useEffect(() => {
+    if (!linkedMinistryId || !currentUser || !groupsReady) return;
+    let cancelled = false;
+    const open = async () => {
+      let group = groups.find((g) => g.id === linkedMinistryId);
+      if (!group) {
+        // The user may have joined it after this session loaded the list.
+        try {
+          const fresh = await api.getMyGroups();
+          if (cancelled) return;
+          group = fresh.find((g) => g.id === linkedMinistryId);
+          if (group) setGroups(fresh);
+        } catch {
+          if (cancelled) return;
+          showToast('Não foi possível abrir este aviso. Tente novamente.', 'error');
+          navigate('/', { replace: true });
+          return;
+        }
+      }
+      if (!group) {
+        showToast('Você não participa do ministério deste aviso.', 'error');
+        navigate('/', { replace: true });
+        return;
+      }
+      if (group.id !== activeGroupIdRef.current) {
+        if (!allowContextChange()) {
+          navigate('/', { replace: true });
+          return;
+        }
+        clearDetailSelection();
+        setActiveGroup(group);
+      }
+      navigate(withoutMinistry(location.pathname, location.search), { replace: true });
+    };
+    void open();
+    return () => { cancelled = true; };
+  }, [linkedMinistryId, currentUser?.id, groupsReady]);
+
+  const [unread, setUnread] = useState({ userId: '', count: 0 });
+  const [unreadNonce, setUnreadNonce] = useState(0);
+  useEffect(() => {
+    const userId = currentUser?.id;
+    if (!userId) return;
+    let cancelled = false;
+    const refresh = async () => {
+      if (isLocalOnlyRouteRef.current) return;
+      try {
+        const count = await api.getUnreadNotificationCount();
+        if (!cancelled) setUnread({ userId, count });
+      } catch {
+        // The bell simply keeps its last number.
+      }
+    };
+    void refresh();
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [currentUser?.id, location.pathname, unreadNonce]);
 
   // Carregar dados específicos de módulo/aba sob demanda ao navegar
   useEffect(() => {
@@ -382,6 +453,7 @@ export default function App() {
         setLoadingFolders(false);
         setLoadingArtists(false);
         setLoadingSchedules(false);
+        setSchedulesMinistryId(minId);
       }
     } catch (err) {
       console.warn('Erro ao consultar assinatura do ministério:', err);
@@ -410,6 +482,7 @@ export default function App() {
     } finally {
       if (activeGroupIdRef.current === requestedGroupId && schedulesRequestRef.current === reqId) {
         setLoadingSchedules(false);
+        setSchedulesMinistryId(requestedGroupId);
       }
     }
   };
@@ -456,6 +529,7 @@ export default function App() {
     setCurrentUser(null);
     setActiveGroup(null);
     setGroups([]);
+    setGroupsReady(false);
     setSubscriptionSummary(null);
     setSongs([]);
     setFolders([]);
@@ -514,6 +588,7 @@ export default function App() {
       }
       setGroups(result.groups);
       setActiveGroup(result.groups[0] || null);
+      setGroupsReady(true);
     }
     setAuthReady(true);
   };
@@ -557,6 +632,7 @@ export default function App() {
         return;
       }
       setGroups(userGroups);
+      setGroupsReady(true);
 
       if (userGroups.length > 0) {
         setActiveGroup(userGroups[0]);
@@ -1050,12 +1126,14 @@ export default function App() {
       setSelectedSchedule(schedule);
       setDetailError(null);
       setDetailLoading(false);
-    } else if (!loadingSchedules && groupId) {
+    } else if (groupId) {
+      // "Not found" only once this ministry's own list has arrived, not while a link is switching to it.
+      const listArrived = schedulesMinistryId === groupId && (!linkedMinistryId || linkedMinistryId === groupId);
       setSelectedSchedule(null);
-      setDetailError('Escala não encontrada neste ministério.');
-      setDetailLoading(false);
+      setDetailError(listArrived ? 'Escala não encontrada neste ministério.' : null);
+      setDetailLoading(!listArrived);
     }
-  }, [groupId, loadingSchedules, routeState.scheduleId, schedules]);
+  }, [groupId, loadingSchedules, routeState.scheduleId, schedules, schedulesMinistryId, linkedMinistryId]);
 
   const scheduleSequence = React.useMemo<ScheduleSequenceContext | undefined>(() => {
     if (!routeState.fromScheduleId || !selectedSong) return undefined;
@@ -1266,6 +1344,10 @@ export default function App() {
 
   const headerActions = (
     <>
+      <NotificationBell
+        count={unread.userId === currentUser.id ? unread.count : 0}
+        onClick={() => { clearDetailSelection(); navigate(NOTIFICATIONS_PATH); }}
+      />
       <button
         className="action-icon-btn"
         onClick={toggleDarkMode}
@@ -1311,7 +1393,7 @@ export default function App() {
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* Module Header Bar; Início, Escalas, Repertório, Cifras and Ministério draw their own title. */}
-        {!isVocal && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire' || mainModule === 'cifrador' || mainModule === 'preparation' || mainModule === 'reports')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
+        {!isVocal && !routeState.notificationsView && !(activeGroup && (mainModule === 'dashboard' || mainModule === 'schedules' || mainModule === 'repertoire' || mainModule === 'cifrador' || mainModule === 'preparation' || mainModule === 'reports')) && !ministryDrawsTitle &&!selectedSong && !selectedFolder && !selectedSchedule && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !isTeamModalOpen && !showSongModal && (
           <Header
             title={
               mainModule === 'dashboard' ? 'Painel Inicial' :
@@ -1432,7 +1514,22 @@ export default function App() {
             />
           )}
 
-          {!isVocal && !selectedSong && !selectedFolder && !activeGroup && (
+          {routeState.notificationsView === 'list' && (
+            <NotificationsView
+              key={currentUser.id}
+              ministries={groups}
+              unreadCount={unread.userId === currentUser.id ? unread.count : 0}
+              onBack={() => navigate('/')}
+              onOpenPreferences={() => navigate(NOTIFICATION_PREFERENCES_PATH)}
+              onUnreadChanged={() => setUnreadNonce((n) => n + 1)}
+              onOpen={(item) => navigate(withMinistry(notificationPath(item), item.ministry_id))}
+            />
+          )}
+          {routeState.notificationsView === 'preferences' && (
+            <NotificationPreferencesView key={currentUser.id} onBack={() => navigate(NOTIFICATIONS_PATH)} />
+          )}
+
+          {!isVocal && !routeState.notificationsView && !selectedSong && !selectedFolder && !activeGroup && (
             <div className="no-ministry">
               <span className="no-ministry__icon" aria-hidden="true"><Users size={28} strokeWidth={1.8} /></span>
               <h2>Nenhum Ministério Selecionado</h2>
@@ -1450,7 +1547,7 @@ export default function App() {
             </div>
           )}
 
-          {!isVocal && !selectedSong && !selectedFolder && activeGroup && (
+          {!isVocal && !routeState.notificationsView && !selectedSong && !selectedFolder && activeGroup && (
             <main style={{ position: 'relative' }}>
               <RestrictedBanner
                 summary={subscriptionSummary}
