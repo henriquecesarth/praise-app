@@ -45,14 +45,19 @@ export class PushNotificationService {
     for (const device of devices) {
       const item = byUser.get(device.user_id);
       if (!item) continue;
+      const { title, body, data } = item.payload;
       sends.push({
         device,
-        message: {
-          token: device.fcm_token,
-          notification: { title: item.payload.title, body: item.payload.body },
-          data: item.payload.data,
-          ...(item.tag ? { android: { notification: { tag: item.tag } } } : {}),
-        },
+        message:
+          device.platform === 'web'
+            ? // Data only: the web service worker builds the notification, so it is not shown twice.
+              { token: device.fcm_token, data: { ...data, title, body, ...(item.tag ? { tag: item.tag } : {}) } }
+            : {
+                token: device.fcm_token,
+                notification: { title, body },
+                data,
+                ...(item.tag ? { android: { notification: { tag: item.tag } } } : {}),
+              },
       });
     }
 

@@ -398,6 +398,20 @@ describe('Push Notifications Backend Feature Suite', () => {
       expect(messages[2]).not.toHaveProperty('android');
     });
 
+    it('sends a browser the text as data only, so only its service worker shows it', async () => {
+      withDevices([{ ...device('browser'), platform: 'web' }, device('phone')]);
+      answers(null, null);
+
+      await service.sendBatch([item('user-1', 'tag-1')]);
+
+      const [web, android] = mockMessaging.sendEach.mock.calls[0][0];
+      expect(web).toEqual({
+        token: 'token-browser',
+        data: { type: 'schedule', notificationId: 'n-user-1', title: 'Alerta', body: 'Teste', tag: 'tag-1' },
+      });
+      expect(android.notification).toEqual({ title: 'Alerta', body: 'Teste' });
+    });
+
     it('splits sends above the 500 message limit', async () => {
       withDevices(Array.from({ length: 505 }, (_v, i) => device(`d${i}`)));
       mockMessaging.sendEach.mockImplementation(async (messages: any[]) => ({

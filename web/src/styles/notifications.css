@@ -52,6 +52,9 @@
 .notification-item small,
 .notification-note { color: var(--text-secondary); font-size: 0.85rem; }
 
+.notification-push { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+.notification-push p { margin: 0; flex: 1 1 220px; color: var(--text-primary); }
+
 .notification-preference {
   display: flex;
   align-items: center;

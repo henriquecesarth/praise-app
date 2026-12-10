@@ -138,6 +138,21 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 - A contagem atualiza ao navegar e ao voltar para a aba; não há atualização periódica.
 - Limites conhecidos: token expirado ao abrir um link leva ao Início após o login (comportamento anterior de todos os links); layout em 320–360 px e navegador real não verificados.
 
+### Sessão 5 (2026-12-10, Web Push)
+- `web/src/push/web-push.ts` é o único ponto da web que fala com o Firebase; `web/public/push-sw.js` entra no service worker por `workbox.importScripts`. Backend manda a navegador só dados (`title`, `body`, `tag`).
+- Permissão só pelo botão "Ativar avisos" (na lista e nas preferências). Sair, sessão expirada ou token inválido cancelam a inscrição do navegador.
+- Sem as variáveis `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` e `VITE_FIREBASE_VAPID_KEY` a opção não aparece.
+- Usa `getToken` (marcado como obsoleto no Firebase 13): o substituto envia por ID de instalação e mudaria o contrato compartilhado com o Android.
+- Limites: toque com a janela em `offline.html` ou em versão antiga do app só foca a janela; navegador real e envio real não testados.
+
+### Checklist da sessão 6 (não iniciada)
+- [ ] Atualizar a Política de Privacidade sobre notificações push **antes de publicar** (hoje não cita).
+- [ ] Rodar a suíte completa do backend **antes do deploy**.
+- [ ] Conferir faturamento ativo no projeto Google (Cloud Scheduler).
+- [ ] Definir as variáveis `VITE_FIREBASE_*` da sessão 5 por ambiente.
+- [ ] Liberar na chave de API as APIs FCM Registration e Firebase Installations.
+- [ ] Índices, deploy, agendador, TTL e teste em aparelho e navegador reais; cada ação externa pede autorização própria.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

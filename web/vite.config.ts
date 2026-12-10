@@ -60,6 +60,7 @@ define: { 'import.meta.env.VITE_LOCAL_REHEARSAL_PACKAGES': JSON.stringify(localR
       workbox: {
         cacheId: 'louvaio-app-shell-v1',
         cleanupOutdatedCaches: true,
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg}', 'audio/upright-kw/*.wav'],
         navigateFallback: null,
         runtimeCaching: [

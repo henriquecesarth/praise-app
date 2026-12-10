@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, isMinistryAudioLoopbackApi } from './api';
 import { bootstrapAuth } from './auth-bootstrap';
-import { MINISTRY_PARAM, notificationPath, withMinistry, withoutMinistry } from './notifications';
+import { MINISTRY_PARAM, NOTIFICATION_PARAM, notificationPath, withMinistry, withoutMinistry } from './notifications';
+import { disableWebPush, syncWebPush } from './push/web-push';
 import { NotificationBell, NotificationPreferencesView, NotificationsView } from './components/NotificationsView';
 import { MINISTRY_AUDIO_LIBRARY_PATH, MINISTRY_AUDIO_LIBRARY_SECTION, MODULE_PATHS, NOTIFICATIONS_PATH, NOTIFICATION_PREFERENCES_PATH, REHEARSAL_PATH, REHEARSAL_SONGS_PATH, parseAppRoute, pathForFolder, pathForSchedule, pathForSong, shouldBootstrapSession, type MainModuleType } from './routing';
 import { Song, Artist, Folder, Classification, RepertoireCounts, SongFilters, Group, GroupRole, MinistrySubscriptionSummary } from './types';
@@ -388,6 +389,38 @@ export default function App() {
     };
   }, [currentUser?.id, location.pathname, unreadNonce]);
 
+  useEffect(() => {
+    if (currentUser?.id) void syncWebPush(currentUser.id);
+  }, [currentUser?.id]);
+
+  // A tapped push names the item it came from; the server checks it belongs to this user.
+  const linkedNotificationId = new URLSearchParams(location.search).get(NOTIFICATION_PARAM);
+  useEffect(() => {
+    if (!linkedNotificationId || !currentUser) return;
+    const mark = async () => {
+      await api.markNotificationRead(linkedNotificationId);
+      setUnreadNonce((n) => n + 1);
+    };
+    void mark().catch(() => {});
+  }, [linkedNotificationId, currentUser?.id]);
+
+  // With the app already open, the service worker asks it to go to the tapped item.
+  const loadSchedulesRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    const worker = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+    if (!worker?.addEventListener) return;
+    const onMessage = (event: MessageEvent) => {
+      const url = event.data?.type === 'louvaio:open' ? event.data.url : null;
+      if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')) return;
+      navigate(url);
+      // The list in memory may predate the change being announced.
+      if (url.startsWith('/escalas')) void loadSchedulesRef.current();
+    };
+    worker.addEventListener('message', onMessage);
+    worker.startMessages?.();
+    return () => worker.removeEventListener('message', onMessage);
+  }, [navigate]);
+
   // Carregar dados específicos de módulo/aba sob demanda ao navegar
   useEffect(() => {
     if (!activeGroup || routeState.isRehearsalPackages) return;
@@ -487,6 +520,8 @@ export default function App() {
     }
   };
 
+  loadSchedulesRef.current = loadSchedules;
+
   // Reload songs when search or filters change
   useEffect(() => {
     if (!activeGroup || mainModule !== 'repertoire' || activeTab !== 'songs') return;
@@ -507,6 +542,8 @@ export default function App() {
   }, [search, filters]);
 
   const clearClientSession = () => {
+    // Before the token is removed: this browser must stop receiving the account's notifications.
+    void disableWebPush();
     invalidateActiveRehearsalLibrarySession();
     rehearsalSession.stop();
     rehearsalSession.syncSessionContext({ userId: null, ministryId: null });
@@ -569,6 +606,7 @@ export default function App() {
     if (!isActive() || authGenerationRef.current !== authGen) return;
 
     if (!result.tokenValid) {
+      void disableWebPush();
       if (token) localStorage.removeItem('praise_auth_token');
       localStorage.removeItem('louvaio_last_auth_user_id');
       localStorage.removeItem('louvaio_smart_chord_font_family');
@@ -1517,6 +1555,7 @@ export default function App() {
           {routeState.notificationsView === 'list' && (
             <NotificationsView
               key={currentUser.id}
+              userId={currentUser.id}
               ministries={groups}
               unreadCount={unread.userId === currentUser.id ? unread.count : 0}
               onBack={() => navigate('/')}
@@ -1526,7 +1565,7 @@ export default function App() {
             />
           )}
           {routeState.notificationsView === 'preferences' && (
-            <NotificationPreferencesView key={currentUser.id} onBack={() => navigate(NOTIFICATIONS_PATH)} />
+            <NotificationPreferencesView key={currentUser.id} userId={currentUser.id} onBack={() => navigate(NOTIFICATIONS_PATH)} />
           )}
 
           {!isVocal && !routeState.notificationsView && !selectedSong && !selectedFolder && !activeGroup && (

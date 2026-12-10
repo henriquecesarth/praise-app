@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from './App';
@@ -101,6 +101,27 @@ describe('Notificações na web', () => {
     // Once it arrives without that schedule, the message is the right one.
     deliver([]);
     expect(await screen.findByText('Escala não encontrada neste ministério.')).toBeInTheDocument();
+  });
+
+  it('toque num push com o app aberto navega, marca como lido e ignora endereço externo', async () => {
+    const worker = new EventTarget();
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker });
+    try {
+      open('/');
+      await screen.findAllByRole('button', { name: 'Notificações, 2 não lidas' });
+      const tap = (url: string) =>
+        act(() => { worker.dispatchEvent(new MessageEvent('message', { data: { type: 'louvaio:open', url } })); });
+
+      tap('//evil.test/x');
+      tap('https://evil.test/x');
+      expect(where()).toBe('/');
+
+      tap('/escalas/s9?ministerio=min-b&aviso=n7');
+      await waitFor(() => expect(where()).toBe('/escalas/s9'));
+      expect(mocks.markNotificationRead).toHaveBeenCalledWith('n7');
+    } finally {
+      delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+    }
   });
 
   it('link de ministério alheio não troca o contexto', async () => {

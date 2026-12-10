@@ -2032,6 +2032,24 @@ export const api = {
     return handleResponse<NotificationPreferences>(response);
   },
 
+  registerPushDevice: async (token: string): Promise<void> => {
+    const response = await fetch(`${API_URL}/auth/push-devices`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ fcm_token: token, platform: 'web' }),
+    });
+    await handleResponse<unknown>(response);
+  },
+
+  unregisterPushDevice: async (token: string): Promise<void> => {
+    const response = await fetch(`${API_URL}/auth/push-devices`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+      body: JSON.stringify({ fcm_token: token }),
+    });
+    await handleResponse<unknown>(response, { skipSessionExpiry: true });
+  },
+
   // Avisos do Ministério (Announcements)
   getAnnouncements: async (ministryId: string, limit?: number): Promise<Announcement[]> => {
     const url = limit

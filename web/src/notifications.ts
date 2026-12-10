@@ -69,9 +69,13 @@ export function withMinistry(path: string, ministryId: string): string {
   return `${path}${path.includes('?') ? '&' : '?'}${MINISTRY_PARAM}=${encodeURIComponent(ministryId)}`;
 }
 
+/** Set by a tapped push, so the item it came from counts as read. */
+export const NOTIFICATION_PARAM = 'aviso';
+
 export function withoutMinistry(pathname: string, search: string): string {
   const params = new URLSearchParams(search);
   params.delete(MINISTRY_PARAM);
+  params.delete(NOTIFICATION_PARAM);
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
 }

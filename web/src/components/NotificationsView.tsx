@@ -7,6 +7,7 @@ import {
   UserNotification,
   notificationVideoUrl,
 } from '../notifications';
+import { EnableResult, disableWebPush, enableWebPush, webPushState } from '../push/web-push';
 import '../styles/home-schedules.css';
 import '../styles/notifications.css';
 
@@ -27,6 +28,54 @@ export function NotificationBell({ count, onClick }: { count: number; onClick: (
   );
 }
 
+const ENABLE_MESSAGES: Partial<Record<EnableResult, string>> = {
+  blocked: 'O navegador bloqueou os avisos. Libere nas configurações do site.',
+  'update-needed': 'Atualize o LouvAIO (aviso de nova versão) e tente de novo.',
+  failed: 'Não foi possível ativar os avisos neste navegador.',
+};
+
+/** Offers push for this browser. Permission is only asked from the button. */
+function WebPushCard({ userId }: { userId: string }) {
+  const [state, setState] = useState(() => webPushState(userId));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  if (state === 'unavailable') return null;
+
+  const enable = async () => {
+    setBusy(true);
+    setMessage('');
+    const result = await enableWebPush(userId);
+    setMessage(ENABLE_MESSAGES[result] || '');
+    setState(webPushState(userId));
+    setBusy(false);
+  };
+  const disable = async () => {
+    setBusy(true);
+    setMessage('');
+    await disableWebPush();
+    setState(webPushState(userId));
+    setBusy(false);
+  };
+
+  return (
+    <section className="notification-item notification-push" aria-label="Avisos neste navegador">
+      <p>
+        {state === 'on' && 'Este navegador recebe os avisos.'}
+        {state === 'off' && 'Receba os avisos neste navegador, mesmo com o LouvAIO fechado.'}
+        {state === 'blocked' && 'Os avisos estão bloqueados. Libere nas configurações do site.'}
+        {state === 'needs-install' && 'No iPhone, adicione o LouvAIO à Tela de Início para receber os avisos.'}
+      </p>
+      {state === 'off' && (
+        <button type="button" className="lv-btn lv-btn--accent" disabled={busy} onClick={() => void enable()}>Ativar avisos</button>
+      )}
+      {state === 'on' && (
+        <button type="button" className="lv-btn" disabled={busy} onClick={() => void disable()}>Desativar</button>
+      )}
+      {message && <p role="alert" className="notification-note">{message}</p>}
+    </section>
+  );
+}
+
 const when = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
@@ -35,6 +84,7 @@ const when = (iso: string) => {
 };
 
 interface NotificationsViewProps {
+  userId: string;
   ministries: Array<{ id: string; name: string }>;
   /** Server total, which can include items not loaded here. */
   unreadCount: number;
@@ -45,7 +95,7 @@ interface NotificationsViewProps {
   onUnreadChanged: () => void;
 }
 
-export function NotificationsView({ ministries, unreadCount, onOpen, onBack, onOpenPreferences, onUnreadChanged }: NotificationsViewProps) {
+export function NotificationsView({ userId, ministries, unreadCount, onOpen, onBack, onOpenPreferences, onUnreadChanged }: NotificationsViewProps) {
   const [items, setItems] = useState<UserNotification[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,6 +166,8 @@ export function NotificationsView({ ministries, unreadCount, onOpen, onBack, onO
         </div>
       </header>
 
+      <WebPushCard userId={userId} />
+
       {error && (
         <div className="notification-alert" role="alert">
           <span>{error}</span>
@@ -168,7 +220,7 @@ const CATEGORIES: Array<[NotificationCategory, string, string]> = [
   ['reminders', 'Lembretes de estudo', 'Terças e quintas, antes da escala'],
 ];
 
-export function NotificationPreferencesView({ onBack }: { onBack: () => void }) {
+export function NotificationPreferencesView({ userId, onBack }: { userId: string; onBack: () => void }) {
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -222,6 +274,7 @@ export function NotificationPreferencesView({ onBack }: { onBack: () => void }) 
       <p className="notification-note">
         Desligar um tipo para o aviso no aparelho; ele continua na lista. Lembretes desligados não são criados.
       </p>
+      <WebPushCard userId={userId} />
 
       {error && (
         <div className="notification-alert" role="alert">
