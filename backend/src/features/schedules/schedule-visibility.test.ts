@@ -153,17 +153,20 @@ describe('Private schedules (isVisible: false)', () => {
   });
 
   describe('notifications', () => {
-    let sent: Array<{ userId: string; type: string }>;
+    let sent: Array<{ userId: string; type: string; dedupeKey: string }>;
     let service: NotificationService;
+    const delivery = {
+      dispatch: vi.fn(async (batch: any) => {
+        for (const r of batch.recipients) sent.push({ userId: r.userId, type: batch.type, dedupeKey: r.dedupeKey });
+      }),
+    };
+    const told = () => sent.map(({ userId, type }) => ({ userId, type }));
 
     beforeEach(() => {
       sent = [];
-      service = new NotificationService({} as any, {} as any, {
+      service = new NotificationService({} as any, delivery as any, {
         getAdminUserIds: vi.fn().mockResolvedValue(new Set(['u-admin'])),
       } as any);
-      vi.spyOn(service, 'dispatchToUser').mockImplementation(async (p) => {
-        sent.push({ userId: p.userId, type: p.type });
-      });
       vi.spyOn(service, 'resolveParticipantUserIds').mockImplementation(async (_m, participants) =>
         participants.map((p) => p.id)
       );
@@ -180,20 +183,16 @@ describe('Private schedules (isVisible: false)', () => {
     it('escala que vira privada não avisa o membro da alteração', async () => {
       await service.notifyScheduleUpdated('min-1', schedule({ isVisible: true }), schedule({ time: '20:00' }));
 
-      expect(sent).toEqual([{ userId: 'u-admin', type: 'schedule_updated' }]);
+      expect(told()).toEqual([{ userId: 'u-admin', type: 'schedule_updated' }]);
     });
 
     it('publicar uma privada avisa como nova escala quem ainda não sabia', async () => {
       await service.notifyScheduleUpdated('min-1', schedule(), schedule({ isVisible: true }));
 
-      expect(sent).toEqual([{ userId: 'u-member', type: 'schedule_assigned' }]);
+      expect(told()).toEqual([{ userId: 'u-member', type: 'schedule_assigned' }]);
     });
 
     it('republicar usa outra ocorrência de deduplicação, para a data nova chegar', async () => {
-      const keys: string[] = [];
-      vi.mocked(service.dispatchToUser).mockImplementation(async (p) => {
-        keys.push(p.dedupeKey);
-      });
       const participants = [{ id: 'u-member', name: 'A', role: 'Voz', assigned_at: 'a0' }];
 
       await service.notifyScheduleAssigned('min-1', schedule({ isVisible: true, participants }), ['u-member']);
@@ -203,17 +202,16 @@ describe('Private schedules (isVisible: false)', () => {
         schedule({ isVisible: true, participants, time: '20:00', updated_at: 'u1' })
       );
 
-      expect(keys).toEqual(['sched_assign_s1_u-member_a0', 'sched_assign_s1_u-member_published_u1']);
+      expect(sent.map((s) => s.dedupeKey)).toEqual(['sched_assign_s1_u-member_a0', 'sched_assign_s1_u-member_published_u1']);
     });
 
     it('sem a lista de admins, uma privada não avisa ninguém', async () => {
-      const failing = new NotificationService({} as any, {} as any, {
+      const failing = new NotificationService({} as any, delivery as any, {
         getAdminUserIds: vi.fn().mockRejectedValue(new Error('indisponível')),
       } as any);
-      const dispatch = vi.spyOn(failing, 'dispatchToUser');
 
       await expect(failing.notifyScheduleAssigned('min-1', schedule(), ['u-member'])).rejects.toThrow();
-      expect(dispatch).not.toHaveBeenCalled();
+      expect(sent).toEqual([]);
     });
   });
 });

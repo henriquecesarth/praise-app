@@ -232,6 +232,14 @@
         { "fieldPath": "user_id", "order": "ASCENDING" },
         { "fieldPath": "read_at", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "notification_jobs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "send_at", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

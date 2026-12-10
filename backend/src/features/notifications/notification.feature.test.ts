@@ -107,122 +107,57 @@ describe('Notification Feature Suite (M10B)', () => {
       expect(idSpecial1).not.toBe(idSpecial2);
     });
 
-    it('createNotification is atomic and returns isNew: true on first creation, isNew: false on duplicate dedupe_key', async () => {
-      let docExists = false;
-      const storedData: any = {};
-
-      const mockDoc = vi.fn().mockImplementation((docId: string) => ({
-        id: docId,
-        get: vi.fn().mockImplementation(() =>
-          Promise.resolve({
-            id: docId,
-            exists: docExists,
-            data: () => (docExists ? storedData : undefined),
-          })
-        ),
-        set: vi.fn().mockImplementation((data) => {
-          docExists = true;
-          Object.assign(storedData, data);
-          return Promise.resolve();
-        }),
-      }));
-
-      (repo as any).col = { doc: mockDoc };
-
-      vi.spyOn(db, 'runTransaction').mockImplementation(async (callback: any) => {
-        const tx = {
-          get: vi.fn().mockImplementation((ref: any) => ref.get()),
-          set: vi.fn().mockImplementation((ref: any, data: any) => ref.set(data)),
-        };
-        return callback(tx);
-      });
-
-      const res1 = await repo.createNotification({
-        user_id: 'user_1',
-        ministry_id: 'min_1',
-        type: 'schedule_assigned',
-        resource_id: 'sched_1',
-        title: 'Nova escala',
-        body: 'Você foi escalado(a)',
-        dedupe_key: 'sched_assign_sched_1_user_1',
-      });
-
-      expect(res1.isNew).toBe(true);
-      expect(res1.notification.user_id).toBe('user_1');
-      expect(res1.notification.read_at).toBeNull();
-
-      // Second attempt with same dedupe_key
-      const res2 = await repo.createNotification({
-        user_id: 'user_1',
-        ministry_id: 'min_1',
-        type: 'schedule_assigned',
-        resource_id: 'sched_1',
-        title: 'Nova escala',
-        body: 'Você foi escalado(a)',
-        dedupe_key: 'sched_assign_sched_1_user_1',
-      });
-
-      expect(res2.isNew).toBe(false);
-      expect(res2.notification.id).toBe(res1.notification.id);
-    });
-
-    it('concurrent same-event creation produces exactly one isNew: true and one isNew: false', async () => {
-      let docExists = false;
-      const storedData: any = {};
-
-      const mockDoc = vi.fn().mockImplementation((docId: string) => ({
-        id: docId,
-        get: vi.fn().mockImplementation(() =>
-          Promise.resolve({
-            id: docId,
-            exists: docExists,
-            data: () => (docExists ? storedData : undefined),
-          })
-        ),
-        set: vi.fn().mockImplementation((data) => {
-          docExists = true;
-          Object.assign(storedData, data);
-          return Promise.resolve();
-        }),
-      }));
-
-      (repo as any).col = { doc: mockDoc };
-
-      let txQueue = Promise.resolve();
-      vi.spyOn(db, 'runTransaction').mockImplementation(async (callback: any) => {
-        return new Promise((resolve, reject) => {
-          txQueue = txQueue.then(async () => {
-            try {
-              const tx = {
-                get: vi.fn().mockImplementation((ref: any) => ref.get()),
-                set: vi.fn().mockImplementation((ref: any, data: any) => ref.set(data)),
-              };
-              const result = await callback(tx);
-              resolve(result);
-            } catch (err) {
-              reject(err);
-            }
-          });
-        });
-      });
-
-      const payload = {
+    const items = [
+      {
         user_id: 'user_1',
         ministry_id: 'min_1',
         type: 'schedule_assigned' as const,
         resource_id: 'sched_1',
         title: 'Nova escala',
         body: 'Você foi escalado(a)',
-        dedupe_key: 'sched_assign_sched_1_user_1_occurrence1',
-      };
+        dedupe_key: 'sched_assign_sched_1_user_1',
+      },
+    ];
 
-      const [res1, res2] = await Promise.all([
-        repo.createNotification(payload),
-        repo.createNotification(payload),
-      ]);
+    const fakeStore = () => {
+      const store = new Map<string, any>();
+      (repo as any).col = { doc: (id: string) => ({ id }) };
+      let queue: Promise<unknown> = Promise.resolve();
+      vi.spyOn(db, 'runTransaction').mockImplementation((callback: any) => {
+        const run = queue.then(() =>
+          callback({
+            getAll: async (...refs: any[]) =>
+              refs.map((ref) => ({ id: ref.id, ref, exists: store.has(ref.id), data: () => store.get(ref.id) })),
+            set: (ref: any, data: any) => store.set(ref.id, data),
+            update: (ref: any, data: any) => store.set(ref.id, { ...store.get(ref.id), ...data }),
+          })
+        );
+        queue = run.catch(() => undefined);
+        return run;
+      });
+      return store;
+    };
 
-      const newCount = [res1.isNew, res2.isNew].filter(Boolean).length;
-      expect(newCount).toBe(1);
+    it('createMany keeps the first item of a dedupe_key, also when called concurrently', async () => {
+      const store = fakeStore();
+
+      const [[first], [second]] = await Promise.all([repo.createMany(items), repo.createMany(items)]);
+      await repo.createMany([{ ...items[0], title: 'Outro texto' }]);
+
+      expect(second).toBe(first);
+      expect(store.size).toBe(1);
+      expect(store.get(first)).toMatchObject({ title: 'Nova escala', read_at: null, push_status: 'pending' });
+      expect(store.get(first).expires_at).toBeInstanceOf(Date);
+    });
+
+    it('claimPush hands each pending item to a single sender', async () => {
+      fakeStore();
+      const ids = await repo.createMany(items);
+
+      const [first, second] = await Promise.all([repo.claimPush(ids), repo.claimPush(ids)]);
+
+      expect(first).toEqual(ids);
+      expect(second).toEqual([]);
     });
 
     it('getNotificationsByUser returns paginated items with nextCursor', async () => {
@@ -311,33 +246,15 @@ describe('Notification Feature Suite (M10B)', () => {
   describe('3. NotificationService Business Triggers', () => {
     let service: NotificationService;
     let mockRepo: any;
-    let mockPushService: any;
+    let delivery: any;
+
+    const batches = () => delivery.dispatch.mock.calls.map((call: any[]) => call[0]);
+    const recipients = () => batches().flatMap((batch: any) => batch.recipients);
 
     beforeEach(() => {
-      mockRepo = {
-        createNotification: vi.fn().mockImplementation((data) =>
-          Promise.resolve({
-            notification: { id: 'notif_generated', ...data, read_at: null },
-            isNew: true,
-          })
-        ),
-        getNotificationsByUser: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
-        getUnreadCount: vi.fn().mockResolvedValue(2),
-        markAsRead: vi.fn().mockResolvedValue({ id: 'notif_1', read_at: '2026-09-30T12:00:00.000Z' }),
-        markAllAsRead: vi.fn().mockResolvedValue({ updatedCount: 3 }),
-      };
-
-      mockPushService = {
-        sendToUser: vi.fn().mockResolvedValue({
-          userId: 'user_1',
-          totalDevices: 1,
-          successCount: 1,
-          failureCount: 0,
-          invalidTokensRemoved: 0,
-        }),
-      };
-
-      service = new NotificationService(mockRepo, mockPushService);
+      mockRepo = {};
+      delivery = { dispatch: vi.fn().mockResolvedValue(undefined) };
+      service = new NotificationService(mockRepo, delivery);
     });
 
     it('notifyScheduleAssigned dispatches lock-screen safe push and skips actor', async () => {
@@ -355,16 +272,14 @@ describe('Notification Feature Suite (M10B)', () => {
         'user_actor'
       );
 
-      // user_actor is skipped, user_member_1 and user_member_2 receive
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(2);
-      expect(mockPushService.sendToUser).toHaveBeenCalledTimes(2);
-
-      const firstCall = mockPushService.sendToUser.mock.calls[0];
-      expect(firstCall[0]).toBe('user_member_1');
-      expect(firstCall[1].title).toBe('Nova escala: Culto de Domingo');
-      expect(firstCall[1].body).toContain('Você foi escalado(a) para Culto de Domingo (18/10/2026 às 19:00).');
-      expect(firstCall[1].data.type).toBe('schedule');
-      expect(firstCall[1].data.resourceId).toBe('sched_100');
+      // user_actor is skipped; both members share one batch
+      expect(delivery.dispatch).toHaveBeenCalledTimes(1);
+      const [batch] = batches();
+      expect(batch.recipients.map((r: any) => r.userId)).toEqual(['user_member_1', 'user_member_2']);
+      expect(batch.title).toBe('Nova escala: Culto de Domingo');
+      expect(batch.body).toContain('Você foi escalado(a) para Culto de Domingo (18/10/2026 às 19:00).');
+      expect(batch.pushType).toBe('schedule');
+      expect(batch.resourceId).toBe('sched_100');
     });
 
     it('assignment occurrence semantics: reassigning after removal produces new notification, while retry dedupes', async () => {
@@ -379,14 +294,14 @@ describe('Notification Feature Suite (M10B)', () => {
 
       // 1. Initial assignment
       await service.notifyScheduleAssigned('min_1', scheduleInitial, ['user_p1'], 'actor');
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(1);
-      const call1Key = mockRepo.createNotification.mock.calls[0][0].dedupe_key;
+      expect(recipients()).toHaveLength(1);
+      const call1Key = recipients()[0].dedupeKey;
       expect(call1Key).toBe('sched_assign_sched_100_user_p1_2026-10-01T10:00:00.000Z');
 
       // 2. Retry of SAME assignment mutation (same occurrence) -> same dedupe key
       await service.notifyScheduleAssigned('min_1', scheduleInitial, ['user_p1'], 'actor');
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(2);
-      const call2Key = mockRepo.createNotification.mock.calls[1][0].dedupe_key;
+      expect(recipients()).toHaveLength(2);
+      const call2Key = recipients()[1].dedupeKey;
       expect(call2Key).toBe(call1Key);
 
       // 3. User was removed and later re-assigned in Update 2 at T2
@@ -400,8 +315,8 @@ describe('Notification Feature Suite (M10B)', () => {
       };
 
       await service.notifyScheduleAssigned('min_1', scheduleReassigned, ['user_p1'], 'actor');
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(3);
-      const call3Key = mockRepo.createNotification.mock.calls[2][0].dedupe_key;
+      expect(recipients()).toHaveLength(3);
+      const call3Key = recipients()[2].dedupeKey;
       expect(call3Key).toBe('sched_assign_sched_100_user_p1_2026-10-05T15:00:00.000Z');
       expect(call3Key).not.toBe(call1Key);
     });
@@ -421,27 +336,27 @@ describe('Notification Feature Suite (M10B)', () => {
       // 1. Non-material update (no time/date/title/duration change)
       const nonMaterialUpdated = { ...prevSchedule, notes: 'Notas alteradas' };
       await service.notifyScheduleUpdated('min_1', prevSchedule, nonMaterialUpdated, 'user_editor');
-      expect(mockRepo.createNotification).not.toHaveBeenCalled();
+      expect(delivery.dispatch).not.toHaveBeenCalled();
 
       // 2. Material update (time changed) at T1
       const materialUpdated1 = { ...prevSchedule, time: '20:00', updated_at: '2026-10-02T10:00:00Z' };
       await service.notifyScheduleUpdated('min_1', prevSchedule, materialUpdated1, 'user_editor');
 
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(1);
-      const key1 = mockRepo.createNotification.mock.calls[0][0].dedupe_key;
+      expect(recipients()).toHaveLength(1);
+      const key1 = recipients()[0].dedupeKey;
       expect(key1).toBe('sched_update_sched_100_user_p1_2026-10-02T10:00:00Z');
 
       // 3. Retry of Update 1 produces identical dedupe key
       await service.notifyScheduleUpdated('min_1', prevSchedule, materialUpdated1, 'user_editor');
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(2);
-      const key1Retry = mockRepo.createNotification.mock.calls[1][0].dedupe_key;
+      expect(recipients()).toHaveLength(2);
+      const key1Retry = recipients()[1].dedupeKey;
       expect(key1Retry).toBe(key1);
 
       // 4. Genuine subsequent update 2 at T2 produces new dedupe key
       const materialUpdated2 = { ...materialUpdated1, time: '21:00', updated_at: '2026-10-03T12:00:00Z' };
       await service.notifyScheduleUpdated('min_1', materialUpdated1, materialUpdated2, 'user_editor');
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(3);
-      const key2 = mockRepo.createNotification.mock.calls[2][0].dedupe_key;
+      expect(recipients()).toHaveLength(3);
+      const key2 = recipients()[2].dedupeKey;
       expect(key2).toBe('sched_update_sched_100_user_p1_2026-10-03T12:00:00Z');
       expect(key2).not.toBe(key1);
     });
@@ -457,50 +372,27 @@ describe('Notification Feature Suite (M10B)', () => {
 
       // 1. Author with email fallback
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', 'author@louvaio.test');
-      expect(mockPushService.sendToUser.mock.calls[0][1].body).toBe('Um integrante comentou na escala "Culto".');
+      expect(batches()[0].body).toBe('Um integrante comentou na escala "Culto".');
 
       // 2. Author with raw Firebase UID
-      mockPushService.sendToUser.mockClear();
+      delivery.dispatch.mockClear();
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', 'lE4nsN3uC2Za2S68XkKnfy9pw0n1');
-      expect(mockPushService.sendToUser.mock.calls[0][1].body).toBe('Um integrante comentou na escala "Culto".');
+      expect(batches()[0].body).toBe('Um integrante comentou na escala "Culto".');
 
       // 3. Author with phone number
-      mockPushService.sendToUser.mockClear();
+      delivery.dispatch.mockClear();
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', '+5585991234567');
-      expect(mockPushService.sendToUser.mock.calls[0][1].body).toBe('Um integrante comentou na escala "Culto".');
+      expect(batches()[0].body).toBe('Um integrante comentou na escala "Culto".');
 
       // 4. Author with empty string
-      mockPushService.sendToUser.mockClear();
+      delivery.dispatch.mockClear();
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', '');
-      expect(mockPushService.sendToUser.mock.calls[0][1].body).toBe('Um integrante comentou na escala "Culto".');
+      expect(batches()[0].body).toBe('Um integrante comentou na escala "Culto".');
 
       // 5. Author with valid display name
-      mockPushService.sendToUser.mockClear();
+      delivery.dispatch.mockClear();
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', 'Ana Paula');
-      expect(mockPushService.sendToUser.mock.calls[0][1].body).toBe('Ana Paula comentou na escala "Culto".');
-    });
-
-    it('persisted data contains ONLY routing fields (type, ministryId, resourceId)', async () => {
-      const schedule: any = {
-        id: 'sched_1',
-        title: 'Culto de Adoração',
-        date: '2026-10-18',
-        participants: [{ id: 'user_p1' }],
-      };
-
-      await service.notifyScheduleAssigned('min_1', schedule, ['user_p1'], 'actor');
-
-      const record = mockRepo.createNotification.mock.calls[0][0];
-      expect(record.data).toEqual({
-        type: 'schedule',
-        ministryId: 'min_1',
-        resourceId: 'sched_1',
-      });
-      // Zero redundant titles, dates, comments, emails, or phone numbers
-      expect(record.data.scheduleTitle).toBeUndefined();
-      expect(record.data.date).toBeUndefined();
-      expect(record.data.commentContent).toBeUndefined();
-      expect(record.data.email).toBeUndefined();
+      expect(batches()[0].body).toBe('Ana Paula comentou na escala "Culto".');
     });
 
     it('notifyAnnouncementCreated dispatches announcement notification to members excluding author', async () => {
@@ -513,31 +405,11 @@ describe('Notification Feature Suite (M10B)', () => {
 
       await service.notifyAnnouncementCreated('min_1', announcement, 'author_leader');
 
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(2);
-      expect(mockPushService.sendToUser).toHaveBeenCalledTimes(2);
-
-      const pushPayload = mockPushService.sendToUser.mock.calls[0][1];
-      expect(pushPayload.title).toBe('Novo comunicado');
-      expect(pushPayload.body).toBe('Reunião de Líderes na Sexta');
-      expect(pushPayload.data.type).toBe('announcement');
-    });
-
-    it('push failure does not throw or break notification dispatch', async () => {
-      mockPushService.sendToUser.mockRejectedValue(new Error('FCM transient network failure'));
-
-      const schedule: any = {
-        id: 'sched_100',
-        title: 'Culto',
-        date: '2026-10-18',
-      };
-
-      // Dispatches without throwing
-      await expect(
-        service.notifyScheduleAssigned('min_1', schedule, ['user_p1'], 'actor')
-      ).resolves.not.toThrow();
-
-      // Database record was still created
-      expect(mockRepo.createNotification).toHaveBeenCalledTimes(1);
+      expect(recipients()).toHaveLength(2);
+      const [batch] = batches();
+      expect(batch.title).toBe('Novo comunicado');
+      expect(batch.body).toBe('Reunião de Líderes na Sexta');
+      expect(batch.pushType).toBe('announcement');
     });
   });
 

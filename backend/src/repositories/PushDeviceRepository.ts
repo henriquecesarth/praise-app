@@ -151,6 +151,16 @@ export class PushDeviceRepository {
     return records;
   }
 
+  /** Active devices of several users, 30 per query (the Firestore `in` limit). */
+  async getDevicesByUserIds(userIds: string[], options?: { now?: Date }): Promise<PushDeviceRecord[]> {
+    const devices: PushDeviceRecord[] = [];
+    for (let i = 0; i < userIds.length; i += 30) {
+      const snap = await this.collection.where('user_id', 'in', userIds.slice(i, i + 30)).get();
+      devices.push(...snap.docs.map((doc) => doc.data() as PushDeviceRecord));
+    }
+    return devices.filter((device) => isPushDeviceActive(device, options?.now));
+  }
+
   /**
    * Retrieves a device by its FCM token.
    */

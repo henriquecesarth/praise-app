@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import { AppError } from '../../middleware/error-handler';
 
 export type UserNotificationType =
@@ -19,6 +19,34 @@ export interface UserNotificationRecord {
   dedupe_key: string;
   created_at: string;
   read_at: string | null;
+}
+
+/** Server-side delivery state of one list item; never part of the API response. */
+export type PushStatus = 'pending' | 'sending' | 'sent' | 'no_device' | 'failed';
+
+/** One event to tell several people about, with the same text. */
+export interface NotificationBatch {
+  ministryId: string;
+  type: UserNotificationType;
+  pushType: 'schedule' | 'schedule_comment' | 'announcement';
+  resourceId: string;
+  title: string;
+  body: string;
+  recipients: Array<{ userId: string; dedupeKey: string }>;
+  /** Who caused it: never told, even when grouped with someone else's edit. */
+  actorId?: string;
+  /** Local date and time before and after a change; either can make it urgent. */
+  moments?: Array<{ date: string; time: string }>;
+}
+
+export interface NotificationJobRecord extends NotificationBatch {
+  id: string;
+  status: 'pending' | 'done' | 'failed';
+  send_at: string;
+  attempts: number;
+  version: number;
+  created_at: string;
+  expires_at: Date;
 }
 
 export interface NotificationCursorData {

@@ -2,15 +2,23 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Notificações, 2026-12-10 (plano em `docs/exec-plans/active/2026-12-10-notificacoes.md`)
+
+- Escala privada negada a membros no backend (`612f7f1`, com push; Backend CI run `48570996376` success). **Sem deploy: o staging (`d3ff722`) ainda não tem a correção.** Aviso ao líder no formulário: GAP-017.
+- Sessão 1 (fundação no backend: fila, tick do agendador, envio em lote, novas tentativas, horário silencioso): local, sem deploy. Typecheck e build PASS; suíte do backend 3055/3057 (2 falhas conhecidas de permissão no Windows); `feature-reviewer` PASS sem bloqueio, correções posteriores cobertas por teste e sem nova revisão. FCM real, emulador e agendador: NOT_EXECUTED.
+- Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler). Próxima: sessão 2 (gatilhos e preferências).
+- **Não publicar o backend em nenhum ambiente antes da sessão 6** (GAP-019). Se o staging precisar de deploy antes, usar o commit `612f7f1`.
+
 ## Editor de Estudos no Android, 2026-12-10 (sessão 2)
 
 - Admin publica, edita e exclui estudo no app (título, referência e link opcionais, corpo em editor visual; contrato `/ministries/:id/devotionals` sem mudança). O app não envia `week_start`: estudo novo fica na semana atual e a edição mantém a semana gravada; agendar semana futura segue só na web.
 - Dependência nova: `fleather: 1.27.0`, **versão fixa** (a 1.28+ troca o Material do SDK por `material_ui`). Conversor (`study_markdown.dart`) e barra de ferramentas são próprios. Corpo não alterado não é reenviado na edição; ao salvar um corpo alterado, o texto é reescrito no subconjunto (recuo some, lista numerada recomeça em 1, endereço não http/https fica só como texto).
 - O leitor do app passou a decodificar `&amp;`, `&lt;`, `&gt;` e `&nbsp;`, que o editor da web grava.
-- Web (2026-12-10; suíte web completa PASS, sem deploy: o staging ainda não tem a correção): o leitor de estudos passou a decodificar as mesmas entidades, sem criar HTML (antes mostrava "A &amp;amp; B"). Backlog em `docs/system-status.md`: GAP-015 (parágrafo que começa com "1. " vira lista) e GAP-016 (negrito e itálico sobrepostos).
+- Web (2026-12-10, commit `d3ff722`; suíte web completa e Web CI PASS; no staging desde o deploy abaixo): o leitor de estudos passou a decodificar as mesmas entidades, sem criar HTML (antes mostrava "A &amp;amp; B"). Backlog em `docs/system-status.md`: GAP-015 (parágrafo que começa com "1. " vira lista) e GAP-016 (negrito e itálico sobrepostos).
 - Limitação conhecida: toque em notificação ou compartilhamento recebido fecha o formulário sem aviso, como nos outros formulários do app.
 - Local: análise PASS; suíte Android completa em 20 lotes PASS (2.497 testes); `feature-reviewer` sem bloqueio, os 2 achados médios corrigidos e conferidos no editor da web. APK profile arm64: 77.457.491 → 78.180.811 bytes (+723 KB). Commit `22c310e` com push; CI run `48553730962` success, artefato `louvaio-unified-staging-debug` (expira em 2026-12-17).
 - Aparelho/tablet (digitação, teclado, gesto de voltar): NOT_EXECUTED.
+- Staging em 2026-12-10 (commit `d3ff722`, Preview): API `dpl_3x18QLP1H9KB4Ht8k7CzBRR6QjZL` (`praise-12xfq0im2`) em `louvaio-staging-api` e web `dpl_CQNRNBzHo9Z2kq8VimyXt3NZgFXf` (`praise-app-m7tn-icy0ios1p`) em `louvaio-staging-web`. Rollback: `vercel alias set praise-1iemvx8vx-henriquecesarths-projects.vercel.app louvaio-staging-api.vercel.app` e `vercel alias set praise-app-m7tn-q6dee95jt-henriquecesarths-projects.vercel.app louvaio-staging-web.vercel.app`. Índices: 25 no arquivo e 25 iguais em `louvaio-staging`, nada publicado. Smoke: health 200, estudos e biblioteca 401 sem sessão, preflight 204 com a origem da web, bundle com a API de staging (sem a de produção) e com a correção do leitor. Este deploy leva a habilitação da biblioteca por ministério (`4f43d3a`): pelo registro (GAP-014) nenhum ministério está habilitado até rodar `backend/scripts/grant-audio-library.ts` (não executado). Uso com sessão real: Unknown / Not yet verified.
 
 ## Concluído: eventos de preparação e Estudos no Android, 2026-12-09 (sessão 1; relatórios seguem só na web)
 

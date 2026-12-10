@@ -1,13 +1,12 @@
 import { db } from '../../lib/firebase';
 import { NotificationRepository } from '../../repositories/NotificationRepository';
-import { PushNotificationService } from '../push_notifications/push-notification.service';
+import { NotificationDelivery } from './notification-delivery.service';
 import { ScheduleRecord, ScheduleCommentRecord } from '../../repositories/ScheduleRepository';
 import { AnnouncementRecord } from '../../repositories/AnnouncementRepository';
 import { MinistryRepository } from '../../repositories/MinistryRepository';
 import { isHiddenFrom } from '../schedules/schedule-visibility';
 import {
   UserNotificationRecord,
-  UserNotificationType,
 } from './notification.types';
 
 export const MATERIAL_SCHEDULE_FIELDS = [
@@ -69,7 +68,7 @@ export function sanitizeAuthorDisplayName(rawName?: string): string {
 export class NotificationService {
   constructor(
     private readonly repo: NotificationRepository = new NotificationRepository(),
-    private readonly pushService: PushNotificationService = new PushNotificationService(),
+    private readonly delivery: NotificationDelivery = new NotificationDelivery(),
     private readonly ministryRepo: MinistryRepository = new MinistryRepository()
   ) {}
 
@@ -199,65 +198,6 @@ export class NotificationService {
   }
 
   /**
-   * Dispatches persistent notification and sends FCM push notification.
-   * Never throws or bubbles errors to caller.
-   */
-  async dispatchToUser(params: {
-    userId: string;
-    ministryId: string;
-    type: UserNotificationType;
-    resourceId: string;
-    title: string;
-    body: string;
-    dedupeKey: string;
-    pushType: 'schedule' | 'schedule_comment' | 'announcement';
-    data?: Record<string, any>;
-  }): Promise<void> {
-    try {
-      // Minimize persisted data: store only navigation routing metadata
-      const routingData: Record<string, any> = {
-        type: params.pushType,
-        ministryId: params.ministryId,
-        resourceId: params.resourceId,
-      };
-
-      const { notification, isNew } = await this.repo.createNotification({
-        user_id: params.userId,
-        ministry_id: params.ministryId,
-        type: params.type,
-        resource_id: params.resourceId,
-        title: params.title,
-        body: params.body,
-        data: routingData,
-        dedupe_key: params.dedupeKey,
-      });
-
-      // If notification was already created previously by dedupe_key, do not duplicate push
-      if (!isNew) {
-        return;
-      }
-
-      // Best-effort push dispatch
-      try {
-        await this.pushService.sendToUser(params.userId, {
-          title: params.title,
-          body: params.body,
-          data: {
-            type: params.pushType,
-            ministryId: params.ministryId,
-            resourceId: params.resourceId,
-            notificationId: notification.id,
-          },
-        });
-      } catch (pushErr) {
-        console.warn(`Falha não-bloqueante no envio de push para ${params.userId}:`, pushErr);
-      }
-    } catch (err) {
-      console.warn(`Falha não-bloqueante ao registrar notificação para ${params.userId}:`, err);
-    }
-  }
-
-  /**
    * Triggers schedule_assigned notifications for newly assigned participants.
    * Employs assignment occurrence timestamps to ensure that if a member is
    * removed and re-assigned in a subsequent mutation, a new notification is delivered,
@@ -275,27 +215,28 @@ export class NotificationService {
     const title = `Nova escala: ${schedule.title}`;
     const body = `Você foi escalado(a) para ${schedule.title} (${dateFormatted}${timeFormatted}).`;
 
-    for (const userId of await this.scheduleRecipients(ministryId, schedule, participantUserIds)) {
-      if (actorId && userId === actorId) continue;
-
-      const participant = schedule.participants?.find(
-        (p: any) => p.user_id === userId || p.id === userId
-      );
-      const occurrence =
-        publication || participant?.assigned_at || schedule.updated_at || schedule.created_at || 'initial';
-      const dedupeKey = `sched_assign_${schedule.id}_${userId}_${occurrence}`;
-
-      await this.dispatchToUser({
-        userId,
-        ministryId,
-        type: 'schedule_assigned',
-        resourceId: schedule.id,
-        title,
-        body,
-        dedupeKey,
-        pushType: 'schedule',
+    const userIds = await this.scheduleRecipients(ministryId, schedule, participantUserIds);
+    const recipients = userIds
+      .filter((userId) => !actorId || userId !== actorId)
+      .map((userId) => {
+        const participant = schedule.participants?.find(
+          (p: any) => p.user_id === userId || p.id === userId
+        );
+        const occurrence =
+          publication || participant?.assigned_at || schedule.updated_at || schedule.created_at || 'initial';
+        return { userId, dedupeKey: `sched_assign_${schedule.id}_${userId}_${occurrence}` };
       });
-    }
+
+    await this.delivery.dispatch({
+      ministryId,
+      type: 'schedule_assigned',
+      pushType: 'schedule',
+      resourceId: schedule.id,
+      title,
+      body,
+      recipients,
+      actorId,
+    });
   }
 
   /**
@@ -350,19 +291,24 @@ export class NotificationService {
       const body = `A data ou horário da escala "${updatedSchedule.title}" foi alterada.`;
       const updateTimestamp = updatedSchedule.updated_at || new Date().toISOString();
 
-      for (const userId of remainingUserIds) {
-        const dedupeKey = `sched_update_${updatedSchedule.id}_${userId}_${updateTimestamp}`;
-        await this.dispatchToUser({
-          userId,
+      await this.delivery.dispatch(
+        {
           ministryId,
           type: 'schedule_updated',
+          pushType: 'schedule',
           resourceId: updatedSchedule.id,
           title,
           body,
-          dedupeKey,
-          pushType: 'schedule',
-        });
-      }
+          actorId,
+          moments: [previousSchedule, updatedSchedule].map((s) => ({ date: s.date, time: s.time })),
+          recipients: remainingUserIds.map((userId) => ({
+            userId,
+            dedupeKey: `sched_update_${updatedSchedule.id}_${userId}_${updateTimestamp}`,
+          })),
+        },
+        // Several edits in a row become one notice.
+        { coalesceKey: `sched_update_${updatedSchedule.id}` }
+      );
     }
   }
 
@@ -393,19 +339,18 @@ export class NotificationService {
     const title = 'Novo comentário na escala';
     const body = `${safeAuthor} comentou na escala "${schedule.title}".`;
 
-    for (const userId of recipientUserIds) {
-      const dedupeKey = `sched_comm_${schedule.id}_${comment.id}_${userId}`;
-      await this.dispatchToUser({
+    await this.delivery.dispatch({
+      ministryId,
+      type: 'schedule_comment',
+      pushType: 'schedule_comment',
+      resourceId: schedule.id,
+      title,
+      body,
+      recipients: recipientUserIds.map((userId) => ({
         userId,
-        ministryId,
-        type: 'schedule_comment',
-        resourceId: schedule.id,
-        title,
-        body,
-        dedupeKey,
-        pushType: 'schedule_comment',
-      });
-    }
+        dedupeKey: `sched_comm_${schedule.id}_${comment.id}_${userId}`,
+      })),
+    });
   }
 
   /**
@@ -422,18 +367,17 @@ export class NotificationService {
     const title = 'Novo comunicado';
     const body = announcement.title;
 
-    for (const userId of memberUserIds) {
-      const dedupeKey = `announcement_${announcement.id}_${userId}`;
-      await this.dispatchToUser({
+    await this.delivery.dispatch({
+      ministryId,
+      type: 'announcement',
+      pushType: 'announcement',
+      resourceId: announcement.id,
+      title,
+      body,
+      recipients: memberUserIds.map((userId) => ({
         userId,
-        ministryId,
-        type: 'announcement',
-        resourceId: announcement.id,
-        title,
-        body,
-        dedupeKey,
-        pushType: 'announcement',
-      });
-    }
+        dedupeKey: `announcement_${announcement.id}_${userId}`,
+      })),
+    });
   }
 }

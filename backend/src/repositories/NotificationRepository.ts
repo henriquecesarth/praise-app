@@ -4,10 +4,22 @@ import { db } from '../lib/firebase';
 import { AppError } from '../middleware/error-handler';
 import {
   UserNotificationRecord,
-  UserNotificationType,
+  PushStatus,
   encodeNotificationCursor,
   decodeNotificationCursor,
 } from '../features/notifications/notification.types';
+
+const WRITE_CHUNK = 400;
+const RETENTION_MS = 90 * 24 * 60 * 60_000;
+
+/** gRPC NOT_FOUND. */
+const isNotFound = (err: unknown): boolean => (err as { code?: number }).code === 5;
+
+/** Delivery bookkeeping stays on the server. */
+function toRecord(id: string, data: any): UserNotificationRecord {
+  const { push_status: _status, expires_at: _expires, ...record } = data;
+  return { ...record, id } as UserNotificationRecord;
+}
 
 export class NotificationRepository {
   private readonly col = db.collection('user_notifications');
@@ -21,53 +33,75 @@ export class NotificationRepository {
   }
 
   /**
-   * Persists a notification deterministically and atomically.
-   * If a notification with the dedupe_key already exists, returns the existing record and isNew: false.
-   * Uses Firestore transactions to guarantee that concurrent executions of the same event
-   * produce exactly one persisted notification and one push trigger.
+   * Persists notifications under deterministic ids, atomically per chunk: an existing dedupe_key
+   * is left untouched, so repeating an event never creates a second item. Returns the ids in order.
    */
-  async createNotification(data: {
-    user_id: string;
-    ministry_id: string;
-    type: UserNotificationType;
-    resource_id: string;
-    title: string;
-    body: string;
-    data?: Record<string, any>;
-    dedupe_key: string;
-    created_at?: string;
-  }): Promise<{ notification: UserNotificationRecord; isNew: boolean }> {
-    const docId = this.generateDocId(data.dedupe_key);
-    const ref = this.col.doc(docId);
+  async createMany(
+    items: Array<Omit<UserNotificationRecord, 'id' | 'created_at' | 'read_at'>>
+  ): Promise<string[]> {
+    const ids = items.map((item) => this.generateDocId(item.dedupe_key));
+    for (let start = 0; start < items.length; start += WRITE_CHUNK) {
+      const chunk = items.slice(start, start + WRITE_CHUNK);
+      const refs = chunk.map((_item, i) => this.col.doc(ids[start + i]));
+      await db.runTransaction(async (tx) => {
+        const snaps = await tx.getAll(...refs);
+        const now = new Date();
+        snaps.forEach((snap, i) => {
+          if (snap.exists) return;
+          tx.set(refs[i], {
+            ...chunk[i],
+            id: refs[i].id,
+            created_at: now.toISOString(),
+            read_at: null,
+            push_status: 'pending',
+            // For the Firestore TTL policy.
+            expires_at: new Date(now.getTime() + RETENTION_MS),
+          });
+        });
+      });
+    }
+    return ids;
+  }
 
-    return await db.runTransaction(async (tx) => {
-      const existing = await tx.get(ref);
-
-      if (existing.exists) {
-        return {
-          notification: { id: existing.id, ...(existing.data() as any) } as UserNotificationRecord,
-          isNew: false,
-        };
+  /** Takes the items still waiting for a push; each one is handed out to a single sender. */
+  async claimPush(ids: string[]): Promise<string[]> {
+    const claimed: string[] = [];
+    try {
+      for (let start = 0; start < ids.length; start += WRITE_CHUNK) {
+        const refs = ids.slice(start, start + WRITE_CHUNK).map((id) => this.col.doc(id));
+        const taken = await db.runTransaction(async (tx) => {
+          const waiting = (await tx.getAll(...refs)).filter((snap) => snap.data()?.push_status === 'pending');
+          for (const snap of waiting) tx.update(snap.ref, { push_status: 'sending' });
+          return waiting.map((snap) => snap.id);
+        });
+        claimed.push(...taken);
       }
+    } catch (err) {
+      // Nothing was sent yet: give back what was taken, or it would stay "sending" for good.
+      await this.setPushStatus(new Map(claimed.map((id) => [id, 'pending' as const])));
+      throw err;
+    }
+    return claimed;
+  }
 
-      const now = data.created_at || new Date().toISOString();
-      const record: UserNotificationRecord = {
-        id: docId,
-        user_id: data.user_id,
-        ministry_id: data.ministry_id,
-        type: data.type,
-        resource_id: data.resource_id,
-        title: data.title,
-        body: data.body,
-        data: data.data || {},
-        dedupe_key: data.dedupe_key,
-        created_at: now,
-        read_at: null,
-      };
-
-      tx.set(ref, record);
-      return { notification: record, isNew: true };
-    });
+  async setPushStatus(statuses: Map<string, PushStatus>): Promise<void> {
+    const entries = [...statuses];
+    for (let start = 0; start < entries.length; start += WRITE_CHUNK) {
+      const chunk = entries.slice(start, start + WRITE_CHUNK);
+      const batch = db.batch();
+      for (const [id, push_status] of chunk) batch.update(this.col.doc(id), { push_status });
+      try {
+        await batch.commit();
+      } catch (err) {
+        if (!isNotFound(err)) throw err;
+        // One item was deleted meanwhile, which fails the whole batch: write the others one by one.
+        for (const [id, push_status] of chunk) {
+          await this.col.doc(id).update({ push_status }).catch((e) => {
+            if (!isNotFound(e)) throw e;
+          });
+        }
+      }
+    }
   }
 
   /**
@@ -92,7 +126,7 @@ export class NotificationRepository {
 
       const snap = await query.limit(fetchLimit).get();
       const docs = snap.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as UserNotificationRecord)
+        (d) => toRecord(d.id, d.data())
       );
 
       const hasNext = docs.length > options.limit;
@@ -122,7 +156,7 @@ export class NotificationRepository {
       // Development / Test fallback when index is missing
       const snap = await this.col.where('user_id', '==', userId).get();
       let all = snap.docs.map(
-        (d) => ({ id: d.id, ...d.data() } as UserNotificationRecord)
+        (d) => toRecord(d.id, d.data())
       );
       all.sort((a, b) => {
         if (b.created_at !== a.created_at) {
@@ -196,12 +230,12 @@ export class NotificationRepository {
     }
 
     if (data.read_at) {
-      return { ...data, id: snap.id };
+      return toRecord(snap.id, data);
     }
 
     const now = new Date().toISOString();
     await ref.update({ read_at: now });
-    return { ...data, id: snap.id, read_at: now };
+    return toRecord(snap.id, { ...data, read_at: now });
   }
 
   /**
@@ -218,12 +252,14 @@ export class NotificationRepository {
     }
 
     const now = new Date().toISOString();
-    const batch = db.batch();
-    snap.docs.forEach((doc) => {
-      batch.update(doc.ref, { read_at: now });
-    });
+    for (let i = 0; i < snap.docs.length; i += WRITE_CHUNK) {
+      const batch = db.batch();
+      snap.docs.slice(i, i + WRITE_CHUNK).forEach((doc) => {
+        batch.update(doc.ref, { read_at: now });
+      });
+      await batch.commit();
+    }
 
-    await batch.commit();
     return { updatedCount: snap.size };
   }
 
@@ -234,12 +270,14 @@ export class NotificationRepository {
     const snap = await this.col.where('user_id', '==', userId).get();
     if (snap.empty) return 0;
 
-    const batch = db.batch();
-    snap.docs.forEach((doc) => {
-      batch.delete(doc.ref);
-    });
+    for (let i = 0; i < snap.docs.length; i += WRITE_CHUNK) {
+      const batch = db.batch();
+      snap.docs.slice(i, i + WRITE_CHUNK).forEach((doc) => {
+        batch.delete(doc.ref);
+      });
+      await batch.commit();
+    }
 
-    await batch.commit();
     return snap.size;
   }
 }

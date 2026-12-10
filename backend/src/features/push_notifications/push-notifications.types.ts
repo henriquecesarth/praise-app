@@ -34,7 +34,7 @@ export const unregisterPushDeviceSchema = z
 
 export type UnregisterPushDeviceInput = z.infer<typeof unregisterPushDeviceSchema>;
 
-export const FCM_MULTICAST_CHUNK_SIZE = 500;
+export const FCM_BATCH_SIZE = 500;
 export const PUSH_DEVICE_STALE_THRESHOLD_DAYS = 60;
 
 export function isPushDeviceActive(
@@ -61,12 +61,4 @@ export interface PushNotificationPayload {
     notificationId?: string;
     [key: string]: string | undefined;
   };
-}
-
-export interface SendPushResult {
-  userId: string;
-  totalDevices: number;
-  successCount: number;
-  failureCount: number;
-  invalidTokensRemoved: number;
 }

@@ -99,6 +99,19 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 5. **Web Push:** token, service worker, permissão, desregistro no logout.
 6. **Staging:** índices, deploy, agendador, TTL e teste em aparelho e navegador reais. Cada ação externa pede autorização própria.
 
+### Sessão 1 (local, sem deploy)
+- `NOTIFICATIONS_SCHEDULER_ENABLED=true` liga o horário silencioso e o agrupamento. Desligado (padrão), nada é retido, porque não haveria quem entregasse; novas tentativas também só acontecem com o agendador. Ligar na sessão 6, junto com `CRON_SECRET`.
+- Envio por `sendEach` (até 500 mensagens), não multicast: cada pessoa recebe o próprio `notificationId`.
+- Coleção nova `notification_jobs`; `user_notifications` ganha `push_status` e `expires_at` (fora da resposta da API). Sessão 6: índice `(status, send_at)` e TTL de `expires_at` nas duas coleções.
+- Mudança a menos de 2 h do evento não é agrupada.
+- Diferenças do plano: `Retry-After` não é lido (o SDK não o expõe; espera mínima de 60 s, exponencial); no aviso agrupado, o item da lista é gravado no envio, não na hora.
+- Ficaram para a sessão 2: ocultar itens de ministério do qual a pessoa saiu e a varredura de tokens parados.
+- Limitações aceitas na revisão, a rever antes da sessão 6:
+  - sem agendador, uma falha ao calcular destinatários deixa o evento sem aviso (não há quem repita);
+  - aviso de escala adiado leva o texto do momento do evento;
+  - `notification_jobs` não entra na exclusão de conta e depende do TTL (7 dias); um envio simultâneo à exclusão pode recriar um item na lista;
+  - se um envio durar mais que o lease de 60 s, as novas tentativas dele se perdem.
+
 ## 4. Decisões (2026-12-10)
 
 1. Agendador: Google Cloud Scheduler. **Exige faturamento ativo no projeto Google: conferir antes da sessão 6.**

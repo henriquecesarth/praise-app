@@ -40,6 +40,8 @@ const configSchema = z.object({
   metaConfigId: z.string().optional(),
   metaGraphApiVersion: z.string().regex(/^v[0-9]+(\.[0-9]+)?$/).default('v26.0'),
   cronSecret: z.string().optional(),
+  /** Only with a scheduler calling the tick may a push be held back (quiet hours, grouping). */
+  notificationsSchedulerEnabled: z.boolean().default(false),
   internalOperatorSecret: z.string().optional(),
   zernioApiKey: z.string().min(1).optional(),
   zernioWebhookSecret: z.string().min(1).optional(),
@@ -87,6 +89,7 @@ const rawConfig = {
   metaConfigId: process.env.META_CONFIG_ID,
   metaGraphApiVersion: process.env.META_GRAPH_API_VERSION || 'v26.0',
   cronSecret: process.env.CRON_SECRET,
+  notificationsSchedulerEnabled: process.env.NOTIFICATIONS_SCHEDULER_ENABLED === 'true',
   internalOperatorSecret: process.env.INTERNAL_OPERATOR_SECRET,
   zernioApiKey: process.env.ZERNIO_API_KEY?.trim() || undefined,
   zernioWebhookSecret: process.env.ZERNIO_WEBHOOK_SECRET?.trim() || undefined,

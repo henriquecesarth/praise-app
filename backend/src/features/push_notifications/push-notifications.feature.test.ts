@@ -343,229 +343,102 @@ describe('Push Notifications Backend Feature Suite', () => {
     });
   });
 
-  describe('3. PushNotificationService Multicast Chunking & Dead Token Pruning', () => {
+  describe('3. PushNotificationService batch sends and dead token pruning', () => {
     let service: PushNotificationService;
     let mockRepo: PushDeviceRepository;
     let mockMessaging: any;
 
+    const device = (id: string, userId = 'user-1'): PushDeviceRecord => ({
+      id,
+      user_id: userId,
+      fcm_token: `token-${id}`,
+      platform: 'android',
+      created_at: '',
+      updated_at: '',
+      last_seen_at: new Date().toISOString(),
+    });
+    const item = (userId: string, tag?: string) => ({
+      userId,
+      tag,
+      payload: { title: 'Alerta', body: 'Teste', data: { type: 'schedule' as const, notificationId: `n-${userId}` } },
+    });
+    const withDevices = (devices: PushDeviceRecord[]) =>
+      vi.spyOn(mockRepo, 'getDevicesByUserIds').mockResolvedValue(devices);
+    const answers = (...codes: Array<string | null>) =>
+      mockMessaging.sendEach.mockResolvedValue({
+        responses: codes.map((code) => (code ? { success: false, error: { code } } : { success: true })),
+      });
+
     beforeEach(() => {
       mockRepo = new PushDeviceRepository();
-      mockMessaging = {
-        sendEachForMulticast: vi.fn(),
-      };
+      mockMessaging = { sendEach: vi.fn() };
       service = new PushNotificationService(mockRepo, mockMessaging);
     });
 
-    it('returns zero counts if user has no registered devices', async () => {
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue([]);
+    it('does not call the provider for people without devices', async () => {
+      withDevices([]);
 
-      const result = await service.sendToUser('user-without-devices', {
-        title: 'Nova Escala',
-        body: 'Você foi escalado.',
-        data: { type: 'schedule' },
-      });
-
-      expect(result.totalDevices).toBe(0);
-      expect(result.successCount).toBe(0);
-      expect(mockMessaging.sendEachForMulticast).not.toHaveBeenCalled();
+      expect(await service.sendBatch([item('user-1')])).toEqual(new Map([['user-1', 'no_device']]));
+      expect(mockMessaging.sendEach).not.toHaveBeenCalled();
     });
 
-    it('sends multicast notification to active user devices successfully', async () => {
-      const devices: PushDeviceRecord[] = [
-        {
-          id: 'dev-1',
-          user_id: 'user-1',
-          fcm_token: 'token-phone',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        },
-        {
-          id: 'dev-2',
-          user_id: 'user-1',
-          fcm_token: 'token-tablet',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        },
-      ];
+    it('sends each person their own message on every device', async () => {
+      withDevices([device('phone'), device('tablet'), device('other', 'user-2')]);
+      answers(null, null, null);
 
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue(devices);
-      mockMessaging.sendEachForMulticast.mockResolvedValue({
-        responses: [{ success: true }, { success: true }],
-      });
+      await service.sendBatch([item('user-1', 'tag-1'), item('user-2')]);
 
-      const result = await service.sendToUser('user-1', {
-        title: 'Escala Atualizada',
-        body: 'Domingo Manhã',
-        data: { type: 'schedule', scheduleId: 'sch-101' },
-      });
-
-      expect(result.totalDevices).toBe(2);
-      expect(result.successCount).toBe(2);
-      expect(result.failureCount).toBe(0);
-      expect(result.invalidTokensRemoved).toBe(0);
-      expect(mockMessaging.sendEachForMulticast).toHaveBeenCalledWith({
-        tokens: ['token-phone', 'token-tablet'],
-        notification: { title: 'Escala Atualizada', body: 'Domingo Manhã' },
-        data: { type: 'schedule', scheduleId: 'sch-101' },
-      });
+      const messages = mockMessaging.sendEach.mock.calls[0][0];
+      expect(messages.map((m: any) => [m.token, m.data.notificationId])).toEqual([
+        ['token-phone', 'n-user-1'],
+        ['token-tablet', 'n-user-1'],
+        ['token-other', 'n-user-2'],
+      ]);
+      expect(messages[0].android).toEqual({ notification: { tag: 'tag-1' } });
+      expect(messages[2]).not.toHaveProperty('android');
     });
 
-    it('chunks multicast sends when total devices exceed 500 chunk limit', async () => {
-      const devices: PushDeviceRecord[] = [];
-      for (let i = 0; i < 505; i++) {
-        devices.push({
-          id: `dev-${i}`,
-          user_id: 'user-popular',
-          fcm_token: `token-${i}`,
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        });
-      }
+    it('splits sends above the 500 message limit', async () => {
+      withDevices(Array.from({ length: 505 }, (_v, i) => device(`d${i}`)));
+      mockMessaging.sendEach.mockImplementation(async (messages: any[]) => ({
+        responses: messages.map(() => ({ success: true })),
+      }));
 
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue(devices);
+      await service.sendBatch([item('user-1')]);
 
-      mockMessaging.sendEachForMulticast
-        .mockResolvedValueOnce({
-          responses: new Array(500).fill({ success: true }),
-        })
-        .mockResolvedValueOnce({
-          responses: new Array(5).fill({ success: true }),
-        });
-
-      const result = await service.sendToUser('user-popular', {
-        title: 'Anúncio Geral',
-        body: 'Muitos dispositivos',
-        data: { type: 'announcement' },
-      });
-
-      expect(result.totalDevices).toBe(505);
-      expect(result.successCount).toBe(505);
-      expect(result.failureCount).toBe(0);
-      expect(mockMessaging.sendEachForMulticast).toHaveBeenCalledTimes(2);
-      expect(mockMessaging.sendEachForMulticast.mock.calls[0][0].tokens).toHaveLength(500);
-      expect(mockMessaging.sendEachForMulticast.mock.calls[1][0].tokens).toHaveLength(5);
+      expect(mockMessaging.sendEach.mock.calls.map((call: any[]) => call[0].length)).toEqual([500, 5]);
     });
 
-    it('automatically prunes invalid/unregistered FCM tokens when provider reports registration error', async () => {
-      const devices: PushDeviceRecord[] = [
-        {
-          id: 'dev-valid',
-          user_id: 'user-1',
-          fcm_token: 'token-valid',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        },
-        {
-          id: 'dev-stale',
-          user_id: 'user-1',
-          fcm_token: 'token-stale',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        },
-      ];
+    it('removes only tokens the provider reports as gone', async () => {
+      withDevices([device('gone'), device('bad-payload'), device('busy')]);
+      const remove = vi.spyOn(mockRepo, 'deleteDeviceById').mockResolvedValue(undefined);
+      answers(
+        'messaging/registration-token-not-registered',
+        'messaging/invalid-argument',
+        'messaging/server-unavailable'
+      );
 
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue(devices);
-      const deleteByIdSpy = vi.spyOn(mockRepo, 'deleteDeviceById').mockResolvedValue(undefined);
+      await service.sendBatch([item('user-1')]);
 
-      mockMessaging.sendEachForMulticast.mockResolvedValue({
-        responses: [
-          { success: true },
-          {
-            success: false,
-            error: { code: 'messaging/registration-token-not-registered' },
-          },
-        ],
-      });
-
-      const result = await service.sendToUser('user-1', {
-        title: 'Alerta',
-        body: 'Teste',
-        data: { type: 'announcement' },
-      });
-
-      expect(result.totalDevices).toBe(2);
-      expect(result.successCount).toBe(1);
-      expect(result.failureCount).toBe(1);
-      expect(result.invalidTokensRemoved).toBe(1);
-      expect(deleteByIdSpy).toHaveBeenCalledWith('dev-stale');
+      expect(remove.mock.calls).toEqual([['gone']]);
     });
 
-    it('does NOT prune tokens on transient FCM errors', async () => {
-      const devices: PushDeviceRecord[] = [
-        {
-          id: 'dev-transient',
-          user_id: 'user-1',
-          fcm_token: 'token-transient',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: new Date().toISOString(),
-        },
-      ];
+    it('asks for a retry only when no device of the person got it', async () => {
+      withDevices([device('a'), device('b'), device('c', 'user-2'), device('d', 'user-3')]);
+      answers(null, 'messaging/message-rate-exceeded', 'messaging/message-rate-exceeded', 'messaging/invalid-argument');
 
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue(devices);
-      const deleteByIdSpy = vi.spyOn(mockRepo, 'deleteDeviceById');
+      const outcomes = await service.sendBatch([item('user-1'), item('user-2'), item('user-3')]);
 
-      mockMessaging.sendEachForMulticast.mockResolvedValue({
-        responses: [
-          {
-            success: false,
-            error: { code: 'messaging/server-unavailable' },
-          },
-        ],
-      });
-
-      const result = await service.sendToUser('user-1', {
-        title: 'Alerta',
-        body: 'Teste',
-        data: { type: 'announcement' },
-      });
-
-      expect(result.totalDevices).toBe(1);
-      expect(result.successCount).toBe(0);
-      expect(result.failureCount).toBe(1);
-      expect(result.invalidTokensRemoved).toBe(0);
-      expect(deleteByIdSpy).not.toHaveBeenCalled();
+      expect([...outcomes]).toEqual([['user-1', 'sent'], ['user-2', 'retry'], ['user-3', 'failed']]);
     });
 
-    it('handles unexpected messaging client exceptions without corrupting registrations', async () => {
-      const devices: PushDeviceRecord[] = [
-        {
-          id: 'dev-1',
-          user_id: 'user-1',
-          fcm_token: 'token-1',
-          platform: 'android',
-          created_at: '',
-          updated_at: '',
-          last_seen_at: '',
-        },
-      ];
+    it('treats an unexplained client exception as final and keeps the registrations', async () => {
+      withDevices([device('a')]);
+      const remove = vi.spyOn(mockRepo, 'deleteDeviceById');
+      mockMessaging.sendEach.mockRejectedValue(new Error('socket hang up'));
 
-      vi.spyOn(mockRepo, 'getDevicesByUserId').mockResolvedValue(devices);
-      const deleteByIdSpy = vi.spyOn(mockRepo, 'deleteDeviceById');
-      mockMessaging.sendEachForMulticast.mockRejectedValue(new Error('Firebase service unavailable'));
-
-      const result = await service.sendToUser('user-1', {
-        title: 'Alerta',
-        body: 'Teste',
-        data: { type: 'announcement' },
-      });
-
-      expect(result.totalDevices).toBe(1);
-      expect(result.successCount).toBe(0);
-      expect(result.failureCount).toBe(1);
-      expect(result.invalidTokensRemoved).toBe(0);
-      expect(deleteByIdSpy).not.toHaveBeenCalled();
+      expect(await service.sendBatch([item('user-1')])).toEqual(new Map([['user-1', 'failed']]));
+      expect(remove).not.toHaveBeenCalled();
     });
   });
 

@@ -19,6 +19,7 @@ import availabilityRoutes from './features/availability/availability.routes';
 import billingRoutes, { webhookRouter, platformAdminRouter, billingPublicRouter } from './features/billing/billing.routes';
 import organizationRoutes from './features/organizations/organization.routes';
 import internalWhatsAppRoutes from './features/whatsapp/internal-whatsapp.routes';
+import internalNotificationRoutes from './features/notifications/internal-notification.routes';
 import publicWhatsAppRoutes from './features/whatsapp/public-whatsapp.routes';
 import vocalExerciseRoutes from './features/vocal-exercises/vocal-exercise.routes';
 import { configureMinistryAudio } from './features/ministry_audio/ministry-audio.runtime';
@@ -78,6 +79,7 @@ app.use('/api/v1/billing', billingPublicRouter);
 app.use('/api/v1', subscriptionRoutes);
 app.use('/api/v1/organizations', organizationRoutes);
 app.use('/api/v1/internal', internalWhatsAppRoutes);
+app.use('/api/v1/internal', internalNotificationRoutes);
 
 app.use('/api/v1/ministries/:ministryId/billing', billingRoutes);
 app.use('/api/v1/groups/:groupId/billing', billingRoutes); // Alias
