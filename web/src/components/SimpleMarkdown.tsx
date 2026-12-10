@@ -12,13 +12,20 @@ const HIDDEN = /[\uE000-\uE07F]/g;
 const hide = (text: string) => text.replace(ESCAPE, (_, char: string) => String.fromCharCode(0xe000 + char.charCodeAt(0)));
 const show = (text: string) => text.replace(HIDDEN, (char) => String.fromCharCode(char.charCodeAt(0) - 0xe000));
 
+// The study editors store typed &, < and > as entities; the web one also stores an empty paragraph as "&nbsp;"
+// and indentation before bold/italic/link text as "&#32;" or "&#9;". Decoding happens last, in a single pass,
+// and the result is only ever a React text node: it is never markup.
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', '#32': ' ', '#9': '\t' };
+const plain = (text: string) => show(text).replace(/&(amp|lt|gt|#32|#9);/g, (_, name: string) => ENTITIES[name]);
+const EMPTY_PARAGRAPH = /^(\s*(?:>\s*)?)&nbsp;\s*$/;
+
 // Any address is matched so that a non-http one (javascript:, mailto:, data:) is shown as its label only.
 const TOKEN = /(\[[^\][]{1,300}\]\((?:[^\s()]|\([^\s()]*\))+\)|\*\*\*(?!\s)[^*]+\*\*\*|\*\*(?!\s)(?:(?!\*\*)[\s\S])+?\*\*|\*(?![\s*])[^*]*[^*\s]\*)/g;
 const LINK = /^\[([^\][]{1,300})\]\(((?:[^\s()]|\([^\s()]*\))+)\)$/;
 
 const safeHref = (url: string): string | null => {
   try {
-    const parsed = new URL(show(url));
+    const parsed = new URL(plain(url));
     return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
   } catch {
     return null;
@@ -34,14 +41,14 @@ const inline = (text: string, depth = 0): React.ReactNode[] =>
         return href ? (
           <a key={i} href={href} target="_blank" rel="noopener noreferrer">{inline(link[1], depth + 1)}</a>
         ) : (
-          show(link[1])
+          plain(link[1])
         );
       }
       if (/^\*\*\*[^*]+\*\*\*$/.test(part)) return <strong key={i}><em>{inline(part.slice(3, -3), depth + 1)}</em></strong>;
       if (/^\*\*[\s\S]+\*\*$/.test(part) && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2), depth + 1)}</strong>;
       if (/^\*[^*\s](?:[^*]*[^*\s])?\*$/.test(part)) return <em key={i}>{inline(part.slice(1, -1), depth + 1)}</em>;
     }
-    return show(part);
+    return plain(part);
   });
 
 const BULLET = /^\s*[-*]\s+/;
@@ -51,7 +58,7 @@ const QUOTE = /^\s*>\s?/;
 const startsBlock = (line: string) => BULLET.test(line) || NUMBER.test(line) || HEADING.test(line) || QUOTE.test(line);
 
 export const SimpleMarkdown: React.FC<{ text: string }> = ({ text }) => {
-  const lines = hide(text.replace(/\r/g, '')).split('\n');
+  const lines = hide(text.replace(/\r/g, '')).split('\n').map((line) => line.replace(EMPTY_PARAGRAPH, '$1'));
   const blocks: React.ReactNode[] = [];
   let i = 0;
 
