@@ -450,13 +450,40 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   );
   Future<String?> tokenProvider({bool forceRefresh = false}) =>
       repository.getIdToken(forceRefresh: forceRefresh);
+  var cancellingPushToken = false;
   Future<void> onAuthenticationFailed() async {
+    // Forced exit: cancel the push token too (server best effort, local always),
+    // so a rejected session stops receiving notifications. Not re-entrant: the
+    // cancel request can itself come back 401.
+    Future<void>? cancelPush;
+    if (!cancellingPushToken) {
+      cancellingPushToken = true;
+      try {
+        cancelPush = ref
+            .read(pushNotificationNotifierProvider.notifier)
+            .unregisterOnLogout()
+            .timeout(const Duration(seconds: 8))
+            .catchError((_) {});
+      } catch (_) {
+        cancellingPushToken = false;
+      }
+    }
     // The interceptor checks the initiating session immediately before this
     // callback. Fence native mutations and clear features before yielding,
     // so a newer login cannot be cleared by an old 401 callback.
-    final signOut = repository.signOut();
-    resetAuthenticatedFeatures(ref.container);
-    await signOut;
+    try {
+      final signOut = repository.signOut();
+      resetAuthenticatedFeatures(ref.container);
+      await signOut;
+    } finally {
+      if (cancelPush != null) {
+        try {
+          await cancelPush;
+        } finally {
+          cancellingPushToken = false;
+        }
+      }
+    }
   }
 
   apiClient.tokenProvider = tokenProvider;

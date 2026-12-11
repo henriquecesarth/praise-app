@@ -12,11 +12,14 @@ import 'package:louvaio_mobile/core/http/api_client.dart';
 import 'package:louvaio_mobile/core/http/auth_interceptor.dart';
 import 'package:louvaio_mobile/core/logging/app_logger.dart';
 import 'package:louvaio_mobile/features/auth/data/auth_repository.dart';
+import 'package:louvaio_mobile/features/push_notifications/presentation/controllers/push_notification_providers.dart';
+import 'package:louvaio_mobile/features/push_notifications/services/push_notification_service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockFirebaseAuth extends Mock implements FirebaseAuth {}
 class _MockUser extends Mock implements User {}
 class _MockUserCredential extends Mock implements UserCredential {}
+class _MockPushService extends Mock implements PushNotificationService {}
 
 class _MockHttpAdapter implements HttpClientAdapter {
   final Map<String, dynamic> Function(RequestOptions options) onGet;
@@ -101,6 +104,38 @@ void main() {
     expect(createNotifierBefore.currentGeneration, greaterThan(beforeCreateGen));
     expect(joinNotifierBefore.currentGeneration, greaterThan(beforeJoinGen));
     expect(inviteNotifierBefore.currentGeneration, greaterThan(beforeInviteGen));
+  });
+
+  test('Forced sign-out by the API cancels the push token (and signs out)', () async {
+    final auth = _MockFirebaseAuth();
+    final user = _MockUser();
+    final push = _MockPushService();
+    when(() => auth.currentUser).thenReturn(user);
+    when(() => user.uid).thenReturn('uid-forced');
+    when(() => user.getIdToken(any())).thenAnswer((_) async => 'token');
+    when(() => auth.authStateChanges()).thenAnswer((_) => Stream.value(user));
+    when(() => auth.signOut()).thenAnswer((_) async {});
+    when(() => push.unregisterCurrentToken()).thenAnswer((_) async => true);
+
+    final container = ProviderContainer(
+      overrides: [
+        firebaseAuthProvider.overrideWithValue(auth),
+        appEnvironmentProvider.overrideWithValue(
+          const AppEnvironment(env: AppEnv.development, apiBaseUrl: 'http://127.0.0.1:3107/api/v1'),
+        ),
+        appLoggerProvider.overrideWithValue(const AppLogger(isDebug: false)),
+        preferencesStorageProvider.overrideWithValue(InMemoryPreferencesStorage()),
+        pushNotificationServiceProvider.overrideWithValue(push),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(authRepositoryProvider);
+    final api = container.read(apiClientProvider);
+    await api.onAuthenticationFailed?.call();
+
+    verify(() => push.unregisterCurrentToken()).called(1);
+    verify(() => auth.signOut()).called(1);
   });
 
   test('Lifecycle: repository disposal invalidates captured sessionContextProvider and guards against stale callback clobbering', () async {

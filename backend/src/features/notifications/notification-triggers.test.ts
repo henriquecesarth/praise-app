@@ -281,6 +281,20 @@ describe('study reminder planner', () => {
     expect(await sweepStaleDevices(THURSDAY_NOON)).toBe(0);
   });
 
+  it('a varredura também apaga registros sem último uso, pela data de criação', async () => {
+    const devices = {
+      legacyOld: { created_at: '2098-01-01' },
+      legacyNew: { created_at: '2099-12-09' },
+      seenRecently: { created_at: '2098-01-01', last_seen_at: '2099-12-09' },
+    };
+    stubCollections({ push_devices: devices });
+    const batch = { delete: vi.fn(), commit: vi.fn() };
+    vi.spyOn(db, 'batch').mockReturnValue(batch as any);
+
+    expect(await sweepStaleDevices(THURSDAY_NOON)).toBe(1);
+    expect(batch.delete.mock.calls).toEqual([[{ id: 'legacyOld' }]]);
+  });
+
   it('só aceita endereço do YouTube', () => {
     expect(safeVideoUrl('https://www.youtube.com/watch?v=1')).toContain('youtube.com');
     for (const bad of ['http://youtu.be/1', 'https://youtube.com.evil.test/1', 'javascript:alert(1)', '', undefined]) {

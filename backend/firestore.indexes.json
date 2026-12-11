@@ -242,5 +242,9 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "user_notifications", "fieldPath": "expires_at", "ttl": true, "indexes": [] },
+    { "collectionGroup": "notification_jobs", "fieldPath": "expires_at", "ttl": true, "indexes": [] },
+    { "collectionGroup": "notification_planner", "fieldPath": "expires_at", "ttl": true, "indexes": [] }
+  ]
 }

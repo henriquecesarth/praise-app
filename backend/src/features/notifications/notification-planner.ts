@@ -11,6 +11,7 @@ const REMINDER_UNTIL = '18:00';
 /** Small enough to plan and still send within one run of the function. */
 const SCHEDULE_PAGE = 50;
 const SWEEP_LIMIT = 200;
+const SWEEP_LEGACY_PAGES = 5;
 const VIDEO_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be']);
 
 /** Ids stored inside a schedule are free text: only something shaped like an id is used or sent. */
@@ -105,11 +106,27 @@ export async function sweepStaleDevices(now: Date = new Date()): Promise<number>
   if ((await marker.get()).exists) return 0;
 
   const cutoff = new Date(now.getTime() - PUSH_DEVICE_STALE_THRESHOLD_DAYS * 24 * 60 * 60_000).toISOString();
-  const stale = await db.collection('push_devices').where('last_seen_at', '<', cutoff).limit(SWEEP_LIMIT).get();
+  const stale = (await db.collection('push_devices').where('last_seen_at', '<', cutoff).limit(SWEEP_LIMIT).get()).docs;
+
+  // Registrations with no `last_seen_at` (the field is optional) are invisible to the query above:
+  // judge them by creation date. Bounded to a few pages per day (oldest first): with more than
+  // SWEEP_LEGACY_PAGES * SWEEP_LIMIT old devices that are still active, newer legacy rows wait.
+  let after: unknown = null;
+  for (let page = 0; page < SWEEP_LEGACY_PAGES && stale.length < SWEEP_LIMIT; page++) {
+    let query = db.collection('push_devices').where('created_at', '<', cutoff).orderBy('created_at');
+    if (after !== null) query = query.startAfter(after);
+    const found = (await query.limit(SWEEP_LIMIT).get()).docs;
+    for (const doc of found) {
+      if (!doc.data().last_seen_at && stale.length < SWEEP_LIMIT) stale.push(doc);
+    }
+    if (found.length < SWEEP_LIMIT) break;
+    after = found[found.length - 1].data().created_at;
+  }
+
   const batch = db.batch();
-  stale.docs.forEach((doc) => batch.delete(doc.ref));
-  if (stale.docs.length > 0) await batch.commit();
+  stale.forEach((doc) => batch.delete(doc.ref));
+  if (stale.length > 0) await batch.commit();
 
   await marker.set({ done: true, expires_at: new Date(now.getTime() + 7 * 24 * 60 * 60_000) });
-  return stale.docs.length;
+  return stale.length;
 }
