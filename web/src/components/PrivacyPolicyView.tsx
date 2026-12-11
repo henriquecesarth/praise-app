@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Shield, Lock, Trash2, Mail, ExternalLink, Server, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Bell, Shield, Lock, Trash2, Mail, ExternalLink, Server, CheckCircle2 } from 'lucide-react';
 import { louvaioTheme } from '../theme/louvaioTheme';
 import { COMPLIANCE_CONFIG } from '../config/compliance.config';
 
@@ -94,6 +94,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               Esta política descreve como o <strong className="text-[var(--text-primary)]">{controllerName}</strong>{' '}
               trata e protege as informações de usuários, integrantes e líderes no aplicativo e plataforma web LouvAIO.
             </p>
+            <p className="legal-text">Última atualização: 11 de dezembro de 2026.</p>
           </div>
 
           {/* Section 1: Dados Pessoais Coletados */}
@@ -241,11 +242,56 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </ul>
           </section>
 
-          {/* Section 6: Contato */}
+          {/* Section 6: Notificações */}
+          <section className="legal-card">
+            <h2 className="legal-card__title">
+              <Bell size={20} className="text-[var(--primary-light)]" />
+              6. Notificações
+            </h2>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">O que usamos.</strong> Se você permitir notificações no celular ou no navegador, o LouvAIO guarda um identificador técnico do seu aparelho ou navegador (o &ldquo;token de notificação&rdquo;), ligado à sua conta, o tipo de plataforma (Android ou web) e a data do último uso desse identificador. No navegador, o Firebase também guarda nele um identificador de instalação. Também guardamos as suas preferências de notificação e a lista de avisos exibida dentro do app, mantida por 90 dias.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Para que usamos.</strong> Somente para enviar avisos ligados ao seu ministério: escalas criadas, alteradas ou canceladas, comentários nas suas escalas, comunicados do ministério, eventos de preparação (ensaio, repasse e reunião de alinhamento), estudos publicados e lembretes para estudar as músicas da escala. Não usamos notificações para publicidade.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Quem recebe o quê.</strong> Você só recebe avisos dos ministérios de que participa, e apenas sobre o que lhe diz respeito, como as escalas em que foi escalado. Escalas privadas são avisadas apenas aos administradores.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Conteúdo dos avisos.</strong> Os avisos trazem o mínimo necessário, mas podem conter o título da escala, do comunicado ou do estudo e o nome de quem comentou. O texto do comentário nunca é enviado na notificação: para lê-lo, é preciso abrir o app.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Serviços envolvidos.</strong> O envio é feito pelo Firebase Cloud Messaging, do Google, e, no navegador, pelo serviço de notificações do próprio navegador. Esses serviços podem processar dados fora do Brasil, conforme as garantias previstas na LGPD para transferência internacional.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Seu controle.</strong> Você pode:
+            </p>
+            <ul className="legal-list">
+              <li>desligar cada tipo de aviso em Notificações &rarr; Preferências;</li>
+              <li>bloquear as notificações nas configurações do aparelho ou do navegador a qualquer momento;</li>
+              <li>contar que, entre 21h e 8h (horário de Fortaleza), os avisos não urgentes ficam para depois das 8h; mudanças em eventos que acontecem até o meio-dia seguinte podem ser enviadas nesse período.</li>
+            </ul>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Por quanto tempo guardamos.</strong> O token é apagado:
+            </p>
+            <ul className="legal-list">
+              <li>quando você sai da conta naquele aparelho ou navegador; se estiver sem internet ao sair, ele é removido quando o serviço de envio o recusar ou após 60 dias;</li>
+              <li>quando você exclui a conta;</li>
+              <li>após 60 dias sem uso: o aparelho deixa de receber avisos e o identificador é removido em seguida.</li>
+            </ul>
+            <p className="legal-text">
+              As preferências são apagadas junto com a conta. Os avisos da lista dentro do app ficam guardados por 90 dias e deixam de aparecer quando você sai do ministério a que se referem. Avisos já entregues a outras pessoas que citam o seu nome (como o de um comentário seu) permanecem na lista delas por até 90 dias.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">Base legal.</strong> Tratamos esses dados para prestar o serviço que você contratou ou usa no seu ministério (execução de contrato) e, quanto à exibição de notificações no aparelho, com a permissão que você concede no sistema operacional ou no navegador.
+            </p>
+          </section>
+
+          {/* Section 7: Contato */}
           <section className="legal-card">
             <h2 className="legal-card__title">
               <Mail size={20} className="text-[var(--primary-light)]" />
-              6. Canal de Atendimento e Privacidade
+              7. Canal de Atendimento e Privacidade
             </h2>
             <p className="legal-text">
               Dúvidas sobre o tratamento dos seus dados ou sobre esta política podem ser enviadas diretamente para a equipe LouvAIO:

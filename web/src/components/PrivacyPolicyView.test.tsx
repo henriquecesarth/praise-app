@@ -14,7 +14,29 @@ describe('PrivacyPolicyView', () => {
     expect(screen.getByText(/3\. Práticas de Segurança e Proteção/i)).toBeInTheDocument();
     expect(screen.getByText(/4\. Exclusão de Conta e Direitos do Titular/i)).toBeInTheDocument();
     expect(screen.getByText(/5\. Ressalvas de Retenção e Anonimização/i)).toBeInTheDocument();
-    expect(screen.getByText(/6\. Canal de Atendimento e Privacidade/i)).toBeInTheDocument();
+    expect(screen.getByText(/6\. Notificações/i)).toBeInTheDocument();
+    expect(screen.getByText(/7\. Canal de Atendimento e Privacidade/i)).toBeInTheDocument();
+  });
+
+  it('states the date of the last update', () => {
+    render(<PrivacyPolicyView />);
+
+    expect(screen.getByText('Última atualização: 11 de dezembro de 2026.')).toBeInTheDocument();
+  });
+
+  it('explains push notifications: what is kept, for what, for how long and how to control it', () => {
+    render(<PrivacyPolicyView />);
+
+    expect(screen.getByText(/token de notificação/i)).toBeInTheDocument();
+    expect(screen.getByText(/Não usamos notificações para publicidade/i)).toBeInTheDocument();
+    expect(screen.getByText(/Escalas privadas são avisadas apenas aos administradores/i)).toBeInTheDocument();
+    expect(screen.getByText(/após 60 dias sem uso: o aparelho deixa de receber avisos/i)).toBeInTheDocument();
+    expect(screen.getByText(/os avisos não urgentes ficam para depois das 8h/i)).toBeInTheDocument();
+    expect(screen.getByText(/O texto do comentário nunca é enviado/i)).toBeInTheDocument();
+    expect(screen.getByText(/comentários nas suas escalas, comunicados do ministério/i)).toBeInTheDocument();
+    expect(screen.getByText(/mantida por 90 dias/i)).toBeInTheDocument();
+    expect(screen.getByText(/permanecem na lista delas por até 90 dias/i)).toBeInTheDocument();
+    expect(screen.getByText(/Firebase Cloud Messaging, do Google/i)).toBeInTheDocument();
   });
 
   it('displays factual providers and conditional architecture components', () => {

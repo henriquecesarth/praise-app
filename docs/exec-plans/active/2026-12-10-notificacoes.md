@@ -146,7 +146,11 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 - Limites: toque com a janela em `offline.html` ou em versão antiga do app só foca a janela; navegador real e envio real não testados.
 
 ### Checklist da sessão 6 (não iniciada)
-- [ ] Atualizar a Política de Privacidade sobre notificações push **antes de publicar** (hoje não cita).
+- [x] Política de Privacidade: seção "Notificações" escrita e commitada (2026-12-11), **sem ir ao ar antes da sessão 6**. O texto já descreve o comportamento final, então só publicar junto com as correções abaixo.
+- [ ] Correção: a varredura dos 60 dias (`sweepStaleDevices`) deve incluir registros sem `last_seen_at` (usar a data de criação) e rodar no agendador.
+- [ ] Correção: a saída forçada no Android (erro de autenticação em `auth_controller.dart`) também deve cancelar o token no servidor e localmente.
+- [ ] TTL de 90 dias da lista (`user_notifications.expires_at`) ativo no Firestore **antes de publicar a política**.
+- [ ] Horário silencioso (21h às 8h) só existe com `NOTIFICATIONS_SCHEDULER_ENABLED=true`: ligar no ambiente junto com o agendador, pois a política o promete.
 - [ ] Rodar a suíte completa do backend **antes do deploy**.
 - [ ] Conferir faturamento ativo no projeto Google (Cloud Scheduler).
 - [ ] Definir as variáveis `VITE_FIREBASE_*` da sessão 5 por ambiente.
