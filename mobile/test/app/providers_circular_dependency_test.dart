@@ -12,7 +12,6 @@ import 'package:louvaio_mobile/core/http/api_client.dart';
 import 'package:louvaio_mobile/core/http/auth_interceptor.dart';
 import 'package:louvaio_mobile/core/logging/app_logger.dart';
 import 'package:louvaio_mobile/features/auth/data/auth_repository.dart';
-import 'package:louvaio_mobile/features/push_notifications/presentation/controllers/push_notification_providers.dart';
 import 'package:louvaio_mobile/features/push_notifications/services/push_notification_service.dart';
 import 'package:mocktail/mocktail.dart';
 
