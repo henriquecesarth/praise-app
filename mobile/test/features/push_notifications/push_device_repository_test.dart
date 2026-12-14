@@ -57,6 +57,7 @@ void main() {
               'platform': 'android',
               'app_version': '1.1.0',
               'device_model': 'Pixel 6',
+              'chat_messages': true,
             },
           )).called(1);
     });

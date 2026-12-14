@@ -10,6 +10,8 @@ export interface PushItem {
   payload: PushNotificationPayload;
   /** Android replaces a notification that has the same tag. */
   tag?: string;
+  /** A message in a conversation: devices that can, stack them in one notification per tag. */
+  chat?: { sender: string; conversation: string; sentAt: string };
 }
 
 /** Only these say the token is gone. `invalid-argument` can be our payload, so it keeps the token. */
@@ -46,19 +48,25 @@ export class PushNotificationService {
       const item = byUser.get(device.user_id);
       if (!item) continue;
       const { title, body, data } = item.payload;
-      sends.push({
-        device,
-        message:
-          device.platform === 'web'
-            ? // Data only: the web service worker builds the notification, so it is not shown twice.
-              { token: device.fcm_token, data: { ...data, title, body, ...(item.tag ? { tag: item.tag } : {}) } }
-            : {
-                token: device.fcm_token,
-                notification: { title, body },
-                data,
-                ...(item.tag ? { android: { notification: { tag: item.tag } } } : {}),
-              },
-      });
+      const own = { ...data, title, body, ...(item.tag ? { tag: item.tag } : {}), ...item.chat };
+      let message: Record<string, unknown>;
+      if (device.platform === 'web') {
+        // Data only: the web service worker builds the notification, so it is not shown twice.
+        message = { token: device.fcm_token, data: own };
+      } else if (item.chat && device.platform === 'android' && device.chat_messages) {
+        // Data only: the app builds the conversation notification. High priority, or Doze holds it.
+        message = { token: device.fcm_token, data: { ...own, format: 'chat' }, android: { priority: 'high' } };
+      } else {
+        // Apps that cannot build it get the system notification; private keeps it off a locked screen.
+        const android = { ...(item.tag ? { tag: item.tag } : {}), ...(item.chat ? { visibility: 'private' } : {}) };
+        message = {
+          token: device.fcm_token,
+          notification: { title, body },
+          data,
+          ...(Object.keys(android).length ? { android: { notification: android } } : {}),
+        };
+      }
+      sends.push({ device, message });
     }
 
     const record = (userId: string, outcome: PushOutcome) => {

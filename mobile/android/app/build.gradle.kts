@@ -136,6 +136,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // LouvaioMessagingService extends the plugin's service; the plugin does not export this library.
+    // Same BoM as firebase_core (its android/gradle.properties).
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-messaging")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
     // Match integration_test's runtime versions (AGP consistent resolution).

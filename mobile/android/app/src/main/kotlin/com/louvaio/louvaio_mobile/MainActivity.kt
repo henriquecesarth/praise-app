@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import com.louvaio.louvaio_mobile.audio.RehearsalPackageSafHandler
 import com.louvaio.louvaio_mobile.ministryaudio.MinistryAudioChannel
 import com.louvaio.louvaio_mobile.pdf.SmartChordPdfHandler
+import com.louvaio.louvaio_mobile.push.CommentNotifier
 import com.louvaio.louvaio_mobile.vocal.PianoBank
 import com.louvaio.louvaio_mobile.vocal.VocalAudioPlayer
 import io.flutter.FlutterInjector
@@ -29,7 +30,10 @@ class MainActivity : FlutterActivity() {
         private const val MAX_PENDING_SHARES = 8
         private const val AUDIO_CHANNEL = "com.louvaio.mobile/vocal_audio"
         private const val PDF_EXPORT_CHANNEL = "com.louvaio.mobile/pdf_export"
+        private const val PUSH_TAP_CHANNEL = "com.louvaio.mobile/push_tap"
     }
+
+    private var pushTapChannel: MethodChannel? = null
 
     // Keep IO bounded even when a remote provider ignores cancellation.
     private val ioExecutor = boundedExecutor("shared-import-io")
@@ -191,6 +195,15 @@ class MainActivity : FlutterActivity() {
 
         }
 
+        val tapChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PUSH_TAP_CHANNEL)
+        pushTapChannel = tapChannel
+        tapChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "takeInitialTap" -> result.success(takePushTap(intent))
+                else -> result.notImplemented()
+            }
+        }
+
         // Capture cold launch before setIntent() can replace it on a warm launch.
         initialRequest = enqueueShare(intent?.let { Intent(it) }, initial = true)
 
@@ -320,7 +333,17 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        takePushTap(intent)?.let { pushTapChannel?.invokeMethod("onTap", it) }
         enqueueShare(Intent(intent), initial = false)
+    }
+
+    /** Read once: the intent stays with the task and must not reopen the schedule later. */
+    private fun takePushTap(intent: Intent?): String? {
+        if (intent?.action != CommentNotifier.TAP_ACTION) return null
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val data = intent.getStringExtra(CommentNotifier.TAP_EXTRA)
+        intent.removeExtra(CommentNotifier.TAP_EXTRA)
+        return if (fromRecents) null else data
     }
 
     private fun enqueueShare(intent: Intent?, initial: Boolean): ShareRequest? {
@@ -416,6 +439,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         destroyed = true
+        pushTapChannel?.setMethodCallHandler(null)
+        pushTapChannel = null
 
         vocalAudioChannel?.setMethodCallHandler(null)
         vocalAudioChannel = null

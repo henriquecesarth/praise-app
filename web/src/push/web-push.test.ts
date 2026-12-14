@@ -18,7 +18,12 @@ import { ApiError } from '../api';
 import { disableWebPush, enableWebPush, syncWebPush, webPushState } from './web-push';
 
 const unsubscribe = vi.fn();
-const registration = { waiting: null as unknown, pushManager: { getSubscription: async () => ({ unsubscribe }) } };
+const close = vi.fn();
+const registration = {
+  waiting: null as unknown,
+  pushManager: { getSubscription: async () => ({ unsubscribe }) },
+  getNotifications: async () => [{ close }],
+};
 const notification = { permission: 'default', requestPermission: vi.fn() };
 
 const allow = () => notification.requestPermission.mockImplementation(async () => {
@@ -92,6 +97,8 @@ describe('Web Push', () => {
 
     expect(mocks.unregisterPushDevice).toHaveBeenCalledWith('token-1-abcdefgh');
     expect(unsubscribe).toHaveBeenCalled();
+    // As notificações já exibidas trazem texto de comentário.
+    expect(close).toHaveBeenCalled();
     expect(webPushState('u1')).toBe('off');
   });
 

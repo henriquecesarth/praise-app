@@ -9,7 +9,7 @@ function worker(windows: any[] = []) {
   const handlers: Record<string, (event: any) => void> = {};
   const self = {
     addEventListener: (name: string, handler: (event: any) => void) => { handlers[name] = handler; },
-    registration: { showNotification: vi.fn(async () => {}) },
+    registration: { showNotification: vi.fn(async () => {}), getNotifications: vi.fn(async (): Promise<any[]> => []) },
     clients: { matchAll: vi.fn(async () => windows), openWindow: vi.fn(async () => {}) },
   };
   new Function('self', source)(self);
@@ -49,6 +49,34 @@ describe('service worker de push', () => {
     const { push, shownUrl } = worker();
     await push({ type: 'schedule', resourceId: '//evil.test', songId: '' });
     expect(shownUrl()).toBe('/escalas/%2F%2Fevil.test');
+  });
+
+  describe('comentários de uma escala', () => {
+    const comment = (body: string, sentAt: string) => ({
+      type: 'schedule_comment', resourceId: 'r1', tag: 'schedule_comment:r1',
+      title: 'Ana · Escala de 20/12/2026', body, sentAt,
+    });
+
+    it('substituem a mesma notificação, tocando de novo', async () => {
+      const { self, push } = worker();
+      await push(comment('Chego às 18h', '1000'));
+      expect(self.registration.showNotification).toHaveBeenCalledWith(
+        'Ana · Escala de 20/12/2026',
+        expect.objectContaining({ body: 'Chego às 18h', tag: 'schedule_comment:r1', renotify: true }),
+      );
+    });
+
+    it('um mais antigo, que chegou depois, não cobre o mais novo', async () => {
+      const { self, push } = worker();
+      self.registration.getNotifications.mockResolvedValue([
+        { title: 'Bia · Escala de 20/12/2026', body: 'mais novo', data: { url: '/escalas/r1', sentAt: 2000 } },
+      ]);
+      await push(comment('mais antigo', '1000'));
+      expect(self.registration.showNotification).toHaveBeenCalledWith(
+        'Bia · Escala de 20/12/2026',
+        expect.objectContaining({ body: 'mais novo' }),
+      );
+    });
   });
 
   it('mensagem ilegível ainda mostra um aviso', async () => {

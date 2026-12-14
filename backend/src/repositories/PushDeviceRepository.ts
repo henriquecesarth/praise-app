@@ -47,6 +47,8 @@ export class PushDeviceRepository {
         platform: input.platform,
         app_version: input.app_version ?? data.app_version,
         device_model: input.device_model ?? data.device_model,
+        // Not kept from before: an older app on the same token cannot build the notification.
+        chat_messages: input.chat_messages === true,
         updated_at: now,
         last_seen_at: now,
       };
@@ -60,6 +62,7 @@ export class PushDeviceRepository {
       platform: input.platform,
       app_version: input.app_version,
       device_model: input.device_model,
+      chat_messages: input.chat_messages === true,
       created_at: now,
       updated_at: now,
       last_seen_at: now,

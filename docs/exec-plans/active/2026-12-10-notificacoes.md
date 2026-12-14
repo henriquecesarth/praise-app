@@ -78,7 +78,7 @@ Alternativa: Vercel Cron (Pro) só em produção, com disparo manual no staging.
 Payload leva só tipo, `ministryId`, `resourceId`, `notificationId`. Na web o link precisa levar o ministério e trocar o contexto só se o usuário pertencer a ele. Android antigo cai no Início em tipo novo.
 
 ### RBAC e isolamento
-Destinatários saem de `ministry_members` ativos do ministério do recurso; nenhum ID de destinatário vem do cliente. Texto sem corpo de estudo ou comentário, e-mail ou telefone. A lista passa a ocultar (sem apagar) itens de ministério do qual o usuário saiu. Abrir o link passa pela autorização normal da API.
+Destinatários saem de `ministry_members` ativos do ministério do recurso; nenhum ID de destinatário vem do cliente. Texto sem corpo de estudo, e-mail ou telefone. Comentário (decisão de 2026-12-14): o push leva o começo do texto (120 caracteres), com título "Nome · Escala de dd/mm/aaaa" e uma notificação por escala; o texto é lido no envio e não é copiado para o job nem para a lista. No Android atual vai como mensagem de dados (`chat_messages` no registro do aparelho), montada pelo app em conversa, privada na tela bloqueada; APKs antigos recebem a notificação comum com o texto. A lista passa a ocultar (sem apagar) itens de ministério do qual o usuário saiu. Abrir o link passa pela autorização normal da API.
 
 ### Custos e robustez
 - Membros lidos uma vez por job; preferências por `getAll`; tokens por `user_id in` (até 30 por consulta); multicast de até 500.

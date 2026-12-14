@@ -9,6 +9,8 @@ export interface PushDeviceRecord {
   platform: PushPlatform;
   app_version?: string;
   device_model?: string;
+  /** This app builds comment notifications itself, from a data-only message. */
+  chat_messages?: boolean;
   created_at: string;
   updated_at: string;
   last_seen_at?: string;
@@ -19,6 +21,7 @@ export const registerPushDeviceSchema = z.object({
   platform: z.enum(['android', 'ios', 'web']).default('android'),
   app_version: z.string().trim().max(50).optional(),
   device_model: z.string().trim().max(100).optional(),
+  chat_messages: z.boolean().optional(),
 });
 
 export type RegisterPushDeviceInput = z.infer<typeof registerPushDeviceSchema>;

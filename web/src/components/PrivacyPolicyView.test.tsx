@@ -40,7 +40,7 @@ describe('PrivacyPolicyView', () => {
     expect(screen.getByText(/Escalas privadas são avisadas apenas aos administradores/i)).toBeInTheDocument();
     expect(screen.getByText(/após 60 dias sem uso: o aparelho deixa de receber avisos/i)).toBeInTheDocument();
     expect(screen.getByText(/os avisos não urgentes ficam para depois das 8h/i)).toBeInTheDocument();
-    expect(screen.getByText(/O texto do comentário nunca é enviado/i)).toBeInTheDocument();
+    expect(screen.getByText(/o começo do texto do comentário/i)).toBeInTheDocument();
     expect(screen.getByText(/comentários nas suas escalas, comunicados do ministério/i)).toBeInTheDocument();
     expect(screen.getByText(/mantida por 90 dias/i)).toBeInTheDocument();
     expect(screen.getByText(/permanecem na lista delas por até 90 dias/i)).toBeInTheDocument();

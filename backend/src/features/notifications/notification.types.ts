@@ -43,6 +43,11 @@ export interface NotificationBatch {
    * allows then, each deduplicated by `<prefix>_<userId>`.
    */
   dedupePrefix?: string;
+  /**
+   * A comment notice carries only who wrote and which schedule. The comment's text is read when the
+   * push goes out, so it is never copied into the job or the in-app list, and a deleted one is not sent.
+   */
+  comment?: { id: string; author: string; conversation: string };
   /** Extra routing identifiers for the tap (a song, a video). */
   data?: Record<string, string>;
   /** Who caused it: never told, even when grouped with someone else's edit. */

@@ -48,6 +48,8 @@ class HttpPushDeviceRepository implements PushDeviceRepository {
           'platform': platform.trim().toLowerCase(),
           if (appVersion != null) 'app_version': appVersion.trim(),
           if (deviceModel != null) 'device_model': deviceModel.trim(),
+          // This app draws comment notifications itself (LouvaioMessagingService).
+          if (platform.trim().toLowerCase() == 'android') 'chat_messages': true,
         },
       );
 

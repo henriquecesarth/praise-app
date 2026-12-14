@@ -5,7 +5,8 @@ import type { NotificationBatch, NotificationJobRecord } from '../features/notif
 const MAX_COALESCE_MS = 30 * 60_000;
 const JOB_TTL_MS = 7 * 24 * 60 * 60_000;
 
-const toDoc = ({ ministryId, type, pushType, resourceId, title, body, actorId, dedupePrefix, data }: NotificationBatch) => ({
+const toDoc = ({ ministryId, type, pushType, resourceId, title, body, actorId, dedupePrefix, data, comment }: NotificationBatch) => ({
+  comment: comment ?? null,
   ministry_id: ministryId,
   type,
   push_type: pushType,
@@ -28,6 +29,7 @@ const toRecord = (data: any): NotificationJobRecord => ({
   actorId: data.actor_id ?? undefined,
   dedupePrefix: data.dedupe_prefix ?? undefined,
   data: data.data ?? {},
+  comment: data.comment ?? undefined,
   moments: data.moments ?? [],
   recipients: data.recipients.map((r: any) => ({ userId: r.user_id, dedupeKey: r.dedupe_key })),
   status: data.status,

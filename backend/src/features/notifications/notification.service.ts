@@ -368,10 +368,12 @@ export class NotificationService {
     if (recipientUserIds.length === 0) return;
 
     const safeAuthor = this.sanitizeAuthorDisplayName(authorName);
-    const title = 'Novo comentário na escala';
+    const conversation = `Escala de ${formatDateBr(schedule.date)}`;
+    const title = `${safeAuthor} · ${conversation}`;
     const body = `${safeAuthor} comentou na escala "${schedule.title}".`;
 
     await this.delivery.dispatch({
+      comment: { id: comment.id, author: safeAuthor, conversation },
       ministryId,
       type: 'schedule_comment',
       pushType: 'schedule_comment',

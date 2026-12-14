@@ -513,6 +513,16 @@ export class ScheduleRepository {
     }
   }
 
+  /** Null when the comment is gone or belongs to another ministry or schedule. */
+  async findScheduleComment(
+    ministryId: string,
+    scheduleId: string,
+    commentId: string
+  ): Promise<ScheduleCommentRecord | null> {
+    const data = (await this.commentsCol.doc(commentId).get()).data() as ScheduleCommentRecord | undefined;
+    return data?.ministry_id === ministryId && data.schedule_id === scheduleId ? data : null;
+  }
+
   async addScheduleComment(
     ministryId: string,
     scheduleId: string,

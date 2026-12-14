@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/core/logging/app_logger.dart';
@@ -18,6 +19,7 @@ class MockPushDeviceRepository extends Mock implements PushDeviceRepository {}
 class MockNotificationSettings extends Mock implements NotificationSettings {}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late MockFirebaseMessaging mockMessaging;
   late MockFlutterLocalNotificationsPlugin mockLocalNotifications;
   late MockPushDeviceRepository mockRepo;
@@ -204,6 +206,47 @@ void main() {
       verify(() => mockRepo.unregisterDevice(fcmToken: 'token-to-be-removed'))
           .called(1);
       verify(() => mockMessaging.deleteToken()).called(1);
+    });
+
+    test('opens the schedule tapped on a comment notification drawn natively', () async {
+      const channel = PushNotificationService.nativeTapChannel;
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'takeInitialTap');
+        return '{"type":"schedule_comment","ministryId":"min-1","resourceId":"sch-1"}';
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      when(() => mockLocalNotifications.initialize(
+            settings: any(named: 'settings'),
+            onDidReceiveNotificationResponse: any(named: 'onDidReceiveNotificationResponse'),
+          )).thenAnswer((_) async => true);
+      when(() => mockMessaging.getInitialMessage()).thenAnswer((_) async => null);
+
+      final tapped = <PushNotificationPayload>[];
+      service.setNotificationTapHandler(tapped.add);
+      await service.initialize();
+
+      // While the app is running, the activity calls Dart instead.
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          const MethodCall('onTap', '{"type":"schedule_comment","resourceId":"sch-2"}'),
+        ),
+        (_) {},
+      );
+
+      expect(tapped.map((p) => p.resourceId), ['sch-1', 'sch-2']);
+      expect(tapped.first.type, PushNotificationType.scheduleComment);
+      expect(tapped.first.ministryId, 'min-1');
+    });
+
+    test('logging out clears the notifications left on the device', () async {
+      when(() => mockMessaging.deleteToken()).thenAnswer((_) async {});
+      when(() => mockLocalNotifications.cancelAll()).thenAnswer((_) async {});
+
+      await service.unregisterCurrentToken();
+
+      verify(() => mockLocalNotifications.cancelAll()).called(1);
     });
 
     test('setNotificationTapHandler receives tapped payloads', () {

@@ -4,7 +4,7 @@ import { AppError } from '../../middleware/error-handler';
 import { NotificationJobRepository } from '../../repositories/NotificationJobRepository';
 import { NotificationRepository } from '../../repositories/NotificationRepository';
 import { resolveAudience } from './notification-audience';
-import { backoffMs, NotificationDelivery } from './notification-delivery.service';
+import { backoffMs, commentPreview, NotificationDelivery } from './notification-delivery.service';
 import internalRoutes from './internal-notification.routes';
 import { isUrgent, quietEnd } from './quiet-hours';
 import type { NotificationBatch } from './notification.types';
@@ -24,7 +24,7 @@ function fakeFirestore() {
   const write = (ref: any, data: any) => docsOf(ref.name).set(ref.id, data);
   const merge = (ref: any, data: any) => write(ref, { ...docsOf(ref.name).get(ref.id), ...data });
   const query = (name: string, filters: Array<(d: any) => boolean> = [], max = Infinity): any => ({
-    doc: (id: string) => refOf(name, id),
+    doc: (id: string) => ({ ...refOf(name, id), get: async () => snapOf(refOf(name, id)) }),
     where: (field: string, op: string, value: any) =>
       query(name, [...filters, (d) => (op === '<=' ? d[field] <= value : d[field] === value)], max),
     orderBy: () => query(name, filters, max),
@@ -212,6 +212,89 @@ describe('NotificationDelivery', () => {
     push.sendBatch.mockClear();
     await delivery.dispatch(batch({ type: 'schedule_comment', recipients: [{ userId: 'u1', dedupeKey: 'c1' }] }));
     expect(push.sendBatch).not.toHaveBeenCalled();
+  });
+
+  describe('comentário', () => {
+    const comment = { id: 'c1', author: 'Ana', conversation: 'Escala de 20/12/2099' };
+    const commentBatch = () =>
+      batch({
+        type: 'schedule_comment',
+        pushType: 'schedule_comment',
+        title: 'Ana · Escala de 20/12/2099',
+        body: 'Ana comentou na escala "Culto".',
+        recipients: [{ userId: 'u1', dedupeKey: 'c1-u1' }],
+        comment,
+      });
+    let text: string | null;
+    const deliveryWithText = () =>
+      new NotificationDelivery(
+        new NotificationJobRepository(),
+        new NotificationRepository(),
+        push as any,
+        async () => ({ allowed, event }),
+        { now: () => now, schedulerEnabled: true },
+        undefined,
+        async () => text
+      );
+    const sent = () => push.sendBatch.mock.calls[0][0][0];
+
+    beforeEach(() => {
+      text = 'Chego  às 18h\npara passar o som';
+    });
+
+    it('o texto vai só no push, em uma linha, agrupado por escala', async () => {
+      await deliveryWithText().dispatch(commentBatch());
+
+      expect(sent().tag).toBe('schedule_comment:s1');
+      expect(sent().payload).toMatchObject({
+        title: 'Ana · Escala de 20/12/2099',
+        body: 'Chego às 18h para passar o som',
+      });
+      expect(sent().chat).toEqual({ sender: 'Ana', conversation: 'Escala de 20/12/2099', sentAt: String(NOON.getTime()) });
+      // Nem a lista do app nem o job guardam o texto.
+      expect(inbox()[0].body).toBe('Ana comentou na escala "Culto".');
+      expect(JSON.stringify([...inbox(), job()])).not.toContain('passar o som');
+    });
+
+    it('espera o fim do silêncio e usa o texto daquela hora', async () => {
+      now = NIGHT;
+      await deliveryWithText().dispatch(commentBatch());
+      expect(push.sendBatch).not.toHaveBeenCalled();
+
+      now = new Date(MORNING);
+      expect(await deliveryWithText().runDue()).toMatchObject({ sent: 1 });
+      expect(sent().payload.body).toBe('Chego às 18h para passar o som');
+    });
+
+    it('comentário apagado enquanto esperava não sai', async () => {
+      now = NIGHT;
+      await deliveryWithText().dispatch(commentBatch());
+      text = null;
+      now = new Date(MORNING);
+
+      expect(await deliveryWithText().runDue()).toMatchObject({ skipped: 1 });
+      expect(push.sendBatch).not.toHaveBeenCalled();
+      expect(job().status).toBe('done');
+    });
+
+    it.each([
+      ['do mesmo ministério e escala', { ministry_id: 'min-1', schedule_id: 's1' }, true],
+      ['de outro ministério', { ministry_id: 'min-2', schedule_id: 's1' }, false],
+      ['de outra escala', { ministry_id: 'min-1', schedule_id: 's2' }, false],
+      ['que não existe mais', null, false],
+    ])('o leitor de verdade só entrega um comentário %s', async (_, owner, goes) => {
+      if (owner) store.docsOf('schedule_comments').set('c1', { ...owner, content: 'segredo' });
+
+      await delivery.dispatch(commentBatch());
+
+      expect(push.sendBatch).toHaveBeenCalledTimes(goes ? 1 : 0);
+      if (goes) expect(sent().payload.body).toBe('segredo');
+    });
+
+    it('corta em 120 caracteres sem partir um emoji', () => {
+      expect(commentPreview('a'.repeat(120))).toBe('a'.repeat(120));
+      expect(commentPreview('🎵'.repeat(121))).toBe(`${'🎵'.repeat(119)}…`);
+    });
   });
 
   it('sem agendador nada fica retido', async () => {

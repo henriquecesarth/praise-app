@@ -275,7 +275,10 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               <strong className="text-[var(--text-primary)]">Quem recebe o quê.</strong> Você só recebe avisos dos ministérios de que participa, e apenas sobre o que lhe diz respeito, como as escalas em que foi escalado. Escalas privadas são avisadas apenas aos administradores.
             </p>
             <p className="legal-text">
-              <strong className="text-[var(--text-primary)]">Conteúdo dos avisos.</strong> Os avisos trazem o mínimo necessário, mas podem conter o título da escala, do comunicado ou do estudo e o nome de quem comentou. O texto do comentário nunca é enviado na notificação: para lê-lo, é preciso abrir o app.
+              <strong className="text-[var(--text-primary)]">Conteúdo dos avisos.</strong> Os avisos trazem o mínimo necessário, mas podem conter o título da escala, do comunicado ou do estudo. O aviso de um comentário em uma escala mostra o nome de quem escreveu, a data da escala e o começo do texto do comentário (cerca de 120 caracteres). A lista de avisos dentro do app não guarda esse texto.
+            </p>
+            <p className="legal-text">
+              <strong className="text-[var(--text-primary)]">O texto dos comentários na tela do aparelho.</strong> Esse trecho passa pelo serviço de envio de notificações do Google (Firebase Cloud Messaging), que pode guardá-lo até conseguir entregá-lo, e pode aparecer na tela do aparelho, inclusive na tela bloqueada, conforme as configurações dele. No Android, pedimos que o texto não apareça na tela bloqueada quando o aparelho estiver configurado para ocultar conteúdo sensível. Uma notificação já entregue continua no aparelho até ser dispensada, mesmo que o comentário seja apagado depois.
             </p>
             <p className="legal-text">
               <strong className="text-[var(--text-primary)]">Serviços envolvidos.</strong> O envio é feito pelo Firebase Cloud Messaging, do Google, e, no navegador, pelo serviço de notificações do próprio navegador. Esses serviços podem processar dados fora do Brasil, conforme as garantias previstas na LGPD para transferência internacional.

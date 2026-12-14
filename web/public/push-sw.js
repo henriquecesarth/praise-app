@@ -36,15 +36,34 @@
     } catch {
       // A push must always show something, or the browser shows its own warning.
     }
-    event.waitUntil(
-      self.registration.showNotification(text(data.title) || 'LouvAIO', {
-        body: text(data.body),
-        tag: text(data.tag) || text(data.notificationId) || undefined,
-        icon: '/branding/pwa/icon-192.png',
-        data: { url: urlFor(data) },
-      }),
-    );
+    event.waitUntil(show(data));
   });
+
+  // A schedule's comments share one notification, so a new one has to ring again, and one held
+  // for the morning must not cover a newer one that arrived first.
+  const show = async (data) => {
+    const tag = text(data.tag) || text(data.notificationId) || undefined;
+    const sentAt = Number(data.sentAt) || 0;
+    let shown = {
+      title: text(data.title) || 'LouvAIO',
+      body: text(data.body),
+      data: { url: urlFor(data), ...(sentAt ? { sentAt } : {}) },
+    };
+    if (tag && sentAt) {
+      // A push must show something even if the shown ones cannot be listed.
+      const [current] = await self.registration.getNotifications({ tag }).catch(() => []);
+      if (current && current.data && current.data.sentAt > sentAt) {
+        shown = { title: current.title, body: current.body, data: current.data };
+      }
+    }
+    await self.registration.showNotification(shown.title, {
+      body: shown.body,
+      tag,
+      renotify: Boolean(tag && sentAt),
+      icon: '/branding/pwa/icon-192.png',
+      data: shown.data,
+    });
+  };
 
   self.addEventListener('notificationclick', (event) => {
     event.notification.close();

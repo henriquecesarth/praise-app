@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../../core/logging/app_logger.dart';
 import '../data/push_device_repository.dart';
@@ -24,6 +25,9 @@ class PushNotificationService {
   bool _isRegisteredWithBackend = false;
   NotificationTapCallback? _onNotificationTap;
   void Function(PushNotificationPayload payload)? _onForegroundMessage;
+
+  /// Answered by MainActivity.
+  static const MethodChannel nativeTapChannel = MethodChannel('com.louvaio.mobile/push_tap');
 
   static const String notificationChannelId = 'louvaio_notifications';
   static const String notificationChannelName = 'LouvAIO Notificações';
@@ -137,10 +141,30 @@ class PushNotificationService {
         _handleNotificationTap(payload);
       }
 
+      // 5. Taps on the comment notifications the app draws itself, which FCM knows nothing about.
+      await _listenToNativeTaps();
+
       _isInitialized = true;
       _logger.debug('PushNotificationService initialized successfully.');
     } catch (e) {
       _logger.warning('Non-fatal error initializing push notifications: $e');
+    }
+  }
+
+  Future<void> _listenToNativeTaps() async {
+    void open(Object? data) {
+      if (data is String && data.isNotEmpty) {
+        _handleNotificationTap(PushNotificationPayload.fromJsonString(data));
+      }
+    }
+
+    try {
+      nativeTapChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onTap') open(call.arguments);
+      });
+      open(await nativeTapChannel.invokeMethod<String>('takeInitialTap'));
+    } catch (e) {
+      _logger.warning('Native notification taps unavailable: $e');
     }
   }
 
@@ -239,6 +263,14 @@ class PushNotificationService {
     final tokenToUnregister = _currentToken;
     bool backendSuccess = true;
 
+    // Notifications carry comment text, so none stays for whoever uses the device next.
+    // First, so a slow or offline logout does not leave them on screen meanwhile.
+    try {
+      await _localNotifications.cancelAll();
+    } catch (e) {
+      _logger.warning('Non-fatal error clearing notifications: $e');
+    }
+
     if (tokenToUnregister != null) {
       try {
         backendSuccess = await _pushDeviceRepo.unregisterDevice(fcmToken: tokenToUnregister);
@@ -291,13 +323,16 @@ class PushNotificationService {
       // Generate a stable notification ID
       final notificationId = message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch.remainder(100000);
 
-      await _localNotifications.show(
-        id: notificationId,
-        title: title,
-        body: body,
-        notificationDetails: notificationDetails,
-        payload: payload.toJsonString(),
-      );
+      // A comment conversation is already drawn natively (LouvaioMessagingService).
+      if (message.data['format'] != 'chat') {
+        await _localNotifications.show(
+          id: notificationId,
+          title: title,
+          body: body,
+          notificationDetails: notificationDetails,
+          payload: payload.toJsonString(),
+        );
+      }
 
       _onForegroundMessage?.call(payload);
     } catch (e) {

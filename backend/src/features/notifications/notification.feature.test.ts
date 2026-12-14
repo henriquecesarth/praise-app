@@ -393,6 +393,12 @@ describe('Notification Feature Suite (M10B)', () => {
       delivery.dispatch.mockClear();
       await service.notifyScheduleComment('min_1', schedule, comment, 'author_id', 'Ana Paula');
       expect(batches()[0].body).toBe('Ana Paula comentou na escala "Culto".');
+
+      // The title is "name · schedule date"; the text is not in the batch, only the comment's id.
+      delivery.dispatch.mockClear();
+      await service.notifyScheduleComment('min_1', { ...schedule, date: '2026-12-20' }, comment, 'author_id', 'Ana Paula');
+      expect(batches()[0].title).toBe('Ana Paula · Escala de 20/12/2026');
+      expect(batches()[0].comment).toEqual({ id: 'comm_1', author: 'Ana Paula', conversation: 'Escala de 20/12/2026' });
     });
 
     it('notifyAnnouncementCreated dispatches announcement notification to members excluding author', async () => {

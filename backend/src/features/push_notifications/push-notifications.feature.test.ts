@@ -151,6 +151,22 @@ describe('Push Notifications Backend Feature Suite', () => {
       );
     });
 
+    it('keeps chat_messages only while the app registering says it has it', async () => {
+      const stored = { user_id: 'user-owner', fcm_token: 'my-fcm-token', platform: 'android', chat_messages: true };
+      (repo as any).collection = {
+        doc: vi.fn().mockReturnValue({
+          get: vi.fn().mockResolvedValue({ exists: true, data: () => stored }),
+          set: vi.fn().mockResolvedValue(undefined),
+        }),
+      };
+      const register = (extra: Partial<RegisterPushDeviceInput>) =>
+        repo.upsertDevice('user-owner', { fcm_token: 'my-fcm-token', platform: 'android', ...extra });
+
+      expect((await register({ chat_messages: true })).chat_messages).toBe(true);
+      // An older app on the same token cannot build the conversation notification.
+      expect((await register({})).chat_messages).toBe(false);
+    });
+
     it('deleteDeviceByToken returns false when document does not exist', async () => {
       (repo as any).collection = {
         doc: vi.fn().mockReturnValue({
@@ -410,6 +426,28 @@ describe('Push Notifications Backend Feature Suite', () => {
         data: { type: 'schedule', notificationId: 'n-user-1', title: 'Alerta', body: 'Teste', tag: 'tag-1' },
       });
       expect(android.notification).toEqual({ title: 'Alerta', body: 'Teste' });
+    });
+
+    it('sends a conversation message as data to the app that builds it, and private to the others', async () => {
+      withDevices([
+        { ...device('new-app'), chat_messages: true },
+        device('old-app'),
+        { ...device('browser'), platform: 'web' },
+      ]);
+      answers(null, null, null);
+      const chat = { sender: 'Ana', conversation: 'Escala de 20/12/2026', sentAt: '1' };
+
+      await service.sendBatch([{ ...item('user-1', 'schedule_comment:s1'), chat }]);
+
+      const [fresh, old, web] = mockMessaging.sendEach.mock.calls[0][0];
+      const own = {
+        type: 'schedule', notificationId: 'n-user-1', title: 'Alerta', body: 'Teste', tag: 'schedule_comment:s1', ...chat,
+      };
+      // No `notification` block, or Android would draw its own instead of calling the app.
+      expect(fresh).toEqual({ token: 'token-new-app', data: { ...own, format: 'chat' }, android: { priority: 'high' } });
+      expect(old.notification).toEqual({ title: 'Alerta', body: 'Teste' });
+      expect(old.android).toEqual({ notification: { tag: 'schedule_comment:s1', visibility: 'private' } });
+      expect(web).toEqual({ token: 'token-browser', data: own });
     });
 
     it('splits sends above the 500 message limit', async () => {

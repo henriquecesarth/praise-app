@@ -4,6 +4,7 @@ import { nowInFortaleza } from '../../lib/local-date';
 import { NotificationJobRepository } from '../../repositories/NotificationJobRepository';
 import { NotificationPreferenceRepository } from '../../repositories/NotificationPreferenceRepository';
 import { NotificationRepository } from '../../repositories/NotificationRepository';
+import { ScheduleRepository } from '../../repositories/ScheduleRepository';
 import { PushNotificationService, PushOutcome } from '../push_notifications/push-notification.service';
 import { Audience, resolveAudience } from './notification-audience';
 import { isImminent, isUrgent, quietEnd } from './quiet-hours';
@@ -15,6 +16,16 @@ const STALE_MS = 24 * 60 * 60_000;
 const MAX_ATTEMPTS = 5;
 const TICK_LIMIT = 20;
 const TICK_BUDGET_MS = 40_000;
+const PREVIEW_CHARS = 120;
+
+/** One line of at most `PREVIEW_CHARS` characters, never cutting an emoji in half. */
+export const commentPreview = (content: string): string => {
+  const chars = [...content.replace(/\s+/g, ' ').trim()];
+  return chars.length <= PREVIEW_CHARS ? chars.join('') : `${chars.slice(0, PREVIEW_CHARS - 1).join('').trimEnd()}…`;
+};
+
+const readComment = async (job: NotificationJobRecord): Promise<string | null> =>
+  (await new ScheduleRepository().findScheduleComment(job.ministryId, job.resourceId, job.comment!.id))?.content ?? null;
 
 export interface DispatchOptions {
   /** Edits with the same key inside a few minutes become one notice. */
@@ -37,7 +48,8 @@ export class NotificationDelivery {
     private readonly push: PushNotificationService = new PushNotificationService(),
     private readonly audienceOf: (job: NotificationJobRecord) => Promise<Audience> = resolveAudience,
     private readonly options: { schedulerEnabled?: boolean; now?: () => Date } = {},
-    private readonly preferences: NotificationPreferenceRepository = new NotificationPreferenceRepository()
+    private readonly preferences: NotificationPreferenceRepository = new NotificationPreferenceRepository(),
+    private readonly commentTextOf: (job: NotificationJobRecord) => Promise<string | null> = readComment
   ) {}
 
   private now(): Date {
@@ -145,6 +157,20 @@ export class NotificationDelivery {
       return 'deferred';
     }
 
+    // Read before the push is claimed, so a failed read is simply retried.
+    const preview = job.comment ? await this.commentTextOf(job) : null;
+    if (job.comment && preview === null) {
+      await this.jobs.settle(job, { status: 'done' });
+      return 'skipped';
+    }
+    const chat = job.comment
+      ? {
+          sender: job.comment.author,
+          conversation: job.comment.conversation,
+          sentAt: String(Date.parse(job.created_at)),
+        }
+      : null;
+
     const claimed = new Set(await this.inbox.claimPush(ids));
     const mine = userIds
       .map((r, i) => ({ userId: r.userId, notificationId: ids[i] }))
@@ -159,11 +185,15 @@ export class NotificationDelivery {
       outcomes = await this.push.sendBatch(
         targets.map(({ userId, notificationId }) => ({
           userId,
-          // A repeat replaces the one on the device; separate comments stay separate.
-          tag: job.type === 'schedule_updated' ? `${job.type}:${job.resourceId}` : notificationId,
+          // A repeat replaces the one on the device. Comments of a schedule share one notification.
+          tag:
+            job.type === 'schedule_updated' || job.type === 'schedule_comment'
+              ? `${job.type}:${job.resourceId}`
+              : notificationId,
+          ...(chat ? { chat } : {}),
           payload: {
             title: job.title,
-            body: job.body,
+            body: preview === null ? job.body : commentPreview(preview),
             data: { ...job.data, type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId, notificationId },
           },
         }))

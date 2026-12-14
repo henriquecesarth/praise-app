@@ -144,7 +144,11 @@ export async function disableWebPush(): Promise<void> {
   const request = record ? (async () => api.unregisterPushDevice(record.token))().catch(() => {}) : undefined;
   // Even without a record: the server may have saved a registration this browser never heard back about.
   try {
-    await dropSubscription(await navigator.serviceWorker?.getRegistration());
+    const registration = await navigator.serviceWorker?.getRegistration();
+    // Notifications carry comment text, so none stays for whoever uses the browser next.
+    const shown = await registration?.getNotifications?.().catch(() => []);
+    shown?.forEach((notification) => notification.close());
+    await dropSubscription(registration);
   } catch {
     // No service worker to ask.
   }
