@@ -221,7 +221,8 @@ describe('study reminder planner', () => {
     expect(await planStudyReminders(delivery, THURSDAY_NOON)).toBe(0);
     expect(await planStudyReminders(delivery, new Date('2099-12-09T15:00:00.000Z'))).toBe(0); // quarta
     expect(await planStudyReminders(delivery, new Date('2099-12-10T14:59:00.000Z'))).toBe(0); // 11:59
-    expect(enqueue).not.toHaveBeenCalled();
+    // The weekday and the hour are Fortaleza's, not the server's (UTC).
+    expect(await planStudyReminders(delivery, new Date('2099-12-10T09:00:00-03:00'))).toBe(0); // 12:00 UTC    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('música de outro ministério não entra no link', async () => {

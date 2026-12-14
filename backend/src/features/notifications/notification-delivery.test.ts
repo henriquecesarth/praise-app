@@ -82,6 +82,15 @@ describe('quiet hours and backoff', () => {
     expect(quietEnd(new Date(MORNING))).toBeNull(); // 08:00
   });
 
+  it.each([
+    ['23:10, já no dia seguinte em UTC', '2099-12-10T23:10:00-03:00', '2099-12-11T11:00:00.000Z'],
+    ['00:05, depois da virada local', '2099-12-11T00:05:00-03:00', '2099-12-11T11:00:00.000Z'],
+    ['05:00, que são 08:00 em UTC', '2099-12-11T05:00:00-03:00', '2099-12-11T11:00:00.000Z'],
+    ['virada do ano', '2099-12-31T23:30:00-03:00', '2100-01-01T11:00:00.000Z'],
+  ])('o silêncio termina às 08:00 locais: %s', (_, when, end) => {
+    expect(quietEnd(new Date(when))?.toISOString()).toBe(end);
+  });
+
   it('o que acontece até o meio-dia seguinte não espera', () => {
     expect(isUrgent(NIGHT, '2099-12-11', '09:00')).toBe(true);
     expect(isUrgent(NIGHT, '2099-12-10', '23:00')).toBe(true);
@@ -165,6 +174,20 @@ describe('NotificationDelivery', () => {
     now = new Date(MORNING);
     expect(await delivery.runDue()).toMatchObject({ sent: 1 });
     expect(pushed()).toEqual(['u1', 'u2']);
+  });
+
+  it('edição depois das 23:00 não sai às 05:00, só às 08:00 de Fortaleza', async () => {
+    now = new Date('2099-12-10T23:10:00-03:00');
+    await delivery.dispatch(batch({ type: 'schedule_updated' }), { coalesceKey: 'sched_update_s1' });
+    now = new Date('2099-12-10T23:20:00-03:00');
+    expect(await delivery.runDue()).toMatchObject({ deferred: 1 });
+
+    now = new Date('2099-12-11T05:00:00-03:00');
+    expect(await delivery.runDue()).toMatchObject({ sent: 0, deferred: 0 });
+    expect(push.sendBatch).not.toHaveBeenCalled();
+
+    now = new Date('2099-12-11T08:00:00-03:00');
+    expect(await delivery.runDue()).toMatchObject({ sent: 1 });
   });
 
   it('aviso marcado para dias depois ainda é enviado e não expira antes', async () => {
