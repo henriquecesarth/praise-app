@@ -7,6 +7,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../features/ministry_context/presentation/ministry_empty_screen.dart';
 import '../../features/ministry_context/presentation/ministry_selector_screen.dart';
+import '../../features/profile/presentation/foreground_refresh.dart';
 import '../providers.dart';
 import '../shell/app_shell.dart';
 import '../../features/ministry_audio/domain/ministry_audio_models.dart';
@@ -139,7 +140,9 @@ GoRouter createRouter(Ref ref) {
       GoRoute(
         path: '/',
         name: 'home',
-        builder: (BuildContext context, GoRouterState state) {
+        // Watched by the page, not by the router's own `ref`: a change in the
+        // account must not build a new router and drop the open screens.
+        builder: (_, __) => Consumer(builder: (context, ref, _) {
           final auth = ref.watch(authNotifierProvider);
           if (auth.isInitializing) {
             return const Scaffold(
@@ -202,8 +205,8 @@ GoRouter createRouter(Ref ref) {
               ),
             );
           }
-          return const AppShell();
-        },
+          return const ForegroundRefresh(child: AppShell());
+        }),
       ),
       GoRoute(
         path: '/app',

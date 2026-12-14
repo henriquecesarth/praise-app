@@ -97,6 +97,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   int _confirmedSpacingPreferenceOpId = 0;
   int _confirmedVocalRangePreferenceOpId = 0;
   int? _credentialOpId;
+  int _profileRevision = 0;
+  int _profileRefresh = 0;
 
   AuthNotifier(this._repository, {Future<void> Function()? onBeforeSignOut})
     : _onBeforeSignOut = onBeforeSignOut,
@@ -285,13 +287,40 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }) {
     final user = state.user;
     if (!state.isAuthenticated || user == null || user.id != userId) return;
-    state = state.copyWith(
-      user: user.copyWith(
-        name: name,
-        avatarVersion: avatarVersion,
-        clearAvatar: removeAvatar,
-      ),
+    ++_profileRevision;
+    final changed = user.copyWith(
+      name: name,
+      avatarVersion: avatarVersion,
+      clearAvatar: removeAvatar,
     );
+    if (changed != user) state = state.copyWith(user: changed);
+  }
+
+  /// Name and photo may have changed on another device. Silent: a failure keeps
+  /// what is on screen.
+  Future<void> refreshProfile() async {
+    final user = state.user;
+    if (!state.isAuthenticated || user == null) return;
+    final authOp = _authOpId;
+    final revision = _profileRevision;
+    final request = ++_profileRefresh;
+    try {
+      final fresh = await _repository.getMe();
+      // A change confirmed while this was in flight, or a later request, is
+      // newer than the answer.
+      if (authOp != _authOpId ||
+          revision != _profileRevision ||
+          request != _profileRefresh ||
+          fresh.id != user.id) {
+        return;
+      }
+      applyProfile(
+        user.id,
+        name: fresh.name,
+        avatarVersion: fresh.avatarVersion,
+        removeAvatar: fresh.avatarVersion == null,
+      );
+    } catch (_) {}
   }
 
   Future<void> updateChordFontPreference(String fontFamily) async {

@@ -29,11 +29,16 @@ final profilePhotoPickerProvider = Provider<Future<Uint8List?> Function()>(
 /// A photo to show. Without a [ministryId] it is the signed-in person's own.
 typedef AvatarKey = ({String? ministryId, String? memberId, String? version});
 
+/// Bumped to ask again for the photos fetched without a known version.
+final avatarProbeEpochProvider = StateProvider<int>((ref) => 0);
+
 /// Photos need the session header, so they are fetched as bytes and kept in
 /// memory only. Another account signing in rebuilds every entry.
 final avatarBytesProvider = FutureProvider.autoDispose
     .family<Uint8List?, AvatarKey>((ref, key) async {
       ref.watch(authNotifierProvider.select((state) => state.user?.id));
+      // A versioned entry changes key with the picture; the others cannot.
+      if (key.version == null) ref.watch(avatarProbeEpochProvider);
       final repository = ref.watch(profileRepositoryProvider);
       final link = ref.keepAlive();
       try {

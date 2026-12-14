@@ -108,8 +108,10 @@ class MembersDirectoryNotifier extends StateNotifier<MembersDirectoryState> {
         isLoading: true,
       );
     } else {
+      // A refresh overtaken by this load never clears its own flag.
       state = state.copyWith(
         isLoading: true,
+        isRefreshing: false,
         clearError: true,
       );
     }
@@ -143,9 +145,12 @@ class MembersDirectoryNotifier extends StateNotifier<MembersDirectoryState> {
     }
   }
 
-  Future<void> refresh() async {
+  /// [silent] is for a refresh nobody asked for: it leaves a load in flight
+  /// alone and, on failure, keeps the list without showing an error.
+  Future<void> refresh({bool silent = false}) async {
     final ministryId = state.ministryId;
     if (ministryId == null || state.isRefreshing) return;
+    if (silent && state.isLoading) return;
 
     final seq = ++_requestSequence;
     state = state.copyWith(isRefreshing: true);
@@ -168,13 +173,13 @@ class MembersDirectoryNotifier extends StateNotifier<MembersDirectoryState> {
       if (seq != _requestSequence) return;
       state = state.copyWith(
         isRefreshing: false,
-        error: e.message,
+        error: silent ? null : e.message,
       );
     } catch (e) {
       if (seq != _requestSequence) return;
       state = state.copyWith(
         isRefreshing: false,
-        error: 'Erro ao atualizar integrantes.',
+        error: silent ? null : 'Erro ao atualizar integrantes.',
       );
     }
   }

@@ -11,12 +11,14 @@ import 'package:louvaio_mobile/core/errors/app_failure.dart';
 import 'package:louvaio_mobile/core/storage/preferences_storage.dart';
 import 'package:louvaio_mobile/features/auth/data/auth_repository.dart';
 import 'package:louvaio_mobile/features/auth/domain/auth_user.dart';
+import 'package:louvaio_mobile/features/auth/presentation/login_screen.dart';
 
 import 'package:louvaio_mobile/features/dashboard/data/dashboard_repository.dart';
 import 'package:louvaio_mobile/features/dashboard/domain/announcement.dart';
 import 'package:louvaio_mobile/features/dashboard/domain/dashboard_schedule_summary.dart';
 import 'package:louvaio_mobile/features/ministry_context/data/ministry_repository.dart';
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
+import 'package:louvaio_mobile/features/vocal/presentation/vocal_player_screen.dart';
 
 class MockUser extends Mock implements User {}
 
@@ -197,5 +199,39 @@ void main() {
     expect(find.text('ADMINISTRADOR'), findsOneWidget);
     // Explicitly verify raw UID is NOT exposed as normal UI
     expect(find.text('ID Autenticado: usr_auth_123'), findsNothing);
+
+    // Renamed on the web while the app was in the background, with another
+    // screen open: the name arrives and the screen stays.
+    final container = ProviderScope.containerOf(
+        tester.element(find.byKey(const ValueKey('dashboard_profile_button'))));
+    final router = container.read(routerProvider);
+    router.push('/vocal');
+    await tester.pumpAndSettle();
+    fakeRepo.userToReturn = const AuthUser(
+      id: 'usr_auth_123',
+      email: 'henrique@louvaio.com',
+      name: 'Rique Hermogenes',
+    );
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(container.read(authNotifierProvider).user?.name, 'Rique Hermogenes');
+    expect(identical(container.read(routerProvider), router), isTrue);
+    expect(find.byType(VocalPlayerScreen), findsOneWidget);
+
+    // Signing out still drops the pushed screen.
+    await container.read(authNotifierProvider.notifier).logout();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(VocalPlayerScreen), findsNothing);
   });
 }

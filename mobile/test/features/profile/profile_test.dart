@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -15,8 +16,11 @@ import 'package:louvaio_mobile/core/logging/app_logger.dart';
 import 'package:louvaio_mobile/features/auth/data/auth_repository.dart';
 import 'package:louvaio_mobile/features/auth/domain/auth_user.dart';
 import 'package:louvaio_mobile/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:louvaio_mobile/features/members/data/members_repository.dart';
+import 'package:louvaio_mobile/features/members/presentation/controllers/members_controller.dart';
 import 'package:louvaio_mobile/features/profile/data/profile_repository.dart';
 import 'package:louvaio_mobile/features/profile/domain/photo_crop.dart';
+import 'package:louvaio_mobile/features/profile/presentation/foreground_refresh.dart';
 import 'package:louvaio_mobile/features/profile/presentation/person_avatar.dart';
 import 'package:louvaio_mobile/features/profile/presentation/profile_providers.dart';
 import 'package:louvaio_mobile/features/profile/presentation/profile_screen.dart';
@@ -27,6 +31,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
 class _MockProfileRepository extends Mock implements ProfileRepository {}
+
+class _MockMembersRepository extends Mock implements MembersRepository {}
 
 /// Answers each request with the next status and body, keeping what was sent.
 class _Adapter implements HttpClientAdapter {
@@ -222,6 +228,26 @@ void main() {
     expect(participant.copyWith(confirmed: true).toJson()['memberId'], 'm');
   });
 
+  test('a refresh nobody asked for keeps the list and respects a load',
+      () async {
+    final members = _MockMembersRepository();
+    when(() => members.getMembers('m1')).thenAnswer(
+        (_) async => const [MinistryMember(id: 'a', name: 'Ana')]);
+    when(() => members.getRoles('m1')).thenAnswer((_) async => const []);
+    final notifier = MembersDirectoryNotifier(repository: members);
+    final loading = notifier.loadForMinistry('m1');
+    await notifier.refresh(silent: true);
+    await loading;
+    expect((notifier.state.isLoading, notifier.state.members.length), (false, 1));
+    verify(() => members.getMembers('m1')).called(1);
+
+    when(() => members.getMembers('m1'))
+        .thenThrow(const AppFailure(message: 'Sem conexão.'));
+    await notifier.refresh(silent: true);
+    expect(notifier.state.error, isNull);
+    expect(notifier.state.members, hasLength(1));
+  });
+
   group('screens', () {
     late _MockAuthRepository auth;
     late _MockProfileRepository profile;
@@ -402,6 +428,81 @@ void main() {
               as Uint8List;
       final bottom = img.decodeJpg(sent)!.getPixel(20, 35);
       expect(bottom.r, greaterThan(bottom.b));
+    });
+
+    /// The app leaves the screen and comes back.
+    Future<void> background(WidgetTester tester) async {
+      for (final state in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('coming back reads the name and the photos again', (
+      tester,
+    ) async {
+      final container = await pump(
+        tester,
+        const ForegroundRefresh(
+          child: PersonAvatar(
+            ministryId: 'm1',
+            memberId: 'u-old',
+            probe: true,
+            radius: 20,
+            fallback: Text('AL'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Changed on the web meanwhile.
+      when(() => auth.getMe()).thenAnswer(
+        (_) async => const AuthUser(
+          id: 'u',
+          email: 'ana@x.test',
+          name: 'Ana Lima',
+          avatarVersion: 'v7',
+        ),
+      );
+
+      await background(tester);
+
+      final user = container.read(authNotifierProvider).user;
+      expect((user?.name, user?.avatarVersion), ('Ana Lima', 'v7'));
+      verify(() => profile.getMemberAvatar('m1', 'u-old')).called(2);
+    });
+
+    testWidgets('a failed or older answer keeps what is on screen', (
+      tester,
+    ) async {
+      final container = await pump(
+        tester,
+        const ForegroundRefresh(child: SizedBox()),
+      );
+      final notifier = container.read(authNotifierProvider.notifier);
+
+      when(
+        () => auth.getMe(),
+      ).thenThrow(const AppFailure(message: 'Sem conexão.'));
+      await background(tester);
+      expect(container.read(authNotifierProvider).isAuthenticated, isTrue);
+      expect(container.read(authNotifierProvider).user?.name, 'Ana');
+
+      final answer = Completer<AuthUser>();
+      when(() => auth.getMe()).thenAnswer((_) => answer.future);
+      final refresh = notifier.refreshProfile();
+      notifier.applyProfile('u', avatarVersion: 'v2');
+      answer.complete(
+        const AuthUser(id: 'u', email: 'ana@x.test', name: 'Ana'),
+      );
+      await refresh;
+      expect(container.read(authNotifierProvider).user?.avatarVersion, 'v2');
     });
 
     testWidgets('shows what the server answers', (tester) async {

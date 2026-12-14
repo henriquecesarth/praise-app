@@ -148,6 +148,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Renamed on another device: follow it, unless the field is being edited.
+    ref.listen(authNotifierProvider.select((state) => state.user?.name), (
+      previous,
+      next,
+    ) {
+      if (next != null && _name.text == (previous ?? '')) _name.text = next;
+    });
     final user = ref.watch(authNotifierProvider).user;
     final picked = _picked;
     final name = user?.name ?? '';
