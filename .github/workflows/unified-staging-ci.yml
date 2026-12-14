@@ -187,8 +187,11 @@ jobs:
             echo "::warning title=staging debug key::STAGING_DEBUG_KEYSTORE_BASE64 is not set; this APK gets a throwaway key and cannot update an installed one."
             exit 0
           fi
-          dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          # The runner's default Android folder is not $HOME/.android, so name it:
+          # the Gradle build of the later steps reads the key from here.
+          dir="$RUNNER_TEMP/android-user-home"
           mkdir -p "$dir"
+          echo "ANDROID_USER_HOME=$dir" >> "$GITHUB_ENV"
           printf '%s' "$STAGING_DEBUG_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$dir/debug.keystore"
           chmod 600 "$dir/debug.keystore"
           cert=$(keytool -list -v -keystore "$dir/debug.keystore" -storepass android -alias androiddebugkey \
