@@ -1,6 +1,7 @@
 import { db } from '../lib/firebase';
 import type { ReportMember, ReportSong } from '../features/reports/report.aggregate';
 import type { ScheduleRecord } from './ScheduleRepository';
+import { ProfileRepository } from './ProfileRepository';
 
 export const REPORT_SCHEDULE_LIMIT = 500;
 const MEMBER_LIMIT = 500;
@@ -8,6 +9,8 @@ const SONG_LIMIT = 1000;
 const BATCH = 100;
 
 export class ReportRepository {
+  constructor(private readonly profiles: Pick<ProfileRepository, 'getNamesByUserId'> = new ProfileRepository()) {}
+
   async getSchedules(
     ministryId: string,
     from: string,
@@ -32,8 +35,15 @@ export class ReportRepository {
       db.collection('ministry_members').where('ministry_id', '==', ministryId).limit(MEMBER_LIMIT).get(),
       db.collection('ministries').doc(ministryId).get(),
     ]);
+    const rows = members.docs.map((d) => ({ ...(d.data() as ReportMember), id: d.id }));
+    // Same precedence as the member list: an active account shows its profile name.
+    const linked = rows.filter((m) => m.status !== 'removed' && m.user_id);
+    const names = await this.profiles.getNamesByUserId(linked.map((m) => m.user_id!));
     return {
-      members: members.docs.map((d) => ({ ...(d.data() as ReportMember), id: d.id })),
+      members: rows.map((m) => {
+        const name = m.status !== 'removed' && m.user_id ? names.get(m.user_id) : undefined;
+        return name ? { ...m, name } : m;
+      }),
       ownerUserId: ministry.data()?.owner_user_id ?? '',
     };
   }

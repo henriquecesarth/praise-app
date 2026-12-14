@@ -47,6 +47,17 @@ export class AuthController extends BaseController {
     }
   };
 
+  updateProfile = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user?.id) {
+        throw new AppError(401, 'Sessão inválida ou expirada. Faça login novamente.');
+      }
+      this.handleSuccess(res, await this.authService.updateProfile(req.user.id, req.body));
+    } catch (err) {
+      this.handleError(err, res, next);
+    }
+  };
+
   updatePreferences = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!req.user?.id) {
@@ -65,4 +76,5 @@ export const signUp = instance.signUp;
 export const login = instance.login;
 export const forgotPassword = instance.forgotPassword;
 export const getMe = instance.getMe;
-export const updatePreferences = instance.updatePreferences;
+export const updateProfile = instance.updateProfile;
+export const updatePreferences =instance.updatePreferences;

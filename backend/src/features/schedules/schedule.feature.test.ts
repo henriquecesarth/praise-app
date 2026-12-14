@@ -19,7 +19,7 @@ describe('Schedule Feature & Hardening Suite', () => {
       notifyScheduleAssigned: vi.fn().mockResolvedValue(undefined),
       notifyScheduleUpdated: vi.fn().mockResolvedValue(undefined),
     };
-    service = new ScheduleService(repo, mockNotificationService);
+    service = new ScheduleService(repo, mockNotificationService, { getName: vi.fn().mockResolvedValue(''), getMemberNames: vi.fn().mockResolvedValue(new Map()) });
   });
 
   describe('1. Participant Uniqueness Schema Enforcement', () => {

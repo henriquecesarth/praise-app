@@ -1,5 +1,7 @@
 import { UserRepository } from '../../repositories/UserRepository';
+import { ProfileRepository } from '../../repositories/ProfileRepository';
 import {
+  UpdateProfileInput,
   SignupInput,
   LoginInput,
   UpdatePreferencesInput,
@@ -11,7 +13,17 @@ import { AppError } from '../../middleware/error-handler';
 import { config, isPreviewEnvironment } from '../../config/unifiedConfig';
 
 export class AuthService {
-  constructor(private readonly userRepository: UserRepository = new UserRepository()) {}
+  constructor(
+    private readonly userRepository: UserRepository = new UserRepository(),
+    private readonly profileRepository: ProfileRepository = new ProfileRepository()
+  ) {}
+
+  /** Change the signed-in person's own display name. */
+  async updateProfile(userId: string, input: UpdateProfileInput) {
+    await this.profileRepository.updateName(userId, input.name);
+    const { id, email, name } = await this.getMe(userId);
+    return { id, email, name };
+  }
 
   /**
    * Realiza cadastro de novo usuário no Firebase Auth + Firestore

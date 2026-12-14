@@ -39,7 +39,7 @@ describe('Private schedules (isVisible: false)', () => {
       writes = 0;
       store = schedule();
       repo = new ScheduleRepository();
-      service = new ScheduleService(repo, {} as any);
+      service = new ScheduleService(repo, {} as any, { getName: vi.fn().mockResolvedValue(''), getMemberNames: vi.fn().mockResolvedValue(new Map()) });
       const docRef = {
         get: async () => ({ exists: true, id: 's1', data: () => structuredClone(store) }),
         update: async (patch: any) => {

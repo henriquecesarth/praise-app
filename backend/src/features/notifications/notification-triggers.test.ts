@@ -152,7 +152,7 @@ describe('triggers', () => {
   it('só a preparação nova ou alterada gera aviso; falha no aviso não derruba a gravação', async () => {
     const repo = new ScheduleRepository();
     const notify = { notifyPrepEvents: vi.fn().mockRejectedValue(new Error('x')) };
-    const scheduleService = new ScheduleService(repo, notify as any);
+    const scheduleService = new ScheduleService(repo, notify as any, { getName: vi.fn().mockResolvedValue(''), getMemberNames: vi.fn().mockResolvedValue(new Map()) });
     const events = (stamp: string) => ({ updated_at: 'now', prep_events: [{ type: 'rehearsal', updated_at: stamp }] }) as any;
     vi.spyOn(repo, 'replacePrepEvents').mockResolvedValueOnce(events('before')).mockResolvedValueOnce(events('now'));
 

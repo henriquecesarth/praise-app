@@ -14,6 +14,28 @@ export const loginSchema = z.object({
 export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
+// Control characters and the invisible marks that reorder or hide text.
+const UNSAFE_NAME_CHARS = /[\p{Cc}\u115F\u1160\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\u3164\uFEFF\uFFA0]/u;
+
+export const updateProfileSchema = z
+  .object({
+    name: z
+      .string()
+      .transform((value) => value.trim().replace(/ {2,}/g, ' '))
+      .pipe(
+        z
+          .string()
+          .min(2, 'O nome deve ter pelo menos 2 caracteres.')
+          .max(80, 'O nome deve ter no máximo 80 caracteres.')
+          .refine((value) => !value.includes('@'), 'Use um nome, não um e-mail.')
+          .refine((value) => !UNSAFE_NAME_CHARS.test(value), 'O nome contém caracteres não permitidos.')
+          .refine((value) => /[\p{L}\p{N}]/u.test(value), 'O nome precisa ter letras ou números.')
+      ),
+  })
+  .strict();
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email('E-mail inválido').max(254),
 });
