@@ -5,7 +5,8 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 ## Relatórios no Android, 2026-12-14
 
 - "Relatórios" na aba Ministério, só para admin: período, números-chave, "Compromisso da equipe" (toque na barra mostra os valores numa linha abaixo, uma aberta por vez), músicas, artistas/estilos e ficha individual; duas colunas a partir de 840 dp; sem PDF (só na web). Usa os endpoints existentes, sem mudar backend, web ou dependências.
-- `flutter analyze` limpo; 181 testes PASS (relatórios, contexto de ministério, disponibilidade e equipes). `feature-reviewer` PASS sem bloqueio; os 2 médios e 3 baixos foram corrigidos com teste, sem nova revisão. Logout com a tela aberta: não exercitado. Aparelho real: NOT_EXECUTED.
+- `flutter analyze` limpo; 181 testes PASS (relatórios, contexto de ministério, disponibilidade e equipes). `feature-reviewer` PASS sem bloqueio; os 2 médios e 3 baixos foram corrigidos com teste, sem nova revisão. Logout com a tela aberta: não exercitado.
+- Commit `fca32d4` com push. CI Android run 49394994302 PASS (análise, testes e APK com a chave fixa); APK instalado por cima no tablet (2026-12-14), mantendo os dados. Conferência das telas no aparelho: NOT_EXECUTED.
 
 ## Perfil do usuário, 2026-12-14 (plano em `docs/exec-plans/active/2026-12-14-perfil-usuario.md`)
 
