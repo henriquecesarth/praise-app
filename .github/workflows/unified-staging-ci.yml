@@ -176,6 +176,29 @@ jobs:
             --dart-define=API_BASE_URL="$STAGING_API_BASE_URL" \
             test/app/environment/app_environment_test.dart
 
+      # One test key for every staging APK, so a new build installs over the old
+      # one. Debug only: release signing comes from android/key.properties.
+      - name: Install the fixed staging debug key
+        env:
+          STAGING_DEBUG_KEYSTORE_BASE64: ${{ secrets.STAGING_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$STAGING_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::warning title=staging debug key::STAGING_DEBUG_KEYSTORE_BASE64 is not set; this APK gets a throwaway key and cannot update an installed one."
+            exit 0
+          fi
+          dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$dir"
+          printf '%s' "$STAGING_DEBUG_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$dir/debug.keystore"
+          chmod 600 "$dir/debug.keystore"
+          cert=$(keytool -list -v -keystore "$dir/debug.keystore" -storepass android -alias androiddebugkey \
+            | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f') || cert=''
+          if [ -z "$cert" ]; then
+            echo "::error title=staging debug key::STAGING_DEBUG_KEYSTORE_BASE64 is not a readable debug keystore."
+            exit 1
+          fi
+          echo "STAGING_DEBUG_CERT_SHA256=$cert" >> "$GITHUB_ENV"
+
       - name: Build staging debug APK
         run: |
           set -euo pipefail
@@ -205,6 +228,14 @@ jobs:
           EOF
           echo "::notice title=apk-sha256::$(cat build/app/outputs/flutter-apk/apk-sha256.txt)"
           echo "::notice title=build-manifest::$(tr '\n' ' ' < build/app/outputs/flutter-apk/build-manifest.json)"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          signer=$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-staging-debug.apk \
+            | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1)
+          echo "::notice title=apk-signer-sha256::$signer"
+          if [ -n "${STAGING_DEBUG_CERT_SHA256:-}" ] && [ "$signer" != "$STAGING_DEBUG_CERT_SHA256" ]; then
+            echo "::error title=staging debug key::The APK was not signed with the fixed staging key."
+            exit 1
+          fi
 
       - name: Run Android Kotlin unit tests
         run: |
