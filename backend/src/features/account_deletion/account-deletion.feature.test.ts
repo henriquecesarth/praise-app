@@ -92,6 +92,7 @@ describe('Account Deletion Feature & Lifecycle Suite (PLAY-COMPLIANCE-PC1)', () 
       member_ids: ['mem_123'],
       ministry_ids: ['min_123'],
     });
+    vi.spyOn(AccountDeletionRepository.prototype, 'hasProfilePhoto').mockResolvedValue(false);
     vi.spyOn(AccountDeletionRepository.prototype, 'deletePersonalData').mockResolvedValue();
     vi.spyOn(AccountDeletionRepository.prototype, 'detachMemberships').mockResolvedValue();
     vi.spyOn(AccountDeletionRepository.prototype, 'cleanFutureSchedulesAndAnonymizeHistorical').mockResolvedValue();

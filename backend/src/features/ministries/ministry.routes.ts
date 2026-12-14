@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as controller from './ministry.controller';
 import { authenticate } from '../../middleware/auth';
 import { requireMinistryRole } from '../../middleware/rbac';
+import * as avatarController from '../avatars/avatar.controller';
 import { enforceOperationalAccess } from '../../middleware/quota-enforcement';
 import { validate } from '../../middleware/validate';
 import {
@@ -51,6 +52,7 @@ router.post(
 // Members
 router.get('/:ministryId/members', requireMinistryRole('member'), controller.getMinistryMembers);
 router.get('/:ministryId/members/:memberId', requireMinistryRole('member'), controller.getMinistryMemberById);
+router.get('/:ministryId/members/:memberId/avatar', requireMinistryRole('member'), avatarController.getMember);
 router.post(
   '/:ministryId/members',
   requireMinistryRole('admin'),

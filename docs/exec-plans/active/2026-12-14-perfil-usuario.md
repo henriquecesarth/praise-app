@@ -21,11 +21,28 @@ Aprovado em 2026-12-14. Ordem: backend → web → Android → Política de Priv
 ## Etapas
 
 1. [x] Backend: nome. Suíte do backend 3100/3102 (as 2 falhas conhecidas de permissão no Windows) antes das correções da revisão; depois, áreas afetadas 228/228 e typecheck PASS; `feature-reviewer` sem bloqueio.
-2. [ ] Backend: foto.
+2. [x] Backend: foto. Suíte do backend 3152/3154 (as mesmas 2 falhas), typecheck PASS, `feature-reviewer` sem bloqueio. R2 real: NOT_EXECUTED (smoke em staging quando o deploy for liberado).
+   - Para os clientes: gravar a foto já na orientação certa e em sRGB (o servidor remove EXIF e ICC); login e criação/edição de membro não trazem `avatar_version`; não definir `If-None-Match` à mão na web (o CORS não o permite; o cache do navegador já revalida).
 3. [ ] Web: conta (nome e foto com recorte), avatares, e-mail nos seletores.
 4. [ ] Android: o mesmo.
 5. [ ] Política de Privacidade.
 
 ## Criar na Cloudflare (responsável; nenhum valor vai para o repositório)
 
-Ver a seção ao fim da etapa 2.
+Um conjunto por ambiente, sem compartilhar com os áudios:
+
+| Item | Staging | Produção |
+|---|---|---|
+| Bucket R2 | `louvaio-profile-photos-staging` | `louvaio-profile-photos-production` |
+| Acesso público | desligado (sem `r2.dev`, sem domínio próprio, sem CORS) | idem |
+| Token de API R2 | "Object Read & Write", **só** neste bucket | outro token, **só** no bucket de produção |
+
+Depois, no projeto do backend na Vercel, as quatro variáveis no escopo do ambiente certo (staging é o escopo Preview; produção é Production): `AVATAR_R2_ACCOUNT_ID`, `AVATAR_R2_BUCKET`, `AVATAR_R2_ACCESS_KEY_ID`, `AVATAR_R2_SECRET_ACCESS_KEY`. As quatro juntas: configuração pela metade faz as rotas de foto e a exclusão de conta falharem. Não usar regra de expiração no bucket.
+
+Sem configuração, o envio responde 503 e o restante do app funciona.
+
+## Contrato da foto para os clientes
+
+- `PUT /api/v1/auth/me/avatar`: corpo `image/jpeg` (não multipart), quadrado, até 512×512 e 200 KB → `{ avatar_version }`.
+- `GET /auth/me` e as listas/detalhe de membros trazem `avatar_version` quando há foto.
+- `GET` do avatar exige o cabeçalho de sessão (não serve `<img src>` direto) e aceita o id do membro ou o id do usuário.

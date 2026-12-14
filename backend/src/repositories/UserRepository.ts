@@ -12,6 +12,8 @@ export interface UserPreferences {
 }
 
 export interface UserRecordData {
+  /** Set while the person has a profile photo; changes with the picture. */
+  avatar_version?: string;
   id: string;
   email: string;
   name: string;
@@ -180,6 +182,7 @@ export class UserRepository {
           name: data?.name || (data?.email ? data.email.split('@')[0] : 'Usuário'),
           createdAt: data?.createdAt,
           preferences: data?.preferences,
+          avatar_version: data?.avatar_version,
         };
       }
       if (authAdmin && typeof authAdmin.getUser === 'function') {

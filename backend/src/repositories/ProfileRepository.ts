@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { authAdmin, db } from '../lib/firebase';
 import { AppError } from '../middleware/error-handler';
 import { AccountDeletionRepository } from './AccountDeletionRepository';
@@ -89,6 +90,54 @@ export class ProfileRepository {
         code: 'ACCOUNT_DELETION_IN_PROGRESS',
       });
     }
+  }
+
+  /** Accounts without a profile document get one, so a photo has somewhere to be recorded. */
+  async ensureProfile(userId: string): Promise<void> {
+    if ((await this.usersCol.doc(userId).get()).exists) return;
+    const record = await authAdmin.getUser(userId);
+    await this.createProfile(userId, record.displayName || record.email?.split('@')[0] || 'Usuário');
+  }
+
+  /**
+   * Set before an object is written and cleared only after it is deleted, so account deletion
+   * knows when the storage has to be called. False when there is no profile document.
+   */
+  async setAvatarStored(userId: string, stored: boolean): Promise<boolean> {
+    return this.updateIfPresent(userId, { avatar_stored: stored ? true : FieldValue.delete() });
+  }
+
+  async getAvatarVersion(userId: string): Promise<string | undefined> {
+    const version = (await this.usersCol.doc(userId).get()).data()?.avatar_version;
+    return typeof version === 'string' && version ? version : undefined;
+  }
+
+  /** False when there is no profile document to hold it. */
+  async setAvatarVersion(userId: string, version: string | null): Promise<boolean> {
+    return this.updateIfPresent(userId, { avatar_version: version ?? FieldValue.delete() });
+  }
+
+  private async updateIfPresent(userId: string, data: Record<string, unknown>): Promise<boolean> {
+    try {
+      await this.usersCol.doc(userId).update(data);
+      return true;
+    } catch (error) {
+      const code = (error as { code?: number | string })?.code;
+      if (code === 5 || code === 'not-found') return false;
+      throw error;
+    }
+  }
+
+  /** The account behind an active member of this ministry, found by member id or by user id. */
+  async findMemberUserId(ministryId: string, memberId: string): Promise<string | undefined> {
+    const byId = (await this.membersCol.doc(memberId).get()).data();
+    const rows =
+      byId?.ministry_id === ministryId
+        ? [byId]
+        : (await this.membersCol.where('user_id', '==', memberId).get()).docs
+            .map((doc) => doc.data())
+            .filter((data) => data.ministry_id === ministryId);
+    return rows.find((data) => data.status !== 'removed' && data.user_id)?.user_id as string | undefined;
   }
 
   /**

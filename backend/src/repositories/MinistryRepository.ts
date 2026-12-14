@@ -515,12 +515,14 @@ export class MinistryRepository {
       let name = member.name || 'Integrante';
       let email = member.email || null;
       let birthDate = member.birth_date || null;
+      let photo: { avatar_version?: string } = {};
 
       if (member.user_id && userMap.has(member.user_id)) {
         const uData = userMap.get(member.user_id);
         name = uData?.name || uData?.displayName || name;
         email = uData?.email || email;
         birthDate = uData?.birth_date || birthDate;
+        if (uData?.avatar_version) photo = { avatar_version: uData.avatar_version };
       }
 
       // Self view determinado ESTRITAMENTE pela vinculação canônica user_id (sem fallback doc.id)
@@ -540,6 +542,7 @@ export class MinistryRepository {
           birth_date: birthDate,
           role: member.role || 'member',
           role_ids: member.role_ids || [],
+          ...photo,
           is_manual: Boolean(member.is_manual),
           joined_at: member.joined_at || member.created_at || null,
           user_id: member.user_id || null,
@@ -556,6 +559,7 @@ export class MinistryRepository {
           birth_date: birthDate,
           role: member.role || 'member',
           role_ids: member.role_ids || [],
+          ...photo,
           joined_at: member.joined_at || member.created_at || null,
         };
       }
@@ -566,6 +570,7 @@ export class MinistryRepository {
         name,
         role: member.role || 'member',
         role_ids: member.role_ids || [],
+        ...photo,
       };
     });
 
@@ -634,6 +639,7 @@ export class MinistryRepository {
     let name = memberData.name || 'Integrante';
     let email = memberData.email || null;
     let birthDate = memberData.birth_date || null;
+    let photo: { avatar_version?: string } = {};
 
     if (memberData.user_id && !memberData.is_manual) {
       const uDoc = await this.usersCol.doc(memberData.user_id).get();
@@ -642,6 +648,7 @@ export class MinistryRepository {
         name = uData?.name || uData?.displayName || name;
         email = uData?.email || email;
         birthDate = uData?.birth_date || birthDate;
+        if (uData?.avatar_version) photo = { avatar_version: uData.avatar_version };
       }
     }
 
@@ -655,6 +662,7 @@ export class MinistryRepository {
         birth_date: birthDate,
         role: memberData.role || 'member',
         role_ids: memberData.role_ids || [],
+        ...photo,
         is_manual: Boolean(memberData.is_manual),
         joined_at: memberData.joined_at || memberData.created_at || null,
         user_id: memberData.user_id || null,
@@ -671,6 +679,7 @@ export class MinistryRepository {
         birth_date: birthDate,
         role: memberData.role || 'member',
         role_ids: memberData.role_ids || [],
+        ...photo,
         joined_at: memberData.joined_at || memberData.created_at || null,
       };
     }
@@ -681,6 +690,7 @@ export class MinistryRepository {
       name,
       role: memberData.role || 'member',
       role_ids: memberData.role_ids || [],
+      ...photo,
     };
   }
 

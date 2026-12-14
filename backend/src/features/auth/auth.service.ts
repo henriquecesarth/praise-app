@@ -21,8 +21,8 @@ export class AuthService {
   /** Change the signed-in person's own display name. */
   async updateProfile(userId: string, input: UpdateProfileInput) {
     await this.profileRepository.updateName(userId, input.name);
-    const { id, email, name } = await this.getMe(userId);
-    return { id, email, name };
+    const { preferences: _preferences, ...profile } = await this.getMe(userId);
+    return profile;
   }
 
   /**
@@ -106,6 +106,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       name: user.name,
+      ...(user.avatar_version ? { avatar_version: user.avatar_version } : {}),
       preferences: {
         ...userPrefs,
         chord_font_family: effectiveChordFont,

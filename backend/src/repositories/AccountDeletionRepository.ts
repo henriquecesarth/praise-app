@@ -380,6 +380,11 @@ export class AccountDeletionRepository {
   // Deletion Saga Checkpoints
   // --------------------------------------------------------------------------
 
+  async hasProfilePhoto(userId: string): Promise<boolean> {
+    const data = (await this.usersCol.doc(userId).get()).data();
+    return Boolean(data?.avatar_stored || data?.avatar_version);
+  }
+
   async deletePersonalData(userId: string): Promise<void> {
     // 0. subcoleção privada users/{userId}/custom_vocal_exercises (delete de users/{id} não cascateia subcoleções)
     await deleteQueryDocsChunked(this.usersCol.doc(userId).collection('custom_vocal_exercises'));

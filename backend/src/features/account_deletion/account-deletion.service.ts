@@ -6,11 +6,26 @@ import {
   AccountDeletionBlocker,
   AccountDeletionPreflightResponse,
 } from './account-deletion.types';
+import { AvatarStorage, getAvatarStorage } from '../avatars/avatar-storage';
 
 export class AccountDeletionService {
   constructor(
-    private readonly repository: AccountDeletionRepository = new AccountDeletionRepository()
+    private readonly repository: AccountDeletionRepository = new AccountDeletionRepository(),
+    private readonly avatars: () => AvatarStorage | undefined = getAvatarStorage
   ) {}
+
+  // Before the profile document goes: it is the only record that a photo exists.
+  private async deleteProfilePhoto(userId: string): Promise<void> {
+    // Accounts that never stored a photo do not depend on the photo storage being up.
+    if (!(await this.repository.hasProfilePhoto(userId))) return;
+    const storage = this.avatars();
+    if (!storage) {
+      throw new AppError(503, 'Não foi possível apagar a foto de perfil. Tente novamente mais tarde.', {
+        code: 'AVATAR_STORAGE_UNAVAILABLE',
+      });
+    }
+    await storage.delete(userId);
+  }
 
   async evaluatePreflight(userId: string): Promise<AccountDeletionPreflightResponse> {
     const blockers: AccountDeletionBlocker[] = [];
@@ -212,6 +227,7 @@ export class AccountDeletionService {
 
     // Stage 2: Exclusão de dados pessoais
     if (!job.checkpoints.personal_data_deleted) {
+      await this.deleteProfilePhoto(userId);
       await this.repository.deletePersonalData(userId);
       job.checkpoints.personal_data_deleted = true;
       job.step_progress = 'personal_data_deleted';
