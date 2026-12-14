@@ -21,7 +21,7 @@ describe('PrivacyPolicyView', () => {
   it('states the date of the last update', () => {
     render(<PrivacyPolicyView />);
 
-    expect(screen.getByText('Última atualização: 11 de dezembro de 2026.')).toBeInTheDocument();
+    expect(screen.getByText('Última atualização: 14 de dezembro de 2026.')).toBeInTheDocument();
   });
 
   it('explains push notifications: what is kept, for what, for how long and how to control it', () => {

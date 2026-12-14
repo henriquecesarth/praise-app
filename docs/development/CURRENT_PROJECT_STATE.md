@@ -7,7 +7,7 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 - Backend local, sem push nem deploy: nome de exibição (`59be399`) e foto em R2 (`ea390bd`). Suíte 3152/3154 (2 falhas conhecidas de permissão no Windows), typecheck PASS, `feature-reviewer` sem bloqueio nos dois. R2 real: NOT_EXECUTED.
 - Web (local, sem deploy): "Meu perfil" (nome e foto com recorte), avatares nas telas e e-mail nos seletores para o líder. `tsc` PASS, 1987 testes PASS, build em modo de teste PASS, `feature-reviewer` sem bloqueio. Navegador real: NOT_EXECUTED.
 - Android (local): "Meu perfil", avatares e e-mail para o líder. `flutter analyze` limpo, `feature-reviewer` PASS; lote `smart_chords` e aparelho real NOT_EXECUTED (detalhe no plano).
-- Falta: Política de Privacidade. R2 de staging configurado pelo responsável (bucket, token e variáveis na Vercel Preview; não verificado aqui); produção fica para a publicação.
+- Política de Privacidade com o trecho da foto (local). Frente concluída no código; faltam o smoke com R2 e navegador/aparelho reais, após o deploy. R2 de staging configurado pelo responsável (bucket, token e variáveis na Vercel Preview; não verificado aqui); produção fica para a publicação.
 
 ## Notificações, 2026-12-10 (plano em `docs/exec-plans/active/2026-12-10-notificacoes.md`)
 

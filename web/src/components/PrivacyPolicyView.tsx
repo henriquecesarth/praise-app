@@ -94,7 +94,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               Esta política descreve como o <strong className="text-[var(--text-primary)]">{controllerName}</strong>{' '}
               trata e protege as informações de usuários, integrantes e líderes no aplicativo e plataforma web LouvAIO.
             </p>
-            <p className="legal-text">Última atualização: 11 de dezembro de 2026.</p>
+            <p className="legal-text">Última atualização: 14 de dezembro de 2026.</p>
           </div>
 
           {/* Section 1: Dados Pessoais Coletados */}
@@ -108,7 +108,10 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </p>
             <ul className="legal-list">
               <li>
-                <strong className="text-[var(--text-primary)]">Dados de cadastro e identificação:</strong> Nome de exibição, endereço de e-mail e identificador de usuário exclusivo (Firebase UID).
+                <strong className="text-[var(--text-primary)]">Dados de cadastro e identificação:</strong> Nome de exibição, endereço de e-mail, identificador de usuário exclusivo (Firebase UID) e, se você enviar, a foto de perfil.
+              </li>
+              <li>
+                <strong className="text-[var(--text-primary)]">Foto de perfil (opcional):</strong> Você pode enviar uma foto para que as pessoas dos seus ministérios reconheçam você. Antes do envio, a imagem é recortada e reduzida no seu aparelho, e removemos os metadados, como a localização. Só você e os integrantes dos ministérios de que você participa podem vê-la. Você pode trocar ou remover a foto quando quiser; sem foto, mostramos suas iniciais. Ao excluir sua conta, a foto é apagada.
               </li>
               <li>
                 <strong className="text-[var(--text-primary)]">Associações e vínculos:</strong> Papel de atuação no ministério (administrador ou integrante), funções ministeriais e musicais atribuídas (ex.: vocal, instrumentos), e vinculação a organizações.
@@ -149,6 +152,13 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
                 <h3 className="legal-tile__title">Hospedagem & Execução Web</h3>
                 <p className="legal-tile__text">
                   Infraestrutura de nuvem segura (Vercel) para entrega da aplicação web, Progressive Web App (PWA) e rotas da API REST.
+                </p>
+              </div>
+
+              <div className="legal-tile">
+                <h3 className="legal-tile__title">Armazenamento de Fotos (Cloudflare R2)</h3>
+                <p className="legal-tile__text">
+                  As fotos de perfil são guardadas em um serviço de nuvem da Cloudflare (R2), que pode processar dados fora do Brasil, conforme as garantias previstas na LGPD para transferência internacional.
                 </p>
               </div>
 
@@ -228,7 +238,7 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
             </p>
             <ul className="legal-list">
               <li>
-                <strong className="text-[var(--text-primary)]">Dados pessoais e comentários:</strong> Seu perfil, credenciais de acesso, dados de contato, indisponibilidades cadastradas e todos os comentários de escalas de louvor de sua autoria são permanentemente excluídos.
+                <strong className="text-[var(--text-primary)]">Dados pessoais e comentários:</strong> Seu perfil, foto de perfil, credenciais de acesso, dados de contato, indisponibilidades cadastradas e todos os comentários de escalas de louvor de sua autoria são permanentemente excluídos.
               </li>
               <li>
                 <strong className="text-[var(--text-primary)]">Participação em escalas:</strong> Suas confirmações e escalações em eventos futuros são canceladas e removidas. Nas escalas passadas já executadas, sua identidade é anonimizada (&ldquo;Usuário excluído&rdquo;).
