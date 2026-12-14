@@ -44,6 +44,7 @@ Sem configuração, o envio responde 503 e o restante do app funciona.
 **Estado em 2026-12-14 (informado pelo responsável, não verificado aqui):**
 - Staging configurado: bucket `louvaio-profile-photos-staging` e token criados; as quatro `AVATAR_R2_*` estão na Vercel, projeto da API, escopo Preview (sem branch), como Secret. O smoke com R2 real espera a liberação do deploy.
 - Produção: bucket, token e variáveis ficam para a publicação.
+- Deploy Preview autorizado e feito em 2026-12-14 (ver `CURRENT_PROJECT_STATE.md`). Falta o teste com sessão real, R2 real, navegador e tablet.
 
 ## Contrato da foto para os clientes
 

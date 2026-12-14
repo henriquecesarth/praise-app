@@ -22,7 +22,9 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 - Sessão 4 commitada em `8aec96a` (convite em `3c36a89`), com push.
 - Sessão 5 (Web Push, local): testes web e backend direcionados PASS, build em modo de teste PASS, revisão PASS após correções; navegador e envio reais NOT_EXECUTED.
 - Antes da sessão 6: conferir faturamento ativo no projeto Google (Cloud Scheduler) e as variáveis `VITE_FIREBASE_*` (plano, "Sessão 5"). Próxima: sessão 6 (staging).
-- **Não publicar o backend em nenhum ambiente antes da sessão 6** (GAP-019). Se o staging precisar de deploy antes, usar o commit `612f7f1`.
+- GAP-019 valeu até a sessão 6; o backend está no staging desde 2026-12-11 (deploy atual abaixo, em "Perfil do usuário"). Produção não recebeu nada.
+- Cloud Scheduler do staging (informado pelo responsável em 2026-12-14, não verificado aqui): job ativo desde 2026-12-11 em `louvaio-staging`, a cada 10 min, chamando o tick com sucesso; agrupamento, horário silencioso e lembretes ativos.
+- Staging em 2026-12-14 (commit `14cf759`, Preview): API `praise-nodsbj9ab` em `louvaio-staging-api` e web `praise-app-m7tn-92su4dnoj` em `louvaio-staging-web`. Rollback: `praise-nbuelisxh` (API) e `praise-app-m7tn-bmkbhm8fe` (web). APK: run `49315537035` (commit `580f337`, mobile igual ao `14cf759`; expira em 2026-12-21). CI: Flutter 2528 PASS; APK e Web CI passaram na segunda tentativa (rede do Gradle; temporizador de `VocalExercisePlayer.card.test.tsx` após o fim do ambiente, intermitente, não corrigido). Smoke: health 200, rotas de perfil 401 sem sessão, preflight PUT 204, bundle aponta para a API de staging.
 
 ## Editor de Estudos no Android, 2026-12-10 (sessão 2)
 

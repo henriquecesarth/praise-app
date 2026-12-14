@@ -145,16 +145,17 @@ Cada uma com testes direcionados e `feature-reviewer` antes do commit.
 - Usa `getToken` (marcado como obsoleto no Firebase 13): o substituto envia por ID de instalação e mudaria o contrato compartilhado com o Android.
 - Limites: toque com a janela em `offline.html` ou em versão antiga do app só foca a janela; navegador real e envio real não testados.
 
-### Checklist da sessão 6 (não iniciada)
+### Checklist da sessão 6 (staging no ar em 2026-12-11; falta o teste em aparelho e navegador)
+Estado: correções no commit `51141dc` (+ `13321cc`, só um import de teste); índices e TTL publicados em `louvaio-staging`; API Preview `praise-eq79hm0hu-…` com alias `louvaio-staging-api`; web Preview `praise-app-m7tn-bmkbhm8fe-…` com alias `louvaio-staging-web`; APK pelo CI (run 48806606293, artefato `louvaio-unified-staging-debug`, expira 2026-12-18). Rollback dos aliases: API `praise-hbxuv6mc1-…`, web `praise-app-m7tn-p5i04mktt-…`. Não confirmado: estado "Enabled" do índice e das políticas TTL no Console; tick autorizado com `CRON_SECRET` (só o 401 sem segredo foi visto). Suíte do backend: 3084/3086; as 2 falhas são de permissão de arquivo no Windows (`m22c5d-r2-mp3-e2e-core.test.ts`).
 - [x] Política de Privacidade: seção "Notificações" escrita e commitada (2026-12-11), **sem ir ao ar antes da sessão 6**. O texto já descreve o comportamento final, então só publicar junto com as correções abaixo.
-- [ ] Correção: a varredura dos 60 dias (`sweepStaleDevices`) deve incluir registros sem `last_seen_at` (usar a data de criação) e rodar no agendador.
-- [ ] Correção: a saída forçada no Android (erro de autenticação em `auth_controller.dart`) também deve cancelar o token no servidor e localmente.
-- [ ] TTL de 90 dias da lista (`user_notifications.expires_at`) ativo no Firestore **antes de publicar a política**.
-- [ ] Horário silencioso (21h às 8h) só existe com `NOTIFICATIONS_SCHEDULER_ENABLED=true`: ligar no ambiente junto com o agendador, pois a política o promete.
+- [x] Correção: a varredura dos 60 dias (`sweepStaleDevices`) deve incluir registros sem `last_seen_at` (usar a data de criação) e rodar no agendador.
+- [x] Correção: a saída forçada no Android (erro de autenticação em `auth_controller.dart`) também deve cancelar o token no servidor e localmente.
+- [ ] TTL de 90 dias da lista (`user_notifications.expires_at`) ativo no Firestore **antes de publicar a política**. Política publicada em `louvaio-staging` (2026-12-11); falta confirmar o estado "Ativo" no Console.
+- [x] Horário silencioso (21h às 8h) só existe com `NOTIFICATIONS_SCHEDULER_ENABLED=true`: ligar no ambiente junto com o agendador, pois a política o promete. Staging (informado pelo responsável em 2026-12-14, não verificado aqui): o job do Cloud Scheduler de `louvaio-staging` existe desde 2026-12-11, chama o tick a cada 10 min e executa com sucesso; agrupamento, horário silencioso e lembretes estão ativos. Produção: pendente.
 - [ ] Rodar a suíte completa do backend **antes do deploy**.
 - [ ] Conferir faturamento ativo no projeto Google (Cloud Scheduler).
-- [ ] Definir as variáveis `VITE_FIREBASE_*` da sessão 5 por ambiente.
-- [ ] Liberar na chave de API as APIs FCM Registration e Firebase Installations.
+- [x] Definir as variáveis `VITE_FIREBASE_*` da sessão 5 por ambiente.
+- [x] Liberar na chave de API as APIs FCM Registration e Firebase Installations.
 - [ ] Índices, deploy, agendador, TTL e teste em aparelho e navegador reais; cada ação externa pede autorização própria.
 
 ## 4. Decisões (2026-12-10)
