@@ -7,6 +7,7 @@ import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/members/presentation/controllers/member_detail_controller.dart';
 import 'package:louvaio_mobile/features/members/presentation/widgets/member_form_dialog.dart';
 import 'package:louvaio_mobile/features/availability/presentation/views/manual_member_availability_screen.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Full screen view for inspecting and managing a ministry member.
@@ -431,10 +432,16 @@ class _MemberDetailScreenState extends ConsumerState<MemberDetailScreen> {
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
               child: Column(
                 children: [
-                  SerenoInitials(
-                    member.initials,
-                    highlighted: member.isAdmin,
+                  PersonAvatar(
+                    ministryId: widget.ministryId,
+                    memberId: member.id,
+                    version: member.avatarVersion,
                     radius: 40,
+                    fallback: SerenoInitials(
+                      member.initials,
+                      highlighted: member.isAdmin,
+                      radius: 40,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Text(

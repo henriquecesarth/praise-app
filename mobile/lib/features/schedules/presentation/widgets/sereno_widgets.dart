@@ -520,7 +520,15 @@ class SerenoMemberChip extends StatelessWidget {
   final String name;
   final bool? confirmed;
 
-  const SerenoMemberChip({super.key, required this.name, this.confirmed});
+  /// Wraps the default avatar with the person's photo.
+  final Widget Function(Widget initials)? avatar;
+
+  const SerenoMemberChip({
+    super.key,
+    required this.name,
+    this.confirmed,
+    this.avatar,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -538,7 +546,11 @@ class SerenoMemberChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SerenoAvatar(name: name, highlighted: confirmed == true),
+          () {
+            final initials =
+                SerenoAvatar(name: name, highlighted: confirmed == true);
+            return avatar?.call(initials) ?? initials;
+          }(),
           const SizedBox(width: 8),
           Flexible(
             child: Text(

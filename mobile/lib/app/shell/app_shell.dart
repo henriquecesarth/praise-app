@@ -13,6 +13,8 @@ import '../../features/repertoire/presentation/views/repertoire_view.dart';
 import '../../features/schedules/presentation/views/schedules_view.dart';
 import '../../features/notifications/presentation/controllers/notification_providers.dart';
 import '../../features/notifications/presentation/views/notification_center_screen.dart';
+import '../../features/profile/presentation/person_avatar.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/smart_chords/presentation/views/smart_chords_screen.dart';
 import '../../features/studies/presentation/views/studies_screen.dart';
 import '../../features/teams/presentation/views/teams_screen.dart';
@@ -241,7 +243,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       key: const ValueKey('dashboard_profile_button'),
       tooltip: 'Ministério',
       onPressed: () => goTo(4),
-      icon: SerenoAvatar(name: userName),
+      icon: PersonAvatar(
+        own: true,
+        version: ref.watch(authNotifierProvider).user?.avatarVersion,
+        radius: 14,
+        fallback: SerenoAvatar(name: userName),
+      ),
     );
 
     final views = [
@@ -493,8 +500,11 @@ class _ProfileView extends ConsumerWidget {
               child: Row(
                 children: [
                   // Decorative: TalkBack reads the name beside it.
-                  ExcludeSemantics(
-                    child: SerenoInitials(
+                  PersonAvatar(
+                    own: true,
+                    version: user?.avatarVersion,
+                    radius: 28,
+                    fallback: SerenoInitials(
                       _initials(user?.name),
                       highlighted: true,
                       radius: 28,
@@ -529,7 +539,19 @@ class _ProfileView extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const ValueKey('open_my_profile'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+              ),
+              icon: const Icon(Icons.person_outline),
+              label: const Text('Meu perfil'),
+            ),
+          ),
+          const SizedBox(height: 4),
 
           // Ministry Context Card
           if (selectedMinistry != null)

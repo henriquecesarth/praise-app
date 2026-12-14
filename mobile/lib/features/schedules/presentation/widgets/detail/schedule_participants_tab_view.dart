@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../../app/theme/app_theme.dart';
+import '../../../../profile/presentation/person_avatar.dart';
 import '../../../domain/schedule_participant.dart';
 import 'schedule_detail_surface.dart';
 
@@ -14,9 +15,13 @@ enum ParticipantsViewMode {
 class ScheduleParticipantsTabView extends StatefulWidget {
   final List<ScheduleParticipant> participants;
 
+  /// Needed to show the participants' photos.
+  final String? ministryId;
+
   const ScheduleParticipantsTabView({
     super.key,
     required this.participants,
+    this.ministryId,
   });
 
   @override
@@ -149,6 +154,7 @@ class _ScheduleParticipantsTabViewState
             for (var i = 0; i < widget.participants.length; i++) ...[
               if (i > 0) const SizedBox(height: 8),
               _MemberCard(
+                ministryId: widget.ministryId,
                 participant: widget.participants[i],
                 initials: _initials(widget.participants[i].name),
               ),
@@ -156,6 +162,7 @@ class _ScheduleParticipantsTabViewState
           ] else ...[
             for (final entry in _groupByRole().entries) ...[
               _RoleGroupCard(
+                ministryId: widget.ministryId,
                 roleName: entry.key,
                 members: entry.value,
                 initialsBuilder: _initials,
@@ -167,6 +174,21 @@ class _ScheduleParticipantsTabViewState
       ),
     );
   }
+}
+
+Widget _photo(
+  String? ministryId,
+  ScheduleParticipant participant,
+  double radius,
+  Widget initials,
+) {
+  if (ministryId == null) return initials;
+  return ParticipantAvatar(
+    ministryId: ministryId,
+    memberId: participant.memberId ?? participant.id,
+    radius: radius,
+    fallback: initials,
+  );
 }
 
 class _TogglePill extends StatelessWidget {
@@ -247,7 +269,10 @@ class _MemberCard extends StatelessWidget {
   final ScheduleParticipant participant;
   final String initials;
 
+  final String? ministryId;
+
   const _MemberCard({
+    required this.ministryId,
     required this.participant,
     required this.initials,
   });
@@ -263,15 +288,20 @@ class _MemberCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor:
-                theme.colorScheme.primary.withValues(alpha: 0.16),
-            child: Text(
-              initials,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.primary,
+          _photo(
+            ministryId,
+            participant,
+            20,
+            CircleAvatar(
+              radius: 20,
+              backgroundColor:
+                  theme.colorScheme.primary.withValues(alpha: 0.16),
+              child: Text(
+                initials,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
               ),
             ),
           ),
@@ -313,7 +343,10 @@ class _RoleGroupCard extends StatelessWidget {
   final List<ScheduleParticipant> members;
   final String Function(String name) initialsBuilder;
 
+  final String? ministryId;
+
   const _RoleGroupCard({
+    required this.ministryId,
     required this.roleName,
     required this.members,
     required this.initialsBuilder,
@@ -349,15 +382,20 @@ class _RoleGroupCard extends StatelessWidget {
             if (i > 0) const Divider(height: 12),
             Row(
               children: [
-                CircleAvatar(
-                  radius: 15,
-                  backgroundColor:
-                      theme.colorScheme.primary.withValues(alpha: 0.14),
-                  child: Text(
-                    initialsBuilder(members[i].name),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
+                _photo(
+                  ministryId,
+                  members[i],
+                  15,
+                  CircleAvatar(
+                    radius: 15,
+                    backgroundColor:
+                        theme.colorScheme.primary.withValues(alpha: 0.14),
+                    child: Text(
+                      initialsBuilder(members[i].name),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),

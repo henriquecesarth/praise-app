@@ -24,7 +24,11 @@ class AuthUser {
   final int? vocalMinMidi;
   final int? vocalMaxMidi;
 
+  /// Present while the person has a profile photo.
+  final String? avatarVersion;
+
   const AuthUser({
+    this.avatarVersion,
     required this.id,
     required this.email,
     required this.name,
@@ -88,6 +92,7 @@ class AuthUser {
       chordLineSpacingPx: lineSpacing,
       vocalMinMidi: vocalMin,
       vocalMaxMidi: vocalMax,
+      avatarVersion: json['avatar_version'] as String?,
     );
   }
 
@@ -100,8 +105,12 @@ class AuthUser {
     int? vocalMinMidi,
     int? vocalMaxMidi,
     bool clearVocalRange = false,
+    String? avatarVersion,
+    bool clearAvatar = false,
   }) {
     return AuthUser(
+      avatarVersion:
+          clearAvatar ? null : (avatarVersion ?? this.avatarVersion),
       id: id ?? this.id,
       email: email ?? this.email,
       name: name ?? this.name,
@@ -118,6 +127,7 @@ class AuthUser {
     'id': id,
     'email': email,
     'name': name,
+    if (avatarVersion != null) 'avatar_version': avatarVersion,
     'preferences': {
       'chord_font_family': chordFontFamily,
       'chord_line_spacing_px': chordLineSpacingPx,
@@ -134,6 +144,7 @@ class AuthUser {
           id == other.id &&
           email == other.email &&
           name == other.name &&
+          avatarVersion == other.avatarVersion &&
           chordFontFamily == other.chordFontFamily &&
           chordLineSpacingPx == other.chordLineSpacingPx &&
           vocalMinMidi == other.vocalMinMidi &&
@@ -144,6 +155,7 @@ class AuthUser {
       id.hashCode ^
       email.hashCode ^
       name.hashCode ^
+      avatarVersion.hashCode ^
       chordFontFamily.hashCode ^
       chordLineSpacingPx.hashCode ^
       vocalMinMidi.hashCode ^

@@ -473,6 +473,7 @@ class _MembersDirectoryScreenState
             member: member,
             rolesById: state.rolesById,
             isViewerAdmin: isViewerAdmin,
+            ministryId: widget.ministryId,
             onTap: () => _onMemberTapped(member, state, isViewerAdmin),
           );
         },

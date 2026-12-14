@@ -24,7 +24,7 @@ Aprovado em 2026-12-14. Ordem: backend → web → Android → Política de Priv
 2. [x] Backend: foto. Suíte do backend 3152/3154 (as mesmas 2 falhas), typecheck PASS, `feature-reviewer` sem bloqueio. R2 real: NOT_EXECUTED (smoke em staging quando o deploy for liberado).
    - Para os clientes: gravar a foto já na orientação certa e em sRGB (o servidor remove EXIF e ICC); login e criação/edição de membro não trazem `avatar_version`; não definir `If-None-Match` à mão na web (o CORS não o permite; o cache do navegador já revalida).
 3. [x] Web: conta (nome e foto com recorte), avatares, e-mail nos seletores. `tsc` PASS, 1987 testes PASS, build em modo de teste PASS; `feature-reviewer` sem bloqueio. Navegador real e R2: NOT_EXECUTED. Aceito: quem não é admin não recebe `userId`, então autores do chat perguntam a foto direto e a resposta vale até o fim da sessão.
-4. [ ] Android: o mesmo.
+4. [x] Android: o mesmo. `flutter analyze` sem apontamentos; `feature-reviewer` PASS após corrigir 2 achados altos (salvar escala perdia `memberId`; o recorte não arrastava na vertical). Testes em lotes: app/core/preview 541, auth a profile 332, schedules a vocal 374, todos PASS; o lote repertório/áudio teve 4 falhas em 647 sob carga e os dois arquivos, isolados, passaram 87/87; `smart_chords` NOT_EXECUTED (o sistema encerrou o lote por falta de memória). Depois das correções: profile, members e controller de escala 91 PASS, schedules 201 PASS, profile 18 PASS. Aparelho real (orientação da câmera, gestos): NOT_EXECUTED. Aceito: foto consultada sem versão vale até o fim da sessão e o cache em memória não tem teto.
 5. [ ] Política de Privacidade.
 
 ## Criar na Cloudflare (responsável; nenhum valor vai para o repositório)
@@ -40,6 +40,10 @@ Um conjunto por ambiente, sem compartilhar com os áudios:
 Depois, no projeto do backend na Vercel, as quatro variáveis no escopo do ambiente certo (staging é o escopo Preview; produção é Production): `AVATAR_R2_ACCOUNT_ID`, `AVATAR_R2_BUCKET`, `AVATAR_R2_ACCESS_KEY_ID`, `AVATAR_R2_SECRET_ACCESS_KEY`. As quatro juntas: configuração pela metade faz as rotas de foto e a exclusão de conta falharem. Não usar regra de expiração no bucket.
 
 Sem configuração, o envio responde 503 e o restante do app funciona.
+
+**Estado em 2026-12-14 (informado pelo responsável, não verificado aqui):**
+- Staging configurado: bucket `louvaio-profile-photos-staging` e token criados; as quatro `AVATAR_R2_*` estão na Vercel, projeto da API, escopo Preview (sem branch), como Secret. O smoke com R2 real espera a liberação do deploy.
+- Produção: bucket, token e variáveis ficam para a publicação.
 
 ## Contrato da foto para os clientes
 

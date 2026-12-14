@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../domain/team.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
@@ -373,9 +374,15 @@ class _TeamFormScreenState extends ConsumerState<TeamFormScreen> {
                               subtitle: member.email.isNotEmpty
                                   ? Text(member.email)
                                   : null,
-                              secondary: SerenoInitials(
-                                member.initials,
+                              secondary: PersonAvatar(
+                                ministryId: widget.ministryId,
+                                memberId: member.id,
+                                version: member.avatarVersion,
                                 radius: 18,
+                                fallback: SerenoInitials(
+                                  member.initials,
+                                  radius: 18,
+                                ),
                               ),
                               onChanged: (_) {
                                 ref

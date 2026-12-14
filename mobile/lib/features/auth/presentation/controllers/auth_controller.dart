@@ -276,6 +276,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Reflects a profile change the server confirmed, only for the same account.
+  void applyProfile(
+    String userId, {
+    String? name,
+    String? avatarVersion,
+    bool removeAvatar = false,
+  }) {
+    final user = state.user;
+    if (!state.isAuthenticated || user == null || user.id != userId) return;
+    state = state.copyWith(
+      user: user.copyWith(
+        name: name,
+        avatarVersion: avatarVersion,
+        clearAvatar: removeAvatar,
+      ),
+    );
+  }
+
   Future<void> updateChordFontPreference(String fontFamily) async {
     final currentUser = state.user;
     if (currentUser == null) return;

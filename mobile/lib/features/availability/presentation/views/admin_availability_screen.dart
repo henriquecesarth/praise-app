@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:louvaio_mobile/app/providers.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../../schedules/domain/ministry_member.dart';
 import '../../domain/consolidated_availability.dart';
 import '../controllers/admin_availability_controller.dart';
@@ -706,6 +707,12 @@ class _AdminAvailabilityScreenState
 
           return ConsolidatedAvailabilityCard(
             item: item,
+            avatar: (initials) => ParticipantAvatar(
+              ministryId: widget.ministryId,
+              memberId: item.memberId,
+              radius: 20,
+              fallback: initials,
+            ),
             onTap: isManual
                 ? () {
                     Navigator.of(context).push(

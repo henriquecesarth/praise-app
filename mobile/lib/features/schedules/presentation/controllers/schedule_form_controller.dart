@@ -879,15 +879,7 @@ class ScheduleFormNotifier extends StateNotifier<ScheduleFormState> {
       'requireConfirmation': state.requireConfirmation,
       'isVisible': state.isVisible,
       'is_visible': state.isVisible,
-      'participants': state.participants.map((p) {
-        return {
-          'id': p.id,
-          'name': p.name,
-          'role': p.role,
-          if (p.userId != null) 'userId': p.userId,
-          if (p.confirmed != null) 'confirmed': p.confirmed,
-        };
-      }).toList(),
+      'participants': state.participants.map((p) => p.toJson()).toList(),
       'songs': state.songs.map((s) => s.toJson()).toList(),
       'timeline': syncSongTimeline(state.timeline, state.songs, state.songs)
           .map((t) => t.toJson()).toList(),

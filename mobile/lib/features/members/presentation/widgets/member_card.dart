@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../../../app/theme/app_theme.dart';
 
@@ -15,8 +16,12 @@ class MemberCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool isViewerAdmin;
 
+  /// Needed to show the member's photo.
+  final String? ministryId;
+
   const MemberCard({
     super.key,
+    this.ministryId,
     required this.member,
     required this.rolesById,
     required this.onTap,
@@ -44,7 +49,16 @@ class MemberCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
           child: Row(
             children: [
-              SerenoInitials(member.initials, highlighted: member.isAdmin),
+              PersonAvatar(
+                ministryId: ministryId,
+                memberId: member.id,
+                version: member.avatarVersion,
+                radius: 22,
+                fallback: SerenoInitials(
+                  member.initials,
+                  highlighted: member.isAdmin,
+                ),
+              ),
               const SizedBox(width: 14),
 
               // Content

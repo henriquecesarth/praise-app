@@ -12,6 +12,7 @@ import '../../domain/schedule_participant.dart';
 import '../../../repertoire/domain/song_detail.dart';
 import '../../../repertoire/domain/song_summary.dart';
 import '../../../repertoire/presentation/widgets/musical_key_selector.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../../teams/presentation/widgets/team_picker_sheet.dart';
 import '../controllers/schedule_form_controller.dart';
 import '../widgets/sereno_widgets.dart';
@@ -1313,11 +1314,29 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                     itemBuilder: (ctx, index) {
                       final p = formState.participants[index];
                       final hasConflict = formState.hasConflict(p.id, p.userId);
+                      // Contacts and photo come from the member list; the
+                      // participant saved with the schedule carries only ids.
+                      MinistryMember? contact;
+                      for (final m in formState.availableMembers) {
+                        if (m.id == (p.memberId ?? p.id) ||
+                            (p.userId != null && m.userId == p.userId)) {
+                          contact = m;
+                          break;
+                        }
+                      }
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          child: Text(
-                            p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
+                        leading: PersonAvatar(
+                          ministryId: widget.ministryId,
+                          memberId: contact?.id,
+                          version: contact?.avatarVersion,
+                          radius: 20,
+                          fallback: CircleAvatar(
+                            child: Text(
+                              p.name.isNotEmpty
+                                  ? p.name[0].toUpperCase()
+                                  : '?',
+                            ),
                           ),
                         ),
                         title: Text(
@@ -1329,6 +1348,14 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                           spacing: 6,
                           runSpacing: 4,
                           children: [
+                            if (contact != null && contact.email.isNotEmpty)
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  contact.email,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
                             Text(p.role),
                             if (hasConflict)
                               Container(
@@ -2533,11 +2560,17 @@ class _MemberPickerSheetState extends ConsumerState<_MemberPickerSheet> {
 
                   return ListTile(
                     enabled: !isAlreadySelected,
-                    leading: CircleAvatar(
-                      child: Text(
-                        member.name.isNotEmpty
-                            ? member.name[0].toUpperCase()
-                            : '?',
+                    leading: PersonAvatar(
+                      ministryId: widget.ministryId,
+                      memberId: member.id,
+                      version: member.avatarVersion,
+                      radius: 20,
+                      fallback: CircleAvatar(
+                        child: Text(
+                          member.name.isNotEmpty
+                              ? member.name[0].toUpperCase()
+                              : '?',
+                        ),
                       ),
                     ),
                     title: Text(member.name),

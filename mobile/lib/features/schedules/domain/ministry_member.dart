@@ -14,7 +14,11 @@ class MinistryMember {
   final String? birthDate;
   final String? joinedAt;
 
+  /// Present while the person has a profile photo.
+  final String? avatarVersion;
+
   const MinistryMember({
+    this.avatarVersion,
     required this.id,
     this.userId,
     required this.name,
@@ -58,6 +62,7 @@ class MinistryMember {
       phone: json['phone'] as String? ?? '',
       birthDate: (json['birth_date'] ?? json['birthDate']) as String?,
       joinedAt: (json['joined_at'] ?? json['created_at']) as String?,
+      avatarVersion: json['avatar_version'] as String?,
     );
   }
 
@@ -72,6 +77,7 @@ class MinistryMember {
         if (phone.isNotEmpty) 'phone': phone,
         if (birthDate != null) 'birth_date': birthDate,
         if (joinedAt != null) 'joined_at': joinedAt,
+        if (avatarVersion != null) 'avatar_version': avatarVersion,
       };
 
     MinistryMember copyWith({
@@ -85,8 +91,10 @@ class MinistryMember {
     String? phone,
     String? birthDate,
     String? joinedAt,
+    String? avatarVersion,
   }) {
     return MinistryMember(
+      avatarVersion: avatarVersion ?? this.avatarVersion,
       id: id ?? this.id,
       userId: userId ?? this.userId,
       name: name ?? this.name,

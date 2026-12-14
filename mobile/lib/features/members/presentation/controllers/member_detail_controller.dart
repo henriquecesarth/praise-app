@@ -223,7 +223,12 @@ class MemberDetailNotifier extends StateNotifier<MemberDetailState> {
 
   void updateMemberLocally(MinistryMember updatedMember) {
     if (state.memberId == updatedMember.id) {
-      state = state.copyWith(member: updatedMember);
+      // The answer to an edit carries no photo: keep the one already known.
+      state = state.copyWith(
+        member: updatedMember.avatarVersion == null
+            ? updatedMember.copyWith(avatarVersion: state.member?.avatarVersion)
+            : updatedMember,
+      );
     }
   }
 

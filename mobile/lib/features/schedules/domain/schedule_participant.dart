@@ -6,7 +6,11 @@ class ScheduleParticipant {
   final String role;
   final bool? confirmed;
 
+  /// Set by the web app; kept so that saving from Android does not drop it.
+  final String? memberId;
+
   const ScheduleParticipant({
+    this.memberId,
     required this.id,
     this.userId,
     required this.name,
@@ -21,6 +25,7 @@ class ScheduleParticipant {
       name: json['name'] as String? ?? '',
       role: json['role'] as String? ?? '',
       confirmed: json['confirmed'] as bool?,
+      memberId: json['memberId'] as String?,
     );
   }
 
@@ -30,6 +35,7 @@ class ScheduleParticipant {
         'name': name,
         'role': role,
         if (confirmed != null) 'confirmed': confirmed,
+        if (memberId != null) 'memberId': memberId,
       };
 
   ScheduleParticipant copyWith({
@@ -40,6 +46,7 @@ class ScheduleParticipant {
     bool? confirmed,
   }) {
     return ScheduleParticipant(
+      memberId: memberId,
       id: id ?? this.id,
       userId: userId ?? this.userId,
       name: name ?? this.name,
@@ -57,7 +64,8 @@ class ScheduleParticipant {
           userId == other.userId &&
           name == other.name &&
           role == other.role &&
-          confirmed == other.confirmed;
+          confirmed == other.confirmed &&
+          memberId == other.memberId;
 
   @override
   int get hashCode =>
@@ -65,7 +73,8 @@ class ScheduleParticipant {
       userId.hashCode ^
       name.hashCode ^
       role.hashCode ^
-      confirmed.hashCode;
+      confirmed.hashCode ^
+      memberId.hashCode;
 
   @override
   String toString() =>

@@ -653,6 +653,51 @@ void main() {
       expect(notifier.state.isSubmitting, isFalse);
     });
 
+    test('submit keeps the member id the web app saved on a participant',
+        () async {
+      repo.detailToReturn = const ScheduleDetail(
+        id: 's',
+        ministryId: 'min_test',
+        title: 'Culto',
+        date: '2026-10-10',
+        time: '18:00',
+      );
+      notifier.init(
+        ministryId: 'min_test',
+        initialSchedule: const ScheduleDetail(
+          id: 's',
+          ministryId: 'min_test',
+          title: 'Culto',
+          date: '2026-10-10',
+          time: '18:00',
+          participants: [
+            ScheduleParticipant(
+              id: 'user-1',
+              userId: 'user-1',
+              memberId: 'member-1',
+              name: 'Ana',
+              role: 'Voz',
+              confirmed: true,
+            ),
+          ],
+        ),
+      );
+      notifier.setTitle('Culto novo');
+
+      await notifier.submit();
+
+      expect(repo.lastUpdatedData?['participants'], [
+        {
+          'id': 'user-1',
+          'userId': 'user-1',
+          'name': 'Ana',
+          'role': 'Voz',
+          'confirmed': true,
+          'memberId': 'member-1',
+        },
+      ]);
+    });
+
     test('submit creates schedule via repository and returns result', () async {
       repo.detailToReturn = const ScheduleDetail(
         id: 'sch_created',

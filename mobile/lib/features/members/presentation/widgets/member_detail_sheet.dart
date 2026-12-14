@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_member.dart';
 import 'package:louvaio_mobile/features/schedules/domain/ministry_role.dart';
 import 'package:louvaio_mobile/features/members/presentation/views/member_detail_screen.dart';
+import '../../../profile/presentation/person_avatar.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../../../app/theme/app_theme.dart';
 
@@ -84,10 +85,16 @@ class MemberDetailSheet extends StatelessWidget {
                 ),
               ),
 
-              SerenoInitials(
-                member.initials,
-                highlighted: member.isAdmin,
+              PersonAvatar(
+                ministryId: ministryId,
+                memberId: member.id,
+                version: member.avatarVersion,
                 radius: 36,
+                fallback: SerenoInitials(
+                  member.initials,
+                  highlighted: member.isAdmin,
+                  radius: 36,
+                ),
               ),
               const SizedBox(height: 12),
 

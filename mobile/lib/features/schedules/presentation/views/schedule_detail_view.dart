@@ -459,6 +459,7 @@ class _ScheduleDetailViewState extends ConsumerState<ScheduleDetailView> {
           activeTabView = ScheduleParticipantsTabView(
             key: const ValueKey('schedule_tab_view_participants'),
             participants: schedule.participants,
+            ministryId: schedule.ministryId,
           );
         case ScheduleDetailSectionTab.order:
           activeTabView = ScheduleOrderTabView(

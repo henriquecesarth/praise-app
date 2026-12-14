@@ -7,6 +7,7 @@ import '../../../domain/schedule.dart';
 import '../../../domain/schedule_actions.dart';
 import '../../../domain/schedule_participant.dart';
 import '../../../domain/schedule_presence.dart';
+import '../../../../profile/presentation/person_avatar.dart';
 import '../../../../repertoire/domain/song_summary.dart';
 import '../../controllers/schedule_overview_providers.dart';
 import '../sereno_widgets.dart';
@@ -188,6 +189,12 @@ class ScheduleDetailsTabView extends ConsumerWidget {
                     for (final p in schedule.participants)
                       SerenoMemberChip(
                         name: p.name,
+                        avatar: (initials) => ParticipantAvatar(
+                          ministryId: schedule.ministryId,
+                          memberId: p.memberId ?? p.id,
+                          radius: 14,
+                          fallback: initials,
+                        ),
                         // Without a request there is nothing pending.
                         confirmed:
                             schedule.requireConfirmation ? p.confirmed : true,

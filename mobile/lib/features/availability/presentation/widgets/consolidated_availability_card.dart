@@ -10,10 +10,14 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
   final ConsolidatedAvailabilityItem item;
   final VoidCallback? onTap;
 
+  /// Wraps the initials with the member's photo.
+  final Widget Function(Widget initials)? avatar;
+
   const ConsolidatedAvailabilityCard({
     super.key,
     required this.item,
     this.onTap,
+    this.avatar,
   });
 
   String _getInitials(String name) {
@@ -56,7 +60,13 @@ class ConsolidatedAvailabilityCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  SerenoInitials(_getInitials(item.memberName), radius: 20),
+                  () {
+                    final initials = SerenoInitials(
+                      _getInitials(item.memberName),
+                      radius: 20,
+                    );
+                    return avatar?.call(initials) ?? initials;
+                  }(),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
