@@ -602,6 +602,22 @@ void main() {
       });
     }
 
+    for (final (ministry, visible) in [(ministry1, 1), (ministry2, 0)]) {
+      testWidgets('entrada de Relatórios para ${ministry.role}', (
+        tester,
+      ) async {
+        await pumpShell(tester, [ministry]);
+        await openTab(tester, 'Ministério');
+        expect(
+          find.byKey(
+            const ValueKey('profile_reports_tile'),
+            skipOffstage: false,
+          ),
+          findsNWidgets(visible),
+        );
+      });
+    }
+
     testWidgets('tocar no ministério já selecionado só fecha a folha',
         (tester) async {
       await pumpShell(tester, [ministry1]);

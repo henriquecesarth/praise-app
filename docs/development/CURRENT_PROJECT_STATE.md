@@ -2,6 +2,11 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Relatórios no Android, 2026-12-14
+
+- "Relatórios" na aba Ministério, só para admin: período, números-chave, "Compromisso da equipe" (toque na barra mostra os valores numa linha abaixo, uma aberta por vez), músicas, artistas/estilos e ficha individual; duas colunas a partir de 840 dp; sem PDF (só na web). Usa os endpoints existentes, sem mudar backend, web ou dependências.
+- `flutter analyze` limpo; 181 testes PASS (relatórios, contexto de ministério, disponibilidade e equipes). `feature-reviewer` PASS sem bloqueio; os 2 médios e 3 baixos foram corrigidos com teste, sem nova revisão. Logout com a tela aberta: não exercitado. Aparelho real: NOT_EXECUTED.
+
 ## Perfil do usuário, 2026-12-14 (plano em `docs/exec-plans/active/2026-12-14-perfil-usuario.md`)
 
 - Backend local, sem push nem deploy: nome de exibição (`59be399`) e foto em R2 (`ea390bd`). Suíte 3152/3154 (2 falhas conhecidas de permissão no Windows), typecheck PASS, `feature-reviewer` sem bloqueio nos dois. R2 real: NOT_EXECUTED.

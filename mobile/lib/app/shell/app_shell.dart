@@ -9,6 +9,7 @@ import '../../features/ministry_audio/presentation/views/rehearsal_hub_screen.da
 import '../../features/ministry_context/domain/ministry.dart';
 import '../../features/ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../features/ministry_context/presentation/widgets/ministry_switcher_sheet.dart';
+import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/repertoire/presentation/views/repertoire_view.dart';
 import '../../features/schedules/presentation/views/schedules_view.dart';
 import '../../features/notifications/presentation/controllers/notification_providers.dart';
@@ -711,6 +712,28 @@ class _ProfileView extends ConsumerWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => TeamsScreen(
+                        ministryId: selectedMinistry!.id,
+                        ministryName: selectedMinistry!.name,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                key: const ValueKey('profile_reports_tile'),
+                contentPadding: _tilePadding,
+                leading: Icon(
+                  Icons.bar_chart_rounded,
+                  color: SerenoTones.of(context).accentText,
+                ),
+                title: const Text('Relatórios'),
+                subtitle: const Text(
+                    'Compromisso da equipe e músicas mais tocadas'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ReportsScreen(
                         ministryId: selectedMinistry!.id,
                         ministryName: selectedMinistry!.name,
                       ),
