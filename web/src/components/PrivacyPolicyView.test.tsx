@@ -24,6 +24,14 @@ describe('PrivacyPolicyView', () => {
     expect(screen.getByText('Última atualização: 14 de dezembro de 2026.')).toBeInTheDocument();
   });
 
+  it('says where photos and ministry audio are stored', () => {
+    render(<PrivacyPolicyView />);
+
+    expect(screen.getByText('Armazenamento de Fotos (Cloudflare R2)')).toBeInTheDocument();
+    expect(screen.getByText('Armazenamento de Áudios (Cloudflare R2)')).toBeInTheDocument();
+    expect(screen.getByText(/multitracks\) são guardados.*transferência internacional/)).toBeInTheDocument();
+  });
+
   it('explains push notifications: what is kept, for what, for how long and how to control it', () => {
     render(<PrivacyPolicyView />);
 

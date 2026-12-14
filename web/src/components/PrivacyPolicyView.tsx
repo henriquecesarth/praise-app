@@ -163,6 +163,13 @@ export const PrivacyPolicyView: React.FC<PrivacyPolicyViewProps> = ({
               </div>
 
               <div className="legal-tile">
+                <h3 className="legal-tile__title">Armazenamento de Áudios (Cloudflare R2)</h3>
+                <p className="legal-tile__text">
+                  Os áudios dos ministérios (multitracks) são guardados em um serviço de nuvem da Cloudflare (R2), que pode processar dados fora do Brasil, conforme as garantias previstas na LGPD para transferência internacional.
+                </p>
+              </div>
+
+              <div className="legal-tile">
                 <h3 className="legal-tile__title">Processamento de Faturamento (Asaas)</h3>
                 <p className="legal-tile__text">
                   Para ministérios assinantes de planos pagos, transações, cobranças e notas são processadas pelo gateway financeiro Asaas sob padrões bancários seguros.
