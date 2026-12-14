@@ -2,6 +2,10 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Google Agenda, 2026-12-14: pausada
+
+- Só levantamento e plano (`docs/exec-plans/active/2026-12-14-google-agenda.md`); nada implementado nem configurado. Frente pausada pelo responsável; retomar exige ok ao plano e as decisões em aberto.
+
 ## Relatórios no Android, 2026-12-14
 
 - "Relatórios" na aba Ministério, só para admin: período, números-chave, "Compromisso da equipe" (toque na barra mostra os valores numa linha abaixo, uma aberta por vez), músicas, artistas/estilos e ficha individual; duas colunas a partir de 840 dp; sem PDF (só na web). Usa os endpoints existentes, sem mudar backend, web ou dependências.
