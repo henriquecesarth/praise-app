@@ -2,6 +2,11 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Perfil do usuário, 2026-12-14 (plano em `docs/exec-plans/active/2026-12-14-perfil-usuario.md`)
+
+- Backend local, sem push nem deploy: nome de exibição (`59be399`) e foto em R2 (`ea390bd`). Suíte 3152/3154 (2 falhas conhecidas de permissão no Windows), typecheck PASS, `feature-reviewer` sem bloqueio nos dois. R2 real: NOT_EXECUTED.
+- Falta: web, Android e Política de Privacidade. Responsável: criar buckets e credenciais na Cloudflare (lista no plano).
+
 ## Notificações, 2026-12-10 (plano em `docs/exec-plans/active/2026-12-10-notificacoes.md`)
 
 - Escala privada negada a membros no backend (`612f7f1`, com push; Backend CI run `48570996376` success). **Sem deploy: o staging (`d3ff722`) ainda não tem a correção.** Aviso ao líder no formulário: GAP-021.
