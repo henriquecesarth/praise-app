@@ -316,7 +316,8 @@ export class ScheduleRepository {
       throw new AppError(404, 'Escala não encontrada.');
     }
 
-    if (schedule.date < new Date().toISOString().split('T')[0]) {
+    // Schedule dates are the church's calendar: after 21:00 UTC is already tomorrow.
+    if (schedule.date < nowInFortaleza().date) {
       throw new AppError(400, 'Não é possível alterar a confirmação de presença de uma escala que já passou.');
     }
 

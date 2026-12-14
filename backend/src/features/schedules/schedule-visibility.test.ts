@@ -89,6 +89,31 @@ describe('Private schedules (isVisible: false)', () => {
       expect(writes).toBe(2);
     });
 
+    it.each([
+      ['21:00, quando o UTC já virou o dia', '2099-12-20T21:00:00-03:00'],
+      ['23:59', '2099-12-20T23:59:00-03:00'],
+    ])('confirma e recusa a escala de hoje às %s (Fortaleza)', async (_, now) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+      try {
+        await service.updateConfirmation('s1', 'min-1', 'u-admin', 'B', true, true);
+        await service.updateConfirmation('s1', 'min-1', 'u-admin', 'B', false, true);
+        expect(writes).toBe(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('depois da meia-noite local a escala da véspera já passou', async () => {
+      vi.useFakeTimers({ now: new Date('2099-12-21T00:00:00-03:00'), toFake: ['Date'] });
+      try {
+        await expect(service.updateConfirmation('s1', 'min-1', 'u-admin', 'B', true, true))
+          .rejects.toMatchObject({ statusCode: 400 });
+        expect(writes).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('comentários: o membro escalado não lê nem escreve', async () => {
       const read = vi.spyOn(repo, 'getScheduleComments').mockResolvedValue([]);
       const write = vi.spyOn(repo, 'addScheduleComment');
