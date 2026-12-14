@@ -479,6 +479,14 @@ const handleResponse = async <T>(
   throw new ApiError(errorMessage, response.status, details);
 };
 
+/** A profile photo, or null when the person has none that the caller may see. */
+async function fetchAvatar(url: string): Promise<Blob | null> {
+  const response = await fetch(url, { headers: getAuthHeaders() });
+  if (response.status === 404) return null;
+  if (!response.ok) await handleResponse<unknown>(response);
+  return response.blob();
+}
+
 export function isMinistryAudioLoopbackApi(apiUrl = API_URL) {
   try {
     const url = new URL(apiUrl);
@@ -989,6 +997,7 @@ export const api = {
       id: result.id,
       email: result.email,
       name: result.name,
+      ...(result.avatar_version ? { avatarVersion: result.avatar_version as string } : {}),
       preferences: {
         chordFontFamily: result.preferences?.chord_font_family || 'monospace',
         chordLineSpacingPx: result.preferences?.chord_line_spacing_px ?? 0,
@@ -997,6 +1006,37 @@ export const api = {
       },
     };
   },
+
+  // Perfil: o alvo é sempre a conta da sessão.
+  updateMyName: async (name: string): Promise<{ name: string }> => {
+    const response = await fetch(`${API_URL}/auth/me`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ name }),
+    });
+    const result = await handleResponse<any>(response);
+    return { name: result.name };
+  },
+
+  uploadMyAvatar: async (photo: Blob): Promise<{ avatarVersion: string }> => {
+    const response = await fetch(`${API_URL}/auth/me/avatar`, {
+      method: 'PUT',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'image/jpeg' },
+      body: photo,
+    });
+    const result = await handleResponse<any>(response);
+    return { avatarVersion: result.avatar_version };
+  },
+
+  removeMyAvatar: async (): Promise<void> => {
+    const response = await fetch(`${API_URL}/auth/me/avatar`, { method: 'DELETE', headers: getAuthHeaders() });
+    await handleResponse<unknown>(response);
+  },
+
+  getMyAvatar: async (): Promise<Blob | null> => fetchAvatar(`${API_URL}/auth/me/avatar`),
+
+  getMemberAvatar: async (ministryId: string, memberId: string): Promise<Blob | null> =>
+    fetchAvatar(`${API_URL}/ministries/${encodeURIComponent(ministryId)}/members/${encodeURIComponent(memberId)}/avatar`),
 
   updateUserPreferences: async (preferences: {
     chordFontFamily?: string;
@@ -1099,7 +1139,7 @@ export const api = {
     };
   },
 
-  getMinistryMembers: async (ministryId: string): Promise<Array<{ id: string; userId: string; name: string; email: string; role: string; birthDate?: string; isManual?: boolean; roleIds?: string[] }>> => {
+  getMinistryMembers: async (ministryId: string): Promise<Array<{ id: string; userId: string; name: string; email: string; role: string; birthDate?: string; isManual?: boolean; roleIds?: string[]; avatarVersion?: string }>> => {
     const response = await fetch(`${API_URL}/ministries/${ministryId}/members`, {
       headers: getHeaders(),
     });
@@ -1113,6 +1153,7 @@ export const api = {
       birthDate: m.birth_date || undefined,
       isManual: m.is_manual || false,
       roleIds: m.role_ids || m.roleIds || [],
+      ...(m.avatar_version ? { avatarVersion: m.avatar_version as string } : {}),
     }));
   },
 

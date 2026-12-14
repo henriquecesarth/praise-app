@@ -5,6 +5,7 @@ import { api } from '../api';
 import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { Avatar } from '../profile/Avatar';
 
 export interface ClothingPiece {
   id: string;
@@ -112,6 +113,9 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
   // Group members from database
   const [groupMembers, setGroupMembers] = useState<Array<{ id: string; name: string; role: string }>>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
+  // E-mail (sent only to leaders) and photo, by the participant id. Kept apart from the
+  // participants, which are saved with the schedule.
+  const [memberContacts, setMemberContacts] = useState<Map<string, { memberId: string; email?: string; avatarVersion?: string }>>(new Map());
 
   // Ministry teams from database
   interface MinistryTeamRef {
@@ -228,6 +232,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
   // Carregar membros reais do grupo e selecionar APENAS o criador da escala
   React.useEffect(() => {
     setGroupMembers([]);
+    setMemberContacts(new Map());
     if (!groupId) {
       setLoadingMembers(false);
       return;
@@ -268,6 +273,10 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
 
         const mapped = mappedWithRawUser.map((entry) => entry.participant);
         setGroupMembers(mapped);
+        setMemberContacts(new Map((members || []).flatMap((m: any) => {
+          const contact = { memberId: m.id, email: m.email || undefined, avatarVersion: m.avatarVersion };
+          return [m.id, m.userId || m.user_id].filter(Boolean).map((key) => [key, contact] as const);
+        })));
 
         if (!initialSchedule && selectedParticipants.length === 0 && mapped.length > 0) {
           const normalizedCurrentName = currentUserName?.toLowerCase().trim();
@@ -1348,7 +1357,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         const hasConflict = Boolean(conflict?.hasConflict);
                         return (
                           <div key={member.id} className="schedule-member-item">
-                            <div className="dashboard-item-avatar">{member.name.charAt(0).toUpperCase()}</div>
+                            <Avatar name={member.name} memberId={memberContacts.get(member.id)?.memberId} version={memberContacts.get(member.id)?.avatarVersion} className="dashboard-item-avatar" />
                             <div className="dashboard-item-info">
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                 <span className="dashboard-item-title">{member.name}</span>
@@ -1374,6 +1383,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                                   </span>
                                 )}
                               </div>
+                              {memberContacts.get(member.id)?.email && <div className="person-email">{memberContacts.get(member.id)!.email}</div>}
                               <div className="dashboard-item-desc">{member.role}</div>
                             </div>
                             <button
@@ -1698,7 +1708,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                         className={`schedule-member-select-item ${isSelected ? 'selected' : ''}`}
                         onClick={() => handleToggleMember(member)}
                       >
-                        <div className="dashboard-item-avatar">{member.name.charAt(0).toUpperCase()}</div>
+                        <Avatar name={member.name} memberId={memberContacts.get(member.id)?.memberId} version={memberContacts.get(member.id)?.avatarVersion} className="dashboard-item-avatar" />
                         <div className="dashboard-item-info">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span className="dashboard-item-title">{member.name}</span>
@@ -1724,6 +1734,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
                               </span>
                             )}
                           </div>
+                          {memberContacts.get(member.id)?.email && <div className="person-email">{memberContacts.get(member.id)!.email}</div>}
                           <div className="dashboard-item-desc">{member.role}</div>
                         </div>
                         <div className={`checkbox-circle ${isSelected ? 'checked' : ''}`}>

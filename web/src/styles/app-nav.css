@@ -136,6 +136,21 @@
   font-weight: 600;
 }
 .dark .app-sidebar__avatar { background: var(--dusk-brand); }
+.app-sidebar__profile {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .app-sidebar__user-name { flex: 1; min-width: 0; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-sidebar .app-sidebar__text-btn {
   min-height: 44px;

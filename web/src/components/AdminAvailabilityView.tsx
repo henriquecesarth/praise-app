@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api';
 import { MinistrySubHeader } from './MinistrySubHeader';
+import { Avatar } from '../profile/Avatar';
 import { ConsolidatedAvailabilityItem } from '../types';
 import {
   AlertCircle, RefreshCw
@@ -85,7 +86,7 @@ export function AdminAvailabilityView({ ministryId, onBack, showToast: _showToas
   const [selectedMemberId, setSelectedMemberId] = useState<string>('');
 
   // Members list for dropdown
-  const [members, setMembers] = useState<Array<{ id: string; name: string }>>([]);
+  const [members, setMembers] = useState<Array<{ id: string; name: string; avatarVersion?: string }>>([]);
 
   // Race condition protection token
   const requestIdRef = useRef(0);
@@ -109,7 +110,7 @@ export function AdminAvailabilityView({ ministryId, onBack, showToast: _showToas
     api.getMinistryMembers(ministryId)
       .then((data) => {
         if (active) {
-          setMembers((data || []).map((m) => ({ id: m.id, name: m.name })));
+          setMembers((data || []).map((m) => ({ id: m.id, name: m.name, avatarVersion: m.avatarVersion })));
         }
       })
       .catch((err) => {
@@ -328,7 +329,7 @@ export function AdminAvailabilityView({ ministryId, onBack, showToast: _showToas
               return (
                 <li key={item.id} data-testid={`availability-item-${item.id}`}>
                   <div className="lv-row">
-                    <span className="lv-avatar" aria-hidden="true">{item.memberName.charAt(0).toUpperCase()}</span>
+                    <Avatar name={item.memberName} memberId={item.memberId} version={members.find((m) => m.id === item.memberId)?.avatarVersion} className="lv-avatar" />
                     <div className="lv-row__text">
                       <strong className="lv-row__title">{item.memberName}</strong>
                       <span className="lv-row__meta">{periodLabel}</span>

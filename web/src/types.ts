@@ -658,6 +658,8 @@ export interface AuthenticatedUser {
   id: string;
   email: string;
   name: string;
+  /** Present while the person has a profile photo. */
+  avatarVersion?: string;
   preferences?: UserPreferences;
 }
 

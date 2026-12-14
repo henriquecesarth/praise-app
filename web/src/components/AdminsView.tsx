@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
 import { MinistrySubHeader } from './MinistrySubHeader';
+import { Avatar } from '../profile/Avatar';
 import {
   Search, AtSign,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ interface MinistryMember {
   role: string;
   birthDate?: string;
   isManual?: boolean;
+  avatarVersion?: string;
 }
 
 interface Props {
@@ -90,13 +92,6 @@ export function AdminsView({ ministryId, currentUserId, isAdmin, onBack, showToa
     }
   };
 
-  const getInitials = (name: string) =>
-    name
-      .split(' ')
-      .slice(0, 2)
-      .map((n) => n.charAt(0).toUpperCase())
-      .join('');
-
   const filteredMembers = members.filter(
     (m) =>
       m.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -157,7 +152,7 @@ export function AdminsView({ ministryId, currentUserId, isAdmin, onBack, showToa
             return (
               <li key={member.id}>
                 <div className="lv-row">
-                  <span className="lv-avatar" aria-hidden="true">{getInitials(member.name)}</span>
+                  <Avatar name={member.name} memberId={member.id} version={member.avatarVersion} className="lv-avatar" />
                   <div className="lv-row__text">
                     <div className="lv-row__title">
                       <span>{member.name}</span>

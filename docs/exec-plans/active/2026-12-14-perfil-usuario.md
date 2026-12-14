@@ -23,7 +23,7 @@ Aprovado em 2026-12-14. Ordem: backend → web → Android → Política de Priv
 1. [x] Backend: nome. Suíte do backend 3100/3102 (as 2 falhas conhecidas de permissão no Windows) antes das correções da revisão; depois, áreas afetadas 228/228 e typecheck PASS; `feature-reviewer` sem bloqueio.
 2. [x] Backend: foto. Suíte do backend 3152/3154 (as mesmas 2 falhas), typecheck PASS, `feature-reviewer` sem bloqueio. R2 real: NOT_EXECUTED (smoke em staging quando o deploy for liberado).
    - Para os clientes: gravar a foto já na orientação certa e em sRGB (o servidor remove EXIF e ICC); login e criação/edição de membro não trazem `avatar_version`; não definir `If-None-Match` à mão na web (o CORS não o permite; o cache do navegador já revalida).
-3. [ ] Web: conta (nome e foto com recorte), avatares, e-mail nos seletores.
+3. [x] Web: conta (nome e foto com recorte), avatares, e-mail nos seletores. `tsc` PASS, 1987 testes PASS, build em modo de teste PASS; `feature-reviewer` sem bloqueio. Navegador real e R2: NOT_EXECUTED. Aceito: quem não é admin não recebe `userId`, então autores do chat perguntam a foto direto e a resposta vale até o fim da sessão.
 4. [ ] Android: o mesmo.
 5. [ ] Política de Privacidade.
 

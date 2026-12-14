@@ -12,6 +12,9 @@ import './styles/repertoire.css';
 import './styles/home-schedules.css';
 import './styles/ministry.css';
 import './styles/account.css';
+import { AvatarMinistryContext } from './profile/Avatar';
+import { clearAvatarCache } from './profile/avatar-cache';
+import { ProfileModal } from './profile/ProfileModal';
 import { MinistryAccountActions } from './components/MinistrySubHeader';
 import { LoadMoreSongs } from './components/LoadMoreSongs';
 import { FolderCard } from './components/FolderCard';
@@ -80,6 +83,7 @@ interface UserState {
   id: string;
   email: string;
   name: string;
+  avatarVersion?: string;
   preferences?: {
     chordFontFamily?: string;
   };
@@ -117,6 +121,7 @@ export default function App() {
   // User Auth State
   const [currentUser, setCurrentUser] = useState<UserState | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [showLoginForDeletion, setShowLoginForDeletion] = useState(false);
 
   // Synchronize authoritative user font preference across App, SmartChordsWorkspace, and SongDetail
@@ -563,6 +568,8 @@ export default function App() {
     localStorage.removeItem('louvaio_last_auth_user_id');
     localStorage.removeItem('louvaio_smart_chord_font_family');
     preferenceWriter.reset();
+    clearAvatarCache();
+    setShowProfileModal(false);
     setCurrentUser(null);
     setActiveGroup(null);
     setGroups([]);
@@ -611,6 +618,7 @@ export default function App() {
       localStorage.removeItem('louvaio_last_auth_user_id');
       localStorage.removeItem('louvaio_smart_chord_font_family');
       preferenceWriter.reset();
+      clearAvatarCache();
       setCurrentUser(null);
       setGroups([]);
       setActiveGroup(null);
@@ -684,6 +692,17 @@ export default function App() {
       console.error('Erro ao carregar grupos do usuário:', err);
       setActiveGroup(null);
     }
+  };
+
+  // The login answer carries no photo; without it the initials simply stay.
+  const loadPhotoVersion = () => {
+    const authGen = authGenerationRef.current;
+    void api.getMe?.()
+      ?.then((me) => {
+        if (!me?.avatarVersion || authGenerationRef.current !== authGen) return;
+        setCurrentUser((prev) => (prev && prev.id === me.id ? { ...prev, avatarVersion: me.avatarVersion } : prev));
+      })
+      .catch(() => {});
   };
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -1295,6 +1314,7 @@ export default function App() {
               setCurrentUser(user);
               setShowLoginForDeletion(false);
               loadUserGroups();
+              loadPhotoVersion();
               showToast(`Bem-vindo, ${user.name}!`);
             }}
           />
@@ -1323,6 +1343,7 @@ export default function App() {
             ++authGenerationRef.current;
             setCurrentUser(user);
             loadUserGroups();
+            loadPhotoVersion();
             showToast(`Bem-vindo, ${user.name}!`);
           }}
         />
@@ -1373,6 +1394,7 @@ export default function App() {
     onJoinGroup: () => setShowJoinModal(true),
     onGenerateInvite: () => setShowInviteModal(true),
     onLogout: handleLogout,
+    onOpenProfile: () => setShowProfileModal(true),
     onShowLicenses: () => navigate('/licencas'),
     onOpenCifras: () => setMainModule('cifrador'),
     onOpenMinistry: () => setMainModule('ministry'),
@@ -1402,6 +1424,7 @@ export default function App() {
     && (!ministryAudioRoute || !ministryAudioEnabled);
 
   return (
+    <AvatarMinistryContext.Provider value={groupId}>
     <div className="app-shell"style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>
       {/* Sidebar */}
       <AppSidebar
@@ -1425,6 +1448,7 @@ export default function App() {
         onJoinGroup={() => setShowJoinModal(true)}
         onGenerateInvite={() => setShowInviteModal(true)}
         onLogout={handleLogout}
+        onOpenProfile={() => setShowProfileModal(true)}
         onShowLicenses={() => navigate('/licencas')}
       />
 
@@ -2171,7 +2195,20 @@ export default function App() {
       {toastContainer}
 
       {/* Bottom Navigation para Dispositivos Móveis (< 768px) */}
-      {currentUser && !showCreateScheduleModal && !showCreateGroupModal && !showInviteModal && !showJoinModal && !selectedSchedule && !selectedSong && !selectedFolder && !isTeamModalOpen && !showSongModal && (
+      {showProfileModal && (
+        <ProfileModal
+          user={currentUser}
+          onClose={() => setShowProfileModal(false)}
+          onSaved={(changes) => {
+            // An answer arriving after another account signed in is not merged into it.
+            setCurrentUser((prev) => (prev && prev.id === currentUser.id ? { ...prev, ...changes } : prev));
+            // Schedules on screen are served with the current names.
+            if (changes.name) void loadSchedulesRef.current?.();
+          }}
+        />
+      )}
+
+      {currentUser && !showProfileModal && !showCreateScheduleModal && !showCreateGroupModal&& !showInviteModal && !showJoinModal && !selectedSchedule && !selectedSong && !selectedFolder && !isTeamModalOpen && !showSongModal && (
         <BottomNav
           currentModule={mainModule}
           onSelectModule={(module) => {
@@ -2200,5 +2237,6 @@ export default function App() {
       {/* Prompt de Instalação PWA */}
       <InstallPWAPrompt />
     </div>
+    </AvatarMinistryContext.Provider>
   );
 }

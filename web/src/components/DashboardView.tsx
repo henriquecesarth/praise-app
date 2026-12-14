@@ -4,9 +4,10 @@ import { Ministry, Announcement, Song } from '../types';
 import { ScheduleItem } from './CreateScheduleModal';
 import { formatScheduleDateTimePtBR, formatTimestampPtBR } from '../utils/locale';
 import { api } from '../api';
+import { Avatar, participantPhoto } from '../profile/Avatar';
 import { useRepertoireDialog } from './useRepertoireDialog';
 import { PrepEventList, pendingPrepEvents } from './PrepEvents';
-import { scheduleSongKey, scheduleSongVersionId, useMemberFunctions, useMultitrackSongs } from './scheduleHooks';
+import { scheduleSongKey, scheduleSongVersionId, useMemberDirectory, useMultitrackSongs } from './scheduleHooks';
 import {
   compareSchedules,
   daysUntilLabel,
@@ -321,7 +322,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   interface BirthdayItem {
     id: string;
     name: string;
-    avatar: string;
+    avatarVersion?: string;
     dateDisplay: string;
     daysUntil: number;
     isToday: boolean;
@@ -392,7 +393,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           items.push({
             id: m.id || m.userId,
             name: m.name || 'Integrante',
-            avatar: (m.name || 'I').charAt(0).toUpperCase(),
+            avatarVersion: m.avatarVersion,
             dateDisplay,
             daysUntil,
             isToday,
@@ -426,7 +427,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     .filter((s) => isUpcomingSchedule(s.date) && s.id !== nextSchedule?.id)
     .sort(compareSchedules)
     .slice(0, 2);
-  const functions = useMemberFunctions(currentActive?.id);
+  const directory = useMemberDirectory(currentActive?.id);
+  const functions = directory.functions;
   const multitracks = useMultitrackSongs(multitrackEnabled, currentActive?.id, nextSchedule?.songs ?? []);
 
   const [confirming, setConfirming] = useState(false);
@@ -683,7 +685,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ul className="lv-list">
                 {nextSchedule.participants.map((member) => (
                   <li key={member.id} className="lv-row">
-                    <span className="lv-avatar" aria-hidden="true">{member.name.charAt(0).toUpperCase()}</span>
+                    <Avatar {...participantPhoto(member, directory)} name={member.name} className="lv-avatar" />
                     <span className="lv-row__text">
                       <span className="lv-row__title">{member.name}</span>
                       <span className="lv-row__meta">{participantFunction(member, functions)}</span>
@@ -769,7 +771,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <ul className="lv-list">
               {(showAllBirthdays ? birthdays : birthdays.slice(0, 3)).map((bday) => (
                 <li key={bday.id} className="lv-row">
-                  <span className="lv-avatar" aria-hidden="true">{bday.avatar}</span>
+                  <Avatar name={bday.name} memberId={bday.id} version={bday.avatarVersion} className="lv-avatar" />
                   <span className="lv-row__text">
                     <span className="lv-row__title">{bday.name}</span>
                     <span className="lv-row__meta">{bday.dateDisplay}</span>

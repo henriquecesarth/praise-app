@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BarChart3, BookOpen, Building2,ChevronDown, FilePenLine, KeyRound, LogOut, Plus, Scale, User, UserPlus } from 'lucide-react';
 import type { Group, GroupRole } from '../types';
+import { Avatar } from '../profile/Avatar';
 
 interface MobileAccountMenuProps {
-  user: { name: string; email: string };
+  user: { name: string; email: string; avatarVersion?: string };
+  onOpenProfile?: () => void;
   groups: Group[];
   activeGroup: Group | null;
   userRole: GroupRole;
@@ -38,6 +40,7 @@ export function MobileAccountMenu({
   onOpenMinistry,
   onOpenPreparation,
   onOpenReports,
+  onOpenProfile,
   variant = 'header',
   active = false,
 }: MobileAccountMenuProps) {
@@ -87,9 +90,7 @@ export function MobileAccountMenu({
           </>
         ) : (
           <>
-            <span className="mobile-profile-avatar" aria-hidden="true">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
+            <Avatar own name={user.name} version={user.avatarVersion} className="mobile-profile-avatar" />
             <ChevronDown size={15} aria-hidden="true" />
           </>
         )}
@@ -98,9 +99,7 @@ export function MobileAccountMenu({
       {open && (
         <div id={menuId} className="mobile-profile-popover" role="menu" aria-label="Perfil e ministério">
           <div className="mobile-profile-identity">
-            <span className="mobile-profile-identity__avatar" aria-hidden="true">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
+            <Avatar own name={user.name} version={user.avatarVersion} className="mobile-profile-identity__avatar" />
             <div className="mobile-profile-identity__text">
               <strong>{user.name}</strong>
               <span>{user.email}</span>
@@ -128,6 +127,11 @@ export function MobileAccountMenu({
 
           <div className="mobile-profile-actions">
             <div className="mobile-profile-group" role="none">
+            {onOpenProfile && (
+              <button type="button" role="menuitem" onClick={() => runAndClose(onOpenProfile)}>
+                <User size={18} aria-hidden="true" /> Meu perfil
+              </button>
+            )}
             <button type="button" role="menuitem" onClick={() => runAndClose(onOpenCifras)}>
               <FilePenLine size={18} aria-hidden="true" /> Cifras Inteligentes
             </button>

@@ -6,8 +6,9 @@ import { formatTimestampPtBR } from '../utils/locale';
 import { isScheduleSongSlot, resolveScheduleTimelineSong } from '../utils/scheduleSongResolver';
 import { api } from '../api';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { Avatar, participantPhoto } from '../profile/Avatar';
 import { PrepEventsSection } from './PrepEvents';
-import { scheduleSongKey, scheduleSongVersionId, useMemberFunctions, useMultitrackSongs } from './scheduleHooks';
+import { scheduleSongKey, scheduleSongVersionId, useMemberDirectory, useMultitrackSongs } from './scheduleHooks';
 import {
   findUserParticipant,
   formatLongScheduleDate,
@@ -139,7 +140,8 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
     }
   };
 
-  const memberFunctionsMap = useMemberFunctions(effectiveGroupId);
+  const directory = useMemberDirectory(effectiveGroupId);
+  const memberFunctionsMap = directory.functions;
   const multitracks = useMultitrackSongs(multitrackEnabled, effectiveGroupId, schedule.songs);
 
   const userParticipant = findUserParticipant(schedule, currentUserId, currentUserName);
@@ -335,9 +337,7 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
               const suffix = memberStatus === 'pending' ? '(pendente)' : memberStatus === 'declined' ? '(não vai)' : '';
               return (
                 <li key={member.id} className="lv-member">
-                  <span className={`lv-avatar ${memberStatus === null || memberStatus === 'confirmed' ? 'lv-avatar--brand' : ''}`} aria-hidden="true">
-                    {member.name.charAt(0).toUpperCase()}
-                  </span>
+                  <Avatar {...participantPhoto(member, directory)} name={member.name} className={`lv-avatar ${memberStatus === null || memberStatus === 'confirmed' ? 'lv-avatar--brand' : ''}`} />
                   <span className="lv-member__text">
                     {[[member.name, role].filter(Boolean).join(' · '), suffix].filter(Boolean).join(' ')}
                   </span>
@@ -489,9 +489,7 @@ export const ScheduleDetailView: React.FC<ScheduleDetailViewProps> = ({
                           className={`schedule-chat-bubble-row ${isMe ? 'me' : 'other'}`}
                         >
                           {!isMe && (
-                            <div className="dashboard-item-avatar chat-avatar">
-                              {(msg.userName || 'U').charAt(0).toUpperCase()}
-                            </div>
+                            <Avatar {...participantPhoto({ id: msg.userId }, directory)} name={msg.userName || 'U'} className="dashboard-item-avatar chat-avatar" />
                           )}
                           <div className="schedule-chat-bubble-content">
                             {!isMe && <div className="schedule-chat-sender-name">{msg.userName}</div>}

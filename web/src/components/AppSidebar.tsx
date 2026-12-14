@@ -18,6 +18,7 @@ import {
 import type { Group, GroupRole } from '../types';
 import type { MainModuleType } from '../routing';
 import { localRehearsalPackagesEnabled } from '../config/features';
+import { Avatar } from '../profile/Avatar';
 import '../styles/app-nav.css';
 
 export type SidebarDestination = MainModuleType | 'packages';
@@ -25,7 +26,8 @@ export type SidebarDestination = MainModuleType | 'packages';
 interface AppSidebarProps {
   open: boolean;
   onToggle: () => void;
-  user: { name: string; email: string };
+  user: { name: string; email: string; avatarVersion?: string };
+  onOpenProfile?: () => void;
   groups: Group[];
   activeGroup: Group | null;
   userRole: GroupRole;
@@ -69,6 +71,7 @@ export function AppSidebar({
   onGenerateInvite,
   onLogout,
   onShowLicenses,
+  onOpenProfile,
 }: AppSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
@@ -195,8 +198,10 @@ export function AppSidebar({
       {open && (
         <div className="app-sidebar__account">
           <div className="app-sidebar__user" title={user.email}>
-            <span className="app-sidebar__avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</span>
-            <span className="app-sidebar__user-name">{user.name}</span>
+            <button type="button" className="app-sidebar__profile" onClick={onOpenProfile} aria-label={`Meu perfil, ${user.name}`} title="Meu perfil">
+              <Avatar own name={user.name} version={user.avatarVersion} className="app-sidebar__avatar" />
+              <span className="app-sidebar__user-name">{user.name}</span>
+            </button>
             <button type="button" className="app-sidebar__text-btn" onClick={onLogout} aria-label="Sair da Conta">
               Sair
             </button>

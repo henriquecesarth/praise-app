@@ -4,6 +4,7 @@ import { MinistrySubHeader } from './MinistrySubHeader';
 import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { Avatar, photoVersions } from '../profile/Avatar';
 import {
   Plus, MoreVertical, Edit2, Trash2, Users, ChevronLeft,
   Search, Check, UserCheck,
@@ -15,6 +16,7 @@ interface MinistryMember {
   name: string;
   email: string;
   role: string;
+  avatarVersion?: string;
 }
 
 interface Team {
@@ -224,8 +226,7 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
     return members.find((m) => m.id === memberId)?.name || 'Integrante';
   };
 
-  const getInitials = (name: string) =>
-    name.split(' ').slice(0, 2).map((n) => n.charAt(0).toUpperCase()).join('');
+  const photos = photoVersions(members);
 
   const filteredMembers = members.filter((m) =>
     m.name.toLowerCase().includes(memberSearch.toLowerCase()) ||
@@ -283,16 +284,21 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
                         <span className="lv-row__meta">Sem integrantes</span>
                       ) : (
                         <>
-                          <div className="team-member-avatars">
+                          <div
+                            className="team-member-avatars"
+                            role="img"
+                            aria-label={`Integrantes: ${team.memberIds.map(getMemberName).join(', ')}`}
+                          >
                             {team.memberIds.slice(0, 4).map((mId, idx) => (
-                              <div
+                              <Avatar
                                 key={mId}
                                 className="team-member-avatar"
                                 style={{ zIndex: 4 - idx }}
                                 title={getMemberName(mId)}
-                              >
-                                {getInitials(getMemberName(mId))}
-                              </div>
+                                name={getMemberName(mId)}
+                                memberId={mId}
+                                version={photos.get(mId)}
+                              />
                             ))}
                             {extra > 0 && (
                               <div className="team-member-avatar more">+{extra}</div>
@@ -459,11 +465,10 @@ export function TeamsView({ ministryId, isAdmin, onBack, showToast, onModalState
                               onClick={() => toggleMember(member.id)}
                               style={{ minHeight: '48px', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '12px', width: '100%', textAlign: 'left', background: selected ? 'var(--primary-surface)' : 'transparent', border: 'none', borderBottom: '1px solid var(--border-color)', cursor: 'pointer' }}
                             >
-                              <div className="team-member-row-avatar" style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--surface-variant)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                                {getInitials(member.name)}
-                              </div>
+                              <Avatar name={member.name} memberId={member.id} version={member.avatarVersion} className="team-member-row-avatar" style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--surface-variant)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', flexShrink: 0 }} />
                               <div className="team-member-row-info" style={{ flex: 1, minWidth: 0 }}>
                                 <div className="team-member-row-name" style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>{member.name}</div>
+                                {isAdmin && member.email && <div className="person-email">{member.email}</div>}
                                 <div className="team-member-row-role" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                                   {member.role === 'admin' ? 'Administrador' : 'Integrante'}
                                 </div>

@@ -15,6 +15,7 @@ import { ManualMemberAvailabilityModal } from './ManualMemberAvailabilityModal';
 import { WhatsAppFoundationView } from './WhatsAppFoundationView';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useRepertoireDialog } from './useRepertoireDialog';
+import { Avatar } from '../profile/Avatar';
 import { localRehearsalPackagesEnabled } from '../config/features';
 import { MinistryAccountActions } from './MinistrySubHeader';
 import {
@@ -34,6 +35,7 @@ interface MinistryMemberItem {
   isManual?: boolean;
   roleIds?: string[];
   role_ids?: string[];
+  avatarVersion?: string;
 }
 
 interface MinistryFunctionRole {
@@ -389,14 +391,6 @@ export function MinistryView({
     }
   };
 
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .slice(0, 2)
-      .map((n) => n.charAt(0).toUpperCase())
-      .join('');
-  };
-
   const isOwner = activeMinistry.ownerUserId === currentUserId;
 
   // Show Teams sub-page
@@ -728,7 +722,7 @@ export function MinistryView({
                 return (
                   <li key={member.id}>
                     <div className="lv-row">
-                      <span className="lv-avatar" aria-hidden="true">{getInitials(member.name)}</span>
+                      <Avatar name={member.name} memberId={member.id} version={member.avatarVersion} className="lv-avatar" />
                       <div className="lv-row__text">
                         <div className="lv-row__title">
                           <span>{member.name}</span>

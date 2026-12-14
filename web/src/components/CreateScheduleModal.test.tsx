@@ -60,6 +60,34 @@ describe('CreateScheduleModal — Phase 6C Duration & Availability Conflicts', (
     } as ScheduleConflictCheckResponse);
   });
 
+  describe('E-mail do integrante para quem lidera', () => {
+    it('mostra o e-mail recebido sob o nome e não o grava nos participantes', async () => {
+      getGroupMembers.mockResolvedValue([{ ...mockMembers[0], email: 'alice@x.test', avatarVersion: undefined }]);
+      const user = userEvent.setup();
+      render(
+        <CreateScheduleModal
+          groupId="min-1"
+          allSongs={[]}
+          currentUserId="user-1"
+          initialSchedule={{
+            title: 'Culto',
+            date: '2026-09-20',
+            time: '19:00',
+            participants: [{ id: 'user-1', name: 'Alice Silva', role: 'Vocal' }],
+          }}
+          onClose={mockOnClose}
+          onSave={mockOnSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /participantes/i }));
+      expect(await screen.findByText('alice@x.test')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /salvar escala/i }));
+      expect(mockOnSave).toHaveBeenCalled();
+      expect(JSON.stringify(mockOnSave.mock.calls[0][0])).not.toContain('alice@x.test');
+    });
+  });
+
   describe('1. Duration Selection & Persistence', () => {
     it('inicia com duração padrão de 120 minutos (2h) e passa no onSave', async () => {
       const user = userEvent.setup();
