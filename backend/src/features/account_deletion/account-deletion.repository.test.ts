@@ -59,8 +59,35 @@ describe('AccountDeletionRepository Persistence & Anonymization Suite', () => {
   });
 
   describe('cleanFutureSchedulesAndAnonymizeHistorical', () => {
+    it.each([
+      ['21:00, quando o UTC já virou o dia', '2099-12-20T21:00:00-03:00', '2099-12-20', []],
+      ['23:59', '2099-12-20T23:59:00-03:00', '2099-12-20', []],
+      ['depois da meia-noite, a véspera é passado', '2099-12-21T00:00:00-03:00', '2099-12-20', ['Usuário excluído']],
+    ])('usa o dia de Fortaleza: %s', async (_, now, date, names) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+      try {
+        const batch = { update: vi.fn(), commit: vi.fn().mockResolvedValue([]) };
+        vi.spyOn(db, 'batch').mockReturnValue(batch as any);
+        const doc = {
+          id: 's_today',
+          data: () => ({ id: 's_today', date, participants: [{ id: testUserId, name: 'Deleting User', role: 'Vocal' }] }),
+          ref: { id: 's_today' },
+        };
+        const chain: any = { get: vi.fn().mockResolvedValue({ docs: [doc] }) };
+        chain.limit = vi.fn().mockReturnValue(chain);
+        chain.startAfter = vi.fn().mockReturnValue(chain);
+        vi.spyOn((repository as any).schedulesCol, 'orderBy').mockReturnValue(chain);
+
+        await repository.cleanFutureSchedulesAndAnonymizeHistorical(testUserId, []);
+
+        const written = batch.update.mock.calls[0][1].participants as Array<{ name: string }>;
+        expect(written.map((p) => p.name)).toEqual(names);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('removes participant from future schedules without disturbing other participants', async () => {
-      const today = new Date().toISOString().slice(0, 10);
       const futureDate = '2099-12-31';
 
       const mockBatch = {

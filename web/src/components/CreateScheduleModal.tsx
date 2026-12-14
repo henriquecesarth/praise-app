@@ -6,6 +6,7 @@ import { FloatingInput } from './ui/FloatingInput';
 import { FloatingTextarea } from './ui/FloatingTextarea';
 import { useRepertoireDialog } from './useRepertoireDialog';
 import { Avatar } from '../profile/Avatar';
+import { todayInFortaleza } from '../utils/today';
 
 export interface ClothingPiece {
   id: string;
@@ -138,7 +139,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
 
   // Form Fields State
   const [title, setTitle] = useState(initialSchedule?.title || 'Culto de Domingo');
-  const [date, setDate] = useState(initialSchedule?.date || new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(initialSchedule?.date || todayInFortaleza());
   const [time, setTime] = useState(initialSchedule?.time || '19:00');
   const [durationMinutes, setDurationMinutes] = useState<number>(
     initialSchedule?.durationMinutes || 120

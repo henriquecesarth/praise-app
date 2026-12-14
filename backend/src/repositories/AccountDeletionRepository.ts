@@ -1,5 +1,6 @@
 import { FieldPath } from 'firebase-admin/firestore';
 import { db } from '../lib/firebase';
+import { nowInFortaleza } from '../lib/local-date';
 import { AppError } from '../middleware/error-handler';
 import {
   AccountDeletionJobRecord,
@@ -479,7 +480,8 @@ export class AccountDeletionRepository {
     userId: string,
     memberDocIds: string[]
   ): Promise<void> {
-    const today = new Date().toISOString().slice(0, 10);
+    // Schedule dates are the church's calendar: after 21:00 UTC is already tomorrow.
+    const today = nowInFortaleza().date;
     const allIds = [userId, ...memberDocIds];
 
     const isUserMatch = (p: any): boolean => {

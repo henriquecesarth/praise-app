@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateScheduleModal } from './CreateScheduleModal';
 import { ScheduleConflictCheckResponse } from '../types';
 
@@ -58,6 +58,31 @@ describe('CreateScheduleModal — Phase 6C Duration & Availability Conflicts', (
       conflicts: [],
       unresolvedParticipantIds: [],
     } as ScheduleConflictCheckResponse);
+  });
+
+  describe('Data sugerida', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ['2026-12-14T21:00:00-03:00', '2026-12-14'], // 00:00 UTC do dia 15
+      ['2026-12-14T23:59:00-03:00', '2026-12-14'],
+      ['2026-12-15T00:00:00-03:00', '2026-12-15'],
+    ])('é o dia de Fortaleza, não o de UTC: %s', async (now, expected) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(now));
+      const user = userEvent.setup();
+      render(
+        <CreateScheduleModal
+          groupId="min-1"
+          allSongs={[]}
+          currentUserId="user-1"
+          onClose={mockOnClose}
+          onSave={mockOnSave}
+        />
+      );
+      await user.click(screen.getByRole('button', { name: /salvar escala/i }));
+      expect(mockOnSave.mock.calls[0][0].date).toBe(expected);
+    });
   });
 
   describe('E-mail do integrante para quem lidera', () => {
