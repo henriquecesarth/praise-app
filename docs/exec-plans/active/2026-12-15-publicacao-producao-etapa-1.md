@@ -137,6 +137,12 @@ Pendente do passo 1 (a executar com autorização, só leitura): conferir o `dis
 - Enquanto o faturamento estiver desativado: o Cloud Scheduler (passo 7) também fica bloqueado, e o TTL não pode ser publicado. **Bloqueia o passo 4 em diante** para notificações, e a Política de Privacidade (retenção de 90 dias) não pode ir ao ar sem o TTL.
 - Depois de resolvido o faturamento, repetir o mesmo comando (idempotente: índices existentes são ignorados, só as 3 políticas de TTL são aplicadas) e conferir no console que as 3 chegaram a "Ativo".
 
+### Passo 3, repetição (2026-12-15, após o faturamento ser vinculado)
+
+- Mesmo comando, sem `--force`: **exit 0, "deployed indexes successfully"**.
+- Leitura posterior pela API do Firestore com o login do próprio CLI (somente leitura): os 26 índices do projeto estão `READY`, inclusive `audio_recordings`, `devotionals` e `notification_jobs`.
+- As 3 políticas de TTL (`user_notifications`, `notification_jobs`, `notification_planner`, campo `expires_at`) existem, mas estavam em **`CREATING`** na leitura logo após o deploy e ainda em `CREATING` ~4 minutos depois. **Ainda não "Ativo".** O passo 3 só fecha com as 3 em "Ativo"; nova conferência (console, ou a mesma leitura) antes do merge e antes do backfill.
+
 ## Backfill de `expires_at` dos `user_notifications` antigos
 
 Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notifications` criados pela versão antiga em produção não o têm e nunca expirariam, contra o que a Política de Privacidade promete (90 dias).
