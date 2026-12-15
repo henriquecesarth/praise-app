@@ -5,7 +5,11 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 ## Ajustes pequenos do backlog, 2026-12-14
 
 - Itens 2 a 11 da lista do responsável implementados (GAP-013, 015, 018, 021, 022 e 023 corrigidos em `docs/system-status.md`); o limite no "Esqueci a senha" ficou como GAP-026, para antes do lançamento público. Sem push e sem deploy.
-- Ao publicar: conferir o `ASAAS_API_URL` do staging antes do deploy da API; o APK precisa ser gerado de novo para o aviso de escala privada e o período dos relatórios.
+- Commits `e7ada03`..`606fad5` com push (2026-12-15); Backend CI (49529730029), Web CI (49529730037) e Android (49529730100, suíte Flutter completa e chave fixa) PASS.
+- Staging em 2026-12-15 (commit `606fad5`, Preview, sem `--prod`): API `praise-qh4fx2q2c` em `louvaio-staging-api` e web `praise-app-m7tn-ihhuhafuf` em `louvaio-staging-web`. Rollback: `praise-5o8p3jv00` (API) e `praise-app-m7tn-p3autxzc9` (web). Smoke: health 200, `/auth/me` 401, preflight 204 com a origem da web, tick 401 sem segredo, web 200 com o bundle apontando para a API de staging e com os textos novos. A web falhou uma vez no build por causa de uma lista de exclusão minha (`fixtures/` tirou `shared/fixtures`); corrigida e refeita.
+- APK do run 49529730100 (SHA-256 conferido contra `apk-sha256.txt`) instalado por cima no tablet (2026-12-15): sessão mantida, app abriu sem falha. Os fluxos novos (aviso de escala privada, relatórios, foto na exclusão) no aparelho: NOT_EXECUTED.
+- Não verificado: `ASAAS_API_URL` do projeto de staging (o deploy não chama o Asaas); o agendador de produção segue pendente (GAP-022).
+- Ao publicar em produção: o agendador precisa estar ativo antes (remoção de fotos, GAP-022).
 
 ## Google Agenda, 2026-12-14: pausada
 
