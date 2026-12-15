@@ -150,7 +150,11 @@ export const PreparationView: React.FC<PreparationViewProps> = ({ groupId, isAdm
       </div>
     );
 
-  const [featured, ...history] = items;
+  // Same rule as the Android app: the newest study whose week already started; the list comes newest first,
+  // so one written ahead waits in the history. With only future ones, the first is shown.
+  const todayIso = today();
+  const featured = items.find((item) => item.weekStart && item.weekStart <= todayIso) ?? items[0];
+  const history = items.filter((item) => item !== featured);
 
   const leaveEditor = () => { setFormError(null); setEditing(null); };
 

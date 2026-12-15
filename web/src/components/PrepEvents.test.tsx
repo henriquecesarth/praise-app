@@ -79,6 +79,10 @@ describe('PrepEventsSection', () => {
     expect(screen.queryByRole('button', { name: 'Vou: Ensaio' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Alterar resposta: Ensaio' }));
     expect(screen.getByRole('button', { name: 'Vou: Ensaio' })).toBeTruthy();
+    // Giving up keeps the answer and closes the choice.
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar alteração: Ensaio' }));
+    expect(screen.queryByRole('button', { name: 'Vou: Ensaio' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Alterar resposta: Ensaio' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Respostas de Ensaio/ }));
     expect(screen.getByText('Vão: Ana')).toBeTruthy();
   });

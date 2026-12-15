@@ -1,6 +1,7 @@
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { ListItem } from '@tiptap/extension-list';
+import { Paragraph } from '@tiptap/extension-paragraph';
 
 /**
  * Lists have one level: the reader shows them flat, so Tab/Shift+Tab must not nest (and Tab keeps moving
@@ -12,6 +13,29 @@ const FlatListItem = ListItem.extend({
       Enter: () => this.editor.commands.splitListItem(this.name),
     };
   },
+});
+
+const HEADING_LIKE = /^#{1,6}(?=\s|$)/;
+const BULLET_LIKE = /^(?:[-+](?=\s|$)|-{3,}$)/;
+const NUMBER_LIKE = /^(\d{1,9})([.)])(?=\s|$)/;
+
+/**
+ * Typed text that happens to start like a block ("1. ", "- ", "#") stays text: the serializer only
+ * escapes inline marks. Same rule as the Android editor; both readers drop the backslash.
+ */
+const escapeLineStart = (text: string): string => {
+  // Both readers accept a block marker after spaces, so the indentation goes, as in the Android editor.
+  const line = text.trimStart();
+  return HEADING_LIKE.test(line) || BULLET_LIKE.test(line) ? `\\${line}` : line.replace(NUMBER_LIKE, '$1\\$2');
+};
+
+// The paragraph's own serializer reads nothing from `this`.
+const renderParagraph = Paragraph.config.renderMarkdown as (
+  ...args: Parameters<NonNullable<typeof Paragraph.config.renderMarkdown>>
+) => string;
+
+const TextParagraph = Paragraph.extend({
+  renderMarkdown: (node, helpers, context) => escapeLineStart(renderParagraph(node, helpers, context)),
 });
 
 /** Strict: only absolute http/https addresses. Used for pasted links and the stored markdown. */
@@ -52,6 +76,7 @@ export const studyExtensions = () => [
     horizontalRule: false,
     hardBreak: false,
     listItem: false,
+    paragraph: false,
     link: {
       openOnClick: false,
       autolink: false,
@@ -61,6 +86,7 @@ export const studyExtensions = () => [
     },
   }),
   FlatListItem,
+  TextParagraph,
   Markdown,
 ];
 

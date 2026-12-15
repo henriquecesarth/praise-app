@@ -55,6 +55,15 @@ describe('Preparação and reports', () => {
     expect(container.innerHTML).not.toMatch(/href="(javascript|mailto|data):/i);
   });
 
+  it('features the newest study whose week already started, as the Android app does', async () => {
+    const ahead = { ...study('3', 'Adiantado'), weekStart: '2999-01-04' };
+    vi.mocked(api.getDevotionals).mockResolvedValue({ items: [ahead, study('2', 'Atual')], nextCursor: null });
+    render(<PreparationView groupId="min-1" isAdmin={false} />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Atual' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Adiantado' })).toBeNull();
+    expect(screen.getByText('Adiantado')).toBeTruthy();
+  });
+
   it('highlights the newest study and keeps publishing for leaders only', async () => {
     vi.mocked(api.getDevotionals).mockResolvedValue({ items: [study('2', 'Novo'), study('1', 'Antigo')], nextCursor: null });
     render(<PreparationView groupId="min-1" isAdmin={false} />);

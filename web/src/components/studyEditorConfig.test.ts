@@ -35,6 +35,44 @@ const paste = (editor: Editor, html: string) => {
 afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
 
 describe('study markdown in the editor', () => {
+  const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const write = (node: object) => {
+    const editor = new Editor({ extensions: studyExtensions(), content: { type: 'doc', content: [node] } });
+    editors.push(editor);
+    return editor.getMarkdown();
+  };
+
+  it.each([
+    ['1. Primeiro', '1\\. Primeiro'],
+    ['12) Doze', '12\\) Doze'],
+    ['2026. Um ano', '2026\\. Um ano'],
+    ['- traço', '\\- traço'],
+    ['+ mais', '\\+ mais'],
+    ['# cerquilha', '\\# cerquilha'],
+  ])('keeps a paragraph that starts like a block as text: %s', (text, markdown) => {
+    expect(write(paragraph(text))).toBe(markdown);
+    expect(write({ type: 'blockquote', content: [paragraph(text)] })).toBe(`> ${markdown}`);
+
+    const back = open(markdown);
+    expect(back.getJSON().content?.map((n) => n.type)).toEqual(['paragraph']);
+    expect(back.getText()).toBe(text);
+    expect(back.getMarkdown()).toBe(markdown);
+  });
+
+  it.each([
+    ['  1. recuado', '1\\. recuado'],
+    [' - recuado', '\\- recuado'],
+    ['   # recuado', '\\# recuado'],
+  ])('escapes a marker typed after spaces: %s', (text, markdown) => {
+    expect(write(paragraph(text))).toBe(markdown);
+    expect(open(markdown).getJSON().content?.map((n) => n.type)).toEqual(['paragraph']);
+  });
+
+  it('leaves numbers inside a sentence and real lists as they are', () => {
+    expect(write(paragraph('Salmo 1. Versículo'))).toBe('Salmo 1. Versículo');
+    expect(write(paragraph('1.5 vezes'))).toBe('1.5 vezes');
+    expect(write({ type: 'orderedList', content: [{ type: 'listItem', content: [paragraph('um')] }] })).toBe('1. um');
+  });
   it('round-trips every format the toolbar offers', () => {
     const source = [
       '# Título',

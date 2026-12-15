@@ -153,6 +153,12 @@ export const PrepEventList: React.FC<AnswersProps> = ({
                       Alterar
                     </button>
                   )}
+                  {canAnswer && mine && changing === event.type && (
+                    <button type="button" className="lv-link no-print" aria-label={`Cancelar alteração: ${label}`}
+                      disabled={busy} onClick={() => setChanging(null)}>
+                      Cancelar
+                    </button>
+                  )}
                   {showNames && (
                     <button type="button" className="lv-link no-print" aria-expanded={expanded === event.type}
                       aria-label={`Respostas de ${label}: ${summary}`}
