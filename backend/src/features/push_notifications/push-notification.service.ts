@@ -20,12 +20,27 @@ const DEAD_TOKEN_CODES = new Set([
   'messaging/registration-token-not-registered',
 ]);
 
+const MAX_RETRY_AFTER_MS = 60 * 60_000;
+
 const RETRYABLE_CODES = new Set([
   'messaging/message-rate-exceeded',
   'messaging/device-message-rate-exceeded',
   'messaging/server-unavailable',
   'messaging/internal-error',
 ]);
+
+/**
+ * The provider's `Retry-After` (seconds or an HTTP date) in milliseconds, capped at one hour so a
+ * wrong value cannot park a notification until it is stale. 0 when there is none.
+ */
+export function retryAfterMs(error: unknown, now: Date = new Date()): number {
+  const value = (error as { httpResponse?: { headers?: Record<string, unknown> } } | undefined)?.httpResponse
+    ?.headers?.['retry-after'];
+  if (typeof value !== 'string' && typeof value !== 'number') return 0;
+  const text = String(value).trim();
+  const ms = /^\d+$/.test(text) ? Number(text) * 1000 : Date.parse(text) - now.getTime();
+  return Number.isFinite(ms) && ms > 0 ? Math.min(ms, MAX_RETRY_AFTER_MS) : 0;
+}
 
 export class PushNotificationService {
   constructor(
@@ -37,7 +52,10 @@ export class PushNotificationService {
    * Sends each person their message on every active device, up to 500 messages per provider call.
    * Dead tokens are removed. Returns one outcome per person.
    */
-  async sendBatch(items: PushItem[], options?: { now?: Date }): Promise<Map<string, PushOutcome>> {
+  async sendBatch(
+    items: PushItem[],
+    options?: { now?: Date; onRetryAfter?: (ms: number) => void }
+  ): Promise<Map<string, PushOutcome>> {
     const outcomes = new Map<string, PushOutcome>(items.map((item) => [item.userId, 'no_device']));
     if (items.length === 0) return outcomes;
 
@@ -73,8 +91,13 @@ export class PushNotificationService {
       const rank = { no_device: 0, failed: 1, retry: 2, sent: 3 };
       if (rank[outcome] > rank[outcomes.get(userId)!]) outcomes.set(userId, outcome);
     };
-    const outcomeOf = (code: string | undefined): PushOutcome =>
-      code && RETRYABLE_CODES.has(code) ? 'retry' : 'failed';
+    const outcomeOf = (error: unknown): PushOutcome => {
+      const code = (error as { code?: string } | undefined)?.code;
+      if (!code || !RETRYABLE_CODES.has(code)) return 'failed';
+      const wait = retryAfterMs(error, options?.now);
+      if (wait) options?.onRetryAfter?.(wait);
+      return 'retry';
+    };
 
     for (let i = 0; i < sends.length; i += FCM_BATCH_SIZE) {
       const chunk = sends.slice(i, i + FCM_BATCH_SIZE);
@@ -82,8 +105,8 @@ export class PushNotificationService {
       try {
         responses = (await this.messagingClient.sendEach(chunk.map((s) => s.message))).responses;
       } catch (err) {
-        const code = (err as { code?: string }).code;
-        for (const { device } of chunk) record(device.user_id, outcomeOf(code));
+        const outcome = outcomeOf(err);
+        for (const { device } of chunk) record(device.user_id, outcome);
         continue;
       }
 
@@ -95,7 +118,7 @@ export class PushNotificationService {
           continue;
         }
         const code = response?.error?.code;
-        record(device.user_id, outcomeOf(code));
+        record(device.user_id, outcomeOf(response?.error));
         if (code && DEAD_TOKEN_CODES.has(code)) {
           try {
             await this.pushDeviceRepo.deleteDeviceById(device.id);

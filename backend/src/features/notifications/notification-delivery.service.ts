@@ -181,6 +181,8 @@ export class NotificationDelivery {
       .map((target): [string, PushStatus] => [target.notificationId, 'muted']);
 
     let outcomes: Map<string, PushOutcome>;
+    // The provider may ask for a longer pause than our own backoff.
+    let askedToWaitMs = 0;
     try {
       outcomes = await this.push.sendBatch(
         targets.map(({ userId, notificationId }) => ({
@@ -196,7 +198,8 @@ export class NotificationDelivery {
             body: preview === null ? job.body : commentPreview(preview),
             data: { ...job.data, type: job.pushType, ministryId: job.ministryId, resourceId: job.resourceId, notificationId },
           },
-        }))
+        })),
+        { onRetryAfter: (ms) => { askedToWaitMs = Math.max(askedToWaitMs, ms); } }
       );
     } catch (err) {
       // `sendBatch` handles provider errors itself, so it only throws before anything was sent.
@@ -215,7 +218,8 @@ export class NotificationDelivery {
     await this.inbox.setPushStatus(new Map([...statuses, ...muted]));
 
     if ([...statuses.values()].includes('pending')) {
-      await this.jobs.settle(job, { send_at: new Date(now.getTime() + backoffMs(job.attempts)).toISOString() });
+      const waitMs = Math.max(backoffMs(job.attempts), askedToWaitMs);
+      await this.jobs.settle(job, { send_at: new Date(now.getTime() + waitMs).toISOString() });
       return 'retry';
     }
     await this.jobs.settle(job, { status: 'done' });

@@ -346,6 +346,16 @@ describe('NotificationDelivery', () => {
     expect(inbox().map((n) => n.push_status)).toEqual(['sent', 'failed']);
   });
 
+  it('espera o que o provedor pediu quando é mais do que o nosso recuo', async () => {
+    push.sendBatch.mockImplementation(async (items: any[], options: any) => {
+      options.onRetryAfter(10 * 60_000);
+      return new Map(items.map((i) => [i.userId, 'retry']));
+    });
+    await delivery.dispatch(batch());
+
+    expect(Date.parse(job().send_at) - NOON.getTime()).toBe(10 * 60_000);
+  });
+
   it('falha antes do envio reagenda o job em vez de perder o aviso', async () => {
     let calls = 0;
     const flaky = new NotificationDelivery(

@@ -484,6 +484,40 @@ describe('Push Notifications Backend Feature Suite', () => {
       expect([...outcomes]).toEqual([['user-1', 'sent'], ['user-2', 'retry'], ['user-3', 'failed']]);
     });
 
+    it.each([
+      ['seconds', '120', 120_000],
+      ['an HTTP date', 'Mon, 14 Dec 2026 12:05:00 GMT', 300_000],
+      ['more than the cap', '86400', 3_600_000],
+    ])('passes on the Retry-After of a 429 given as %s', async (_label, header, expected) => {
+      withDevices([device('a')]);
+      mockMessaging.sendEach.mockResolvedValue({
+        responses: [{
+          success: false,
+          error: { code: 'messaging/message-rate-exceeded', httpResponse: { headers: { 'retry-after': header } } },
+        }],
+      });
+      const onRetryAfter = vi.fn();
+
+      await service.sendBatch([item('user-1')], { now: new Date('2026-12-14T12:00:00.000Z'), onRetryAfter });
+
+      expect(onRetryAfter.mock.calls).toEqual([[expected]]);
+    });
+
+    it('ignores an unusable Retry-After and the one of a final error', async () => {
+      withDevices([device('a'), device('b', 'user-2')]);
+      mockMessaging.sendEach.mockResolvedValue({
+        responses: [
+          { success: false, error: { code: 'messaging/message-rate-exceeded', httpResponse: { headers: { 'retry-after': 'soon' } } } },
+          { success: false, error: { code: 'messaging/invalid-argument', httpResponse: { headers: { 'retry-after': '60' } } } },
+        ],
+      });
+      const onRetryAfter = vi.fn();
+
+      await service.sendBatch([item('user-1'), item('user-2')], { onRetryAfter });
+
+      expect(onRetryAfter).not.toHaveBeenCalled();
+    });
+
     it('treats an unexplained client exception as final and keeps the registrations', async () => {
       withDevices([device('a')]);
       const remove = vi.spyOn(mockRepo, 'deleteDeviceById');
