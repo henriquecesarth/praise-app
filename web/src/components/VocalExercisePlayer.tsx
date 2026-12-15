@@ -195,6 +195,8 @@ export function VocalExercisePlayer({ headerActions }: VocalExercisePlayerProps 
         /* ignore preference load failure */
       }
 
+      // Left the screen while the profile was loading: nothing more to fetch or to set.
+      if (!isMountedRef.current) return;
       await loadCustomExercises(hasAuthenticatedUser);
     }
 
