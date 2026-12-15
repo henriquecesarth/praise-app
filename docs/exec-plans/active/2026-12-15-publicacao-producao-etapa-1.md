@@ -71,7 +71,7 @@ Marque cada item você mesmo. Eu não leio valores, só peço o "sim/não".
 2. **Conferência local, sem rede de produção.** CI da branch verde (Backend, Web, Android); `git diff --check`; build da web com as variáveis de produção em modo de verificação do `publish-guard`; rodar `npm run check:mp3-distribution` (hoje não está em nenhum workflow) sobre o `dist` de produção.
 3. **Dados (autorização 1).** Publicar os 3 índices com `firebase deploy --only firestore:indexes --project praise-app-7a362`; esperar "Enabled". Ligar o TTL das 3 coleções.
 4. **Configuração (autorização 2).** Cadastrar em Production as variáveis novas (item A e B). `NOTIFICATIONS_SCHEDULER_ENABLED` fica de fora.
-5. **Merge e deploy (autorização 3).** Fast-forward da branch na `main`, sem force. Deploy da API; smoke; depois deploy da web; smoke. Se a integração fizer o deploy sozinha, a autorização cobre essa consequência.
+5. **Merge e deploy (autorização 3).** Fast-forward da branch na `main`, sem force. A Vercel faz o deploy da API e da web juntas; esperar os dois ficarem "Ready" e só então rodar o smoke. A autorização do merge cobre esse deploy.
 6. **Smoke pós-deploy** (abaixo).
 7. **Agendador (autorização 4).** Criar o job do Cloud Scheduler, ligar `NOTIFICATIONS_SCHEDULER_ENABLED=true`, redeployar a API, retomar o job e confirmar um tick 200.
 8. **Plano cortesia (autorização 5).** `GRANT_DRY_RUN=1` primeiro; depois `grant-complimentary.ts <ministryId> <planId> <grantedBy> <motivo> <dias> --allow-production`. Só se o ministério da igreja existir em produção.
@@ -93,7 +93,7 @@ Marque cada item você mesmo. Eu não leio valores, só peço o "sim/não".
 
 ## Volta atrás
 
-- **API e web:** `vercel alias set <deploy anterior> <alias de produção>` com os ids anotados no passo 1.
+- **API e web:** promover de volta os deploys anteriores (API `praise-14v72ojpb`, web `praise-app-m7tn-bgk8g3cgx`) pelo painel da Vercel ou `vercel rollback`. Como a `main` é a Production Branch, um novo push na `main` refaz o deploy: não empurrar nada na `main` depois do rollback sem decidir antes.
 - **Merge:** `git revert` na `main`; nada de force-push (regra do repositório).
 - **Agendador:** pausar o job; `NOTIFICATIONS_SCHEDULER_ENABLED` removida (o envio volta a ser imediato, sem horário silencioso).
 - **Dados:** aditivos. A versão antiga ignora campos e coleções novos; índices e TTL podem ficar. Nenhum dado é apagado pela volta.
@@ -109,6 +109,25 @@ Marque cada item você mesmo. Eu não leio valores, só peço o "sim/não".
 ## Autorizações necessárias
 
 1. Publicar índices e TTL em produção. 2. Escrever variáveis na Vercel de produção. 3. Merge na `main` e deploy (API e web). 4. Criar o job do Cloud Scheduler e ligar o agendador. 5. Conceder o plano cortesia em produção. 6. Gerar e distribuir o AAB.
+
+## Passo 1 (preparação), registro de 2026-12-15
+
+Informado pelo responsável (não verificado nos painéis por mim):
+- Production Branch da Vercel: `main`. **O merge na `main` dispara deploy de produção**, dos dois projetos ao mesmo tempo. O passo 5 deixa de ser "API, smoke, web": API e web sobem juntas e o smoke vem depois das duas. Por isso variáveis, índices e TTL precisam estar prontos antes do merge.
+- Deploys de produção atuais (volta atrás): API `praise-14v72ojpb`, web `praise-app-m7tn-bgk8g3cgx`. Em produção a volta é pelo painel da Vercel (Deployments, "Promote to Production" no deploy anterior) ou `vercel rollback <deploy>`, não `vercel alias set`; o alias de domínio de produção é gerido pela Vercel.
+- Domínio da web de produção: `praise-app-m7tn.vercel.app`. Consequência verificada no código: o CORS da API só aceita a origem de `WEB_APP_URL` (`cors.config.ts`); em Production ela precisa ser exatamente `https://praise-app-m7tn.vercel.app` (sem barra no final), senão a web não fala com a API. Esse domínio entra também nos domínios autorizados do Firebase Authentication.
+- Ministério da igreja em produção: ainda não existe; será criado depois do deploy e receberá o plano cortesia (passo 8). O smoke de escala e estudo usa esse ministério ou uma conta de teste.
+- Faturamento do `praise-app-7a362`: Blaze (Cloud Scheduler liberado).
+- Android: Play Store, teste interno, conta paga. O AAB usa a versão e o código do `docs/mobile/release.md`; antes do upload conferir os `versionCode` já usados na Play Console.
+- Fotos: bucket e token do R2 ainda a criar pelo responsável (item F).
+- Demais itens de A a H: "não sei"; cada um é conferido com o responsável no passo em que for necessário (A e B no passo 4, C no passo 3, D e E nos passos 4 e 7, H no passo 9).
+
+Verificado por mim, sem rede de produção:
+- CI no commit `606fad5` (código): Backend CI, Web CI e Android, todos success. O HEAD atual (`09a1c0c`) só acrescenta os dois planos; CI desse commit: Unknown / Not yet verified.
+- Backend `tsc --noEmit`: exit 0.
+- O guard do build de produção da web exige a API `https://praise-app-gray.vercel.app/api/v1` e o Firebase `praise-app-7a362`; coerente com o domínio acima.
+
+Pendente do passo 1 (a executar com autorização, só leitura): conferir o `dist` de produção com `check:mp3-distribution` e rodar `git diff --check` no estado final do merge. Os passos 2 em diante só começam com o ok do responsável.
 
 ## Progress Notes
 
