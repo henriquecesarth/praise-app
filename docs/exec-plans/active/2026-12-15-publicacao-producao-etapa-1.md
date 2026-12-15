@@ -148,6 +148,25 @@ Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notificatio
 - **Ordem em produção:** (1) TTL "Ativo" em `user_notifications`; (2) dry-run e leitura do relatório pelo responsável; (3) `--apply` com autorização própria, **antes** de a Política de Privacidade ir ao ar; (4) conferir de novo com o dry-run (zero a gravar). Com o TTL ativo, os documentos com mais de 90 dias são apagados pelo Firestore logo depois do backfill: é o efeito desejado, por isso o número do passo 2 precisa de ok.
 - Testes antes do commit: unidade com o cálculo de data e os casos inválidos; emulador com documentos com e sem `expires_at`; trava de ambiente. Rodar primeiro em `louvaio-staging`.
 
+## Painéis informados pelo responsável, 2026-12-15 (não verificados por mim)
+
+- Firebase Authentication, produção: domínio `praise-app-m7tn.vercel.app` adicionado aos autorizados (item C).
+- R2 de fotos (item F): bucket `louvaio-profile-photos-production` e token próprio criados; as 4 variáveis `AVATAR_R2_*` estão na Vercel da API, **só em Production** (item A). Smoke de foto: só depois do deploy.
+- Continua aberto: faturamento do `praise-app-7a362` (ver "Passo 3"); `WEB_APP_URL`, `CRON_SECRET` e demais variáveis de A e B; VAPID e Cloud Messaging (D).
+
+## Passo 4 (variáveis), confirmação do responsável, 2026-12-15 (não verificada por mim)
+
+- Faturamento vinculado ao `praise-app-7a362`. `WEB_APP_URL` exatamente `https://praise-app-m7tn.vercel.app`; `CRON_SECRET` novo criado; variáveis obrigatórias da API e da web presentes; nenhuma variável proibida (`PREVIEW_*`, `EMULATOR`, `ASAAS_ENVIRONMENT=production`) nem experimental de áudio em Production; `NOTIFICATIONS_SCHEDULER_ENABLED` ainda não criada (passo 7).
+- Web Push: `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` e `VITE_FIREBASE_VAPID_KEY` de produção criadas; Cloud Messaging API habilitada; app Android `com.louvaio.app` cadastrado.
+
+## Passo 2 (conferência local), 2026-12-15
+
+- `vite build` da web em modo de produção (`VERCEL_ENV=production`, API `praise-app-gray.vercel.app/api/v1`, projeto `praise-app-7a362`, chaves públicas de mentira só para passar no guard), em pasta do scratchpad: **PASS** em 44 s; o `publish-guard` aceitou o destino de produção.
+- `check:mp3-distribution --expect-absent` sobre esse build: **PASS** (nenhum codificador, `.wasm` do LAME ou cópia embutida). O único `.wasm` do pacote é o `ort-wasm-simd-threaded.jsep` (onnxruntime-web, inferência; não é codificador).
+- O pacote contém o host da API de produção e nenhum `louvaio-staging` nem host de Sandbox do Asaas.
+- Build temporário apagado (32,6 MB). `git diff --check` do plano: limpo.
+- Não verificado: o build com as variáveis reais da Vercel; os arquivos de teste do CI deste commit (o CI verde é de `606fad5`).
+
 ## Progress Notes
 
 - 2026-12-15: plano criado e aprovado pelo responsável. Próximo: o responsável confere a checklist de painéis (A a H); nenhuma ação externa feita.
