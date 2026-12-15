@@ -143,6 +143,16 @@ Pendente do passo 1 (a executar com autorização, só leitura): conferir o `dis
 - Leitura posterior pela API do Firestore com o login do próprio CLI (somente leitura): os 26 índices do projeto estão `READY`, inclusive `audio_recordings`, `devotionals` e `notification_jobs`.
 - As 3 políticas de TTL (`user_notifications`, `notification_jobs`, `notification_planner`, campo `expires_at`) existem, mas estavam em **`CREATING`** na leitura logo após o deploy e ainda em `CREATING` ~4 minutos depois. **Ainda não "Ativo".** O passo 3 só fecha com as 3 em "Ativo"; nova conferência (console, ou a mesma leitura) antes do merge e antes do backfill.
 
+## Passo 5 (merge e deploy), execução de 2026-12-15
+
+- CI: sem execução para os commits só de documentação; aceito pelo responsável o CI verde de `606fad5` (delta só em `docs/`).
+- Push fast-forward `5947309..f46543e` na `main`, sem force.
+- A Vercel criou os deploys de produção `praise-qtsksb7kj` (API, projeto `praise-app`), `praise-app-m7tn-ovtvgrolm` (web) e `backend-9cv9cigil` (projeto `backend`, finalidade Unknown; ficou Ready). Eles **não assumiram os domínios sozinhos**: `praise-app-gray.vercel.app` e `praise-app-m7tn.vercel.app` continuaram nos deploys antigos até a promoção manual (a atribuição automática de domínios de produção parece desligada nos dois projetos; Unknown / Not yet verified).
+- Promoção autorizada e feita com `vercel promote`: API `praise-qtsksb7kj` (`dpl_HSifRD2SXYwVUBxZSokb75WKiAcB`) e web `praise-app-m7tn-ovtvgrolm` (`dpl_UYTLCXAXK35Gm6LNVezHQp7a4LKd`). Os dois domínios passaram a apontar para elas (conferido com `vercel inspect`).
+- Smoke sem sessão, PASS: health 200 e diag sem dados internos; `/auth/me` 401; tick sem segredo 401 e com segredo errado 401; rota interna do WhatsApp 401; `/liturgies` 401 e `/audio-library` 401 (sem sessão; a rota de áudio não existe em produção); preflight com a origem `https://praise-app-m7tn.vercel.app` 204 e `Allow-Origin` igual a ela; as origens de staging e `evil.example.com` não recebem `Allow-Origin`; web `/`, `/escalas`, `/sw.js` e `/push-sw.js` 200; o pacote (index + 7 scripts do precache) tem a API de produção e não tem `louvaio-staging`, `sandbox.asaas` nem LAME.
+- Não feito: login real e demais itens do smoke com sessão; logs da Vercel; o 410 de `/liturgies` e o 403 de comentários (exigem sessão).
+- Volta atrás, se preciso: `vercel promote` de `praise-14v72ojpb` (API) e `praise-app-m7tn-bgk8g3cgx` (web).
+
 ## Backfill de `expires_at` dos `user_notifications` antigos
 
 Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notifications` criados pela versão antiga em produção não o têm e nunca expirariam, contra o que a Política de Privacidade promete (90 dias).
