@@ -41,7 +41,7 @@ Marque cada item você mesmo. Eu não leio valores, só peço o "sim/não".
 
 **C. Firebase / Firestore (projeto `praise-app-7a362`)**
 - [ ] Índices: os 3 novos aparecem como "Enabled" (ou 25 no arquivo = 25 no console).
-- [ ] TTL ativo em `expires_at` nas 3 coleções (estado "Ativo").
+- [ ] TTL em `expires_at` nas 3 coleções: publicado pelo deploy dos índices; conferir no console que o estado chegou a "Ativo" (começa em "Criando").
 - [ ] Autenticação: o provedor e-mail/senha está ligado e o domínio da web de produção está nos domínios autorizados.
 
 **D. FCM e VAPID**
@@ -69,7 +69,7 @@ Marque cada item você mesmo. Eu não leio valores, só peço o "sim/não".
 
 1. **Preparação, sem efeito no usuário.** Anotar os ids dos deploys atuais de produção (API e web) para a volta atrás; conferir os itens A a H; confirmar se o merge dispara deploy.
 2. **Conferência local, sem rede de produção.** CI da branch verde (Backend, Web, Android); `git diff --check`; build da web com as variáveis de produção em modo de verificação do `publish-guard`; rodar `npm run check:mp3-distribution` (hoje não está em nenhum workflow) sobre o `dist` de produção.
-3. **Dados (autorização 1).** Publicar os 3 índices com `firebase deploy --only firestore:indexes --project praise-app-7a362`; esperar "Enabled". Ligar o TTL das 3 coleções.
+3. **Dados (autorização 1).** Publicar os 3 índices com `firebase deploy --only firestore:indexes --project praise-app-7a362`; esperar "Enabled". O mesmo deploy publica as 3 políticas de TTL (`fieldOverrides` com `ttl: true`); não há passo separado no console, só a conferência de que ficaram "Ativo". Comparação feita em 2026-12-15 (leitura): produção tem 23 índices, todos presentes no arquivo; a criar: `audio_recordings`, `devotionals` e `notification_jobs`; nenhum só em produção; nenhum TTL em produção.
 4. **Configuração (autorização 2).** Cadastrar em Production as variáveis novas (item A e B). `NOTIFICATIONS_SCHEDULER_ENABLED` fica de fora.
 5. **Merge e deploy (autorização 3).** Fast-forward da branch na `main`, sem force. A Vercel faz o deploy da API e da web juntas; esperar os dois ficarem "Ready" e só então rodar o smoke. A autorização do merge cobre esse deploy.
 6. **Smoke pós-deploy** (abaixo).
@@ -128,6 +128,25 @@ Verificado por mim, sem rede de produção:
 - O guard do build de produção da web exige a API `https://praise-app-gray.vercel.app/api/v1` e o Firebase `praise-app-7a362`; coerente com o domínio acima.
 
 Pendente do passo 1 (a executar com autorização, só leitura): conferir o `dist` de produção com `check:mp3-distribution` e rodar `git diff --check` no estado final do merge. Os passos 2 em diante só começam com o ok do responsável.
+
+## Passo 3 (índices e TTL), execução de 2026-12-15
+
+- `firebase deploy --only firestore:indexes --project praise-app-7a362 --non-interactive`, sem `--force`: **falhou no TTL**. Os 3 índices foram criados (leitura posterior: 26 no projeto, 26 no arquivo, nenhum a criar, nenhum só em produção, nada apagado). A primeira política de TTL (`notification_jobs.expires_at`) recebeu **HTTP 403: "Project praise-app-7a362 has billing disabled"**. Nenhuma política de TTL existe em produção (`fieldOverrides` vazio na leitura posterior).
+- Isso contradiz a informação de que o projeto está no Blaze. Possíveis causas: o projeto não está vinculado a uma conta de faturamento ativa; ou o Blaze está em outro projeto. Unknown até o responsável conferir em Console do Firebase, Uso e faturamento do `praise-app-7a362`.
+- O estado "Enabled" dos 3 índices novos não pôde ser lido pelo CLI (`firestore:indexes` não informa estado) nem por `gcloud` (ausente nesta máquina). Conferir no console, aba Índices.
+- Enquanto o faturamento estiver desativado: o Cloud Scheduler (passo 7) também fica bloqueado, e o TTL não pode ser publicado. **Bloqueia o passo 4 em diante** para notificações, e a Política de Privacidade (retenção de 90 dias) não pode ir ao ar sem o TTL.
+- Depois de resolvido o faturamento, repetir o mesmo comando (idempotente: índices existentes são ignorados, só as 3 políticas de TTL são aplicadas) e conferir no console que as 3 chegaram a "Ativo".
+
+## Backfill de `expires_at` dos `user_notifications` antigos
+
+Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notifications` criados pela versão antiga em produção não o têm e nunca expirariam, contra o que a Política de Privacidade promete (90 dias).
+
+- Script `backend/scripts/backfill-notification-expires-at.ts` (lógica em `backend/src/scripts/`, com teste), no padrão do `grant-audio-library.ts`: carrega o `.env`, usa a mesma trava de ambiente (`resolveGrantTarget`): só `louvaio-staging`, a menos que `--allow-production`; aborta com emulador ativo.
+- **Dry-run por padrão:** só grava com `--apply`. O dry-run imprime, sem escrever, quantos documentos foram lidos, quantos já têm `expires_at`, quantos receberiam, quantos têm `created_at` ausente ou inválido (somente ids, sem conteúdo) e **quantos expirariam logo que o TTL estiver ativo** (`created_at` com mais de 90 dias).
+- Regra: para cada documento de `user_notifications` sem `expires_at`, gravar `expires_at` = `created_at` (texto ISO) + 90 dias, como `Timestamp` do Firestore, o mesmo tipo e prazo de `NotificationRepository` (`RETENTION_MS`). Nunca sobrescreve um `expires_at` existente; documento com `created_at` inválido é pulado e listado, não corrigido.
+- Execução por páginas ordenadas pelo id do documento, em lotes de até 400 escritas (`BulkWriter`/batch), idempotente (reexecutar não altera nada), com contagem final e código de saída diferente de zero em erro.
+- **Ordem em produção:** (1) TTL "Ativo" em `user_notifications`; (2) dry-run e leitura do relatório pelo responsável; (3) `--apply` com autorização própria, **antes** de a Política de Privacidade ir ao ar; (4) conferir de novo com o dry-run (zero a gravar). Com o TTL ativo, os documentos com mais de 90 dias são apagados pelo Firestore logo depois do backfill: é o efeito desejado, por isso o número do passo 2 precisa de ok.
+- Testes antes do commit: unidade com o cálculo de data e os casos inválidos; emulador com documentos com e sem `expires_at`; trava de ambiente. Rodar primeiro em `louvaio-staging`.
 
 ## Progress Notes
 
