@@ -22,6 +22,7 @@ import {
 import { AppError } from '../../../../middleware/error-handler';
 import { getCurrentBillingDate } from '../../../../utils/billing-date';
 import { providerBrlDecimalToCents, centsToProviderBrlDecimal } from '../../billing-money.utils';
+import { isAsaasApiUrlAllowed } from './asaas-url-guard';
 
 export const HTTP_CREATE_CHECKOUT_TIMEOUT_MS = 25_000;
 export const HTTP_DEFAULT_TIMEOUT_MS = 25_000;
@@ -130,11 +131,40 @@ export class AsaasBillingProvider implements BillingProvider {
   private readonly apiUrl: string;
   private readonly apiKey?: string;
   private readonly webhookToken?: string;
+  private readonly urlRefused: boolean;
 
   constructor(options?: { apiUrl?: string; apiKey?: string; webhookToken?: string }) {
     this.apiUrl = (options && 'apiUrl' in options ? (options.apiUrl || '') : config.asaas.apiUrl).replace(/\/+$/, '');
-    this.apiKey = options && 'apiKey' in options ? options.apiKey : config.asaas.apiKey;
+    const apiKey = options && 'apiKey' in options ? options.apiKey : config.asaas.apiKey;
+    // Without the key every provider call stops before the network; incoming webhooks keep working.
+    const blocked = Boolean(this.apiUrl) && !isAsaasApiUrlAllowed(this.apiUrl, process.env.VERCEL_ENV);
+    this.urlRefused = blocked;
+    if (blocked && apiKey) {
+      console.error('ASAAS_API_URL recusada: fora da produção só o Sandbox do Asaas ou um endereço local são aceitos.');
+    }
+    this.apiKey = blocked ? undefined : apiKey;
     this.webhookToken = options && 'webhookToken' in options ? options.webhookToken : config.asaas.webhookToken;
+  }
+
+  /** A refused address is our own decision, made before any request: nothing reached Asaas. */
+  private notConfigured(): AppError {
+    return new AppError(
+      500,
+      'Gateway Asaas não configurado.',
+      this.urlRefused ? { code: 'ASAAS_URL_REFUSED' } : undefined
+    );
+  }
+
+  /**
+   * For the strict reads and writes. A refused address is something to try again after the
+   * configuration is fixed, not a rejected credential that needs someone to look at the account.
+   */
+  private notConfiguredResult() {
+    return {
+      outcome: this.urlRefused ? ('TRANSIENT_ERROR' as const) : ('AUTH_ERROR' as const),
+      httpStatus: 500,
+      errorMessage: 'Gateway Asaas não configurado.',
+    };
   }
 
   /**
@@ -147,6 +177,10 @@ export class AsaasBillingProvider implements BillingProvider {
     }
 
     if (error instanceof AppError) {
+      if ((error.details as { code?: string } | undefined)?.code === 'ASAAS_URL_REFUSED') {
+        return 'DEFINITE_NO_RESOURCE_CREATED';
+      }
+
       // Whitelist estrita e contratual oficial do endpoint POST /v3/checkouts do Asaas:
       // Apenas 400 (Bad Request - validação de payload/parâmetros) e 401 (Unauthorized - falha de autenticação/API Key)
       // possuem comprovação contratual de rejeição prévia à criação de recurso.
@@ -197,7 +231,7 @@ export class AsaasBillingProvider implements BillingProvider {
     phone?: string;
   }): Promise<{ providerCustomerId: string }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -244,7 +278,7 @@ export class AsaasBillingProvider implements BillingProvider {
     params: { name?: string; email?: string; phone?: string; taxId?: string }
   ): Promise<void> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
     try {
       await withTimedFetch(
@@ -283,7 +317,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async findCustomerByExternalReference(externalReference: string): Promise<{ providerCustomerId: string } | null> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -334,7 +368,7 @@ export class AsaasBillingProvider implements BillingProvider {
     nextDueDate?: string;
   } | null> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -387,7 +421,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async listPaymentsByCheckoutSession(checkoutSessionId: string): Promise<Array<ProviderPaymentRecord>> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     const limit = 50;
@@ -498,7 +532,7 @@ export class AsaasBillingProvider implements BillingProvider {
     const externalReference = params.checkoutIntentId || `intent_${params.ministryId}_${Date.now()}`;
 
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     if (!params.successUrl || params.successUrl.includes('localhost') || params.successUrl.includes('127.0.0.1')) {
@@ -587,7 +621,7 @@ export class AsaasBillingProvider implements BillingProvider {
     const externalReference = params.checkoutIntentId;
 
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     if (typeof params.minutesToExpire !== 'number' || params.minutesToExpire < 10 || params.minutesToExpire > 1440) {
@@ -700,7 +734,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async cancelCheckout(checkoutId: string): Promise<{ success: boolean; status?: string }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     const cleanId = (checkoutId || '').trim();
@@ -753,7 +787,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async inactivateSubscription(providerSubscriptionId: string): Promise<{ success: boolean }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -792,11 +826,7 @@ export class AsaasBillingProvider implements BillingProvider {
     providerSubscriptionId: string
   ): Promise<ProviderSubscriptionInactivateResult> {
     if (!this.apiKey) {
-      return {
-        outcome: 'AUTH_ERROR',
-        httpStatus: 500,
-        errorMessage: 'Gateway Asaas não configurado.',
-      };
+      return this.notConfiguredResult();
     }
 
     try {
@@ -867,7 +897,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async removeSubscription(providerSubscriptionId: string): Promise<{ success: boolean }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -913,7 +943,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async reactivateSubscription(providerSubscriptionId: string, nextDueDate?: string): Promise<{ success: boolean }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -959,11 +989,7 @@ export class AsaasBillingProvider implements BillingProvider {
     nextDueDate?: string
   ): Promise<ProviderSubscriptionReactivateResult> {
     if (!this.apiKey) {
-      return {
-        outcome: 'AUTH_ERROR',
-        httpStatus: 500,
-        errorMessage: 'Gateway Asaas não configurado.',
-      };
+      return this.notConfiguredResult();
     }
 
     try {
@@ -1051,7 +1077,7 @@ export class AsaasBillingProvider implements BillingProvider {
     options?: { status?: string }
   ): Promise<Array<ProviderPaymentRecord>> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     const statusFilter = options?.status !== undefined ? options.status : 'ALL';
@@ -1140,11 +1166,7 @@ export class AsaasBillingProvider implements BillingProvider {
     providerSubscriptionId: string
   ): Promise<ProviderPaymentListResult> {
     if (!this.apiKey) {
-      return {
-        outcome: 'AUTH_ERROR',
-        httpStatus: 500,
-        errorMessage: 'Gateway Asaas não configurado.',
-      };
+      return this.notConfiguredResult();
     }
 
     const limit = 50;
@@ -1320,7 +1342,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async removePayment(providerPaymentId: string): Promise<{ success: boolean }> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -1353,7 +1375,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async getPayment(providerPaymentId: string): Promise<ProviderPaymentRecord | null> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -1405,7 +1427,7 @@ export class AsaasBillingProvider implements BillingProvider {
     nextDueDate?: string;
   } | null> {
     if (!this.apiKey) {
-      throw new AppError(500, 'Gateway Asaas não configurado.');
+      throw this.notConfigured();
     }
 
     try {
@@ -1444,11 +1466,7 @@ export class AsaasBillingProvider implements BillingProvider {
    */
   async getSubscriptionState(providerSubscriptionId: string): Promise<ProviderSubscriptionState> {
     if (!this.apiKey) {
-      return {
-        outcome: 'AUTH_ERROR',
-        httpStatus: 500,
-        errorMessage: 'Gateway Asaas não configurado.',
-      };
+      return this.notConfiguredResult();
     }
 
     try {

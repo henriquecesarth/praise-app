@@ -10,6 +10,7 @@ describe('AsaasBillingProvider — Webhook Authentication & Parser Validation', 
   afterEach(() => {
     process.env.NODE_ENV = originalNodeEnv;
     global.fetch = originalFetch;
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -1721,6 +1722,8 @@ describe('AsaasBillingProvider — Webhook Authentication & Parser Validation', 
     });
 
     it('11. Produção: shape mínimo { id } gera builder oficial de produção (https://asaas.com/checkoutSession/show?id=...) ', async () => {
+      // Only the published production environment may use the production address (GAP-013).
+      vi.stubEnv('VERCEL_ENV', 'production');
       const provider = new AsaasBillingProvider({
         apiKey: 'test_prod_key',
         apiUrl: 'https://api.asaas.com/api/v3',

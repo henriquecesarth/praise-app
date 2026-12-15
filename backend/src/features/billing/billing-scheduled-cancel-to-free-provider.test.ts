@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BillingService } from './billing.service';
+import { AsaasBillingProvider } from './providers/asaas/asaas.provider';
 import { BillingReconcilerWorker } from './billing-reconciler.worker';
 import { BillingController } from './billing.controller';
 import {
@@ -273,6 +274,37 @@ describe('Phase 3D.2 — Provider Do-Not-Renew & Payment Safety Orchestration (S
     expect(activeRecord.transition_status).toBe('scheduled');
     expect(activeRecord.source_inactivation_attempted_at).toBeTruthy();
     expect(activeRecord.source_inactivation_confirmed_at).toBeTruthy();
+  });
+
+  // GAP-013: a refused ASAAS_API_URL is a configuration to fix, not an answer from Asaas.
+  it('a refused Asaas address leaves the transition waiting, without asking for attention', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn() as any;
+    try {
+      const service = new BillingService(
+        mockBillingRepo,
+        mockSubscriptionService,
+        mockSubscriptionRepo,
+        mockMinistryRepo,
+        new AsaasBillingProvider({ apiKey: 'fake_key', apiUrl: 'https://api.asaas.com/v3' }),
+        mockUserRepo
+      );
+
+      const res = await service.reconcileScheduledCancelToFreeDoNotRenew(activeRecord.id);
+
+      expect(res.success).toBe(false);
+      expect(activeRecord.transition_status).toBe('awaiting_old_inactivation');
+      expect(activeRecord.financial_safety_status).toBe('live');
+      expect(activeRecord.financial_attention_required).toBe(false);
+      expect(mockBillingRepo.releasePlanChangeLock).toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = originalFetch;
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    }
   });
 
   // 3. repeat PUT idempotent
