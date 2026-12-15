@@ -4,6 +4,7 @@ import { AppError } from '../../middleware/error-handler';
 import { verifyBearerSecret } from '../whatsapp/internal-whatsapp.controller';
 import { NotificationDelivery } from './notification-delivery.service';
 import { planStudyReminders, sweepStaleDevices } from './notification-planner';
+import { retryPhotoCleanups } from '../account_deletion/photo-cleanup';
 
 const router = Router();
 
@@ -20,7 +21,12 @@ router.get('/notifications/tick', async (req: Request, res: Response, next: Next
     for (const result of planned) {
       if (result.status === 'rejected') console.warn('Falha no planejamento de notificações:', result.reason);
     }
-    res.json({ ok: true, ...(await delivery.runDue()) });
+    // Alongside the delivery, so a slow storage takes no time from the tick's limit.
+    const [delivered] = await Promise.all([
+      delivery.runDue(),
+      retryPhotoCleanups().catch((err) => console.warn('Falha ao repetir a remoção de fotos:', err)),
+    ]);
+    res.json({ ok: true, ...delivered });
   } catch (err) {
     next(err);
   }

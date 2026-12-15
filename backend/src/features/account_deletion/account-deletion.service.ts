@@ -14,17 +14,21 @@ export class AccountDeletionService {
     private readonly avatars: () => AvatarStorage | undefined = getAvatarStorage
   ) {}
 
-  // Before the profile document goes: it is the only record that a photo exists.
+  // Before the profile document goes: it is the only record that a photo exists. A storage that is
+  // down does not hold the deletion back: the removal is queued first and retried by the scheduler.
   private async deleteProfilePhoto(userId: string): Promise<void> {
     // Accounts that never stored a photo do not depend on the photo storage being up.
     if (!(await this.repository.hasProfilePhoto(userId))) return;
-    const storage = this.avatars();
-    if (!storage) {
-      throw new AppError(503, 'Não foi possível apagar a foto de perfil. Tente novamente mais tarde.', {
-        code: 'AVATAR_STORAGE_UNAVAILABLE',
-      });
+    try {
+      const storage = this.avatars();
+      if (storage) {
+        await storage.delete(userId);
+        return;
+      }
+    } catch (error) {
+      console.warn('Foto de perfil não removida na exclusão de conta:', (error as Error).message);
     }
-    await storage.delete(userId);
+    await this.repository.queuePhotoCleanup(userId);
   }
 
   async evaluatePreflight(userId: string): Promise<AccountDeletionPreflightResponse> {

@@ -141,6 +141,7 @@ export async function updateQueryDocsChunked(
 
 export class AccountDeletionRepository {
   private readonly jobsCol = db.collection('account_deletion_jobs');
+  private readonly photoCleanupsCol = db.collection('account_photo_cleanups');
   private readonly usersCol = db.collection('users');
   private readonly smartChordsCol = db.collection('smart_chords');
   private readonly smartChordLinksCol = db.collection('smart_chord_song_links');
@@ -384,6 +385,24 @@ export class AccountDeletionRepository {
   async hasProfilePhoto(userId: string): Promise<boolean> {
     const data = (await this.usersCol.doc(userId).get()).data();
     return Boolean(data?.avatar_stored || data?.avatar_version);
+  }
+
+  // Photos of deleted accounts that the storage did not remove yet: the id is all that is kept.
+  async queuePhotoCleanup(userId: string, now: Date = new Date()): Promise<void> {
+    await this.photoCleanupsCol.doc(userId).set({ attempts: 0, next_attempt_at: now.toISOString(), created_at: now.toISOString() });
+  }
+
+  async findDuePhotoCleanups(now: Date, limit: number): Promise<Array<{ userId: string; attempts: number }>> {
+    const snap = await this.photoCleanupsCol.where('next_attempt_at', '<=', now.toISOString()).limit(limit).get();
+    return snap.docs.map((doc) => ({ userId: doc.id, attempts: Number(doc.data()?.attempts) || 0 }));
+  }
+
+  async postponePhotoCleanup(userId: string, attempts: number, nextAttemptAt: Date): Promise<void> {
+    await this.photoCleanupsCol.doc(userId).set({ attempts, next_attempt_at: nextAttemptAt.toISOString() }, { merge: true });
+  }
+
+  async finishPhotoCleanup(userId: string): Promise<void> {
+    await this.photoCleanupsCol.doc(userId).delete();
   }
 
   async deletePersonalData(userId: string): Promise<void> {

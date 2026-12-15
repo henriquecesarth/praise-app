@@ -347,6 +347,7 @@ describe('account deletion', () => {
       saveJob: async () => {},
       hasProfilePhoto: async () => hasPhoto,
       deletePersonalData: async () => { steps.push('profile'); },
+      queuePhotoCleanup: async () => { steps.push('queued'); },
       detachMemberships: async () => {},
       cleanFutureSchedulesAndAnonymizeHistorical: async () => {},
       anonymizeHistoricalSharedContent: async () => {},
@@ -377,10 +378,12 @@ describe('account deletion', () => {
       remove.mockRejectedValue(new Error('R2 down'));
       return storage;
     }],
-  ])('keeps the profile when a photo exists and storage is %s', async (_label, storage) => {
+    ['misconfigured', () => { throw new Error('AVATAR_R2_* incomplete'); }],
+  ])('deletes the account and queues the photo when storage is %s', async (_label, storage) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { steps, done } = run(storage, true);
-    await expect(done).rejects.toThrow();
-    expect(steps).toEqual([]);
+    await done;
+    expect(steps).toEqual(['queued', 'profile']);
   });
 
   it('does not touch the storage for an account that never had a photo', async () => {
