@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { KeyRound, CheckCircle2, AlertCircle, ChevronLeft, X, Check } from 'lucide-react';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { Ministry } from '../types';
 import { FloatingInput } from './ui/FloatingInput';
 import { useRepertoireDialog } from './useRepertoireDialog';
@@ -40,7 +40,10 @@ export const JoinMinistryModal: React.FC<JoinMinistryModalProps> = ({ isOpen, on
         onClose();
       }, 1200);
     } catch (err: any) {
-      setError(err.message || 'Falha ao validar código de convite.');
+      // The server's text says the plan is full; the person joining needs to know whom to talk to.
+      setError(err instanceof ApiError && err.code === 'PLAN_MEMBER_QUOTA_REACHED'
+        ? 'O ministério atingiu o limite de integrantes do plano atual. Entre em contato com o líder.'
+        : err.message || 'Falha ao validar código de convite.');
     } finally {
       setLoading(false);
     }
