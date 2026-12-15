@@ -197,6 +197,17 @@ Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notificatio
 - Build temporário apagado (32,6 MB). `git diff --check` do plano: limpo.
 - Não verificado: o build com as variáveis reais da Vercel; os arquivos de teste do CI deste commit (o CI verde é de `606fad5`).
 
+## Passo 8 (plano cortesia) e verificação, 2026-12-15
+
+- Backfill em produção (executado pelo responsável com a conta de serviço, na máquina dele): dry-run e `--apply`; a única notificação existente recebeu `expires_at` (criação 2026-10-24 + 90 dias = 2027-01-22, tipo Timestamp). Novo dry-run, lido por mim: 0 a gravar, 0 vencidos. Com o TTL já ACTIVE, a condição para publicar a Política de Privacidade (retenção de 90 dias) está atendida.
+- Plano cortesia: o responsável criou o ministério da igreja (**Louvor IBBP**, `9lxhjzz3OV1JrqTV6B3q`) e concedeu o plano `premium` por 365 dias com `grant-complimentary --allow-production`. Verificado por mim (leitura pela sessão do `firebase` CLI, só leitura): é a única assinatura cortesia do projeto; ministério existe; `plan_id: premium`, `subscription_mode: complimentary`, `billing_status: active`, `granted_at` 2026-12-15T20:24Z, `expires_at` 2027-12-15, sem carência, 0 blocos extras; `granted_by` preenchido (valor não exibido). Sem chamada ao Asaas.
+- Scheduler de produção: execuções automáticas com sucesso e foto de perfil funcionando em produção (informado pelo responsável).
+- Ainda sem verificação com sessão (login real): `/liturgies` 410, comentários 403 para quem não está escalado, telas principais.
+
+## Passo 9 (Android), em andamento
+
+- Distribuição: Play Store, teste interno (conta já paga). Build local do AAB de produção autorizado pelo responsável; arquivos grandes apagados ao final. `versionCode` e rascunho do formulário "Segurança dos dados": ver a seção seguinte quando preenchida.
+
 ## Progress Notes
 
 - 2026-12-15: plano criado e aprovado pelo responsável. Próximo: o responsável confere a checklist de painéis (A a H); nenhuma ação externa feita.
