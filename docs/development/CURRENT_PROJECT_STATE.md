@@ -2,6 +2,11 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Ajustes pequenos do backlog, 2026-12-14
+
+- Itens 2 a 11 da lista do responsável implementados (GAP-013, 015, 018, 021, 022 e 023 corrigidos em `docs/system-status.md`); o limite no "Esqueci a senha" ficou como GAP-026, para antes do lançamento público. Sem push e sem deploy.
+- Ao publicar: conferir o `ASAAS_API_URL` do staging antes do deploy da API; o APK precisa ser gerado de novo para o aviso de escala privada e o período dos relatórios.
+
 ## Google Agenda, 2026-12-14: pausada
 
 - Só levantamento e plano (`docs/exec-plans/active/2026-12-14-google-agenda.md`); nada implementado nem configurado. Frente pausada pelo responsável; retomar exige ok ao plano e as decisões em aberto.

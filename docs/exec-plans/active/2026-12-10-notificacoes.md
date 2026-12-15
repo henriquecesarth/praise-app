@@ -152,6 +152,7 @@ Estado: correções no commit `51141dc` (+ `13321cc`, só um import de teste); �
 - [x] Correção: a saída forçada no Android (erro de autenticação em `auth_controller.dart`) também deve cancelar o token no servidor e localmente.
 - [ ] TTL de 90 dias da lista (`user_notifications.expires_at`) ativo no Firestore **antes de publicar a política**. Política publicada em `louvaio-staging` (2026-12-11); falta confirmar o estado "Ativo" no Console.
 - [x] Horário silencioso (21h às 8h) só existe com `NOTIFICATIONS_SCHEDULER_ENABLED=true`: ligar no ambiente junto com o agendador, pois a política o promete. Staging (informado pelo responsável em 2026-12-14, não verificado aqui): o job do Cloud Scheduler de `louvaio-staging` existe desde 2026-12-11, chama o tick a cada 10 min e executa com sucesso; agrupamento, horário silencioso e lembretes estão ativos. Produção: pendente.
+- [ ] Produção: o job do Cloud Scheduler também repete a remoção de fotos de contas excluídas (`account_photo_cleanups`, GAP-022). Sem ele, uma foto que o armazenamento não apagou na hora fica lá.
 - [ ] Rodar a suíte completa do backend **antes do deploy**.
 - [ ] Conferir faturamento ativo no projeto Google (Cloud Scheduler).
 - [x] Definir as variáveis `VITE_FIREBASE_*` da sessão 5 por ambiente.
