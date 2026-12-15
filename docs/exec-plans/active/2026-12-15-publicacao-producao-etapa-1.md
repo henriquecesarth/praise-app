@@ -153,6 +153,14 @@ Pendente do passo 1 (a executar com autorização, só leitura): conferir o `dis
 - Não feito: login real e demais itens do smoke com sessão; logs da Vercel; o 410 de `/liturgies` e o 403 de comentários (exigem sessão).
 - Volta atrás, se preciso: `vercel promote` de `praise-14v72ojpb` (API) e `praise-app-m7tn-bgk8g3cgx` (web).
 
+## Foto de perfil e agendador, 2026-12-15 (após o passo 5)
+
+- Foto: o primeiro envio em produção deu `AccessDenied` do R2 (log de runtime: `PUT /api/v1/auth/me/avatar`, 15:00 de Brasília; as variáveis `AVATAR_R2_*` estavam presentes e o nome do bucket passou na validação). O responsável recriou o token do R2 (Object Read & Write, só `louvaio-profile-photos-production`) e atualizou `AVATAR_R2_ACCESS_KEY_ID` e `AVATAR_R2_SECRET_ACCESS_KEY` em Production. Redeploy `praise-hopijr41v` (`dpl_5qdarRgQfZqJxcddZvDdcE1H6Jhw`) e promoção; domínio conferido. Resultado do teste da foto: Unknown / Not yet verified (a confirmar pelo responsável).
+- Agendador (passo 7): job do Cloud Scheduler de produção criado pausado pelo responsável; `NOTIFICATIONS_SCHEDULER_ENABLED=true` em Production; redeploy `praise-pfox20rdy` (`dpl_5SS1w5UnhpiseurfsZvD4evx71YZ`) promovido e conferido (health 200, `/auth/me` 401, tick sem segredo 401). Execução forçada do job com sucesso e job retomado (informado pelo responsável; não verificado por mim). Isso também liga a repetição da remoção de fotos de contas excluídas (GAP-022).
+- Deploy de produção vigente da API: `praise-pfox20rdy`; anteriores para volta atrás: `praise-hopijr41v`, `praise-qtsksb7kj`, `praise-14v72ojpb`. Web: `praise-app-m7tn-ovtvgrolm`; anterior `praise-app-m7tn-bgk8g3cgx`.
+- TTL: lido uma vez em 2026-12-15, depois do deploy: as 3 políticas (`user_notifications`, `notification_jobs`, `notification_planner`, campo `expires_at`) em **ACTIVE**. Passo 3 fechado.
+- Pendência observada: erros `UNAUTHORIZED` nas rotas internas do WhatsApp nos logs (cron externo com o `CRON_SECRET` antigo, se existir).
+
 ## Backfill de `expires_at` dos `user_notifications` antigos
 
 Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notifications` criados pela versão antiga em produção não o têm e nunca expirariam, contra o que a Política de Privacidade promete (90 dias).
@@ -163,6 +171,12 @@ Motivo: o TTL só apaga documentos que tenham `expires_at`; os `user_notificatio
 - Execução por páginas ordenadas pelo id do documento, em lotes de até 400 escritas (`BulkWriter`/batch), idempotente (reexecutar não altera nada), com contagem final e código de saída diferente de zero em erro.
 - **Ordem em produção:** (1) TTL "Ativo" em `user_notifications`; (2) dry-run e leitura do relatório pelo responsável; (3) `--apply` com autorização própria, **antes** de a Política de Privacidade ir ao ar; (4) conferir de novo com o dry-run (zero a gravar). Com o TTL ativo, os documentos com mais de 90 dias são apagados pelo Firestore logo depois do backfill: é o efeito desejado, por isso o número do passo 2 precisa de ok.
 - Testes antes do commit: unidade com o cálculo de data e os casos inválidos; emulador com documentos com e sem `expires_at`; trava de ambiente. Rodar primeiro em `louvaio-staging`.
+
+### Implementado (2026-12-15)
+
+- `backend/src/scripts/backfill-notification-expires-at.core.ts` (lógica pura, com `BackfillStore` injetado), `…core.test.ts` (19 testes, PASS: classificação, prazo igual ao de `NotificationRepository`, dry-run sem escrita, idempotência, conflito entre leitura e escrita, paginação, argumentos e a trava de vencidos) e `backend/scripts/backfill-notification-expires-at.ts` (entrada: `npx tsx scripts/backfill-notification-expires-at.ts [--apply] [--allow-production]`). `tsc --noEmit` do `src` e da entrada: exit 0. Sem teste de emulador do Firestore (a escrita com `lastUpdateTime` não foi exercitada contra um banco): NOT_EXECUTED.
+- Revisão (`feature-reviewer`, somente leitura): PASS, sem bloqueio. Corrigido depois dela, com teste e sem nova revisão: (1) `--apply` recusa gravar, antes de escrever, se houver documentos já vencidos (o TTL os apagaria sem volta), a menos que `--max-expired=<n>` aceite o número; (3) o script aborta se o projeto Firebase realmente inicializado for diferente do projeto verificado pela trava; (5) `created_at` só vale com `Z` ou deslocamento, e dia inexistente (02-31) é inválido. Não tratado: contar à parte um `expires_at` de tipo errado (o repositório sempre grava Timestamp) e a escrita um documento por vez (lenta, mas segura e repetível). O adaptador do Firestore do script (ordem por id, `select`, `lastUpdateTime`, códigos 9 e 5) só é exercitado de verdade numa execução real: antes de produção, rodar em `louvaio-staging` em dry-run e depois com `--apply`.
+- **Dry-run em produção** (autorizado; leitura pela sessão do `firebase` CLI, só os campos `created_at` e `expires_at`, mesma lógica do script): 1 documento lido em 1 página; 0 já com `expires_at`; **1 receberia** `expires_at`; 0 vencidos agora; `created_at` 2026-10-24 (prazo 2027-01-22); 0 com `created_at` ausente ou inválido. O dry-run não gravou nada. Rodar de verdade (`--apply`) ainda **não foi autorizado**.
 
 ## Painéis informados pelo responsável, 2026-12-15 (não verificados por mim)
 
