@@ -17,7 +17,7 @@ const shifted = (days: number) => {
   return isoDate(date);
 };
 
-/** Every period runs to 30 days ahead, so the next schedules and their events are counted. */
+/** A period ends today; the next schedules and their events are counted only when asked for. */
 const AHEAD_DAYS = 30;
 /** The API accepts at most 366 days. */
 const MAX_SPAN_DAYS = 365;
@@ -28,10 +28,10 @@ export const PERIODS = [
   { id: '365', label: '12 meses', days: 365 },
 ] as const;
 
-export const periodRange = (days: number) => ({
-  from: shifted(Math.max(-days, AHEAD_DAYS - MAX_SPAN_DAYS)),
-  to: shifted(AHEAD_DAYS),
-});
+export const periodRange = (days: number, includeUpcoming = false) => {
+  const ahead = includeUpcoming ? AHEAD_DAYS : 0;
+  return { from: shifted(Math.max(-days, ahead - MAX_SPAN_DAYS)), to: shifted(ahead) };
+};
 
 /** The four headline numbers. People without an account never answer, so they stay out of the rates. */
 export function summarize(report: LeaderReport) {
@@ -60,15 +60,16 @@ interface ReportsViewProps {
 
 export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName, headerActions }) => {
   const [periodId, setPeriodId] = useState<(typeof PERIODS)[number]['id']>('90');
+  const [upcoming, setUpcoming] = useState(false);
   const [report, setReport] = useState<LeaderReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [person, setPerson] = useState<{ id: string; name: string } | null>(null);
   const request = useRef(0);
 
-  const load = useCallback(async (days: number) => {
+  const load = useCallback(async (days: number, includeUpcoming: boolean) => {
     const current = ++request.current;
-    const { from, to } = periodRange(days);
+    const { from, to } = periodRange(days, includeUpcoming);
     setLoading(true);
     setError(null);
     setReport(null);
@@ -83,9 +84,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
   }, [groupId]);
 
   useEffect(() => {
-    void load(PERIODS.find((p) => p.id === periodId)!.days);
+    void load(PERIODS.find((p) => p.id === periodId)!.days, upcoming);
     return () => { request.current += 1; };
-  }, [load, periodId]);
+  }, [load, periodId, upcoming]);
 
   const totals = report ? summarize(report) : null;
   const shown = (value: number | null) => (value === null ? '—' : `${value}%`);
@@ -129,6 +130,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
               </button>
             ))}
           </div>
+          <label className="lv-report__upcoming">
+            <input type="checkbox" checked={upcoming} onChange={(e) => setUpcoming(e.target.checked)} />
+            Incluir próximos {AHEAD_DAYS} dias
+          </label>
           <button type="button" className="lv-btn" disabled={!report} onClick={() => window.print()}>
             Exportar PDF
           </button>
@@ -138,7 +143,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
       {error && (
         <div className="lv-alert no-print" role="alert">
           {error}{' '}
-          <button type="button" className="lv-btn" onClick={() => void load(PERIODS.find((p) => p.id === periodId)!.days)}>
+          <button type="button" className="lv-btn" onClick={() => void load(PERIODS.find((p) => p.id === periodId)!.days, upcoming)}>
             Tentar novamente
           </button>
         </div>
@@ -148,7 +153,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ groupId, ministryName,
       {report && totals && (
         <>
           <p className="lv-prep__meta">
-            {brDate(report.from)} a {brDate(report.to)} · inclui as escalas dos próximos {AHEAD_DAYS} dias
+            {brDate(report.from)} a {brDate(report.to)} · {upcoming ? `inclui as escalas dos próximos ${AHEAD_DAYS} dias` : 'escalas até hoje'}
           </p>
           {report.truncated && (
             <div className="lv-alert" role="alert">

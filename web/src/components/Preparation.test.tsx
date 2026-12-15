@@ -294,22 +294,29 @@ describe('Preparação and reports', () => {
     vi.mocked(api.getReport).mockRejectedValueOnce(new Error('Falhou')).mockResolvedValue(emptyReport);
     render(<ReportsView groupId="min-1" ministryName="Louvor" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByText(/inclui as escalas/)).toBeTruthy();
+    expect(await screen.findByText(/escalas até hoje/)).toBeTruthy();
   });
 
-  it('asks for each period up to 30 days ahead and never beyond what the API accepts', async () => {
+  it('asks for each period up to today, or 30 days ahead on request, within what the API accepts', async () => {
     vi.mocked(api.getReport).mockResolvedValue(emptyReport);
     render(<ReportsView groupId="min-1" ministryName="Louvor" />);
-    await screen.findByText(/inclui as escalas/);
-    fireEvent.click(screen.getByRole('button', { name: '12 meses' }));
-    await waitFor(() => expect(api.getReport).toHaveBeenCalledTimes(2));
-    const [, from, to] = vi.mocked(api.getReport).mock.calls[1];
-    expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBeLessThanOrEqual(366);
+    await screen.findByText(/escalas até hoje/);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    expect(vi.mocked(api.getReport).mock.calls[0][2]).toBe(today);
+
+    fireEvent.click(screen.getByRole('button', { name: '12 meses' }));
+    await waitFor(() => expect(api.getReport).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('checkbox', { name: /incluir próximos 30 dias/i }));
+    await screen.findByText(/inclui as escalas/);
+
+    const [, from, to] = vi.mocked(api.getReport).mock.calls[2];
+    expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBeLessThanOrEqual(366);
     expect((Date.parse(to) - Date.parse(today)) / 86_400_000).toBe(30);
-    const short = periodRange(30);
-    expect(Math.round((Date.parse(short.to) - Date.parse(short.from)) / 86_400_000)).toBe(60);
+    const span = (range: { from: string; to: string }) =>
+      Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000);
+    expect(span(periodRange(30))).toBe(30);
+    expect(span(periodRange(30, true))).toBe(60);
   });
 
   it('shows a skeleton under the new title while the studies load', () => {

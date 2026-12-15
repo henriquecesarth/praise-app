@@ -24,6 +24,7 @@ class ReportsScreen extends ConsumerStatefulWidget {
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   ReportPeriod _period = ReportPeriod.quarter;
+  bool _upcoming = false;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   }
 
   Widget _content(BuildContext context, WidgetRef ref) {
-    final range = _period.range(ref.watch(reportClockProvider)());
+    final range = _period.range(
+      ref.watch(reportClockProvider)(),
+      includeUpcoming: _upcoming,
+    );
     final query = (
       ministryId: widget.ministryId,
       from: range.from,
@@ -63,13 +67,23 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   ),
                   onSelected: (_) => setState(() => _period = period),
                 ),
+              FilterChip(
+                label: const Text('Incluir próximos $reportAheadDays dias'),
+                selected: _upcoming,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                onSelected: (value) => setState(() => _upcoming = value),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          '${brDate(range.from)} a ${brDate(range.to)} · inclui as escalas '
-          'dos próximos $reportAheadDays dias',
+          '${brDate(range.from)} a ${brDate(range.to)} · '
+          '${_upcoming ? 'inclui as escalas dos próximos $reportAheadDays dias' : 'escalas até hoje'}',
           style: TextStyle(fontSize: 12, color: SerenoTones.of(context).muted),
         ),
         const SizedBox(height: 12),

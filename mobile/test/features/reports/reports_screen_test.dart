@@ -204,9 +204,9 @@ void main() {
     expect(repo.queries.single, (
       ministryId: 'min_1',
       from: '2026-09-15',
-      to: '2027-01-13',
+      to: '2026-12-14',
     ));
-    expect(find.textContaining('15/09/2026 a 13/01/2027'), findsOneWidget);
+    expect(find.textContaining('15/09/2026 a 14/12/2026'), findsOneWidget);
     expect(find.text('Escalas no período'), findsOneWidget);
     expect(find.text('2 de 4 convites'), findsOneWidget);
     expect(find.text('Pessoas escaladas'), findsOneWidget);
@@ -382,7 +382,7 @@ void main() {
       ministryId: 'min_1',
       personId: 'u1',
       from: '2026-09-15',
-      to: '2027-01-13',
+      to: '2026-12-14',
     ));
     expect(find.text('Confirmação nas escalas'), findsOneWidget);
     expect(find.text('Escala: ✓ Confirmou'), findsOneWidget);

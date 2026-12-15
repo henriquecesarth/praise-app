@@ -246,7 +246,7 @@ class PersonReport {
   }
 }
 
-/// Every period runs to 30 days ahead, so the next schedules are counted.
+/// A period ends today; this many days ahead are added only when asked for.
 const reportAheadDays = 30;
 
 /// The API accepts at most 366 days.
@@ -262,11 +262,13 @@ enum ReportPeriod {
   final String label;
   final int days;
 
-  ({String from, String to}) range(DateTime today) {
-    final back = days < _maxSpanDays - reportAheadDays
-        ? days
-        : _maxSpanDays - reportAheadDays;
-    return (from: _shifted(today, -back), to: _shifted(today, reportAheadDays));
+  ({String from, String to}) range(
+    DateTime today, {
+    bool includeUpcoming = false,
+  }) {
+    final ahead = includeUpcoming ? reportAheadDays : 0;
+    final back = days < _maxSpanDays - ahead ? days : _maxSpanDays - ahead;
+    return (from: _shifted(today, -back), to: _shifted(today, ahead));
   }
 }
 

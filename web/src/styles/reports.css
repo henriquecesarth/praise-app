@@ -4,6 +4,7 @@
   --rp-none: var(--surface-variant);
 }
 .lv-report__chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.lv-report__upcoming { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.85rem; color: var(--text-secondary); }
 .lv-report__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; }
 .lv-report__kpi { gap: 2px; justify-content: center; color: var(--text-primary); }
 .lv-report__kpi-value { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; font-weight: 600; }

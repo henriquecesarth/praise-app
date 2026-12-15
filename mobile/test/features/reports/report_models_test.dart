@@ -2,18 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/features/reports/domain/report_models.dart';
 
 void main() {
-  test('the periods match the web: N days back to 30 ahead, at most 365', () {
+  test('the periods match the web: N days back to today, at most 365', () {
     final today = DateTime(2026, 12, 14);
     expect(ReportPeriod.month.range(today), (
       from: '2026-11-14',
-      to: '2027-01-13',
+      to: '2026-12-14',
     ));
     expect(ReportPeriod.quarter.range(today), (
       from: '2026-09-15',
+      to: '2026-12-14',
+    ));
+    expect(ReportPeriod.year.range(today), (
+      from: '2025-12-14',
+      to: '2026-12-14',
+    ));
+  });
+
+  test('the next 30 days enter only when asked for', () {
+    final today = DateTime(2026, 12, 14);
+    expect(ReportPeriod.month.range(today, includeUpcoming: true), (
+      from: '2026-11-14',
       to: '2027-01-13',
     ));
     // 335 days back, so the span stays inside the 366 days of the API.
-    final year = ReportPeriod.year.range(today);
+    final year = ReportPeriod.year.range(today, includeUpcoming: true);
     expect(year, (from: '2026-01-13', to: '2027-01-13'));
     expect(
       DateTime.parse(
@@ -22,7 +34,6 @@ void main() {
       365,
     );
   });
-
   test('headline rates leave out people without an account', () {
     final report = LeaderReport.fromJson({
       'from': '2026-09-15',
