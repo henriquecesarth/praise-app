@@ -171,6 +171,9 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
     initialSchedule?.timeline || []
   );
 
+  // Ids of members with an account who are not admins: a private schedule is hidden from them.
+  const [nonAdminIds, setNonAdminIds] = useState<Set<string>>(new Set());
+
   // Drag-and-drop state
   const [dragSongIndex, setDragSongIndex] = useState<number | null>(null);
   const [dragTimelineIndex, setDragTimelineIndex] = useState<number | null>(null);
@@ -234,6 +237,7 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
   React.useEffect(() => {
     setGroupMembers([]);
     setMemberContacts(new Map());
+    setNonAdminIds(new Set());
     if (!groupId) {
       setLoadingMembers(false);
       return;
@@ -274,6 +278,8 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
 
         const mapped = mappedWithRawUser.map((entry) => entry.participant);
         setGroupMembers(mapped);
+        setNonAdminIds(new Set((members || []).flatMap((m: any) =>
+          m.role === 'admin' || m.isManual ? [] : [m.id, m.userId || m.user_id].filter(Boolean))));
         setMemberContacts(new Map((members || []).flatMap((m: any) => {
           const contact = { memberId: m.id, email: m.email || undefined, avatarVersion: m.avatarVersion };
           return [m.id, m.userId || m.user_id].filter(Boolean).map((key) => [key, contact] as const);
@@ -762,6 +768,8 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
       timeline: timelineItems,
     });
   };
+
+  const hiddenFromCount = selectedParticipants.filter((p) => nonAdminIds.has(p.id)).length;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -1567,6 +1575,14 @@ export const CreateScheduleModal: React.FC<CreateScheduleModalProps> = ({
             </form>
 
             {/* Modal Footer Actions */}
+            {!isVisible && hiddenFromCount > 0 && (
+              <p role="status" className="schedule-private-warning">
+                {hiddenFromCount === 1
+                  ? 'Escala privada: 1 participante não é administrador e não verá esta escala nem poderá confirmar presença.'
+                  : `Escala privada: ${hiddenFromCount} participantes não são administradores e não verão esta escala nem poderão confirmar presença.`}
+              </p>
+            )}
+
             <div className="schedule-modal-footer">
               <button type="button" className="btn btn-secondary" style={{ minHeight: '44px' }} onClick={onClose}>
                 Cancelar

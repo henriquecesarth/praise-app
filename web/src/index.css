@@ -5876,6 +5876,14 @@ a:focus-visible {
   background-color: var(--surface-color);
 }
 
+.schedule-private-warning {
+  margin: 0;
+  padding: 8px 24px;
+  font-size: 0.82rem;
+  color: var(--warning-color);
+  background-color: var(--surface-color);
+}
+
 .schedule-member-role {
   white-space: normal;
   overflow-wrap: anywhere;

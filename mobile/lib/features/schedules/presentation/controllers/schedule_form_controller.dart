@@ -194,6 +194,22 @@ class ScheduleFormState {
     return count;
   }
 
+  /// Participants who would not see this schedule: it is private and they have
+  /// an account without the admin role.
+  int get hiddenParticipantsCount {
+    if (isVisible) return 0;
+    final ids = <String>{
+      for (final m in availableMembers)
+        if (!m.isAdmin && !m.isManual) ...[
+          m.id,
+          if (m.userId != null) m.userId!,
+        ],
+    };
+    return participants
+        .where((p) => ids.contains(p.id) || ids.contains(p.userId))
+        .length;
+  }
+
   /// List of participants who currently have an availability conflict.
   List<ScheduleParticipant> get conflictingParticipants {
     if (availabilityConflictByMemberId.isEmpty || participants.isEmpty) {

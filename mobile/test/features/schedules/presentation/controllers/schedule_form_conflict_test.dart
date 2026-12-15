@@ -210,6 +210,28 @@ void main() {
     notifier.dispose();
   });
 
+  test('counts who would not see a private schedule', () {
+    const state = ScheduleFormState(
+      isVisible: false,
+      availableMembers: [
+        MinistryMember(id: 'm1', userId: 'u1', name: 'Líder', role: 'admin'),
+        MinistryMember(id: 'm2', userId: 'u2', name: 'Bob'),
+        MinistryMember(id: 'm3', userId: 'u3', name: 'Carla'),
+        MinistryMember(id: 'm4', name: 'Sem conta', isManual: true),
+      ],
+      participants: [
+        ScheduleParticipant(id: 'm1', userId: 'u1', name: 'Líder', role: 'Vocal'),
+        ScheduleParticipant(id: 'm2', userId: 'u2', name: 'Bob', role: 'Vocal'),
+        // Saved by the web, which identifies people with an account by it.
+        ScheduleParticipant(id: 'u3', name: 'Carla', role: 'Vocal'),
+        ScheduleParticipant(id: 'm4', name: 'Sem conta', role: 'Vocal'),
+      ],
+    );
+
+    expect(state.hiddenParticipantsCount, 2);
+    expect(state.copyWith(isVisible: true).hiddenParticipantsCount, 0);
+  });
+
   group('ScheduleFormNotifier Availability Conflict Hardening', () {
     test('init in create mode evaluates availability for available members',
         () async {

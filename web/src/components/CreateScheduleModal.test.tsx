@@ -113,6 +113,50 @@ describe('CreateScheduleModal — Phase 6C Duration & Availability Conflicts', (
     });
   });
 
+  describe('Aviso de escala privada', () => {
+    const participants = (...ids: string[]) => ids.map((id) => ({ id, name: id, role: 'Vocal' }));
+    const open = (isVisible: boolean, ...ids: string[]) =>
+      render(
+        <CreateScheduleModal
+          groupId="min-1"
+          allSongs={[]}
+          currentUserId="user-1"
+          initialSchedule={{ title: 'Culto', date: '2026-09-20', time: '19:00', isVisible, participants: participants(...ids) }}
+          onClose={mockOnClose}
+          onSave={mockOnSave}
+        />
+      );
+
+    beforeEach(() => {
+      getGroupMembers.mockResolvedValue([
+        { id: 'mem-1', userId: 'user-1', name: 'Líder', role: 'admin' },
+        { id: 'mem-2', userId: 'user-2', name: 'Bob', role: 'member' },
+        { id: 'mem-3', userId: 'user-3', name: 'Carla', role: 'member' },
+        { id: 'mem-4', name: 'Sem conta', role: 'member', isManual: true },
+      ]);
+    });
+
+    it('conta só quem tem conta e não é administrador, sem impedir o salvamento', async () => {
+      const user = userEvent.setup();
+      open(false, 'user-1', 'user-2', 'user-3', 'mem-4');
+
+      expect(await screen.findByText(/2 participantes não são administradores/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /salvar escala/i }));
+      expect(mockOnSave).toHaveBeenCalled();
+    });
+
+    it('não aparece em escala visível nem quando só há administradores', async () => {
+      const visible = open(true, 'user-2');
+      await waitFor(() => expect(getGroupMembers).toHaveBeenCalled());
+      expect(screen.queryByText(/Escala privada/)).not.toBeInTheDocument();
+      visible.unmount();
+
+      open(false, 'user-1');
+      await waitFor(() => expect(getGroupMembers).toHaveBeenCalledTimes(2));
+      expect(screen.queryByText(/Escala privada/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('1. Duration Selection & Persistence', () => {
     it('inicia com duração padrão de 120 minutos (2h) e passa no onSave', async () => {
       const user = userEvent.setup();

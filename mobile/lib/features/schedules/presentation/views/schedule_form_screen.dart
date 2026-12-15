@@ -2283,7 +2283,13 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                         top: false,
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                          child: SizedBox(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (formState.hiddenParticipantsCount > 0)
+                                _PrivateScheduleWarning(
+                                    formState.hiddenParticipantsCount),
+                              SizedBox(
                             width: double.infinity,
                             height: 48,
                             child: FilledButton.icon(
@@ -2308,6 +2314,8 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
                                 ),
                               ),
                             ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -2318,6 +2326,29 @@ class _ScheduleFormScreenState extends ConsumerState<ScheduleFormScreen>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shown above the save button; it never blocks saving.
+class _PrivateScheduleWarning extends StatelessWidget {
+  final int hidden;
+
+  const _PrivateScheduleWarning(this.hidden);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        hidden == 1
+            ? 'Escala privada: 1 participante não é administrador e não verá esta escala nem poderá confirmar presença.'
+            : 'Escala privada: $hidden participantes não são administradores e não verão esta escala nem poderão confirmar presença.',
+        key: const ValueKey('schedule_private_warning'),
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: theme.colorScheme.error),
       ),
     );
   }
