@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Song, SmartChordSongLink, SmartChordSongVersionSummary } from '../../types';
 import { SmartChordVisualEditor } from './SmartChordVisualEditor';
+import { SmartChordPasteDialog } from './SmartChordPasteDialog';
 
 interface Props {
   title: string;
@@ -73,6 +74,12 @@ export function SmartChordEditor({
   setAutoCreateSong,
 }: Props) {
   const [mode, setMode] = useState<EditorMode>(() => initialMode ?? readEditorMode());
+  const [pasting, setPasting] = useState(false);
+  const pasteButtonRef = useRef<HTMLButtonElement>(null);
+  const closePaste = () => {
+    setPasting(false);
+    pasteButtonRef.current?.focus();
+  };
   const chooseMode = (next: EditorMode) => {
     setMode(next);
     try { window.localStorage.setItem(EDITOR_MODE_STORAGE_KEY, next); } catch { /* the choice still holds until the page closes */ }
@@ -277,11 +284,27 @@ export function SmartChordEditor({
           <label className="form-label" style={{ margin: 0 }}>
             {mode === 'visual' ? 'Conteúdo da Cifra *' : 'Conteúdo da Cifra (Formato Bracket) *'}
           </label>
-          <div className="sc-ve-modes" role="group" aria-label="Modo de edição">
-            <button type="button" className="sc-ve-mode" aria-pressed={mode === 'visual'} onClick={() => chooseMode('visual')}>Visual</button>
-            <button type="button" className="sc-ve-mode" aria-pressed={mode === 'text'} onClick={() => chooseMode('text')}>Texto</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <button type="button" ref={pasteButtonRef} className="btn btn-secondary" style={{ minHeight: '44px' }} onClick={() => setPasting(true)}>
+              Colar cifra
+            </button>
+            <div className="sc-ve-modes" role="group" aria-label="Modo de edição">
+              <button type="button" className="sc-ve-mode" aria-pressed={mode === 'visual'} onClick={() => chooseMode('visual')}>Visual</button>
+              <button type="button" className="sc-ve-mode" aria-pressed={mode === 'text'} onClick={() => chooseMode('text')}>Texto</button>
+            </div>
           </div>
         </div>
+        {pasting && (
+          <SmartChordPasteDialog
+            replacesContent={content.trim() !== ''}
+            onClose={closePaste}
+            onApply={(next, key) => {
+              setContent(next);
+              if (key && !originalKey.trim()) setOriginalKey(key);
+              closePaste();
+            }}
+          />
+        )}
         {mode === 'visual' ? (
           <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} />
         ) : (

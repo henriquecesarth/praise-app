@@ -66,7 +66,7 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
     expect(transposeChordSafe('(G)', 2)).toBe('(A)');
     const source = 'C        Am(G)    C(add9)/E\nAmanhece em luz de ensaio';
     const draft = normalizeChordText(source);
-    expect(draft.content).toBe('[C]Amanhece [Am(G)]em luz de[C(add9)/E] ensaio');
+    expect(draft.content).toBe('[C]Amanhece [Am(G)]em luz [C(add9)/E]de ensaio');
     expect(draft.original_text).toBe(source);
 
     const source2 = 'C        Am (G)    (G)\nAmanhece em luz de ensaio';
@@ -80,7 +80,7 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
       'B\u266dmaj7        F\u266fm E\u266e', '{{^Entrada: baixo}}',
       '{{Din\u00e2mica: suave}}', 'e|--0--2--|', 'B|--1--3--|', 'G|--0--2--|'].join('\n');
     const expected = source.replace('C        Am(G)    C(add9)/E\nAmanhece em luz de ensaio',
-      '[C]Amanhece [Am(G)]em luz de[C(add9)/E] ensaio')
+      '[C]Amanhece [Am(G)]em luz [C(add9)/E]de ensaio')
       .replace('||: C | Am(G) | C(add9)/E :|| 2x', '[||: C | Am(G) | C(add9)/E :|| 2x]');
     const draft = normalizeChordText(source);
     expect(draft.content).toBe(expected);
@@ -131,7 +131,7 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
       const draft = normalizeChordText(input);
 
       expect(draft.source_type).toBe('text');
-      expect(draft.content).toBe('[G]Graças Te dou[D/F#] pelo Teu am[Em]or');
+      expect(draft.content).toBe('[G]Graças Te [D/F#]dou pelo Teu a[Em]mor');
       expect(draft.original_key).toBe('G');
     });
 
@@ -226,11 +226,12 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
       expect(isChordLine('A9 (cresce marcando D9')).toBe(false);
     });
 
-    it('keeps annotations and chords at their lyric columns', () => {
+    it('keeps annotations at the start of the syllable under their column and chords past the lyric at their column', () => {
       for (const annotation of ['(cresce marcando)', '(viol\u00e3o solo)']) {
         const chordLine = 'A9          ' + annotation.padEnd(26) + 'D9';
         const lyric = 'Eu sei que tudo vais fazer';
-        const expected = '[A9]' + lyric.slice(0, 12) + annotation + lyric.slice(12) + ' '.repeat(38 - lyric.length) + '[D9]';
+        // Column 12 is inside "tudo" (starts at 11), so the annotation goes before the word.
+        const expected = '[A9]' + lyric.slice(0, 11) + annotation + lyric.slice(11) + ' '.repeat(38 - lyric.length) + '[D9]';
         expect(normalizeChordText(chordLine + '\n' + lyric).content).toBe(expected);
       }
     });
@@ -305,6 +306,48 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
       expect(transposeChordSafe('Fbmaj7', 1)).toBe('Fmaj7');
       expect(transposeChordSafe('E#m7', 2)).toBe('Gm7');
       expect(transposeChordSafe('B#/D', 1)).toBe('C#/D#');
+    });
+  });
+
+  describe('chords above the lyric land on the start of their syllable', () => {
+    it('moves a chord written over the middle of a syllable to the start of that syllable', () => {
+      // "Santo Senhor" = San-to Se-nhor, syllables starting at 0, 3, 6 and 8.
+      // Column 7 is inside "Se" and column 9 is inside "nhor".
+      expect(normalizeChordText('G      D\nSanto Senhor').content).toBe('[G]Santo [D]Senhor');
+      expect(normalizeChordText('G        D\nSanto Senhor').content).toBe('[G]Santo Se[D]nhor');
+    });
+
+    it('keeps two chords written over the same syllable in their original order', () => {
+      expect(normalizeChordText('G D\nSanto Senhor').content).toBe('[G][D]Santo Senhor');
+    });
+
+    it('sends a chord written over a space to the next syllable', () => {
+      // Column 4 is a space after "Amo"; "Jesus" starts at column 5.
+      expect(normalizeChordText('C   G\nAmo  Jesus').content).toBe('[C]Amo  [G]Jesus');
+    });
+
+    it('keeps the column for chords past the end of the lyric', () => {
+      const chordLine = 'C' + ' '.repeat(19) + 'G';
+      expect(normalizeChordText(chordLine + '\nAmo').content).toBe('[C]Amo' + ' '.repeat(17) + '[G]');
+    });
+
+    it('keeps the column on a lyric line with no letters to syllabify', () => {
+      expect(normalizeChordText('C   G\n1 2 3').content).toBe('[C]1 2 [G]3');
+    });
+
+    it('stays fast on a very long line (syllables are computed once per lyric line)', () => {
+      // 12000 chords over a 50000-character lyric used to take about 90 s.
+      const chordLine = 'C '.repeat(12000).trimEnd();
+      const lyric = 'amor '.repeat(10000).trimEnd();
+      const started = Date.now();
+      const draft = normalizeChordText(chordLine + '\n' + lyric);
+      expect(Date.now() - started).toBeLessThan(5000);
+      expect((draft.content.match(/\[C\]/g) ?? []).length).toBe(12000);
+    });
+
+    it('does not split an already bracketed sheet', () => {
+      const input = '[G]Santo Se[D]nhor\n[C]Digno [G]é';
+      expect(normalizeChordText(input).content).toBe(input);
     });
   });
 });

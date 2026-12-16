@@ -8,6 +8,7 @@ import '../../../ministry_context/presentation/controllers/ministry_context_cont
 import '../../domain/smart_chord.dart';
 import '../../domain/smart_chord_parser.dart';
 import '../controllers/smart_chord_editor_mode.dart';
+import '../widgets/smart_chord_paste_dialog.dart';
 import '../controllers/smart_chord_form_controller.dart';
 import '../widgets/smart_chord_visual_editor.dart';
 import 'smart_chord_reader_screen.dart';
@@ -496,10 +497,28 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                           ],
 
                           // Content: Visual editor (default) or the bracket text
-                          Row(
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
                             children: [
-                              Expanded(
-                                child: Text('Cifra *', style: theme.textTheme.titleSmall),
+                              Text('Cifra *', style: theme.textTheme.titleSmall),
+                              TextButton.icon(
+                                key: const ValueKey('smart_chord_paste_button'),
+                                style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () async {
+                                        final converted = await showSmartChordPasteDialog(
+                                          context,
+                                          replacesContent: _contentController.text.trim().isNotEmpty,
+                                        );
+                                        if (converted == null || !mounted) return;
+                                        setState(() => _contentController.text = converted);
+                                      },
+                                icon: const Icon(Icons.content_paste),
+                                label: const Text('Colar cifra'),
                               ),
                               SegmentedButton<bool>(
                                 key: const ValueKey('smart_chord_mode_toggle'),

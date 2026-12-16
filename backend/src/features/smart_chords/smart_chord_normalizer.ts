@@ -1,4 +1,5 @@
 import { SmartChordImportDraft, ImportWarning } from './smart_chord_import.types';
+import { syllabifyPortugueseWord } from './portuguese_syllabifier';
 
 export const ROOT_REGEX = /^([A-G][#b]?)(.*)$/i;
 // Keep this suffix grammar in step with web/src/utils/smart_chord.ts and the Flutter SmartChordParser:
@@ -169,6 +170,42 @@ export function tokenizeLine(line: string): TokenWithPosition[] {
     });
   }
   return tokens;
+}
+
+/** Start offset of every syllable of the words in `text`. Same contract as the web and Dart editors (shared fixture). */
+export function syllableStarts(text: string): number[] {
+  const starts: number[] = [];
+  const words = /\S+/g;
+  let match: RegExpExecArray | null;
+  while ((match = words.exec(text)) !== null) {
+    if (!/[A-Za-zÀ-ÿ]/.test(match[0])) continue;
+    for (const syllable of syllabifyPortugueseWord(match[0])) starts.push(match.index + syllable.startIdx);
+  }
+  return starts;
+}
+
+/**
+ * Start of the syllable under `offset`; inside whitespace, the next syllable (or the end of the text).
+ * A chord written above the middle of a syllable belongs to that syllable.
+ */
+export function snapToSyllable(text: string, offset: number): number {
+  return snapWithStarts(text, syllableStarts(text), offset);
+}
+
+/** `snapToSyllable` with the syllable starts of `text` already computed (sorted ascending). */
+function snapWithStarts(text: string, starts: readonly number[], offset: number): number {
+  const clamped = Number.isFinite(offset) ? Math.min(Math.max(Math.trunc(offset), 0), text.length) : 0;
+  if (starts.length === 0) return clamped;
+  // Binary search: index of the first start greater than `clamped`.
+  let low = 0;
+  let high = starts.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (starts[mid] <= clamped) low = mid + 1;
+    else high = mid;
+  }
+  if (low > 0 && !/\s/.test(text.slice(starts[low - 1], clamped))) return starts[low - 1];
+  return low < starts.length ? starts[low] : text.length;
 }
 
 const REPEAT_OR_SILENCE_TOKEN = /^(?:\d+[xX]|[xX]\d+|N\.?C\.?)$/i;
@@ -361,13 +398,23 @@ export function normalizeChordText(rawText: string): SmartChordImportDraft {
           tokens.sort((a, b) => b.index - a.index);
 
           let combined = nextLine;
+          // Syllabify the lyric once, not once per token (a long line must stay linear).
+          const lyricStarts = syllableStarts(nextLine);
           for (const t of tokens) {
             const chordBracket = t.isChord ? '[' + t.text + ']' : t.text;
-            if (t.index >= combined.length) {
-              const padding = ' '.repeat(t.index - combined.length);
-              combined = combined + padding + chordBracket;
+            if (t.index >= nextLine.length) {
+              // Past the end of the lyric there is no syllable: keep the column (padding).
+              if (t.index >= combined.length) {
+                const padding = ' '.repeat(t.index - combined.length);
+                combined = combined + padding + chordBracket;
+              } else {
+                combined = combined.slice(0, t.index) + chordBracket + combined.slice(t.index);
+              }
             } else {
-              combined = combined.slice(0, t.index) + chordBracket + combined.slice(t.index);
+              // The chord goes to the start of the syllable under its column. Tokens are applied from
+              // the right, so the original lyric is untouched to the left of every insertion.
+              const at = snapWithStarts(nextLine, lyricStarts, t.index);
+              combined = combined.slice(0, at) + chordBracket + combined.slice(at);
             }
           }
           contentLines.push(combined);

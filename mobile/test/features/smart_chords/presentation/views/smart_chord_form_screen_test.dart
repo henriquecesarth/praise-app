@@ -168,13 +168,17 @@ class FakeSmartChordRepo implements SmartChordRepository {
 
   @override
   Future<SmartChordImportDraft> importTextDraft(String text) async {
-    return const SmartChordImportDraft(
+    lastImportedText = text;
+    return SmartChordImportDraft(
       title: 'Draft',
-      content: '',
-      warnings: [],
+      content: importContent,
+      warnings: const [],
       sourceType: 'text',
     );
   }
+
+  String importContent = '';
+  String? lastImportedText;
 
   @override
   Future<SmartChordImportDraft> importUrlDraft(String url) async {
@@ -325,6 +329,75 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
     await tester.pumpAndSettle();
     expect(repo.lastCreatedPayload!['content'], 'Santo [G]Senhor');
+  });
+
+  testWidgets('Paste: converts through the API, previews, and applies only on confirmation', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    repo.importContent = '[G]Santo Se[D]nhor';
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_paste_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paste_input')), findsOneWidget);
+    final convert = find.byKey(const ValueKey('paste_convert'));
+    expect(tester.widget<FilledButton>(convert).onPressed, isNull);
+
+    await tester.enterText(find.byKey(const ValueKey('paste_input')), 'G       D\nSanto Senhor');
+    await tester.pump();
+    await tester.tap(convert);
+    await tester.pumpAndSettle();
+    expect(repo.lastImportedText, 'G       D\nSanto Senhor');
+    expect(find.byKey(const ValueKey('paste_preview')), findsOneWidget);
+    expect(find.textContaining('G       D'), findsOneWidget);
+    // Nothing reached the form yet.
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('paste_apply')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, '[G]Santo Se[D]nhor');
+  });
+
+  testWidgets('Paste and mode toggle fit a 360 dp phone at 1.3x text without overflow', (tester) async {
+    tester.view.physicalSize = const Size(360, 1800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart_chord_paste_button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Paste: cancel leaves the content alone and an empty conversion shows a message', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    repo.importContent = '';
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_paste_button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('paste_input')), 'texto sem cifra');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('paste_convert')));
+    await tester.pumpAndSettle();
+    expect(find.text('Não encontrei uma cifra nesse texto.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('paste_cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paste_input')), findsNothing);
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, isEmpty);
   });
 
   testWidgets('quick harmonic field chip inserts chord brackets', (tester) async {

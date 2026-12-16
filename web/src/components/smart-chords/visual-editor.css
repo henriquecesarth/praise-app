@@ -73,3 +73,27 @@
 .sc-ve-mode[aria-pressed="true"] { background: var(--surface-color); color: var(--text-primary); }
 .sc-ve-mode:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .sc-ve:focus { outline: none; }
+/* Paste dialog: convert a "chords above the lyric" sheet, preview, then apply. */
+.sc-paste-backdrop {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.45);
+}
+.sc-paste {
+  width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; overflow: auto;
+  padding: 20px; background: var(--surface-color); color: var(--text-primary);
+  border: 1px solid var(--border-color); border-radius: var(--radius-default);
+}
+.sc-paste-title { margin: 0; font-size: 1.1rem; }
+.sc-paste-help { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
+.sc-paste-input { min-height: 220px; font-family: var(--font-mono, monospace); font-size: 0.9rem; line-height: 1.5; resize: vertical; }
+.sc-paste-preview {
+  margin: 0; padding: 12px; overflow: auto; max-height: 50vh; font-family: var(--font-mono, monospace);
+  font-size: 0.9rem; line-height: 1.5; white-space: pre; color: var(--text-primary);
+  background: var(--surface-variant); border-radius: var(--radius-sm);
+}
+.sc-paste-warnings { margin: 0; padding-left: 20px; font-size: 0.85rem; color: var(--sereno-pending-text); }
+.dark .sc-paste-warnings { color: var(--dusk-pending-text); }
+.sc-paste-error { margin: 0; font-size: 0.9rem; color: var(--sereno-pending-text); }
+.dark .sc-paste-error { color: var(--dusk-pending-text); }
+.sc-paste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.sc-paste-actions .btn { min-height: 44px; }

@@ -785,7 +785,7 @@ describe('Smart Chords Feature Test Suite', () => {
       expect(jsonFn).toHaveBeenCalledWith(expect.objectContaining({
         source_type: 'text',
         original_key: 'G',
-        content: '[G]Graças Te dou[D/F#] pelo Teu am[Em]or',
+        content: '[G]Graças Te [D/F#]dou pelo Teu a[Em]mor',
       }));
     });
 
