@@ -1,15 +1,15 @@
 {
   "source": "https://github.com/tombatossals/chords-db@df06fa7b425cf5fd29485ff6591236b3557e3fac",
   "positionsRead": 3283,
-  "accepted": 2527,
+  "accepted": 2540,
   "duplicates": 38,
   "acceptedOmittingFifth": 232,
   "acceptedAfterMutingBassStrings": 167,
   "acceptedAfterRefingering": 90,
-  "rejected": 598,
+  "rejected": 622,
   "rejectedByIssue": {
     "wrongBassNote": 200,
-    "insufficientSoundingStrings": 35,
+    "insufficientSoundingStrings": 59,
     "incoherentBarre": 111,
     "missingChordTone": 315,
     "incoherentFingerAssignment": 103,
@@ -20,7 +20,6 @@
     "invalidFinger": 5
   },
   "unmappedSuffixes": {
-    "5": 37,
     "sus2sus4": 35,
     "alt": 48
   },
@@ -36,9 +35,12 @@
     "G 320033",
     "Em7 022033",
     "Cadd9 x32033",
-    "Bm7 x20202"
+    "Bm7 x20202",
+    "C5 x355xx",
+    "A5 x022xx",
+    "D5 xx023x"
   ],
   "commonShapesRejected": [],
-  "chordsInCatalog": 737,
-  "shapesInCatalog": 2549
+  "chordsInCatalog": 749,
+  "shapesInCatalog": 2565
 }

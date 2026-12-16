@@ -103,6 +103,7 @@ export function translateQuality(quality: ChordNormalized['quality'], seventh: C
     case 'augmented': return 'Aumentado';
     case 'suspended2': return 'Suspenso (sus2)';
     case 'suspended4': return 'Suspenso (sus4)';
+    case 'power': return 'Power chord (sem terça)';
     default: return quality;
   }
 }
@@ -122,7 +123,7 @@ export function translateUnsupportedReason(reason: string, preservedText: string
     case 'unspecifiedAlteredToneSet':
       return 'Acordes alterados ("alt") possuem múltiplas escolhas harmônicas de extensões e não possuem uma digitação ou formação única na v1.';
     case 'powerChordOutsideV1':
-      return 'Power chords ("5" ou acordes sem terça) estão fora do modelo harmônico da versão 1.';
+      return 'Power chords ("5" ou acordes sem terça) aparecem nos diagramas, mas a análise de graus exige a terça e não os interpreta.';
     case 'notationMarkerNotChord':
       return '"N.C." (No Chord) indica pausa ou ausência de harmonia, não sendo um acorde.';
     case 'moreThanDoubleAccidental':

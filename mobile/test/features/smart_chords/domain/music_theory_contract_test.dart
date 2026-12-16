@@ -143,6 +143,7 @@ void main() {
             'augmented': [0, 4, 8],
             'suspended2': [0, 2, 7],
             'suspended4': [0, 5, 7],
+            'power': [0, 7],
           };
           // An altered fifth, as in C(b5), moves the third tone of the triad.
           var fifthShift = 0;
@@ -152,10 +153,16 @@ void main() {
             }
           }
           final triad = triads[normalized['quality']]!;
-          expect(
-            intervals.take(3).map((value) => value['semitones']).toList(),
-            [triad[0], triad[1], triad[2] + fifthShift],
-          );
+          if (normalized['quality'] == 'power') {
+            // Root and perfect fifth only; no third, no alteration.
+            expect(intervals.map((value) => value['semitones']).toList(), triad);
+            expect(fifthShift, 0);
+          } else {
+            expect(
+              intervals.take(3).map((value) => value['semitones']).toList(),
+              [triad[0], triad[1], triad[2] + fifthShift],
+            );
+          }
           if (normalized['seventh'] != null) {
             const seventh = {'major': 11, 'minor': 10, 'diminished': 9};
             expect(

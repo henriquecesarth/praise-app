@@ -282,8 +282,10 @@ export function validateGuitarVoicing(
   }
 
   // 4. Sounding notes and lowest note
-  if (sounding.length < 4) {
-    addIssue('insufficientSoundingStrings', `Voicing must sound at least 4 strings, got ${sounding.length}.`);
+  // A power chord has only a root and a fifth, so three strings (root, fifth, octave) are enough.
+  const minimumSounding = normalized.quality === 'power' ? 3 : 4;
+  if (sounding.length < minimumSounding) {
+    addIssue('insufficientSoundingStrings', `Voicing must sound at least ${minimumSounding} strings, got ${sounding.length}.`);
   }
   const actualSoundingNotes = sounding.map(s => s.note);
   if (

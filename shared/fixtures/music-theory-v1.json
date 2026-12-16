@@ -10,7 +10,12 @@
     },
     "note": "SpelledNote uses uppercase letter A..G, accidental integer -2..2, canonical ASCII spelling and pitchClass 0..11 with C=0. Accept ASCII b/#, Unicode flat/sharp/natural and double-flat/double-sharp; no mixed accidentals. parseNote accepts lowercase and optional integer octave; octave absent means midi=null.",
     "interval": "Signed diatonicSteps count letter moves: unison=0, second=1, octave=7. semitones is signed chromatic displacement; compound intervals keep both integers. Quality is mandatory (P/M/m/A/d). No key inference.",
-    "chord": "quality is major/minor/diminished/augmented/suspended2/suspended4; seventh is null/major/minor/diminished. intervals include root [0,0] and match notes order; intervals are authoritative, not steps to apply a second time. extensions list included named degrees; alterations list explicit extension modifiers; omissions is empty in v1.",
+    "chord": "quality is major/minor/diminished/augmented/suspended2/suspended4, or power for the thirdless C5 (root and fifth only; revision 2026-12-16); seventh is null/major/minor/diminished. intervals include root [0,0] and match notes order; intervals are authoritative, not steps to apply a second time. extensions list included named degrees; alterations list explicit extension modifiers; omissions is empty in v1.",
+    "revisions": [
+      "2026-12-16: power chord C5 parses (quality power, intervals root and perfect fifth); vector unsupported-power-chord replaced by chord-power-c5. Harmony analysis keeps C5 unsupported (powerChordOutsideV1).",
+      "2026-12-16: Brazilian 7M is the major seventh in every engine (C7M, C7M(9), C7M/E, Cm7M, Cm(7M), C7M(#11) = maj7 forms); 7+ is also the major seventh (C7+ = Cmaj7, Cm7+ = Cm(maj7)), by Brazilian convention.",
+      "2026-12-16: aliases folded into the grammar: sus = sus4, 7sus = 7sus4, 69 = 6add9, maj alone = major, - = minor, ø alone = m7b5. C2 (sus2 or add9?) and Co stay unsupported."
+    ],
     "tones": "notes are the complete theoretical root-ordered chord tones, not a playable voicing. 9/11/13 include lower odd extensions and seventh; add9 does not imply seventh. Explicit 7#11 does not imply 9. Enharmonic spelling is diatonic, even when it requires a double accidental; do not sort by pitch class or deduplicate by letter.",
     "bass": "Slash note is separate from notes. bassRole chordTone requires exact diatonic spelling present in notes; inversion is its zero-based index in this root-ordered theoretical tone set. This denotes a symbolic bass relation, not a measured voicing. Non-chord bass gives nonChordTone/inversion=null; absent bass is unspecified/null. Numeric /9 is extension syntax, not bass.",
     "results": "originalText is never normalized. normalized.canonicalSymbol (chords) and note.spelling are in-memory canonical labels only. diatonicSpellings and pitchClasses are parallel projections of notes. No automatic rewriting of persisted charts.",
@@ -5227,24 +5232,6 @@
       }
     },
     {
-      "id": "unsupported-power-chord",
-      "operation": "parseChord",
-      "input": {
-        "text": "C5"
-      },
-      "expected": {
-        "status": "unsupported",
-        "originalText": "C5",
-        "preservedText": "C5",
-        "normalized": null,
-        "notes": [],
-        "diatonicSpellings": [],
-        "pitchClasses": [],
-        "category": "unsupportedFeature",
-        "reason": "powerChordOutsideV1"
-      }
-    },
-    {
       "id": "unsupported-no-chord",
       "operation": "parseChord",
       "input": {
@@ -8447,6 +8434,1712 @@
           4,
           7,
           2
+        ]
+      }
+    },
+    {
+      "id": "br-7m-slash-third",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7M/E",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C7M/E",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cmaj7/E",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          "bassRole": "chordTone",
+          "inversion": 1
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G",
+          "B"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "br-7m-minor-suffix",
+      "operation": "parseChord",
+      "input": {
+        "text": "Cm7M",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Cm7M",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm(maj7)",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "minor",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "G",
+          "B"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "br-7m-sharp-eleven",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7M(#11)",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C7M(#11)",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cmaj7#11",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            },
+            {
+              "diatonicSteps": 10,
+              "semitones": 18
+            }
+          ],
+          "extensions": [
+            7,
+            11
+          ],
+          "omissions": [],
+          "alterations": [
+            {
+              "degree": 11,
+              "accidental": 1
+            }
+          ],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          },
+          {
+            "letter": "F",
+            "accidental": 1,
+            "spelling": "F#",
+            "pitchClass": 6
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G",
+          "B",
+          "F#"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7,
+          11,
+          6
+        ]
+      }
+    },
+    {
+      "id": "br-7plus-major-seventh",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7+",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C7+",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cmaj7",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G",
+          "B"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "br-7plus-minor-major-seventh",
+      "operation": "parseChord",
+      "input": {
+        "text": "Cm7+",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Cm7+",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm(maj7)",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "minor",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "G",
+          "B"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "br-7plus-over-third",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7+/E",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C7+/E",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cmaj7/E",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": "major",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 11
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          "bassRole": "chordTone",
+          "inversion": 1
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": 0,
+            "spelling": "B",
+            "pitchClass": 11
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G",
+          "B"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7,
+          11
+        ]
+      }
+    },
+    {
+      "id": "br-sus-is-sus4",
+      "operation": "parseChord",
+      "input": {
+        "text": "Csus",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Csus",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Csus4",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "suspended4",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 3,
+              "semitones": 5
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "F",
+            "accidental": 0,
+            "spelling": "F",
+            "pitchClass": 5
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "F",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          5,
+          7
+        ]
+      }
+    },
+    {
+      "id": "br-7sus-is-7sus4",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7sus",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C7sus",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Csus47",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "suspended4",
+          "seventh": "minor",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 3,
+              "semitones": 5
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 10
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "F",
+            "accidental": 0,
+            "spelling": "F",
+            "pitchClass": 5
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": -1,
+            "spelling": "Bb",
+            "pitchClass": 10
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "F",
+          "G",
+          "Bb"
+        ],
+        "pitchClasses": [
+          0,
+          5,
+          7,
+          10
+        ]
+      }
+    },
+    {
+      "id": "br-69-is-6add9",
+      "operation": "parseChord",
+      "input": {
+        "text": "C69",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C69",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "C6add9",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 5,
+              "semitones": 9
+            },
+            {
+              "diatonicSteps": 8,
+              "semitones": 14
+            }
+          ],
+          "extensions": [
+            6,
+            9
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "A",
+            "accidental": 0,
+            "spelling": "A",
+            "pitchClass": 9
+          },
+          {
+            "letter": "D",
+            "accidental": 0,
+            "spelling": "D",
+            "pitchClass": 2
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G",
+          "A",
+          "D"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7,
+          9,
+          2
+        ]
+      }
+    },
+    {
+      "id": "br-m69-is-m6add9",
+      "operation": "parseChord",
+      "input": {
+        "text": "Cm69",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Cm69",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm6add9",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "minor",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 5,
+              "semitones": 9
+            },
+            {
+              "diatonicSteps": 8,
+              "semitones": 14
+            }
+          ],
+          "extensions": [
+            6,
+            9
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "A",
+            "accidental": 0,
+            "spelling": "A",
+            "pitchClass": 9
+          },
+          {
+            "letter": "D",
+            "accidental": 0,
+            "spelling": "D",
+            "pitchClass": 2
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "G",
+          "A",
+          "D"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          7,
+          9,
+          2
+        ]
+      }
+    },
+    {
+      "id": "br-maj-alone-is-major",
+      "operation": "parseChord",
+      "input": {
+        "text": "Cmaj",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Cmaj",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "C",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "major",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 4
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "E",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          4,
+          7
+        ]
+      }
+    },
+    {
+      "id": "br-dash-is-minor",
+      "operation": "parseChord",
+      "input": {
+        "text": "C-",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C-",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "minor",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          7
+        ]
+      }
+    },
+    {
+      "id": "br-dash-seven-is-minor-seventh",
+      "operation": "parseChord",
+      "input": {
+        "text": "C-7",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C-7",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm7",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "minor",
+          "seventh": "minor",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 10
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          {
+            "letter": "B",
+            "accidental": -1,
+            "spelling": "Bb",
+            "pitchClass": 10
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "G",
+          "Bb"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          7,
+          10
+        ]
+      }
+    },
+    {
+      "id": "br-slashed-o-alone",
+      "operation": "parseChord",
+      "input": {
+        "text": "Cø",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Cø",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Cm7b5",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "diminished",
+          "seventh": "minor",
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 2,
+              "semitones": 3
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 6
+            },
+            {
+              "diatonicSteps": 6,
+              "semitones": 10
+            }
+          ],
+          "extensions": [
+            7
+          ],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "E",
+            "accidental": -1,
+            "spelling": "Eb",
+            "pitchClass": 3
+          },
+          {
+            "letter": "G",
+            "accidental": -1,
+            "spelling": "Gb",
+            "pitchClass": 6
+          },
+          {
+            "letter": "B",
+            "accidental": -1,
+            "spelling": "Bb",
+            "pitchClass": 10
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "Eb",
+          "Gb",
+          "Bb"
+        ],
+        "pitchClasses": [
+          0,
+          3,
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "chord-power-c5",
+      "operation": "parseChord",
+      "input": {
+        "text": "C5",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C5",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "C5",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "id": "chord-power-c5-over-g",
+      "operation": "parseChord",
+      "input": {
+        "text": "C5/G",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C5/G",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "C5/G",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          },
+          "bassRole": "chordTone",
+          "inversion": 1
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "id": "chord-power-c5-over-third",
+      "operation": "parseChord",
+      "input": {
+        "text": "C5/E",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C5/E",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "C5/E",
+          "root": {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": {
+            "letter": "E",
+            "accidental": 0,
+            "spelling": "E",
+            "pitchClass": 4
+          },
+          "bassRole": "nonChordTone",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "C",
+            "accidental": 0,
+            "spelling": "C",
+            "pitchClass": 0
+          },
+          {
+            "letter": "G",
+            "accidental": 0,
+            "spelling": "G",
+            "pitchClass": 7
+          }
+        ],
+        "diatonicSpellings": [
+          "C",
+          "G"
+        ],
+        "pitchClasses": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "id": "chord-power-dsharp5",
+      "operation": "parseChord",
+      "input": {
+        "text": "D#5",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "D#5",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "D#5",
+          "root": {
+            "letter": "D",
+            "accidental": 1,
+            "spelling": "D#",
+            "pitchClass": 3
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "D",
+            "accidental": 1,
+            "spelling": "D#",
+            "pitchClass": 3
+          },
+          {
+            "letter": "A",
+            "accidental": 1,
+            "spelling": "A#",
+            "pitchClass": 10
+          }
+        ],
+        "diatonicSpellings": [
+          "D#",
+          "A#"
+        ],
+        "pitchClasses": [
+          3,
+          10
+        ]
+      }
+    },
+    {
+      "id": "chord-power-bb5",
+      "operation": "parseChord",
+      "input": {
+        "text": "Bb5",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "Bb5",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "Bb5",
+          "root": {
+            "letter": "B",
+            "accidental": -1,
+            "spelling": "Bb",
+            "pitchClass": 10
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "B",
+            "accidental": -1,
+            "spelling": "Bb",
+            "pitchClass": 10
+          },
+          {
+            "letter": "F",
+            "accidental": 0,
+            "spelling": "F",
+            "pitchClass": 5
+          }
+        ],
+        "diatonicSpellings": [
+          "Bb",
+          "F"
+        ],
+        "pitchClasses": [
+          10,
+          5
+        ]
+      }
+    },
+    {
+      "id": "br-invalid-two-ambiguous",
+      "operation": "parseChord",
+      "input": {
+        "text": "C2",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "unsupported",
+        "originalText": "C2",
+        "preservedText": "C2",
+        "normalized": null,
+        "notes": [],
+        "diatonicSpellings": [],
+        "pitchClasses": [],
+        "category": "invalidSyntax",
+        "reason": "unknownSuffix"
+      }
+    },
+    {
+      "id": "br-invalid-o-after-root",
+      "operation": "parseChord",
+      "input": {
+        "text": "Co",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "unsupported",
+        "originalText": "Co",
+        "preservedText": "Co",
+        "normalized": null,
+        "notes": [],
+        "diatonicSpellings": [],
+        "pitchClasses": [],
+        "category": "invalidSyntax",
+        "reason": "unknownSuffix"
+      }
+    },
+    {
+      "id": "br-invalid-power-with-fifth-alteration",
+      "operation": "parseChord",
+      "input": {
+        "text": "C5(b5)",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "unsupported",
+        "originalText": "C5(b5)",
+        "preservedText": "C5(b5)",
+        "normalized": null,
+        "notes": [],
+        "diatonicSpellings": [],
+        "pitchClasses": [],
+        "category": "invalidSyntax",
+        "reason": "unknownSuffix"
+      }
+    },
+    {
+      "id": "br-invalid-seven-plus-nine",
+      "operation": "parseChord",
+      "input": {
+        "text": "C7+9",
+        "context": "chordSymbol"
+      },
+      "expected": {
+        "status": "unsupported",
+        "originalText": "C7+9",
+        "preservedText": "C7+9",
+        "normalized": null,
+        "notes": [],
+        "diatonicSpellings": [],
+        "pitchClasses": [],
+        "category": "invalidSyntax",
+        "reason": "unknownSuffix"
+      }
+    },
+    {
+      "id": "transpose-c5-major-second",
+      "operation": "transposeChord",
+      "input": {
+        "text": "C5",
+        "interval": {
+          "diatonicSteps": 1,
+          "semitones": 2
+        },
+        "policy": "diatonic"
+      },
+      "expected": {
+        "status": "parsed",
+        "originalText": "C5",
+        "normalized": {
+          "kind": "chord",
+          "canonicalSymbol": "D5",
+          "root": {
+            "letter": "D",
+            "accidental": 0,
+            "spelling": "D",
+            "pitchClass": 2
+          },
+          "quality": "power",
+          "seventh": null,
+          "intervals": [
+            {
+              "diatonicSteps": 0,
+              "semitones": 0
+            },
+            {
+              "diatonicSteps": 4,
+              "semitones": 7
+            }
+          ],
+          "extensions": [],
+          "omissions": [],
+          "alterations": [],
+          "bass": null,
+          "bassRole": "unspecified",
+          "inversion": null
+        },
+        "notes": [
+          {
+            "letter": "D",
+            "accidental": 0,
+            "spelling": "D",
+            "pitchClass": 2
+          },
+          {
+            "letter": "A",
+            "accidental": 0,
+            "spelling": "A",
+            "pitchClass": 9
+          }
+        ],
+        "diatonicSpellings": [
+          "D",
+          "A"
+        ],
+        "pitchClasses": [
+          2,
+          9
         ]
       }
     }

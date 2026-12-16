@@ -38,7 +38,17 @@ Baixo slash fica separado dos constituintes. Se sua grafia, ou na falta dela sua
 | G/B | G/B, baixo B | G B D |
 | C(add9)/E | Cadd9/E, baixo E | C E G D |
 
-`originalText` continua igual; canonicalSymbol não é comando para reformatar cifras. Meio diminuto é quality=diminished, seventh=minor. Cdim7 usa Bbb, C#aug usa E# e G##. Acidentes triplos, microtons, power chord C5 e conjunto não especificado Calt ficam unsupported em v1, mesmo que alguma regex legada reconheça o texto. Am(G), N.C., marcações de compasso e instruções permanecem no parser de documento legado, não no núcleo harmônico.
+`originalText` continua igual; canonicalSymbol não é comando para reformatar cifras. Meio diminuto é quality=diminished, seventh=minor. Cdim7 usa Bbb, C#aug usa E# e G##. Acidentes triplos, microtons e conjunto não especificado Calt ficam unsupported em v1, mesmo que alguma regex legada reconheça o texto. (O power chord C5 deixou de ser unsupported na revisão de 2026-12-16, abaixo.) Am(G), N.C., marcações de compasso e instruções permanecem no parser de documento legado, não no núcleo harmônico.
+
+## Revisão de 2026-12-16 (power chord, 7M/7+ e apelidos)
+
+Decisões do responsável, aplicadas a `music-theory-v1.json` (também em `contract.revisions`) e conferidas por TypeScript e Dart contra os mesmos vetores:
+
+- **Power chord.** `C5` é acorde (`quality = power`, intervalos raiz e quinta justa, sem terça; `C5/G` tem inversão 1 e `C5/E` baixo externo). O vetor `unsupported-power-chord` foi substituído por `chord-power-c5` e correlatos; `C5(b5)` continua unsupported. A análise de graus (`analyzeDegree`/`analyzeHarmony`) segue tratando `C5` como `unsupported` (`powerChordOutsideV1`), pois exige a terça; os corpus de harmonia não mudaram. No violão, o validador aceita 3 cordas soando em power chords (4 nos demais).
+- **Sétima maior brasileira.** `7M`, `M7` e `(7M)` são a sétima maior em todos os motores (leitor, T2 e backend): C7M, C7M(9), C7M/E, Cm7M, Cm(7M) e C7M(#11) equivalem às formas `maj7`; a escrita original é preservada na exibição e na transposição (C7M +2 = D7M). **`7+` também é sétima maior** (convenção brasileira): `C7+` = `Cmaj7`, `Cm7+` = `Cm(maj7)`; `C7+9` continua unsupported.
+- **Apelidos incorporados à gramática T2:** `sus` = sus4, `7sus` = 7sus4, `69` = 6add9, `maj` sozinho = maior, `-` = menor (`C-7` = Cm7) e `ø` sozinho = m7b5.
+- **Fora de propósito:** `C2` (pode ser sus2 ou add9) e `Co` (um `o` depois da raiz se confunde com palavras) seguem unsupported.
+- **Violão v2.** O sufixo `5` do chords-db passou a ser importado (13 formas) e entraram as formas comuns `C5 x355xx`, `A5 x022xx` e `D5 xx023x`; `alt` e `sus2sus4` seguem sem mapeamento. `web/scripts/import-chords-db.mjs` reproduz o catálogo anterior byte a byte sem essas mudanças.
 
 ## Compatibilidade e divergências registradas
 

@@ -369,6 +369,11 @@ final _suffixPattern = RegExp(
   r'^(m(?!aj)|dim|aug|sus2|sus4)?(maj(?:7|9|11|13)|6|7|9|11|13)?((?:add(?:9|11|13))*)((?:[#b](?:5|9|11|13))*)$',
 );
 
+/// Spellings folded into the same grammar (contract revision 2026-12-16): 7M/M7/(7M)
+/// and the Brazilian 7+ are the major seventh (C7+ = Cmaj7, Cm7+ = Cm(maj7)); sus = sus4
+/// and 7sus = 7sus4; 69 = 6add9; maj alone = the major triad; - = minor (C-7 = Cm7);
+/// ø alone = m7b5. C2 and Co stay unsupported on purpose: C2 may mean sus2 or add9,
+/// and an o after a root is too easy to confuse with words.
 /// Brazilian forms: M7 = maj7, º/° = dim, 4 = sus4 (C4, C7/4, C7(4)),
 /// 7sus4 = sus47, and bare (9)/(11)/(13), which extend a seventh with 9 and add
 /// any other degree. [numeric] holds the slash tokens of C7/4/9.
@@ -396,10 +401,17 @@ _ChordFormula? _formula(
   });
   if (suffix.contains('(') || suffix.contains(')')) return null;
   suffix = suffix
-      .replaceFirst(RegExp(r'^ø7$'), 'm7b5')
+      .replaceFirst(RegExp(r'^ø7?$'), 'm7b5')
       .replaceFirst(RegExp(r'^min'), 'm')
+      .replaceFirst(RegExp(r'^-'), 'm')
       .replaceFirst(RegExp(r'^\+'), 'aug')
       .replaceFirst('7M', 'maj7');
+  // Brazilian 7+ is the major seventh, with or without the minor third (C7+ = Cmaj7).
+  suffix = suffix
+      .replaceFirstMapped(RegExp(r'^(m?)7\+$'), (m) => '${m.group(1)}maj7')
+      .replaceFirstMapped(RegExp(r'^(m?)69$'), (m) => '${m.group(1)}6add9');
+  if (suffix == 'maj') suffix = '';
+  suffix = suffix.replaceFirst(RegExp(r'sus(?![24])'), 'sus4');
   if (suffix == '4') {
     suffix = '';
     tokens.add('4');
@@ -634,7 +646,20 @@ TheoryResult<ChordNormalized> parseChord(
     return Unsupported(text, 'unsupportedFeature', 'unspecifiedAlteredToneSet');
   }
   if (suffix == '5') {
-    return Unsupported(text, 'unsupportedFeature', 'powerChordOutsideV1');
+    // Power chord: root and fifth only (quality 'power').
+    return _chordResult(
+      text,
+      root,
+      _ChordFormula(
+        '5',
+        'power',
+        null,
+        [const SignedInterval(0, 0), const SignedInterval(4, 7)],
+        <int>[],
+        <ChordAlteration>[],
+      ),
+      bass,
+    );
   }
   final formula = _formula(
     suffix,
@@ -1563,7 +1588,7 @@ List<HarmonyReading> _externalBassReadings(
   final name = upperReadings.isEmpty ? upper : upperReadings.first.label;
   SpelledNote? bassOf(String? text) {
     if (text == null || text.isEmpty) return null;
-    final result = parseChord(text);
+    final result = _parseHarmonyChord(text);
     if (result is! Parsed<ChordNormalized>) return null;
     return result.normalized.bass ?? result.normalized.root;
   }
@@ -1627,7 +1652,7 @@ HarmonyReadings analyzeHarmony(
   String? previous,
   String? next,
 }) {
-  final parsedChord = parseChord(chordText);
+  final parsedChord = _parseHarmonyChord(chordText);
   if (parsedChord is! Parsed<ChordNormalized>) {
     return HarmonyReadings(
       status: 'unsupported',
@@ -1699,12 +1724,25 @@ String _describeHarmonyQuality(String quality, String? seventh) {
   };
 }
 
+/// The harmony analysis reads degrees from the third, so a thirdless power chord
+/// stays unsupported there even though [parseChord] now accepts it.
+TheoryResult<ChordNormalized> _parseHarmonyChord(
+  String text, {
+  String context = 'chordSymbol',
+}) {
+  final result = parseChord(text, context: context);
+  if (result is Parsed<ChordNormalized> && result.normalized.quality == 'power') {
+    return Unsupported(text, 'unsupportedFeature', 'powerChordOutsideV1');
+  }
+  return result;
+}
+
 HarmonyAnalysisResult analyzeDegree(
   String chordText, {
   Object? key,
   String context = 'chordSymbol',
 }) {
-  final parsedChord = parseChord(chordText, context: context);
+  final parsedChord = _parseHarmonyChord(chordText, context: context);
   if (parsedChord is Unsupported<ChordNormalized>) {
     return HarmonyUnsupported(
       originalText: parsedChord.originalText,

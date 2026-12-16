@@ -178,13 +178,22 @@ describe('ChordPianoDiagram & ChordPianoDiagramPanel (T3 Piano Diagram)', () => 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('handles informative unsupported state for power chord "C5"', () => {
+  it('draws the power chord "C5" with root and fifth only (contract revision 2026-12-16)', () => {
     render(<ChordPianoDiagramPanel chordSymbol="C5" onClose={vi.fn()} />);
 
-    expect(screen.getByText('Diagrama indisponível para C5')).toBeInTheDocument();
-    expect(screen.getByTestId('chord-unsupported-reason')).toHaveTextContent(
-      'Power chords ("5" ou acordes sem terça) estão fora do modelo harmônico da versão 1.'
-    );
+    expect(screen.queryByTestId('chord-piano-unsupported')).not.toBeInTheDocument();
+    expect(screen.getByTestId('chord-quality-pill')).toHaveTextContent('Qualidade: Power chord (sem terça)');
+    const tones = screen.getByTestId('chord-tones-list');
+    expect(tones).toHaveTextContent('C');
+    expect(tones).toHaveTextContent('G');
+    expect(tones).not.toHaveTextContent('E');
+  });
+
+  it('keeps the ambiguous "C2" as an informative unsupported state', () => {
+    render(<ChordPianoDiagramPanel chordSymbol="C2" onClose={vi.fn()} />);
+
+    expect(screen.getByText('Diagrama indisponível para C2')).toBeInTheDocument();
+    expect(screen.getByTestId('chord-unsupported-reason')).toBeInTheDocument();
   });
 
   it('automatically expands visual range to 3 octaves for wide chords "G/B" and "B13" with clear notice', () => {

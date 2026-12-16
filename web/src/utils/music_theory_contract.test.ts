@@ -106,11 +106,18 @@ describe('T1 shared musical corpus integrity (not engine conformance)', () => {
       const triads: Record<string, number[]> = {
         major: [0, 4, 7], minor: [0, 3, 7], diminished: [0, 3, 6],
         augmented: [0, 4, 8], suspended2: [0, 2, 7], suspended4: [0, 5, 7],
+        power: [0, 7],
       };
       // An altered fifth, as in C(b5), moves the third tone of the triad.
       const altered = (normalized as { alterations?: { degree: number; accidental: number }[] }).alterations?.find(value => value.degree === 5);
       const triad = triads[normalized.quality!];
-      expect(normalized.intervals!.slice(0, 3).map(value => value.semitones)).toEqual([triad[0], triad[1], triad[2] + (altered?.accidental ?? 0)]);
+      if (normalized.quality === 'power') {
+        // Root and perfect fifth only; no third, no alteration.
+        expect(normalized.intervals!.map(value => value.semitones)).toEqual(triad);
+        expect(altered).toBeUndefined();
+      } else {
+        expect(normalized.intervals!.slice(0, 3).map(value => value.semitones)).toEqual([triad[0], triad[1], triad[2] + (altered?.accidental ?? 0)]);
+      }
       if (normalized.seventh !== null) {
         const seventh: Record<string, number> = { major: 11, minor: 10, diminished: 9 };
         expect(normalized.intervals!.find(value => value.diatonicSteps === 6)?.semitones).toBe(seventh[normalized.seventh!]);

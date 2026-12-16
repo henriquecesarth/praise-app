@@ -4,7 +4,8 @@ export interface SpelledNote { letter: Letter; accidental: number; spelling: str
 export interface Interval { diatonicSteps: number; semitones: number }
 export interface NoteNormalized { kind: 'note'; note: SpelledNote; octave: number | null; midi: number | null }
 export interface IntervalNormalized extends Interval { kind: 'interval'; name: string }
-export type Quality = 'major' | 'minor' | 'diminished' | 'augmented' | 'suspended2' | 'suspended4';
+/** 'power' is the thirdless C5 (root and fifth only); every other quality has a third or a suspension. */
+export type Quality = 'major' | 'minor' | 'diminished' | 'augmented' | 'suspended2' | 'suspended4' | 'power';
 export interface ChordNormalized {
   kind: 'chord'; canonicalSymbol: string; root: SpelledNote; quality: Quality;
   seventh: 'major' | 'minor' | 'diminished' | null;
@@ -146,6 +147,11 @@ interface ChordShape {
 }
 
 /**
+ * Spellings folded into the same grammar (contract revision 2026-12-16): 7M/M7/(7M) and the
+ * Brazilian 7+ are the major seventh (C7+ = Cmaj7, Cm7+ = Cm(maj7)); sus = sus4 and 7sus = 7sus4;
+ * 69 = 6add9; maj alone = the major triad; - = minor (C-7 = Cm7); ø alone = m7b5. C2 and Co stay
+ * unsupported on purpose: C2 may mean sus2 or add9, and an o after a root is too easy to confuse
+ * with words.
  * V1 grammar: root [m|min|dim|aug|+|sus2|sus4] [6|7|9|11|13|maj7/9/11/13|7M]
  * [add9/11/13]* [b/#5/9/11/13]* [/bass]. Parentheses may wrap one add/alteration
  * or maj7 token. m7(b5)/m7b5/ø7 denote half diminished. Numeric /9 extends
@@ -163,7 +169,11 @@ function chordShape(raw: string, numeric: readonly string[], thirdInBass = false
   const tokens = [...numeric];
   suffix = suffix.replace(/\((4|9|11|13)\)/g, (_, token: string) => { tokens.push(token); return ''; });
   if (/[()]/.test(suffix)) return null;
-  suffix = suffix.replace(/^ø7$/, 'm7b5').replace(/^min/, 'm').replace(/^\+/, 'aug').replace(/7M/, 'maj7');
+  suffix = suffix.replace(/^ø7?$/, 'm7b5').replace(/^min/, 'm').replace(/^-/, 'm').replace(/^\+/, 'aug').replace(/7M/, 'maj7');
+  // Brazilian 7+ is the major seventh, with or without the minor third (C7+ = Cmaj7).
+  suffix = suffix.replace(/^(m?)7\+$/, '$1maj7').replace(/^(m?)69$/, '$16add9');
+  if (suffix === 'maj') suffix = '';
+  suffix = suffix.replace(/sus(?![24])/, 'sus4');
   if (suffix === '4') { suffix = ''; tokens.push('4'); }
   suffix = suffix.replace(/^(maj(?:7|9|11|13)|7|9|11|13)(sus[24])/, '$2$1');
   if (tokens.includes('4')) {
@@ -267,7 +277,12 @@ export function parseChord(text: string, context: ChordContext = 'chordSymbol'):
     bass = bassResult.normalized.note;
   }
   if (suffix === 'alt') return unsupported(text, 'unsupportedFeature', 'unspecifiedAlteredToneSet');
-  if (suffix === '5') return unsupported(text, 'unsupportedFeature', 'powerChordOutsideV1');
+  if (suffix === '5') {
+    return assembleChord(text, root.normalized.note, {
+      suffix: '5', quality: 'power', seventh: null,
+      intervals: [{ diatonicSteps: 0, semitones: 0 }, { diatonicSteps: 4, semitones: 7 }], extensions: [], alterations: [],
+    }, bass);
+  }
   const shape = chordShape(suffix, numeric, bass !== null && bass.pitchClass === (root.normalized.note.pitchClass + 4) % 12);
   return shape ? assembleChord(text, root.normalized.note, shape, bass) : unsupported(text, 'invalidSyntax', 'unknownSuffix');
 }
@@ -556,12 +571,23 @@ function describeHarmonyQuality(quality: Quality, seventh: ChordNormalized['seve
   return `${base} com 7ª diminuta`;
 }
 
+/**
+ * The harmony analysis (harmony-analysis v1/v2) reads degrees from the third, so a thirdless power
+ * chord stays unsupported there even though parseChord now accepts it.
+ */
+function parseHarmonyChord(text: string, context: ChordContext = 'chordSymbol'): Result<ChordNormalized> {
+  const result = parseChord(text, context);
+  return result.status === 'parsed' && result.normalized.quality === 'power'
+    ? unsupported(text, 'unsupportedFeature', 'powerChordOutsideV1')
+    : result;
+}
+
 export function analyzeDegree(
   chordText: string,
   keyInput?: KeyContextInput | null,
   context: ChordContext = 'chordSymbol',
 ): HarmonyAnalysisResult {
-  const parsedChord = parseChord(chordText, context);
+  const parsedChord = parseHarmonyChord(chordText, context);
   if (parsedChord.status === 'unsupported') {
     return {
       status: 'unsupported',
@@ -892,7 +918,7 @@ function externalBassReadings(chord: ChordNormalized, notes: SpelledNote[], bass
 
   const name = upperReadings.length ? upperReadings[0].label : upper;
   const bassOf = (text: string | null | undefined): SpelledNote | null => {
-    const result = text ? parseChord(text) : null;
+    const result = text ? parseHarmonyChord(text) : null;
     return result?.status === 'parsed' ? result.normalized.bass ?? result.normalized.root : null;
   };
   const before = bassOf(neighbours.previous);
@@ -916,7 +942,7 @@ function externalBassReadings(chord: ChordNormalized, notes: SpelledNote[], bass
 }
 
 export function analyzeHarmony(chordText: string, keyInput?: KeyContextInput | null, neighbours: HarmonyNeighbours = {}): HarmonyReadings {
-  const parsedChord = parseChord(chordText);
+  const parsedChord = parseHarmonyChord(chordText);
   if (parsedChord.status === 'unsupported') {
     return { status: 'unsupported', originalText: chordText, key: null, bass: null, readings: [], reason: parsedChord.reason };
   }

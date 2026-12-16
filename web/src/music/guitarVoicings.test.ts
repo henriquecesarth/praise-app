@@ -244,7 +244,7 @@ describe('T4 Guitar Voicings Catalog & Musical Validator', () => {
       }
     }
 
-    for (const unsupportedChord of ['Calt', 'C5']) {
+    for (const unsupportedChord of ['Calt', 'C2']) {
       const res = lookupGuitarVoicing(unsupportedChord);
       expect(res.status).toBe('unavailable');
       if (res.status === 'unavailable') {

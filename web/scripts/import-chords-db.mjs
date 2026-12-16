@@ -16,7 +16,8 @@ const engine = await server.ssrLoadModule('/src/music/guitarGenerator.ts');
 
 // chords-db "9" is the dominant ninth, written 7(9) here: a lone 9 means sus2.
 const PLAIN = { major: '', minor: 'm', sus: 'sus4', 9: '7(9)', 69: '6add9', m69: 'm6add9' };
-const SKIPPED = new Set(['alt', '5', 'sus2sus4']);
+// "5" (power chord) is read since the contract revision of 2026-12-16 (quality "power").
+const SKIPPED = new Set(['alt', 'sus2sus4']);
 const ENHARMONIC = { 'C#': 'Db', Db: 'C#', Eb: 'D#', 'D#': 'Eb', 'F#': 'Gb', Gb: 'F#', Ab: 'G#', 'G#': 'Ab', Bb: 'A#', 'A#': 'Bb' };
 
 function symbolFor(root, suffix) {
@@ -154,6 +155,8 @@ const COMMON = [
   ['Asus2', 'x02200', '001200'], ['Asus4', 'x02230', '001240'], ['Dsus2', 'xx0230', '000130'], ['Dsus4', 'xx0233', '000134'],
   ['Esus4', '022200', '012300'], ['A7', 'x02020', '002030'], ['E7', '020100', '020100'], ['Bm7', 'x20202', '010203'],
   ['F7M', 'xx3210', '003210'], ['G6', '320000', '210000'], ['A7sus4', 'x02030', '001020'], ['B7sus4', 'x24252', '013141'],
+  // Power chords on the fifth and fourth strings (chords-db only has the sixth-string forms).
+  ['C5', 'x355xx', '013400'], ['A5', 'x022xx', '001200'], ['D5', 'xx023x', '000120'],
 ];
 report.commonShapesAdded = [];
 report.commonShapesRejected = [];

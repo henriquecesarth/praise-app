@@ -192,7 +192,7 @@ void main() {
       expect(translateSeventh(null), isNull);
     });
 
-    test('chordTones marks Calt and C5 as Unsupported', () {
+    test('chordTones marks Calt as Unsupported and parses the power chord C5', () {
       final calt = chordTones('Calt');
       expect(calt is Unsupported<ChordNormalized>, isTrue);
       final caltUns = calt as Unsupported<ChordNormalized>;
@@ -201,11 +201,13 @@ void main() {
       expect(caltUns.reason, 'unspecifiedAlteredToneSet');
       expect(unsupportedReasonFriendly(caltUns.category, caltUns.reason), contains('conjunto fixo de notas'));
 
+      // Contract revision 2026-12-16: C5 is a chord (quality power); only the analysis refuses it.
       final c5 = chordTones('C5');
-      expect(c5 is Unsupported<ChordNormalized>, isTrue);
-      final c5Uns = c5 as Unsupported<ChordNormalized>;
-      expect(c5Uns.preservedText, 'C5');
-      expect(c5Uns.category, 'unsupportedFeature');
+      expect(c5 is Parsed<ChordNormalized>, isTrue);
+      final c5Parsed = c5 as Parsed<ChordNormalized>;
+      expect(c5Parsed.normalized.quality, 'power');
+      expect(c5Parsed.diatonicSpellings, ['C', 'G']);
+      final c5Uns = analyzeDegree('C5', key: 'C') as HarmonyUnsupported;
       expect(c5Uns.reason, 'powerChordOutsideV1');
       expect(unsupportedReasonFriendly(c5Uns.category, c5Uns.reason), contains('Power chords'));
     });
@@ -313,7 +315,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('renders informative error card for unsupported chords Calt and C5', (tester) async {
+    testWidgets('renders informative error card for unsupported chords Calt and C2, and a diagram for C5', (tester) async {
       // Calt
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
@@ -324,14 +326,23 @@ void main() {
       expect(find.textContaining('Acordes com alteração genérica (alt) não possuem conjunto fixo de notas.'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // C5
+      // C2 is ambiguous (sus2 or add9) and stays unsupported.
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: ChordPianoDiagramSheet(chordSymbol: 'C2'),
+        ),
+      ));
+      expect(find.text('Diagrama indisponível para C2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // C5 (power chord) has a diagram since the contract revision of 2026-12-16.
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
           body: ChordPianoDiagramSheet(chordSymbol: 'C5'),
         ),
       ));
-      expect(find.text('Diagrama indisponível para C5'), findsOneWidget);
-      expect(find.textContaining('Power chords (acordes de 5ª sem terça) não são suportados nesta versão.'), findsOneWidget);
+      expect(find.text('Diagrama indisponível para C5'), findsNothing);
+      expect(find.text('Power chord (sem terça)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

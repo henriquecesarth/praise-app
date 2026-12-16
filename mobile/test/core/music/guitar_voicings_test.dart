@@ -271,7 +271,7 @@ void main() {
         expect(res.reason, 'voicingNotInCatalog');
         expect(res.message, contains('Diagrama indisponível'));
       }
-      for (final unsupported in ['Calt', 'C5']) {
+      for (final unsupported in ['Calt', 'C2']) {
         final res = lookupGuitarVoicing(unsupported);
         expect(res.isAvailable, isFalse);
         expect(res.reason, 'chordUnsupported');

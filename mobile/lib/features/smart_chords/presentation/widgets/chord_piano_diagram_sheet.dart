@@ -185,6 +185,8 @@ String translateChordQuality(String quality, String? seventh) {
       return 'Suspenso (sus2)';
     case 'suspended4':
       return 'Suspenso (sus4)';
+    case 'power':
+      return 'Power chord (sem terça)';
     default:
       return quality;
   }
@@ -219,7 +221,7 @@ String unsupportedReasonFriendly(String category, String reason) {
     case 'unspecifiedAlteredToneSet':
       return 'Acordes com alteração genérica (alt) não possuem conjunto fixo de notas.';
     case 'powerChordOutsideV1':
-      return 'Power chords (acordes de 5ª sem terça) não são suportados nesta versão.';
+      return 'Power chords (acordes de 5ª sem terça) aparecem nos diagramas, mas a análise de graus exige a terça e não os interpreta.';
     case 'notationMarkerNotChord':
       return 'Marcação de pausa ou sem acorde (N.C.).';
     case 'targetRequiresTripleAccidental':
