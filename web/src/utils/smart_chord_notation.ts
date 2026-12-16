@@ -1,4 +1,4 @@
-﻿/**
+/**
  * P2 advanced Smart Chords notation, intentionally independent of the visual editor.
  * All tokens refer to UTF-16 offsets in their original line; source is never normalized.
  */
@@ -48,23 +48,23 @@ function normalizedChord(chord: string): string {
 function isNotationChord(chord: string): boolean {
   return isMusicalChord(chord) || (normalizedChord(chord) !== chord && isMusicalChord(normalizedChord(chord)));
 }
-export function transposeNotationChord(chord: string, semitones: number): string {
+export function transposeNotationChord(chord: string, semitones: number, preferFlats = false): string {
   if (semitones === 0) return chord;
   if (/[♭♯♮]/.test(chord)) {
     const normalized = chord.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '');
-    const transposed = transposeNotationChord(normalized, semitones);
+    const transposed = transposeNotationChord(normalized, semitones, preferFlats);
     const target = transposed.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
     const source = chord.match(/^([A-G][#b♯♭♮]?)(.*?)(?:\/([A-G][#b♯♭♮]?))?$/);
     if (!target || !source) return chord;
     const style = (note: string, original: string) => (original.includes('♭') ? ({ 'C#':'D♭', 'D#':'E♭', 'F#':'G♭', 'G#':'A♭', 'A#':'B♭' }[note] ?? note) : note).replace(/#/g, '♯').replace(/b/g, '♭');
     return style(target[1], source[1]) + target[2] + (target[3] && source[3] ? '/' + style(target[3], source[3]) : '');
   }
-  if (isMusicalChord(chord)) return transposeChord(chord, semitones);
+  if (isMusicalChord(chord)) return transposeChord(chord, semitones, preferFlats);
   if (!isNotationChord(chord)) return chord;
   // Preserve extension spelling and transpose both root and slash bass.
   const match = chord.match(/^([A-Ga-g][#b]?)(.*?)(?:\/([A-Ga-g][#b]?))?$/);
   if (!match) return chord;
-  return transposeNote(match[1], semitones) + match[2] + (match[3] ? '/' + transposeNote(match[3], semitones) : '');
+  return transposeNote(match[1], semitones, preferFlats) + match[2] + (match[3] ? '/' + transposeNote(match[3], semitones, preferFlats) : '');
 }
 
 /** Legacy tablature regex also matches barline progressions containing hyphens. */
@@ -249,22 +249,22 @@ export function resolveAnnotationAnchors(document: NotationDocument): Annotation
   return anchors;
 }
 
-export function transposeNotationLine(raw: string, semitones: number): string {
+export function transposeNotationLine(raw: string, semitones: number, preferFlats = false): string {
   // Invariant: exact byte-for-byte round-trip when no transposition is requested.
   if (semitones === 0) return raw;
   const line = parseNotationLine(raw);
   return line.tokens.map(token => {
-    if (token.kind === 'optional_chord' && token.chord) return '(' + transposeNotationChord(token.chord, semitones) + ')';
+    if (token.kind === 'optional_chord' && token.chord) return '(' + transposeNotationChord(token.chord, semitones, preferFlats) + ')';
     if (token.kind === 'chord' && token.chord) {
-      const next = transposeNotationChord(token.chord, semitones);
+      const next = transposeNotationChord(token.chord, semitones, preferFlats);
       return token.raw.startsWith('[') ? '[' + next + ']' : next;
     }
     return token.raw;
   }).join('');
 }
 
-export function transposeNotation(source: string, semitones: number): string {
+export function transposeNotation(source: string, semitones: number, preferFlats = false): string {
   if (semitones === 0) return source;
   return source.split(/(\r\n|\n|\r)/).map((part, i) =>
-    i % 2 === 0 ? transposeNotationLine(part, semitones) : part).join('');
+    i % 2 === 0 ? transposeNotationLine(part, semitones, preferFlats) : part).join('');
 }

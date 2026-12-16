@@ -370,7 +370,8 @@ void main() {
     await tester.tap(find.byTooltip('Meio tom acima (+1)'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tom: C#'), findsOneWidget);
+    // C +1 lands on Db, a flat key, so the key and the chords are spelled with flats.
+    expect(find.text('Tom: Db'), findsOneWidget);
     expect(find.text('(+1)'), findsOneWidget);
 
     // Tap Original button to reset

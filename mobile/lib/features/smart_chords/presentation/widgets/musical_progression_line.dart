@@ -6,6 +6,8 @@ import 'chord_tap_target.dart';
 class MusicalProgressionLine extends StatelessWidget {
   final String line;
   final int semitones;
+  /// Spell transposed chords with flats (Bb) instead of sharps (A#).
+  final bool preferFlats;
   final double fontSize;
   final String fontFamily;
   final List<String>? fontFamilyFallback;
@@ -21,6 +23,7 @@ class MusicalProgressionLine extends StatelessWidget {
     super.key,
     required this.line,
     this.semitones = 0,
+    this.preferFlats = false,
     this.fontSize = 14,
     this.fontFamily = 'monospace',
     this.fontFamilyFallback,
@@ -33,7 +36,7 @@ class MusicalProgressionLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tokens = SmartChordParser.progressionTokens(line, semitones) ?? [];
+    final tokens = SmartChordParser.progressionTokens(line, semitones, preferFlats) ?? [];
     final rowStyle = TextStyle(
       fontFamily: monospaceFamily,
       fontFamilyFallback: fontFamilyFallback,

@@ -552,3 +552,40 @@ it('keeps alternative notation strict and restores original source at zero', () 
   expect(transposeSmartChord(source, 0)).toBe(source);
   expect(transposeChord('A#m(G#)', -1)).toBe('Am(G)');
 });
+
+it('treats the Brazilian 7M and 7+ as major sevenths, keeping the written form when transposing', () => {
+  const written = ['C7M', 'C7M(9)', 'C7M/E', 'Cm7M', 'Cm(7M)', 'C7M(#11)', 'C7+', 'Cm7+'];
+  const plusTwo = ['D7M', 'D7M(9)', 'D7M/F#', 'Dm7M', 'Dm(7M)', 'D7M(#11)', 'D7+', 'Dm7+'];
+  written.forEach((chord, index) => {
+    expect(isMusicalChord(chord), chord).toBe(true);
+    expect(transposeChord(chord, 2), chord).toBe(plusTwo[index]);
+    expect(transposeChord(chord, 0), chord).toBe(chord);
+  });
+  expect(transposeSmartChord('[C7M]Luz [Cm(7M)]sobre [C7+]nós', 2)).toBe('[D7M]Luz [Dm(7M)]sobre [D7+]nós');
+});
+
+it('does not hang on a very long token that looks like a chord', () => {
+  const started = Date.now();
+  expect(isMusicalChord('A' + '1'.repeat(40) + 'x')).toBe(false);
+  expect(Date.now() - started).toBeLessThan(200);
+});
+
+it('spells transposed chords with flats when asked, and keeps sharps by default', () => {
+  expect(transposeChord('A', 1)).toBe('A#');
+  expect(transposeChord('A', 1, true)).toBe('Bb');
+  expect(transposeChord('F#m7/C#', 3, true)).toBe('Am7/E');
+  expect(transposeChord('Cm7/G', 1, true)).toBe('Dbm7/Ab');
+  expect(transposeChord('C7M(#11)', 3, true)).toBe('Eb7M(#11)');
+  expect(transposeSmartChord('[A]Luz [D]sobre', 1, true)).toBe('[Bb]Luz [Eb]sobre');
+  expect(transposeSmartChord('[A]Luz [D]sobre', 1)).toBe('[A#]Luz [D#]sobre');
+});
+
+it('moves the enharmonic roots Cb, Fb, E# and B# instead of leaving them untouched', () => {
+  expect(transposeChord('Cb', 2)).toBe('C#');
+  expect(transposeChord('Fbmaj7', 1)).toBe('Fmaj7');
+  expect(transposeChord('E#m7', 2)).toBe('Gm7');
+  expect(transposeChord('B#/D', 1)).toBe('C#/D#');
+  expect(transposeNote('Cb', 1)).toBe('C');
+  expect(transposeChord('Cb', 0)).toBe('Cb');
+  expect(transposeSmartChord('[Cb]Luz [E#m]sobre', 2)).toBe('[C#]Luz [Gm]sobre');
+});

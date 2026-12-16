@@ -11,10 +11,13 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../../rehearsal_packages/domain/rehearsal_package_models.dart';
 import '../../../smart_chords/domain/smart_chord.dart';
+import '../../../smart_chords/domain/chord_spelling.dart';
 import '../../../smart_chords/domain/smart_chord_parser.dart';
 import '../../../smart_chords/presentation/views/smart_chord_reader_screen.dart';
 import '../../../smart_chords/presentation/views/smart_chord_form_screen.dart';
+import '../../../smart_chords/presentation/controllers/chord_spelling_controller.dart';
 import '../../../smart_chords/presentation/widgets/chord_lyric_line.dart';
+import '../../../smart_chords/presentation/widgets/chord_spelling_menu.dart';
 import '../../../smart_chords/presentation/widgets/chord_sheet_style.dart';
 import '../../../smart_chords/presentation/widgets/chord_tap_target.dart';
 import '../../../smart_chords/presentation/widgets/chord_piano_diagram_sheet.dart';
@@ -1204,6 +1207,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
             if (chord != null)
               step('song_detail_transpose_up_button', 'Meio tom acima',
                   Icons.add, 1),
+            if (chord != null) const ChordSpellingMenu(),
           ],
         ),
       ),
@@ -1816,6 +1820,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
       songFormNotifierProvider.select((s) => s.classifications),
     );
     final authUser = ref.watch(authNotifierProvider.select((s) => s.user));
+    final chordSpelling = ref.watch(chordSpellingProvider);
     final currentUserId = authUser?.id.trim();
     final canManageMinistryChords =
         widget.isAdmin && currentUserId != null && currentUserId.isNotEmpty;
@@ -1917,6 +1922,11 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                   ? SmartChordParser.transposeKey(
                       chord.originalKey,
                       widget.semitones,
+                      preferFlats: resolvePreferFlats(
+                        chord.originalKey,
+                        widget.semitones,
+                        chordSpelling,
+                      ),
                     )
                   : activeKey;
               return Wrap(
@@ -2143,10 +2153,17 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
               final activeChord =
                   chords.isNotEmpty ? chords[activeChordIndex] : null;
               final canModifyActiveChord = canModifyChord(activeChord);
+              final chordPreferFlats = activeChord != null &&
+                  resolvePreferFlats(
+                    activeChord.originalKey,
+                    widget.semitones,
+                    chordSpelling,
+                  );
               final transposedChordKey = activeChord != null
                   ? SmartChordParser.transposeKey(
                       activeChord.originalKey,
                       widget.semitones,
+                      preferFlats: chordPreferFlats,
                     )
                   : activeKey;
               _diagramKey = transposedChordKey;
@@ -2750,6 +2767,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                           ? MusicalProgressionLine(
                                               line: inlineLines[i],
                                               semitones: widget.semitones,
+                                              preferFlats: chordPreferFlats,
                                               fontSize: widget.fontSize,
                                               fontFamily: fontConfig.fontFamily,
                                               fontFamilyFallback:
@@ -2763,6 +2781,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                                           : ChordLyricLine(
                                               line: inlineLines[i],
                                               semitones: widget.semitones,
+                                              preferFlats: chordPreferFlats,
                                               fontSize: widget.fontSize,
                                               fontFamily: fontConfig.fontFamily,
                                               fontFamilyFallback:
@@ -3193,6 +3212,7 @@ class _SongFullscreenStandScreenState
     final detailState = ref.watch(songDetailNotifierProvider);
     final smartChordsState = ref.watch(songSmartChordsNotifierProvider);
     final authUser = ref.watch(authNotifierProvider).user;
+    final chordSpelling = ref.watch(chordSpellingProvider);
     final fontConfig = ChordSheetFontResolver.resolve(authUser?.chordFontFamily);
     final monospaceFamily =
         ChordSheetFontResolver.monospaceFamily(authUser?.chordFontFamily);
@@ -3240,8 +3260,11 @@ class _SongFullscreenStandScreenState
         final sequence = session.scheduleSequence;
         final hasSequence = sequence != null && sequence.isNotEmpty;
         final displayTitle = loadedSong?.title ?? session.title;
+        final chordPreferFlats = activeChord != null &&
+            resolvePreferFlats(activeChord.originalKey, _semitones, chordSpelling);
         final currentKey = activeChord != null
-            ? SmartChordParser.transposeKey(activeChord.originalKey, _semitones)
+            ? SmartChordParser.transposeKey(activeChord.originalKey, _semitones,
+                preferFlats: chordPreferFlats)
             : ((activeVersion?.key != null &&
                     activeVersion!.key!.trim().isNotEmpty)
                 ? activeVersion.key!.trim()
@@ -3359,6 +3382,7 @@ class _SongFullscreenStandScreenState
                                   ? MusicalProgressionLine(
                                       line: lines[i],
                                       semitones: _semitones,
+                                      preferFlats: chordPreferFlats,
                                       fontSize: _fontSize,
                                       fontFamily: fontConfig.fontFamily,
                                       fontFamilyFallback: fontConfig.fallback,
@@ -3370,6 +3394,7 @@ class _SongFullscreenStandScreenState
                                   : ChordLyricLine(
                                       line: lines[i],
                                       semitones: _semitones,
+                                      preferFlats: chordPreferFlats,
                                       fontSize: _fontSize,
                                       fontFamily: fontConfig.fontFamily,
                                       fontFamilyFallback: fontConfig.fallback,

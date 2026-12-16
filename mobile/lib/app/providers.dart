@@ -244,7 +244,20 @@ class InMemoryPreferencesStorage
         UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
         UserMinistrySelectionStorage,
+        ChordSpellingPreferenceStorage,
         UserNotificationInviteStorage {
+  @override
+  Future<void> setChordSpelling(String? value) async {
+    if (value == null) {
+      _data.remove('chordSpelling');
+    } else {
+      _data['chordSpelling'] = value;
+    }
+  }
+
+  @override
+  String? getChordSpelling() => _data['chordSpelling'];
+
   @override
   Future<void> setNotificationInvite(String userId, String record) async {
     _data['pushInvite:$userId'] = record;

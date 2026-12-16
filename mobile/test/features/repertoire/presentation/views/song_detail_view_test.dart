@@ -1575,7 +1575,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(seqTransposeUp);
       await tester.pumpAndSettle();
-      expect(find.text('Original • Tom: C# (+1)'), findsOneWidget);
+      expect(find.text('Original • Tom: Db (+1)'), findsOneWidget);
 
       final seqZoomIn = find.byKey(
         const ValueKey('song_detail_zoom_in_button'),
@@ -1680,7 +1680,7 @@ void main() {
       await tester.tap(exitBtn);
       await tester.pumpAndSettle();
       expect(find.text('2 de 3'), findsOneWidget);
-      expect(find.text('Principal • Tom: G# (+1)'), findsOneWidget);
+      expect(find.text('Principal • Tom: Ab (+1)'), findsOneWidget);
 
       // Re-open fullscreen and verify ministry switch pops BOTH fullscreen & SongDetailView cleanly
       await tester.ensureVisible(seqFsBtn);

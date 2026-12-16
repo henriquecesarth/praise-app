@@ -193,12 +193,33 @@ class SmartChordParser {
     'B',
   ];
 
+  /// Same pitch classes spelled with flats, used in flat keys or when the user asks for flats.
+  static const List<String> flatScale = [
+    'C',
+    'Db',
+    'D',
+    'Eb',
+    'E',
+    'F',
+    'Gb',
+    'G',
+    'Ab',
+    'A',
+    'Bb',
+    'B',
+  ];
+
   static const Map<String, String> flatMap = {
     'Db': 'C#',
     'Eb': 'D#',
     'Gb': 'F#',
     'Ab': 'G#',
     'Bb': 'A#',
+    // Enharmonic spellings that [scale] does not list; without them Cb never moved.
+    'Cb': 'B',
+    'Fb': 'E',
+    'E#': 'F',
+    'B#': 'C',
   };
 
   static const List<String> standardKeys = [
@@ -391,7 +412,7 @@ class SmartChordParser {
   }
 
   /// Transposes a single musical note (e.g. C, C#, Db) by [semitones].
-  static String transposeNote(String note, int semitones) {
+  static String transposeNote(String note, int semitones, {bool preferFlats = false}) {
     if (note.isEmpty) return note;
     String normalized = note;
     if (flatMap.containsKey(note)) {
@@ -403,7 +424,7 @@ class SmartChordParser {
 
     var newIndex = (index + semitones) % 12;
     if (newIndex < 0) newIndex += 12;
-    return scale[newIndex];
+    return (preferFlats ? flatScale : scale)[newIndex];
   }
 
   static final RegExp rootRegex =
@@ -456,6 +477,8 @@ class SmartChordParser {
     if (token.isEmpty) return false;
     final trimmed = _normalizeUnicodeAccidentals(token.trim());
     if (trimmed.isEmpty) return false;
+    // The extension grammar is ambiguous; a long token must not reach it (ReDoS).
+    if (trimmed.length > 24) return false;
 
     if (trimmed.startsWith('(') && trimmed.endsWith(')') && trimmed.length > 2) {
       final inner = trimmed.substring(1, trimmed.length - 1).trim();
@@ -491,7 +514,7 @@ class SmartChordParser {
   }
 
   /// Transposes a single root chord (without slashes), e.g. "C#m7", "Gadd9".
-  static String _transposeChordSingle(String chord, int semitones) {
+  static String _transposeChordSingle(String chord, int semitones, {bool preferFlats = false}) {
     if (chord.isEmpty) return chord;
     final match = rootRegex.firstMatch(chord);
     if (match == null) return chord;
@@ -502,7 +525,7 @@ class SmartChordParser {
       // Non-chord annotation like Baixo, Corte - preserve as-is
       return chord;
     }
-    final newRoot = transposeNote(root, semitones);
+    final newRoot = transposeNote(root, semitones, preferFlats: preferFlats);
     return newRoot + suffix;
   }
 
@@ -521,7 +544,7 @@ class SmartChordParser {
   }
 
   /// Transposes a chord string (e.g. "C#m7", "C/E", "F#m7(b5)", "B♭maj7") by [semitones].
-  static String transposeChord(String chord, int semitones) {
+  static String transposeChord(String chord, int semitones, {bool preferFlats = false}) {
     if (chord.isEmpty) return '';
     if (semitones == 0) return chord;
 
@@ -531,7 +554,7 @@ class SmartChordParser {
       if (isMusicalChord(inner)) {
         final prefix = chord.substring(0, chord.indexOf('('));
         final suffix = chord.substring(chord.lastIndexOf(')') + 1);
-        return '$prefix(${transposeChord(inner, semitones)})$suffix';
+        return '$prefix(${transposeChord(inner, semitones, preferFlats: preferFlats)})$suffix';
       }
     }
 
@@ -541,13 +564,13 @@ class SmartChordParser {
       final part2 = alternative.group(2)!;
       final openParenIndex = chord.indexOf('(');
       final sep = chord.substring(chord.indexOf(part1) + part1.length, openParenIndex);
-      return '${transposeChord(part1, semitones)}$sep'
-          '(${transposeChord(part2, semitones)})';
+      return '${transposeChord(part1, semitones, preferFlats: preferFlats)}$sep'
+          '(${transposeChord(part2, semitones, preferFlats: preferFlats)})';
     }
 
 
     if (chord.contains('|') || chord.contains('%')) {
-      return progressionTokens('[$chord]', semitones)!
+      return progressionTokens('[$chord]', semitones, preferFlats)!
           .map((token) => token.text)
           .join();
     }
@@ -555,7 +578,7 @@ class SmartChordParser {
     if (RegExp(r'[♭♯♮]').hasMatch(chord)) {
       final normalized = _normalizeUnicodeAccidentals(chord);
       if (!isMusicalChord(normalized)) return chord;
-      final transposed = transposeChord(normalized, semitones);
+      final transposed = transposeChord(normalized, semitones, preferFlats: preferFlats);
       final target =
           RegExp(r'^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$').firstMatch(transposed);
       final source =
@@ -578,15 +601,15 @@ class SmartChordParser {
         for (var i = 0; i < parts.length; i++)
           i > 0 && _numericExtensionRegex.hasMatch(parts[i])
               ? parts[i]
-              : _transposeChordSingle(parts[i], semitones),
+              : _transposeChordSingle(parts[i], semitones, preferFlats: preferFlats),
       ].join('/');
     }
 
-    return _transposeChordSingle(chord, semitones);
+    return _transposeChordSingle(chord, semitones, preferFlats: preferFlats);
   }
 
   /// Transposes a musical key (e.g. "G", "Am", "Eb", "F#m") by [semitones].
-  static String transposeKey(String key, int semitones) {
+  static String transposeKey(String key, int semitones, {bool preferFlats = false}) {
     if (key.trim().isEmpty || semitones == 0) return key;
     final trimmed = key.trim();
     final match = _rootSuffixRegex.firstMatch(trimmed);
@@ -594,7 +617,7 @@ class SmartChordParser {
 
     final root = match.group(1)!;
     final suffix = match.group(2) ?? '';
-    return transposeNote(root, semitones) + suffix;
+    return transposeNote(root, semitones, preferFlats: preferFlats) + suffix;
   }
 
   static const List<String> _barlineSymbols = [
@@ -622,6 +645,7 @@ class SmartChordParser {
   static List<MusicalProgressionToken> _tokenizeBarProgression(
     String raw,
     int semitones,
+    bool preferFlats,
   ) {
     final tokens = <MusicalProgressionToken>[];
     int i = 0;
@@ -667,7 +691,7 @@ class SmartChordParser {
           if (isMusicalChord(inner)) {
             tokens.add(
               MusicalProgressionToken(
-                '(${transposeChord(inner, semitones)})',
+                '(${transposeChord(inner, semitones, preferFlats: preferFlats)})',
                 isChord: true,
               ),
             );
@@ -690,7 +714,7 @@ class SmartChordParser {
       if (isMusicalChord(candidate)) {
         tokens.add(
           MusicalProgressionToken(
-            transposeChord(candidate, semitones),
+            transposeChord(candidate, semitones, preferFlats: preferFlats),
             isChord: true,
           ),
         );
@@ -702,7 +726,7 @@ class SmartChordParser {
         final prefix = candidate.substring(0, opening);
         tokens.add(
           MusicalProgressionToken(
-            transposeChord(prefix, semitones),
+            transposeChord(prefix, semitones, preferFlats: preferFlats),
             isChord: true,
           ),
         );
@@ -716,10 +740,10 @@ class SmartChordParser {
   }
 
   /// Dedicated representation for a progression: never split its label into a lyric row.
-  static List<MusicalProgressionToken>? progressionTokens(String line, [int semitones = 0]) {
+  static List<MusicalProgressionToken>? progressionTokens(String line, [int semitones = 0, bool preferFlats = false]) {
     if (isTablatureLine(line)) return null;
     if (isUnbracketedBarProgression(line)) {
-      return _tokenizeBarProgression(line, semitones);
+      return _tokenizeBarProgression(line, semitones, preferFlats);
     }
     // Own-line chords occupy their printed width. Brackets are syntax only;
     // removing the chord width would collapse every subsequent column.
@@ -744,7 +768,7 @@ class SmartChordParser {
         for (final match in rowTokens)
           MusicalProgressionToken(
             isMusicalChord(chordOf(match.group(0)!))
-              ? match.group(0)!.replaceFirst(chordOf(match.group(0)!), transposeChord(chordOf(match.group(0)!), semitones))
+              ? match.group(0)!.replaceFirst(chordOf(match.group(0)!), transposeChord(chordOf(match.group(0)!), semitones, preferFlats: preferFlats))
               : match.group(0)!,
             isChord: isMusicalChord(chordOf(match.group(0)!)),
           ),
@@ -767,7 +791,7 @@ class SmartChordParser {
         for (final match in tokenPattern.allMatches(inner)) {
           final value = match.group(0)!;
           final chord = isMusicalChord(value);
-          result.add(MusicalProgressionToken(chord ? transposeChord(value, semitones) : value,
+          result.add(MusicalProgressionToken(chord ? transposeChord(value, semitones, preferFlats: preferFlats) : value,
             isChord: chord, isDelimiter: RegExp(r'^(?:\|\|:|:\|\||\|:|:\||\|\||[|%])$').hasMatch(value)));
         }
       }
@@ -778,7 +802,7 @@ class SmartChordParser {
   }
 
   /// Transposes an entire bracket-format song text by [semitones].
-  static String transposeSmartChord(String? smartChordText, int semitones) {
+  static String transposeSmartChord(String? smartChordText, int semitones, {bool preferFlats = false}) {
     if (smartChordText == null || smartChordText.isEmpty || semitones == 0) {
       return smartChordText ?? '';
     }
@@ -789,7 +813,7 @@ class SmartChordParser {
       final rawLine = line.group(0)!;
       if (isTablatureLine(rawLine)) return rawLine;
       if (isUnbracketedBarProgression(rawLine)) {
-        return _tokenizeBarProgression(rawLine, semitones)
+        return _tokenizeBarProgression(rawLine, semitones, preferFlats)
             .map((t) => t.text)
             .join();
       }
@@ -797,17 +821,17 @@ class SmartChordParser {
           isMusicalChord(m.group(1)!) ||
           m.group(1)!.contains('|') || m.group(1)!.contains('%') ||
           m.group(1)!.split(RegExp(r'\s+')).where(isMusicalChord).length >= 2)) {
-        final row = progressionTokens(rawLine, semitones);
+        final row = progressionTokens(rawLine, semitones, preferFlats);
         if (row != null) return row.map((t) => t.text).join();
       }
       return rawLine.replaceAllMapped(_chordRegex, (match) {
         final original = match.group(1)!;
         final trimmed = original.trim();
         final transposed = original.contains('|') || original.contains('%')
-            ? transposeChord(original, semitones)
+            ? transposeChord(original, semitones, preferFlats: preferFlats)
             : trimmed.isEmpty
                 ? original
-                : original.replaceFirst(trimmed, transposeChord(trimmed, semitones));
+                : original.replaceFirst(trimmed, transposeChord(trimmed, semitones, preferFlats: preferFlats));
         return '[$transposed]';
       });
     });
@@ -909,7 +933,7 @@ class SmartChordParser {
   }
 
   /// Renders a single bracket-format line into an aligned chord line and lyrics line.
-  static TransposedLine renderLine(String? lineText, int semitones) {
+  static TransposedLine renderLine(String? lineText, int semitones, {bool preferFlats = false}) {
     if (lineText == null || lineText.isEmpty) {
       return const TransposedLine(chordLine: '', lyricsLine: '');
     }
@@ -917,7 +941,7 @@ class SmartChordParser {
     if (isTablatureLine(lineText)) {
       return TransposedLine(chordLine: '', lyricsLine: lineText);
     }
-    final row = progressionTokens(lineText, semitones);
+    final row = progressionTokens(lineText, semitones, preferFlats);
     if (row != null) {
       return TransposedLine(chordLine: '', lyricsLine: row.map((t) => t.text).join());
     }
@@ -937,7 +961,7 @@ class SmartChordParser {
     int cleanIndex = 0;
 
     for (final seg in line.segments) {
-      final segChord = seg.hasChord ? transposeChord(seg.chord, semitones) : '';
+      final segChord = seg.hasChord ? transposeChord(seg.chord, semitones, preferFlats: preferFlats) : '';
       final segComment = seg.comment;
       final fullChordTier = segChord.isNotEmpty && segComment.isNotEmpty
           ? '$segChord $segComment'

@@ -55,6 +55,7 @@ import { preferenceWriter } from '../utils/preferenceWriter';
 import { transposeNotationChord } from '../utils/smart_chord_notation';
 import { parseNotation } from '../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
+import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
 import { parseNotation as parseSmartNotation } from '../utils/smart_chord_notation';
 
 function getHarmonicFieldChords(originalKey: string): string[] {
@@ -1007,7 +1008,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     }
   };
 
-  const currentKeyTransposed = transposeChord(originalKey, semitones);
+  const [chordSpelling] = useChordSpelling();
+  const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
+  const currentKeyTransposed = transposeChord(originalKey, semitones, preferFlats);
   const selectedArtistName = artistName || artists.find(a => a.id === artistId)?.name || 'Desconhecido';
   const pdfSignature = JSON.stringify([currentUserId ?? null, ministryId, selectedChord?.id ?? null, title || 'Sem T\u00edtulo', selectedArtistName, originalKey, currentKeyTransposed, semitones, pdfFontFamily, pdfFontSize, chordLineSpacingPx, pdfCustomMarker.trim(), content]);
 
@@ -1291,7 +1294,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
   const neighboursOnLine = (lineIdx: number, charIdx?: number, barChordIdx?: number): HarmonyNeighbours => {
     const lineText = content.split(/\r\n|\n|\r/)[lineIdx] ?? '';
-    const display = (chordText: string) => transposeNotationChord(chordText, semitones) || chordText;
+    const display = (chordText: string) => transposeNotationChord(chordText, semitones, preferFlats) || chordText;
     if (barChordIdx !== undefined) {
       const bars = parseBarProgressionLine(lineText).filter(token => token.type === 'chord');
       return lineNeighbours(bars.map(token => token.value), bars.findIndex(token => token.chordIndex === barChordIdx), display);
@@ -1412,7 +1415,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
             workspacePianoAnchorRef.current = { lineIdx, charIdx, barChordIdx };
             workspacePianoTriggerRef.current = null;
             const currentChordVal = editingChordValue.trim();
-            const chordToView = currentChordVal ? (transposeNotationChord(currentChordVal, semitones) || currentChordVal) : '';
+            const chordToView = currentChordVal ? (transposeNotationChord(currentChordVal, semitones, preferFlats) || currentChordVal) : '';
             setEditingCell(null);
             if (chordToView) {
               setWorkspacePianoNeighbours(neighboursOnLine(lineIdx, charIdx, barChordIdx));
@@ -1807,7 +1810,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                         >
                           {tokens.map((token, tokenIdx) => {
                             if (token.type === 'chord') {
-                              const transposedChord = transposeNotationChord(token.value, semitones);
+                              const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
                               const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
                               return (
                                 <span
@@ -1895,11 +1898,11 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                         {text.split('').map((char, charIdx) => {
                           const hasChord = visual.chords[charIdx] !== undefined;
                           const chord = visual.chords[charIdx] || '';
-                          const transposedChord = hasChord ? transposeNotationChord(chord, semitones) : '';
+                          const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                           const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                           const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
                           const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                          const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones);
+                          const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
                           const reserveBeforeChord = hasChord && previousChordIndex !== undefined
                             ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * pdfFontSize * 0.58
                             : 0;
@@ -1981,7 +1984,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                                 }}
                               >
                                 {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black' }}>{item.displayText}</span>)}
-                                {transposeNotationChord(extraChord, semitones)}
+                                {transposeNotationChord(extraChord, semitones, preferFlats)}
                               </span>
                               <span aria-hidden="true" style={{ visibility: 'hidden' }}>➕</span>
                             </div>

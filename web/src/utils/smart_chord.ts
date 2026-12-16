@@ -11,6 +11,7 @@ export interface ISmartChordLine {
 }
 
 const scale = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const flatScale = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 const flatMap: Record<string, string> = {
   'Db': 'C#',
@@ -18,6 +19,11 @@ const flatMap: Record<string, string> = {
   'Gb': 'F#',
   'Ab': 'G#',
   'Bb': 'A#',
+  // Enharmonic spellings that the scale does not list; without them a chord such as Cb never moved.
+  'Cb': 'B',
+  'Fb': 'E',
+  'E#': 'F',
+  'B#': 'C',
 };
 
 /**
@@ -67,7 +73,7 @@ export function parseSmartChord(smartChordText: string): ISmartChordLine[] {
 /**
  * Transposes a single musical note (e.g. C#) by n semitones.
  */
-export function transposeNote(note: string, semitones: number): string {
+export function transposeNote(note: string, semitones: number, preferFlats = false): string {
   let normalized = note;
   if (note in flatMap) {
     normalized = flatMap[note];
@@ -76,7 +82,7 @@ export function transposeNote(note: string, semitones: number): string {
   if (index === -1) return note;
   let newIndex = (index + semitones) % 12;
   if (newIndex < 0) newIndex += 12;
-  return scale[newIndex];
+  return (preferFlats ? flatScale : scale)[newIndex];
 }
 
 export const TABLATURE_LINE_REGEX = /^\s*(?:[A-Ga-g][#b]?\s*)?[|:].*[-─]/;
@@ -102,6 +108,8 @@ export function isMusicalChord(token: string): boolean {
   if (!token || typeof token !== 'string') return false;
   const trimmed = token.trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '').replace(/\(add([249])\)/g, 'add$1');
   if (!trimmed) return false;
+  // The extension grammar is ambiguous; a long token must not reach it (ReDoS).
+  if (trimmed.length > 24) return false;
 
   if (trimmed.startsWith('(') && trimmed.endsWith(')') && trimmed.length > 2) {
     const inner = trimmed.slice(1, -1).trim();
@@ -132,20 +140,20 @@ export function isMusicalChord(token: string): boolean {
   return true;
 }
 
-function transposeChordSingle(chord: string, semitones: number): string {
+function transposeChordSingle(chord: string, semitones: number, preferFlats = false): string {
   if (!isMusicalChord(chord)) return chord;
   const match = chord.match(ROOT_REGEX);
   if (!match) return chord;
   const root = match[1];
   const suffix = match[2];
-  const newRoot = transposeNote(root, semitones);
+  const newRoot = transposeNote(root, semitones, preferFlats);
   return newRoot + suffix;
 }
 
 /**
  * Transposes a chord string (e.g. C#m7 or C/E) by n semitones safely.
  */
-export function transposeChord(chord: string, semitones: number): string {
+export function transposeChord(chord: string, semitones: number, preferFlats = false): string {
   if (!chord || semitones === 0) return chord;
 
   const trimmed = chord.trim();
@@ -156,7 +164,7 @@ export function transposeChord(chord: string, semitones: number): string {
       const closeIdx = chord.lastIndexOf(')');
       const prefix = chord.slice(0, openIdx);
       const suffix = chord.slice(closeIdx + 1);
-      return `${prefix}(${transposeChord(inner, semitones)})${suffix}`;
+      return `${prefix}(${transposeChord(inner, semitones, preferFlats)})${suffix}`;
     }
   }
 
@@ -166,40 +174,40 @@ export function transposeChord(chord: string, semitones: number): string {
     const part2 = alternative[2];
     const openParenIndex = chord.indexOf('(');
     const sep = chord.slice(chord.indexOf(part1) + part1.length, openParenIndex);
-    return transposeChord(part1, semitones) + sep + '(' + transposeChord(part2, semitones) + ')';
+    return transposeChord(part1, semitones, preferFlats) + sep + '(' + transposeChord(part2, semitones, preferFlats) + ')';
   }
 
   if (/[♭♯♮]/.test(chord)) {
     const source = chord.match(/^([A-G][♭♯♮])(.*?)(?:\/([A-G][♭♯♮]?))?$/);
     if (!source) return chord;
     const normalized = chord.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/♮/g, '');
-    const transposed = transposeChord(normalized, semitones);
+    const transposed = transposeChord(normalized, semitones, preferFlats);
     const target = transposed.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
     if (!target) return chord;
     const flats: Record<string, string> = { 'C#': 'D♭', 'D#': 'E♭', 'F#': 'G♭', 'G#': 'A♭', 'A#': 'B♭' };
-    const style = (note: string, original: string) => original.includes('♭') ? (flats[note] ?? note) : note.replace(/#/g, '♯').replace(/b/g, '♭');
+    const style = (note: string, original: string) => (original.includes('♭') ? (flats[note] ?? note) : note).replace(/#/g, '♯').replace(/b/g, '♭');
     return style(target[1], source[1]) + target[2] + (target[3] && source[3] ? `/${style(target[3], source[3])}` : '');
   }
 
   if (chord.includes('|') || chord.includes('%')) {
     return parseBarProgressionLine(`[${chord}]`)
       .filter(token => token.type !== 'bracket_open' && token.type !== 'bracket_close')
-      .map(token => token.type === 'chord' ? transposeChord(token.value, semitones) : token.value).join('');
+      .map(token => token.type === 'chord' ? transposeChord(token.value, semitones, preferFlats) : token.value).join('');
   }
 
   if (!isMusicalChord(chord)) return chord;
   if (chord.includes('/')) {
     return chord.split('/')
-      .map((part, index) => (index > 0 && NUMERIC_EXTENSION_REGEX.test(part) ? part : transposeChordSingle(part, semitones)))
+      .map((part, index) => (index > 0 && NUMERIC_EXTENSION_REGEX.test(part) ? part : transposeChordSingle(part, semitones, preferFlats)))
       .join('/');
   }
-  return transposeChordSingle(chord, semitones);
+  return transposeChordSingle(chord, semitones, preferFlats);
 }
 
 /**
  * Transposes an entire bracket-format song string by n semitones.
  */
-export function transposeSmartChord(smartChordText: string, semitones: number): string {
+export function transposeSmartChord(smartChordText: string, semitones: number, preferFlats = false): string {
   const lines = parseSmartChord(smartChordText);
   return lines
     .map(line => {
@@ -207,7 +215,7 @@ export function transposeSmartChord(smartChordText: string, semitones: number): 
       return line.segments
         .map(seg => {
           if (seg.chord) {
-            const newChord = transposeChord(seg.chord, semitones);
+            const newChord = transposeChord(seg.chord, semitones, preferFlats);
             return `[${newChord}]${seg.text}`;
           }
           return seg.text;
@@ -222,7 +230,7 @@ export interface ITransposedLine {
   lyricsLine: string;
 }
 
-export function renderSmartChordLine(lineText: string, semitones: number): ITransposedLine {
+export function renderSmartChordLine(lineText: string, semitones: number, preferFlats = false): ITransposedLine {
   if (!lineText) {
     return { chordLine: '', lyricsLine: '' };
   }
@@ -246,7 +254,7 @@ export function renderSmartChordLine(lineText: string, semitones: number): ITran
     cleanText += textBetween;
     cleanIndex += textBetween.length;
 
-    const transposedChord = transposeChord(originalChord, semitones);
+    const transposedChord = transposeChord(originalChord, semitones, preferFlats);
 
     // Find first available index to avoid overlapping
     let writeIndex = cleanIndex;

@@ -13,6 +13,8 @@ import {
 import { transposeNotationChord } from '../../utils/smart_chord_notation';
 import { parseNotation } from '../../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../../utils/smart_chord_annotation_semantics';
+import { resolvePreferFlats, useChordSpelling } from '../../utils/chord_spelling';
+import { ChordSpellingSelect } from './ChordSpellingSelect';
 
 export interface SmartChordEditTarget {
   lineIdx: number;
@@ -74,6 +76,8 @@ export function SmartChordReader({
   renderInlineEditor,
   isActive = true,
 }: Props) {
+  const [chordSpelling, setChordSpelling] = useChordSpelling();
+  const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
   const rawLines = content ? content.split(/\r\n|\n|\r/) : [];
   const notationInstructions = extractMusicalInstructions(parseNotation(content));
   const notationDocument = parseNotation(content);
@@ -424,6 +428,7 @@ export function SmartChordReader({
                 Reset
               </button>
             )}
+            <ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} />
           </div>
         </div>
 
@@ -863,7 +868,7 @@ export function SmartChordReader({
                     if (token.type === 'chord') {
                       const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
                       const isEditing = editingCell && editingCell.lineIdx === lineIdx && editingCell.barChordIdx === token.chordIndex;
-                      const transposedChord = transposeNotationChord(token.value, semitones);
+                      const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
                       const barStyle = {
                         position: 'relative' as const,
                         cursor: 'pointer' as const,
@@ -914,7 +919,7 @@ export function SmartChordReader({
                               setPianoNeighbours(lineNeighbours(
                                 barChords.map(item => item.value),
                                 barChords.indexOf(token),
-                                chordText => transposeNotationChord(chordText, semitones),
+                                chordText => transposeNotationChord(chordText, semitones, preferFlats),
                               ));
                               pianoTriggerRef.current = e.currentTarget;
                             } else if (token.chordIndex !== undefined) {
@@ -1118,11 +1123,11 @@ export function SmartChordReader({
                   const isEditing = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === charIdx;
                   const hasChord = visual.chords[charIdx] !== undefined;
                   const chord = visual.chords[charIdx] || '';
-                  const transposedChord = hasChord ? transposeNotationChord(chord, semitones) : '';
+                  const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                   const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                   const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
                   const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                  const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones);
+                  const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
                   const reserveBeforeChord = hasChord && previousChordIndex !== undefined
                     ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * printFontSize * 0.58
                     : 0;
@@ -1180,7 +1185,7 @@ export function SmartChordReader({
                             setPianoNeighbours(lineNeighbours(
                               visualChordIndexes.map(index => visual.chords[index]),
                               visualChordIndexes.indexOf(charIdx),
-                              chordText => transposeNotationChord(chordText, semitones),
+                              chordText => transposeNotationChord(chordText, semitones, preferFlats),
                             ));
                             pianoTriggerRef.current = e.currentTarget;
                           }
@@ -1221,7 +1226,7 @@ export function SmartChordReader({
                   const isEditingExtra = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === text.length;
                   const hasExtraChord = visual.chords[text.length] !== undefined;
                   const extraChord = visual.chords[text.length] || '';
-                  const transposedExtra = hasExtraChord ? transposeNotationChord(extraChord, semitones) : '';
+                  const transposedExtra = hasExtraChord ? transposeNotationChord(extraChord, semitones, preferFlats) : '';
                   const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
                   const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
                   const extraStyle = {
@@ -1274,7 +1279,7 @@ export function SmartChordReader({
                             setPianoNeighbours(lineNeighbours(
                               visualChordIndexes.map(index => visual.chords[index]),
                               extraChordOrdinal,
-                              chordText => transposeNotationChord(chordText, semitones),
+                              chordText => transposeNotationChord(chordText, semitones, preferFlats),
                             ));
                             pianoTriggerRef.current = e.currentTarget;
                           }
@@ -1302,7 +1307,7 @@ export function SmartChordReader({
                           }}
                         >
                           {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
-                          <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones)}</span>
+                          <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones, preferFlats)}</span>
                         </span>
                       )}
                       {plusNode}

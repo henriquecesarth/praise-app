@@ -9,6 +9,8 @@ import '../domain/smart_chord_parser.dart';
 class SmartChordPdfDocumentOptions {
   final SmartChord chord;
   final int semitones;
+  /// Spell transposed chords with flats (Bb) instead of sharps (A#).
+  final bool preferFlats;
   final String currentKey;
   final String chordFont;
   final double fontSizePt;
@@ -19,6 +21,7 @@ class SmartChordPdfDocumentOptions {
   const SmartChordPdfDocumentOptions({
     required this.chord,
     required this.semitones,
+    this.preferFlats = false,
     required this.currentKey,
     this.chordFont = 'monospace',
     this.fontSizePt = 11.5,
@@ -491,7 +494,7 @@ class SmartChordPdfBuilder {
       }
 
       // 2) Musical progression lines: ||: G | D/F# | % :|| + optional aligned lyric
-      final progTokens = SmartChordParser.progressionTokens(line, options.semitones);
+      final progTokens = SmartChordParser.progressionTokens(line, options.semitones, options.preferFlats);
       if (progTokens != null) {
         final hasPairedAlignedLyric = i + 1 < rawLines.length &&
             rawLines[i + 1].trim().isNotEmpty &&
@@ -618,7 +621,7 @@ class SmartChordPdfBuilder {
         var tierW = 0.0;
         if (frag.hasChord) {
           final tChord =
-              SmartChordParser.transposeChord(frag.chord, options.semitones);
+              SmartChordParser.transposeChord(frag.chord, options.semitones, preferFlats: options.preferFlats);
           tierW += _measureWidth(tChord, fontPair.bold, chordSize);
         }
         if (frag.hasChord && frag.hasComment) {
@@ -660,7 +663,7 @@ class SmartChordPdfBuilder {
             var cx = fx;
             if (frag.hasChord) {
               final tChord = SmartChordParser.transposeChord(
-                  frag.chord, options.semitones);
+                  frag.chord, options.semitones, preferFlats: options.preferFlats);
               _drawText(
                 currentStream,
                 text: tChord,

@@ -17,6 +17,8 @@ import {
 } from '../utils/smart_chord';
 import { parseNotation, transposeNotationChord } from '../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
+import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
+import { ChordSpellingSelect } from './smart-chords/ChordSpellingSelect';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -297,6 +299,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
 
   const [activeView, setActiveView] = useState<'lyrics' | 'cifra'>('lyrics');
   const [semitones, setSemitones] = useState(0);
+  const [chordSpelling, setChordSpelling] = useChordSpelling();
   const [chordFontSize, setChordFontSize] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem('louvaio_song_detail_chord_font_size'));
@@ -1116,7 +1119,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
   };
 
   const originalKey = activeChord?.originalKey || displayKey || song.originalKey || 'C';
-  const currentKeyTransposed = transposeChord(originalKey, semitones);
+  const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
+  const currentKeyTransposed = transposeChord(originalKey, semitones, preferFlats);
   const rawLines = activeChord ? activeChord.content.split(/\r\n|\n|\r/) : [];
   const detailNotation = parseNotation(activeChord?.content ?? '');
   const detailInstructions = extractMusicalInstructions(detailNotation);
@@ -1357,6 +1361,10 @@ export const SongDetail: React.FC<SongDetailProps> = ({
               >
                 Resetar
               </button>
+            )}
+
+            {activeView === 'cifra' && hasSmartChord && (
+              <ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} />
             )}
 
             {displayBpm ? <span className="song-detail-meta__item" data-testid="song-detail-header-bpm">{displayBpm} BPM</span> : null}
@@ -1806,7 +1814,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                         {tokens.map((token, tokenIdx) => {
                           if (token.type === 'chord') {
                             const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
-                            const transposedChord = transposeNotationChord(token.value, semitones);
+                            const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
                             return (
                               <button
                                 type="button"
@@ -1828,7 +1836,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                   setPianoNeighbours(lineNeighbours(
                                     barChords.map(item => item.value),
                                     barChords.indexOf(token),
-                                    chordText => transposeNotationChord(chordText, semitones),
+                                    chordText => transposeNotationChord(chordText, semitones, preferFlats),
                                   ));
                                   pianoTriggerRef.current = e.currentTarget;
                                 }}
@@ -1933,11 +1941,11 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                       {text.split('').map((char, charIdx) => {
                         const hasChord = visual.chords[charIdx] !== undefined;
                         const chord = visual.chords[charIdx] || '';
-                        const transposedChord = hasChord ? transposeNotationChord(chord, semitones) : '';
+                        const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                         const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                         const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
                         const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                        const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones);
+                        const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
                         const reserveBeforeChord = hasChord && previousChordIndex !== undefined
                           ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * chordFontSize * 0.58 : 0;
 
@@ -1971,7 +1979,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                   setPianoNeighbours(lineNeighbours(
                                     visualChordIndexes.map(index => visual.chords[index]),
                                     chordOrdinal,
-                                    chordText => transposeNotationChord(chordText, semitones),
+                                    chordText => transposeNotationChord(chordText, semitones, preferFlats),
                                   ));
                                   pianoTriggerRef.current = e.currentTarget;
                                 }}
@@ -2016,7 +2024,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                         const hasExtraChord = visual.chords[text.length] !== undefined;
                         const extraChord = visual.chords[text.length] || '';
                         if (!hasExtraChord) return null;
-                        const transposedExtra = transposeNotationChord(extraChord, semitones);
+                        const transposedExtra = transposeNotationChord(extraChord, semitones, preferFlats);
                         const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
                         const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
                         return (
@@ -2048,7 +2056,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                 setPianoNeighbours(lineNeighbours(
                                   visualChordIndexes.map(index => visual.chords[index]),
                                   extraChordOrdinal,
-                                  chordText => transposeNotationChord(chordText, semitones),
+                                  chordText => transposeNotationChord(chordText, semitones, preferFlats),
                                 ));
                                 pianoTriggerRef.current = e.currentTarget;
                               }}

@@ -60,6 +60,13 @@ abstract class UserMinistrySelectionStorage {
   String? getSelectedMinistryIdForUser(String userId);
 }
 
+/// Capability interface for the chord spelling (sharps or flats) chosen on this
+/// device. Non-authoritative and local: it only changes how chords are written.
+abstract class ChordSpellingPreferenceStorage {
+  Future<void> setChordSpelling(String? value);
+  String? getChordSpelling();
+}
+
 /// Capability interface for remembering, per user, when this device invited
 /// them to turn notifications on.
 abstract class UserNotificationInviteStorage {
@@ -174,6 +181,20 @@ extension UserChordFontPreferencesStorageExtension on PreferencesStorage {
     return null;
   }
 
+  Future<void> setChordSpelling(String? value) async {
+    final self = this;
+    if (self is ChordSpellingPreferenceStorage) {
+      await (self as ChordSpellingPreferenceStorage).setChordSpelling(value);
+    }
+  }
+
+  String? getChordSpelling() {
+    final self = this;
+    return self is ChordSpellingPreferenceStorage
+        ? (self as ChordSpellingPreferenceStorage).getChordSpelling()
+        : null;
+  }
+
   Future<void> setVocalPlayerVolume(double volume, {String? userId}) async {
     final self = this;
     if (self is VocalPlayerVolumePreferencesStorage) {
@@ -203,9 +224,11 @@ class SharedPreferencesStorage
         UserMultitrackChoiceStorage,
         VocalPlayerVolumePreferencesStorage,
         UserMinistrySelectionStorage,
+        ChordSpellingPreferenceStorage,
         UserNotificationInviteStorage {
   final SharedPreferences _prefs;
 
+  static const _keyChordSpelling = 'louvaio_chord_spelling';
   static const _keySelectedMinistryId = 'louvaio_selected_ministry_id';
   static const _keyThemeMode = 'louvaio_theme_mode';
   static String _keyUserChordFont(String userId) =>
@@ -382,6 +405,18 @@ class SharedPreferencesStorage
     }
     return null;
   }
+
+  @override
+  Future<void> setChordSpelling(String? value) async {
+    if (value == null) {
+      await _prefs.remove(_keyChordSpelling);
+    } else {
+      await _prefs.setString(_keyChordSpelling, value);
+    }
+  }
+
+  @override
+  String? getChordSpelling() => _prefs.getString(_keyChordSpelling);
 
   @override
   Future<void> setNotificationInvite(String userId, String record) async {

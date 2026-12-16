@@ -55,7 +55,8 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     await expect(page.getByRole('button', { name: 'Salvar cifra', exact: true })).toBeInViewport();
     if (width === 1366 && theme === 'light') {
       await page.getByRole('button', { name: 'Visualizar', exact: true }).click();
-      await page.getByRole('button', { name: 'Editar acorde C#', exact: true }).focus();
+      // C +1 lands on Db, a flat key, so the reader spells the chord with a flat.
+      await page.getByRole('button', { name: 'Editar acorde Db', exact: true }).focus();
       await page.keyboard.press('Enter');
       const inlineEditor = page.locator('.smart-chords-reading-sheet input');
       await expect(inlineEditor).toBeVisible();

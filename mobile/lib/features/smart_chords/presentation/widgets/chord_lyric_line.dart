@@ -8,6 +8,8 @@ import 'chord_tap_target.dart';
 class ChordLyricLine extends StatelessWidget {
   final String line;
   final int semitones;
+  /// Spell transposed chords with flats (Bb) instead of sharps (A#).
+  final bool preferFlats;
   final double fontSize;
   final String fontFamily;
   final List<String> fontFamilyFallback;
@@ -23,6 +25,7 @@ class ChordLyricLine extends StatelessWidget {
   final ValueChanged<ChordNeighbours>? onChordNeighbours;
 
   const ChordLyricLine({super.key, required this.line, required this.semitones,
+    this.preferFlats = false,
     required this.fontSize, required this.fontFamily,
     required this.fontFamilyFallback, required this.monospace,
     this.spacingPx = AuthUser.defaultChordLineSpacingPxDouble,
@@ -81,7 +84,7 @@ class ChordLyricLine extends StatelessWidget {
       if (!hasChord && !hasComment) {
         return Text(' ', style: chordStyle.copyWith(color: Colors.transparent), softWrap: false);
       }
-      final chord = hasChord ? SmartChordParser.transposeChord(fragment.chord, semitones) : '';
+      final chord = hasChord ? SmartChordParser.transposeChord(fragment.chord, semitones, preferFlats: preferFlats) : '';
       final comment = fragment.comment;
 
       final Widget chordWidget;
@@ -105,7 +108,7 @@ class ChordLyricLine extends StatelessWidget {
           chord: chord,
           onActivate: () {
             onChordNeighbours?.call(lineNeighbours(
-              [for (final item in chordFragments) SmartChordParser.transposeChord(item.chord, semitones)],
+              [for (final item in chordFragments) SmartChordParser.transposeChord(item.chord, semitones, preferFlats: preferFlats)],
               chordFragments.indexWhere((item) => identical(item, fragment)),
             ));
             onChordTap!(chord);
@@ -120,7 +123,7 @@ class ChordLyricLine extends StatelessWidget {
       final hasChord = fragment.hasChord;
       final hasComment = fragment.hasComment;
       if (!hasChord && !hasComment) return 0.0;
-      final chord = hasChord ? SmartChordParser.transposeChord(fragment.chord, semitones) : '';
+      final chord = hasChord ? SmartChordParser.transposeChord(fragment.chord, semitones, preferFlats: preferFlats) : '';
       final comment = fragment.comment;
       if (hasChord && hasComment) {
         return width(chord, chordStyle) + width(' $comment', commentStyle) + 6;

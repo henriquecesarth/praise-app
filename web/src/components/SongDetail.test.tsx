@@ -517,7 +517,8 @@ describe('SongDetail (D2-B Delivery 2)', () => {
 
     // Ephemeral transposition + mode switch work for member
     fireEvent.click(screen.getByRole('button', { name: '+1 Semitom' }));
-    expect(chordSheet).toHaveTextContent('G#(add9)/C');
+    // G +1 lands on Ab major, a flat key, so the spelling follows it with flats (Ab, not G#).
+    expect(chordSheet).toHaveTextContent('Ab(add9)/C');
     fireEvent.click(screen.getByRole('button', { name: /Apenas Letra/i }));
     expect(screen.getByTestId('song-detail-lyrics-sheet')).toBeInTheDocument();
 

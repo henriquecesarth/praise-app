@@ -185,4 +185,36 @@ void main() {
       expect(suggestions, contains('Cdim'));
     });
   });
+
+  group('SmartChordParser - hostile input', () {
+    test('a very long token that looks like a chord is rejected without hanging', () {
+      final watch = Stopwatch()..start();
+      expect(SmartChordParser.isMusicalChord('A${'1' * 40}x'), isFalse);
+      expect(watch.elapsedMilliseconds, lessThan(200));
+    });
+  });
+
+  group('SmartChordParser - Brazilian 7M and 7+', () {
+    test('recognises them and keeps the written form when transposing', () {
+      const written = ['C7M', 'C7M(9)', 'C7M/E', 'Cm7M', 'Cm(7M)', 'C7M(#11)', 'C7+', 'Cm7+'];
+      const plusTwo = ['D7M', 'D7M(9)', 'D7M/F#', 'Dm7M', 'Dm(7M)', 'D7M(#11)', 'D7+', 'Dm7+'];
+      for (var i = 0; i < written.length; i++) {
+        expect(SmartChordParser.isMusicalChord(written[i]), isTrue, reason: written[i]);
+        expect(SmartChordParser.transposeChord(written[i], 2), plusTwo[i], reason: written[i]);
+        expect(SmartChordParser.transposeChord(written[i], 0), written[i]);
+      }
+    });
+  });
+
+  group('SmartChordParser - enharmonic roots', () {
+    test('moves Cb, Fb, E# and B# instead of leaving them untouched', () {
+      expect(SmartChordParser.transposeChord('Cb', 2), 'C#');
+      expect(SmartChordParser.transposeChord('Fbmaj7', 1), 'Fmaj7');
+      expect(SmartChordParser.transposeChord('E#m7', 2), 'Gm7');
+      expect(SmartChordParser.transposeChord('B#/D', 1), 'C#/D#');
+      expect(SmartChordParser.transposeNote('Cb', 1), 'C');
+      expect(SmartChordParser.transposeChord('Cb', 0), 'Cb');
+      expect(SmartChordParser.transposeKey('Cb', 2), 'C#');
+    });
+  });
 }

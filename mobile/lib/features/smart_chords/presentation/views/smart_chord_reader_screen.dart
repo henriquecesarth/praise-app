@@ -13,8 +13,11 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/domain/auth_user.dart';
 import '../../../repertoire/presentation/views/song_detail_view.dart';
 import '../../domain/smart_chord.dart';
+import '../../domain/chord_spelling.dart';
 import '../../domain/smart_chord_parser.dart';
 import '../../services/smart_chord_pdf_exporter.dart';
+import '../controllers/chord_spelling_controller.dart';
+import '../widgets/chord_spelling_menu.dart';
 import '../controllers/smart_chord_form_controller.dart';
 import '../controllers/smart_chord_repertoire_link_controller.dart';
 import '../widgets/song_link_picker_modal.dart';
@@ -439,6 +442,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     final linkState = ref.watch(smartChordRepertoireLinkNotifierProvider);
     final activeMinistry = ref.watch(ministryContextNotifierProvider).selectedMinistry;
     final chordFont = ref.watch(chordFontPreferenceProvider);
+    final chordSpelling = ref.watch(chordSpellingProvider);
     final int lineSpacing = _lineSpacingOverride ??
         ref.watch(chordLineSpacingPreferenceProvider) ?? AuthUser.defaultChordLineSpacingPx;
     final fontConfig = ChordFontFamilyResolver.resolve(chordFont);
@@ -490,13 +494,16 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
               icon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: () {
                 final semitones = detailState.semitones;
+                final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
                 final currentKey = SmartChordParser.transposeKey(
                   chord.originalKey,
                   semitones,
+                  preferFlats: preferFlats,
                 );
                 _showPdfSheetPreview(
                   chord: chord,
                   semitones: semitones,
+                  preferFlats: preferFlats,
                   currentKey: currentKey,
                   chordFont: chordFont,
                   lineSpacing: lineSpacing,
@@ -620,7 +627,8 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
           }
 
           final semitones = detailState.semitones;
-          final currentKey = SmartChordParser.transposeKey(chord.originalKey, semitones);
+          final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
+          final currentKey = SmartChordParser.transposeKey(chord.originalKey, semitones, preferFlats: preferFlats);
           _diagramKey = currentKey;
           final lines = chord.content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
 
@@ -701,6 +709,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
                       ),
                     ];
                     final originalControls = <Widget>[
+                      const ChordSpellingMenu(),
                       if (semitones != 0) ...[
                         const SizedBox(width: 4),
                         TextButton(
@@ -869,6 +878,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
                             children: [
                               for (int i = 0; i < lines.length; i++) ...[
                                 _buildRenderedLine(lines[i], semitones, theme, fontConfig,
+                                  preferFlats: preferFlats,
                                   spacingPx: lineSpacing.toDouble(),
                                   alignedLyrics: i > 0 && SmartChordParser.progressionTokens(lines[i - 1]) != null),
                                 SizedBox(height: lineSpacing.toDouble()),
@@ -936,11 +946,12 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     int semitones,
     ThemeData theme,
     ChordFontConfig fontConfig, {
+    bool preferFlats = false,
     bool alignedLyrics = false,
     double spacingPx = AuthUser.defaultChordLineSpacingPxDouble,
   }) {
     if (SmartChordParser.progressionTokens(lineText) != null) {
-      return MusicalProgressionLine(line: lineText, semitones: semitones, fontSize: _fontSize,
+      return MusicalProgressionLine(line: lineText, semitones: semitones, preferFlats: preferFlats, fontSize: _fontSize,
         fontFamily: fontConfig.fontFamily, fontFamilyFallback: fontConfig.fallback,
         onChordNeighbours: _rememberNeighbours,
         onChordTap: _openChordDiagram);
@@ -959,6 +970,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         fontConfig.fontFamily,
         fontConfig.fallback,
         spacingPx,
+        preferFlats,
       );
     } else {
       return _buildProportionalLine(
@@ -968,6 +980,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         fontConfig.fontFamily,
         fontConfig.fallback,
         spacingPx,
+        preferFlats,
       );
     }
   }
@@ -979,7 +992,8 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     String fontFamily,
     List<String> fontFamilyFallback,
     double spacingPx,
-  ) => ChordLyricLine(line: lineText, semitones: semitones, fontSize: _fontSize,
+    bool preferFlats,
+  ) => ChordLyricLine(line: lineText, semitones: semitones, preferFlats: preferFlats, fontSize: _fontSize,
       fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback, monospace: true, spacingPx: spacingPx,
       onChordNeighbours: _rememberNeighbours,
       onChordTap: _openChordDiagram);
@@ -991,7 +1005,8 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     String fontFamily,
     List<String> fontFamilyFallback,
     double spacingPx,
-  ) => ChordLyricLine(line: lineText, semitones: semitones, fontSize: _fontSize,
+    bool preferFlats,
+  ) => ChordLyricLine(line: lineText, semitones: semitones, preferFlats: preferFlats, fontSize: _fontSize,
       fontFamily: fontFamily, fontFamilyFallback: fontFamilyFallback, monospace: false, spacingPx: spacingPx,
       onChordNeighbours: _rememberNeighbours,
       onChordTap: _openChordDiagram);
@@ -1380,6 +1395,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
   Future<void> _showPdfSheetPreview({
     required SmartChord chord,
     required int semitones,
+    required bool preferFlats,
     required String currentKey,
     required String chordFont,
     required int lineSpacing,
@@ -1408,6 +1424,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
       builder: (_) => _SmartChordPdfPreviewSheet(
         chord: chord,
         semitones: semitones,
+        preferFlats: preferFlats,
         currentKey: currentKey,
         chordFont: chordFont,
         fontSizePt: (_fontSize * 0.78).clamp(9.0, 18.0),
@@ -1428,6 +1445,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
           semitones,
           Theme.of(context),
           fontConfig,
+          preferFlats: preferFlats,
           spacingPx: lineSpacing.toDouble(),
           alignedLyrics: alignedLyrics,
         ),
@@ -1439,6 +1457,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
 class _SmartChordPdfPreviewSheet extends StatefulWidget {
   final SmartChord chord;
   final int semitones;
+  final bool preferFlats;
   final String currentKey;
   final String chordFont;
   final double fontSizePt;
@@ -1455,6 +1474,7 @@ class _SmartChordPdfPreviewSheet extends StatefulWidget {
   const _SmartChordPdfPreviewSheet({
     required this.chord,
     required this.semitones,
+    required this.preferFlats,
     required this.currentKey,
     required this.chordFont,
     required this.fontSizePt,
@@ -1501,6 +1521,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
         SmartChordPdfDocumentOptions(
           chord: widget.chord,
           semitones: widget.semitones,
+          preferFlats: widget.preferFlats,
           currentKey: widget.currentKey,
           chordFont: widget.chordFont,
           fontSizePt: widget.fontSizePt,
@@ -1637,7 +1658,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
                     buffer.writeln('');
                     for (final l in widget.rawLines) {
                       final rendered =
-                          SmartChordParser.renderLine(l, widget.semitones);
+                          SmartChordParser.renderLine(l, widget.semitones, preferFlats: widget.preferFlats);
                       if (rendered.hasChords) {
                         buffer.writeln(rendered.chordLine);
                       }

@@ -143,7 +143,7 @@ void main() {
     await _openSong(tester, 'monospace');
     await tester.tap(find.byTooltip('Meio tom acima'));
     await tester.pumpAndSettle();
-    expect(find.text('Tom: G#'), findsOneWidget);
+    expect(find.text('Tom: Ab'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('song_detail_transpose_reset_button')));
     await tester.pumpAndSettle();
     expect(find.text('Tom: G'), findsOneWidget);
@@ -154,7 +154,7 @@ void main() {
     expect(find.text('Tom: A'), findsOneWidget);
     await tester.tap(find.byTooltip('Meio tom acima'));
     await tester.pumpAndSettle();
-    expect(find.text('Tom: A#'), findsOneWidget);
+    expect(find.text('Tom: Bb'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('song_detail_transpose_reset_button')));
     await tester.pumpAndSettle();
     expect(find.text('Tom: A'), findsOneWidget);
