@@ -1,6 +1,43 @@
 # Estado atual
 
-Atualizado em 2026-12-10. Atualize ao fim de cada marco.
+Atualizado em 2026-12-16. Atualize ao fim de cada marco.
+
+## Troca de computador, 2026-12-16 (estado e checklist)
+
+**Estado da branch de trabalho** `fix/louvaio-audit-remediation-20261113` (nada na `main`): editor visual de cifras e anotações (plano `docs/exec-plans/active/2026-12-16-editor-visual-cifras.md`) com S1 `1defa78`, S2 `1d67e49`, S3 `b1644ff`, S4 `feaf50f` e S5 `d842b67`, todas pushadas sem force. CI da S5 (Backend 49888717207, Web 49888716994, Unified Staging CI & APK 49888716987, suíte Flutter completa): PASS. Esta máquina ficou com o `git status` limpo na worktree `louvaio-audit-remediation` e a branch igual ao remoto.
+
+**Staging de S4+S5** (commit `d842b67`, Preview, sem `--prod`, mesma receita de `b1644ff`: worktree limpa no scratchpad, `.vercelignore` com `mobile/`, `.env`, `.env.local`, `.env*.local`, `.env.local` do `vercel link` apagado antes do deploy, arquivos enviados conferidos por nome: só `backend/.env.example` e `.vercelignore`):
+- API `praise-bprbvjop7` (`dpl_BB9eWYbUy7k6x2ZVDWhyWULjsVAg`) em `louvaio-staging-api`: `/api/health` 200, `/auth/me` 401, preflight 204 com a origem da web.
+- Web `praise-app-m7tn-ezmglnhn8` (`dpl_7nkhkaR3sP3G2NqfrcerwsABiG2T`) em `louvaio-staging-web`: 200, bundle apontando para a API de staging, com as chaves do editor e das anotações.
+- Rollback: API `praise-379xhz7jg` e web `praise-app-m7tn-lpv6oc578` (staging com a S3).
+- APK do run 49888716987 (artifact `louvaio-unified-staging-debug`): SHA-256 conferido contra `apk-sha256.txt`, manifesto com o commit `d842b67` e a API de staging. **Não instalado no tablet** (o tablet viaja com o responsável): instalar por cima quando voltar a ter o aparelho. Editor visual e anotações no aparelho: NOT_EXECUTED.
+
+**Backups no remoto** (snapshots filtrados do trabalho sem commit das outras worktrees; as branches de origem não foram tocadas):
+- `backup/wip-main-checkout-20261216` (`9dc92fa`, base `452a255`, do checkout principal, branch `feat/m20-phase-2a-android-share`);
+- `backup/wip-m21-vocal-20261216` (`c1bb29f`, base `29d09f1`, da worktree `m21-vocal`, branch `feat/m21-vocal`);
+- `backup/archive-wip-pre-workstation-migration-local-20261216` (`9c92f04`, o snapshot local de 2026-11-09, que divergia de `backup/archive-wip-pre-workstation-migration-20261109` no remoto).
+- O stash `On improving-mobile: gemini` já está no remoto como `backup/stash-gemini` (mesmo SHA).
+- Os snapshots não têm `.env*`, `.vercel`, `.logs`, `.aider*`, `backend/dist-publish`, imagens `.m20-*.png`, `.m20-qa.pdf`, `.claude/settings.local.json`, `google-services.json`, arquivos compactados nem áudio (`.wav`, `.mp3`, `.m4a`, `.flac`). Varredura de conteúdo por `rg`: sem segredos reais (só chaves e senhas de emulador) e sem preços novos. PNG, JPG e PDF de evidência não podem ser varridos por texto: **Unknown / Not yet verified**.
+- Para restaurar: `git fetch origin`, `git worktree add <pasta> origin/backup/<nome>` e copiar o que precisar para a branch certa. Não fazer merge dos backups.
+
+**O que não está no git e vai no zip criptografado** (responsável leva): `.env.local`, `backend/.env`, `backend/.env.local`, `.vercel/` e `backend/.vercel/`, `.logs/`, `.aider*`, `backend/dist-publish/`, as 86 imagens `.m20-*.png` e `.m20-qa.pdf`, `mobile/android/app/src/preview/google-services.json`, `docs/exec-plans/evidence/m21-2-r2/m21-source-checkpoint.zip`, os 58 `.wav` de `docs/exec-plans/evidence/m21-2*` do `m21-vocal`, `docs/exec-plans/evidence/2026-11-12-m20-premerge-audit.md` (worktree `m20-readiness`), `.claude/settings.local.json` e `mobile/android/local.properties`. Se existir keystore ou `key.properties` local de assinatura do Android: **Unknown / Not yet verified** (não aparece na varredura; conferir antes de formatar a máquina antiga).
+
+**Pendências registradas**
+- **Repositório público com documentos comerciais** (decisão do responsável, ainda aberta): `docs/business/commercial-pricing-strategy.md`, `docs/operations/cost-model.md`, `docs/operations/infrastructure-pricing-snapshot.md`, `docs/analysis/*pricing*.mjs` e afins estão versionados num repositório público. Decidir entre tornar o repositório privado ou retirar os documentos (retirar do HEAD não apaga o histórico). Enquanto isso, não publicar mais material comercial.
+- Áudio já versionado em branches remotas (por exemplo 69 arquivos em `origin/main`, 58 em `handoff/louvaio-workstation-migration`): origem e direitos **Unknown / Not yet verified** (os nomes lembram evidência sintética do M21); conferir antes de decidir sobre o repositório.
+- GAP-029 (desfazer a colagem de cifra, `docs/system-status.md`); `smart-chord-gate2` do Playwright falha 8/8 em `gap` (pré-existente); o CI não roda o e2e.
+- Limitações da S5 no plano: anotação no meio da linha só se edita no modo Texto; o PDF do web continua preto; sem teste em aparelho.
+- Outras branches locais atrás ou à frente do upstream (`main` 321 atrás, `feat/create-plans`, `feat/mobile-m19`) não têm commit exclusivo: o `fetch` mostrou os commits em outras branches remotas.
+
+**Checklist do novo computador**
+1. Instalar: Git (com `core.autocrlf=true`, como aqui), Node via fnm (versão do `engines`/CI), Flutter (versão do CI), JDK 21 (a memória registra que `JAVA_HOME` antigo é inválido; usar o JDK 21 instalado), Android SDK com `adb`, Chrome (Playwright), GitHub CLI (`gh auth login`), Vercel CLI (`vercel login`, conta do responsável) e Firebase CLI para os emuladores.
+2. Windows: ativar caminhos longos (`git config --system core.longpaths true` e a política do Windows); o `mobile/build` estoura 260 caracteres sem isso.
+3. `git clone https://github.com/henriquecesarth/praise-app.git`, `git worktree add .worktrees/louvaio-audit-remediation origin/fix/louvaio-audit-remediation-20261113` e conferir HEAD (`git log -1`) e `git status` limpo. Ler `AGENTS.md` e este arquivo.
+4. Abrir o zip criptografado e recolocar `.env.local`, `backend/.env`, `backend/.env.local` e `mobile/android/local.properties` (ajustar caminhos do SDK); não commitar. Rodar `vercel link --yes --project praise-app` (API) e `praise-app-m7tn` (web) só dentro de uma worktree limpa de deploy e apagar o `.env.local` baixado antes de qualquer `vercel deploy`.
+5. Dependências: `npm ci` em `backend/` e `web/`; `flutter pub get` em `mobile/`. Validar: `npx tsc --noEmit` e `npx vitest run` no web; `npm test` no backend (pasta `src/features/smart_chords` primeiro); `flutter analyze` e `flutter test` por lotes em 8 GB (pastas, não tudo de uma vez).
+6. Memória do Claude Code: copiar `C:\Users\<usuario>\.claude\projects\<projeto>\memory\` da máquina antiga (JDK, armadilhas do PowerShell, toques no tablet, ambiente local de verificação). Ela não está no git.
+7. Tablet: `adb devices`, instalar o APK do run 49888716987 por cima (`adb install -r`), silenciar os pop-ups do tablet antes de capturas de tela.
+8. Regras que continuam valendo: nada na `main`, sem force push, push e deploy só com autorização, revisor separado antes do commit de código, nunca registrar valores de `.env` ou tokens.
 
 ## Revisão das cifras inteligentes, 2026-12-16 (plano em `docs/exec-plans/active/2026-11-27-v3-violao-harmonia.md`)
 
@@ -10,7 +47,7 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 - Staging em 2026-12-16 (commit `9b2c68d`, Preview, sem `--prod`): API `praise-bfbylsimv` em `louvaio-staging-api` e web `praise-app-m7tn-8jzpouyfk` em `louvaio-staging-web`. Smoke: `/api/health` 200, `/auth/me` 401, preflight 204 com a origem da web; web 200 com o bundle apontando para a API de staging e com o texto novo. Rollback: os alvos anteriores registrados na entrada de 2026-12-15 (API `praise-qh4fx2q2c`, web `praise-app-m7tn-ihhuhafuf`); não reconferi o alias antes de trocá-lo, então se houve deploy entre as duas entradas: **Unknown / Not yet verified**.
 - APK do run 49802359146 (SHA-256 conferido contra `apk-sha256.txt`; manifesto: commit `9b2c68d`, API de staging) instalado por cima no tablet; o app abriu sem crash novo. O menu de grafia e os fluxos no aparelho: NOT_EXECUTED.
 - Editor visual de cifras (plano `docs/exec-plans/active/2026-12-16-editor-visual-cifras.md`): S1 `1defa78`, S2 `1d67e49`, S3 `b1644ff`, pushados sem force. CI PASS: S1 `1defa78` (Backend, Web, Unified); S2 `1d67e49` (Web 49854687722); S3 `b1644ff` (Unified Staging CI & APK 49860883792, suíte Flutter completa, 2715 testes). Web CI e Backend CI não disparam para `b1644ff` porque o commit só toca `mobile/` e `docs/` e os dois workflows filtram por `web/**`/`backend/**`/`shared/**`. A S2 não tem run Unified próprio; o Unified de `b1644ff` já cobre o código mobile de S1 a S3. E2E Playwright (o CI não o roda): `smart-chord-gate2` falha 8/8 em `gap`, pré-existente, igual em `1defa78`.
-- S4 (`feaf50f`, pushado sem force): Backend CI 49874051331, Web CI 49874051313 e Unified Staging CI & APK 49874051230 PASS. O staging continua em `b1644ff` (S3); a S4 e a S5 ainda não foram para o staging.
+- S4 (`feaf50f`, pushado sem force): Backend CI 49874051331, Web CI 49874051313 e Unified Staging CI & APK 49874051230 PASS. A S4 e a S5 foram para o staging junto, em `d842b67` (ver "Troca de computador").
 - Staging em 2026-12-16 (commit `b1644ff`, Preview, sem `--prod`, `.vercelignore` com `mobile/`, `.env`, `.env.local`, `.env*.local`, `.env.local` do `vercel link` apagado antes do deploy): API `praise-379xhz7jg` (`dpl_6qoSpEaGWBfLkRXquCp6mjjDxF8S`) em `louvaio-staging-api` e web `praise-app-m7tn-lpv6oc578` (`dpl_6gyBnSBWpgaxtsEBnzxfjveMepe9`) em `louvaio-staging-web`. Arquivos enviados conferidos por nome nas duas: só `backend/.env.example`. Smoke: `/api/health` 200, `/auth/me` 401, preflight 204 com a origem da web; web 200 com o bundle contendo a chave do modo do editor e apontando para a API de staging. Houve um deploy duplicado da API (`vercel deploy` repetido por engano), sem alias. Rollback: alvos anteriores `praise-bfbylsimv` (API) e `praise-app-m7tn-8jzpouyfk` (web).
 - APK do run 49860883792 (SHA-256 conferido contra `apk-sha256.txt`; manifesto: commit `b1644ff`, API de staging) instalado por cima no tablet HND29KG9; o app abriu, sem entrada no log de crash. O editor visual no aparelho (toque, arrastar): NOT_EXECUTED.
 - Contrato T2 alterado (power chord, 7M/7+ e apelidos) com os vetores compartilhados em TypeScript e Dart; grafia de acordes por tom com preferência local.
