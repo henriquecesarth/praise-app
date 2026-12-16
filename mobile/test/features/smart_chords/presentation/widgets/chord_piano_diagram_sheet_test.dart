@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvaio_mobile/core/music/guitar_generator.dart';
+import 'package:louvaio_mobile/core/music/guitar_voicings.dart';
 import 'package:louvaio_mobile/core/music/theory.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_piano_diagram_sheet.dart';
 
@@ -737,6 +739,29 @@ void main() {
         });
       }
     }
+  });
+
+  group('guitarStringIsRoot (colour of the bass dot)', () {
+    GuitarStringState lowest(GuitarVoicing voicing) =>
+        voicing.strings.firstWhere((s) => s.stringNumber == voicing.lowestNote.stringNumber);
+
+    test('keeps the root colour when the root is spelled enharmonically in the bass (C/B#)', () {
+      final lookup = findGuitarVoicings('C/B#');
+      expect(lookup.isAvailable, isTrue);
+      final voicing = lookup.primaryVoicing!;
+      final chord = lookup.chord!.normalized;
+      expect(chord.inversion, 0);
+      final bass = lowest(voicing);
+      expect(bass.spelling, isNot(chord.root.spelling));
+      expect(guitarStringIsRoot(bass, voicing, chord), isTrue);
+    });
+
+    test('a real inversion (C/E) keeps the bass dot as bass, not as root', () {
+      final lookup = findGuitarVoicings('C/E');
+      final voicing = lookup.primaryVoicing!;
+      final chord = lookup.chord!.normalized;
+      expect(guitarStringIsRoot(lowest(voicing), voicing, chord), isFalse);
+    });
   });
 
   group('T5 Contextual Harmonic Analysis presentation in ChordPianoDiagramSheet', () {

@@ -1613,6 +1613,18 @@ const Map<int, String> _standardOpenGuitarLabels = {
   1: 'E4',
 };
 
+/// Whether a string sounds the chord root. Inversion 0 covers a root that is
+/// spelled enharmonically in the bass (C/B#), so the bass dot keeps the root colour.
+@visibleForTesting
+bool guitarStringIsRoot(
+  GuitarStringState s,
+  GuitarVoicing voicing,
+  ChordNormalized chord,
+) {
+  final isLowest = s.stringNumber == voicing.lowestNote.stringNumber;
+  return s.spelling == chord.root.spelling || (isLowest && chord.inversion == 0);
+}
+
 String _describeGuitarStringLegend(
   GuitarStringState s,
   GuitarVoicing voicing,
@@ -1623,9 +1635,7 @@ String _describeGuitarStringLegend(
     return '${s.stringNumber}ª corda ($openName): Abafada (X)';
   }
   final isLowest = s.stringNumber == voicing.lowestNote.stringNumber;
-  // Inversion 0 covers a root spelled enharmonically in the bass (C/B#).
-  final isRoot =
-      s.spelling == chord.root.spelling || (isLowest && chord.inversion == 0);
+  final isRoot = guitarStringIsRoot(s, voicing, chord);
   final String roleDesc;
   if (isRoot && isLowest) {
     roleDesc = 'Fundamental / Baixo';
@@ -1923,7 +1933,7 @@ class GuitarFretboardView extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: s.spelling == chord.root.spelling
+                                  color: guitarStringIsRoot(s, voicing, chord)
                                       ? theme.colorScheme.primary
                                       : _chordToneColor(theme),
                                 ),
@@ -1948,7 +1958,7 @@ class GuitarFretboardView extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: s.spelling == chord.root.spelling
+                                  color: guitarStringIsRoot(s, voicing, chord)
                                       ? theme.colorScheme.onPrimary
                                       : (s.stringNumber == voicing.lowestNote.stringNumber &&
                                               chord.bass != null)
@@ -2136,7 +2146,7 @@ class _GuitarFretboardPainter extends CustomPainter {
       if (barreKeys.contains('${s.stringNumber}:${s.fret}:${s.finger}')) {
         continue;
       }
-      final isRoot = s.spelling == chord.root.spelling;
+      final isRoot = guitarStringIsRoot(s, voicing, chord);
       final isBass = s.stringNumber == voicing.lowestNote.stringNumber && chord.bass != null;
       final dotColor = isRoot
           ? theme.colorScheme.primary
