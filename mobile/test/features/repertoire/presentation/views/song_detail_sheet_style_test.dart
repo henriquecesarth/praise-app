@@ -5,6 +5,7 @@ import 'package:louvaio_mobile/app/providers.dart';
 import 'package:louvaio_mobile/app/theme/app_theme.dart';
 import 'package:louvaio_mobile/features/repertoire/presentation/views/song_detail_view.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord.dart';
+import 'package:louvaio_mobile/features/smart_chords/presentation/controllers/smart_chord_editor_mode.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/views/smart_chord_form_screen.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/views/smart_chord_reader_screen.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_lyric_line.dart';
@@ -32,6 +33,8 @@ Widget _app(String font, {required Widget home, ThemeData? theme, SmartChord cho
   final prefs = InMemoryPreferencesStorage();
   return ProviderScope(
     overrides: [
+      // The raw-editor test below needs the bracket text field, not the Visual editor.
+      smartChordVisualModeProvider.overrideWith((ref) => false),
       preferencesStorageProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(auth),
       authNotifierProvider.overrideWith((ref) => PreviewAuthNotifier(auth, user)),

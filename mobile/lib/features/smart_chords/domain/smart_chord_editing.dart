@@ -314,6 +314,12 @@ final RegExp _sectionHeader = RegExp(
 );
 final RegExp _partAnnotationLine = RegExp(r'^\s*\{\{(?!\^)(.*?)\}\}\s*$');
 
+/// Whether [line] is exactly a section header such as `[Refrão]` (web `getSectionLabel`).
+bool isSectionHeaderLine(String line) => _sectionHeader.hasMatch(line);
+
+/// Whether [line] is a tablature line, which the editor never touches.
+bool isTablatureText(String line) => _isTablature(line);
+
 bool _isHeader(List<String> lines, int index) =>
     index >= 0 && index < lines.length && _sectionHeader.hasMatch(lines[index]);
 

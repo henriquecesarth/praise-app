@@ -7,7 +7,9 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../ministry_context/presentation/controllers/ministry_context_controller.dart';
 import '../../domain/smart_chord.dart';
 import '../../domain/smart_chord_parser.dart';
+import '../controllers/smart_chord_editor_mode.dart';
 import '../controllers/smart_chord_form_controller.dart';
+import '../widgets/smart_chord_visual_editor.dart';
 import 'smart_chord_reader_screen.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../../../app/theme/app_theme.dart';
@@ -305,6 +307,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
     final isSubmitting = formState.isSubmitting;
     final isEditing = widget.initialChord != null;
     final harmonicField = SmartChordParser.getHarmonicFieldChords(_selectedKey);
+    final visualMode = ref.watch(smartChordVisualModeProvider);
     final initialCapo = widget.initialChord?.capo;
     final initialDisplayedKey = widget.initialChord?.displayedKey;
     final initialSourceUrl = widget.initialChord?.sourceUrl;
@@ -492,7 +495,62 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                             const SizedBox(height: 16),
                           ],
 
-                          // Content Field
+                          // Content: Visual editor (default) or the bracket text
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text('Cifra *', style: theme.textTheme.titleSmall),
+                              ),
+                              SegmentedButton<bool>(
+                                key: const ValueKey('smart_chord_mode_toggle'),
+                                showSelectedIcon: false,
+                                style: const ButtonStyle(
+                                  minimumSize: WidgetStatePropertyAll(Size(64, 48)),
+                                ),
+                                segments: const [
+                                  ButtonSegment(value: true, label: Text('Visual')),
+                                  ButtonSegment(value: false, label: Text('Texto')),
+                                ],
+                                selected: {visualMode},
+                                onSelectionChanged: (value) => ref
+                                    .read(smartChordVisualModeProvider.notifier)
+                                    .state = value.first,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          if (visualMode)
+                            FormField<String>(
+                              validator: (_) => _contentController.text.trim().isEmpty
+                                  ? 'Conteúdo da cifra é obrigatório.'
+                                  : null,
+                              builder: (field) => Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SmartChordVisualEditor(
+                                    content: _contentController.text,
+                                    originalKey: _selectedKey,
+                                    enabled: !isSubmitting,
+                                    onChanged: (next) {
+                                      if (isSubmitting) return;
+                                      setState(() => _contentController.text = next);
+                                      field.didChange(next);
+                                    },
+                                  ),
+                                  if (field.hasError)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        field.errorText!,
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.error,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            )
+                          else
                           TextFormField(
                             key: const ValueKey('smart_chord_content_field'),
                             controller: _contentController,
@@ -520,7 +578,8 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                       ),
                     ),
 
-                    // Quick Harmonic Field Helper Bar
+                    // Quick Harmonic Field Helper Bar (Text mode; the Visual editor has its own picker)
+                    if (!visualMode)
                     Container(
                       height: 52,
                       decoration: BoxDecoration(

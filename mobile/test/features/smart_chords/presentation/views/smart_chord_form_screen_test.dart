@@ -16,6 +16,7 @@ import 'package:louvaio_mobile/features/ministry_context/presentation/controller
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repository.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_import.dart';
+import 'package:louvaio_mobile/features/smart_chords/presentation/controllers/smart_chord_editor_mode.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/views/smart_chord_form_screen.dart';
 
 class _FakeAuthRepo implements AuthRepository {
@@ -220,9 +221,12 @@ void main() {
     String? prefillArtistId,
     String? prefillArtistName,
     String? prefillKey,
+    // Most tests drive the bracket text field, so Text mode is pinned unless asked otherwise.
+    bool visualMode = false,
   }) {
     return ProviderScope(
       overrides: [
+        smartChordVisualModeProvider.overrideWith((ref) => visualMode),
         smartChordRepositoryProvider.overrideWithValue(repo),
         authNotifierProvider.overrideWith((ref) => authNotifier),
         ministryContextNotifierProvider.overrideWith((ref) => ministryNotifier),
@@ -286,6 +290,41 @@ void main() {
     expect(repo.lastCreatedPayload, isNotNull);
     expect(repo.lastCreatedPayload!['title'], 'Grande é o Senhor');
     expect(repo.lastCreatedPayload!['content'], '[A]Grande é o [D]Senhor');
+  });
+
+  testWidgets('Visual mode: opens by default, requires content, places a chord and saves the bracket text', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp(visualMode: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('smart_chord_visual_editor')), findsOneWidget);
+    expect(find.byKey(const ValueKey('smart_chord_content_field')), findsNothing);
+
+    // No content yet: the save is refused with the same message as in Text mode.
+    await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Santo');
+    await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Conteúdo da cifra é obrigatório.'), findsOneWidget);
+    expect(repo.lastCreatedPayload, isNull);
+
+    // Write the lyric in Text mode, come back to Visual and place a chord.
+    await tester.tap(find.text('Texto'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), 'Santo Senhor');
+    await tester.tap(find.text('Visual'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Se'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('field_G')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
+    await tester.pumpAndSettle();
+    expect(repo.lastCreatedPayload!['content'], 'Santo [G]Senhor');
   });
 
   testWidgets('quick harmonic field chip inserts chord brackets', (tester) async {
