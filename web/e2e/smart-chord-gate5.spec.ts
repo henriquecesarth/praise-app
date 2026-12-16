@@ -4,7 +4,12 @@ import { resolve } from 'node:path';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const directory = resolve('test-results/evidence/m20-c14-gate5');
-const remote = 'https://praise-qvjml6wfi-henriquecesarths-projects.vercel.app';
+// Preview real só quando informado; o endereço antigo deixou de existir e o teste não deve depender de rede externa.
+const remote = (process.env.SMART_CHORD_GATE5_PREVIEW_URL || '').replace(/\/$/, '');
+// Desde o redesenho a cifra abre em leitura; o editor é aberto pelo botão "Editar".
+const openEditor = async (page: import('@playwright/test').Page) => {
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+};
 test('SIMULATED API delayed save cannot navigate back into an abandoned editor', async ({ page }) => {
   await seedAuthenticatedSession(page, 'light'); await installMockApi(page);
   let release!: () => void;
@@ -19,6 +24,7 @@ test('SIMULATED API delayed save cannot navigate back into an abandoned editor',
   });
   page.on('dialog', dialog => dialog.accept());
   await page.goto('/cifras/late-save/editar');
+  await openEditor(page);
   await page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' }).fill('[D]Conteúdo com salvamento atrasado');
   const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().includes('/smart-chords/late-save'));
   await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click(); await sent;
@@ -31,6 +37,7 @@ test('SIMULATED API delayed save cannot navigate back into an abandoned editor',
 });
 
 test('real Preview browser boundary without credentials or writes', async ({ page, request }) => {
+  test.skip(!remote, 'Defina SMART_CHORD_GATE5_PREVIEW_URL para executar a fronteira do Preview real.');
   mkdirSync(directory, { recursive: true });
   const health = await request.get(`${remote}/api/health`, { timeout: 20000 });
   const publicHealth = await health.json();
@@ -90,6 +97,7 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
   await expect(page).toHaveURL(/\/cifras\/gate5-synthetic\/editar$/);
   await page.reload();
+  await openEditor(page);
   await expect(editor).toHaveValue('[D]Texto de teste [A]alinhado\ne|--0h2--3--0--|');
   await expect(page.getByLabel('Artista', { exact: true })).toHaveValue('Equipe de teste');
   await expect(page.getByLabel('Título *', { exact: true })).toHaveValue('Gate 5 sintética');
@@ -97,7 +105,7 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await editor.fill('[D]Texto editado [A]preservado');
   await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Salvo');
-  await page.reload(); await expect(editor).toHaveValue('[D]Texto editado [A]preservado');
+  await page.reload(); await openEditor(page); await expect(editor).toHaveValue('[D]Texto editado [A]preservado');
   failSave = true;
   await editor.fill('[D]Texto mantido após falha');
   const errorDialog = page.waitForEvent('dialog', dialog => dialog.type() === 'alert' && dialog.message().includes('Synthetic save failure'));
@@ -135,6 +143,7 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await page.getByRole('button', { name: /Biblioteca/ }).click();
   await expect(page).toHaveURL(/\/cifras$/);
   await page.goBack();
+  await openEditor(page);
   await expect(editor).toHaveValue('[D]Texto editado [A]preservado');
   writeFileSync(resolve(directory, 'simulated-integration-and-timings.json'), JSON.stringify({
     backend: 'SIMULATED API ONLY', persistedDuringTest: stored, writes,

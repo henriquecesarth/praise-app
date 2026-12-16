@@ -15,6 +15,20 @@ describe('SmartChordToolbar', () => {
     fireEvent.click(screen.getByTestId('toggle-pdf-settings'));
     expect(onPdfSettings).toHaveBeenCalledOnce();
   });
+  it('opens the more-actions panel to the right when it would fall under the side menu', () => {
+    render(<main><SmartChordToolbar title="Ensaio" dirty={false} saving={false} mode="read" onBack={vi.fn()} onSave={vi.fn()} onModeChange={vi.fn()} onPdfSettings={vi.fn()} /></main>);
+    const details = screen.getByLabelText('Mais ações').closest('details') as HTMLDetailsElement;
+    const summary = details.querySelector('summary') as HTMLElement;
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(details.closest('main') as HTMLElement, 'getBoundingClientRect').mockReturnValue(rect(260, 768));
+    vi.spyOn(summary, 'getBoundingClientRect').mockReturnValue(rect(286, 337));
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    expect(details.dataset.align).toBe('start');
+    vi.spyOn(summary, 'getBoundingClientRect').mockReturnValue(rect(1200, 1251));
+    fireEvent(details, new Event('toggle'));
+    expect(details.dataset.align).toBe('end');
+  });
   it('keeps saving accessible and switches views without owning document state', () => {
     const onSave = vi.fn();
     const onModeChange = vi.fn();

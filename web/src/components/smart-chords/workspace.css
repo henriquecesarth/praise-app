@@ -75,6 +75,7 @@
 .smart-chords-actions { position: relative; }
 .smart-chords-actions summary { cursor: pointer; list-style: none; padding: 10px 14px; min-height: 44px; box-sizing: border-box; }
 .smart-chords-actions summary::-webkit-details-marker { display: none; }
+.smart-chords-actions[data-align='start'] > div { right: auto; left: 0; }
 .smart-chords-actions > div {
   position: absolute;
   right: 0;

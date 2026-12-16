@@ -56,7 +56,20 @@ export function SmartChordToolbar({
         Salvar cifra
       </button>
       {(onPdfSettings || onDelete) && (
-        <details ref={menuRef} className="smart-chords-actions">
+        <details
+          ref={menuRef}
+          className="smart-chords-actions"
+          onToggle={event => {
+            // O painel abre para a esquerda; quando a barra quebra de linha e o botão fica perto
+            // da lateral (tablet em retrato), abre para a direita para não ficar sob o menu lateral.
+            const details = event.currentTarget;
+            if (!details.open) return;
+            const summary = details.querySelector('summary');
+            if (!summary) return;
+            const boundary = (details.closest('main') ?? document.body).getBoundingClientRect().left;
+            details.dataset.align = summary.getBoundingClientRect().right - 230 < boundary ? 'start' : 'end';
+          }}
+        >
           <summary className="btn btn-secondary" aria-label="Mais ações">
             •••
           </summary>

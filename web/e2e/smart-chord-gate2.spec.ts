@@ -19,7 +19,10 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     await expect(page.getByText(chord.title, { exact: true })).toBeVisible();
     if (!process.env.SMART_CHORD_SKIP_SCREENSHOTS) await page.screenshot({ path: resolve(directory, `${width}-${theme}-library.png`) });
     await page.getByText(chord.title, { exact: true }).click();
-    const editor = page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' });
+    // Desde o redesenho a cifra abre em leitura; o editor é aberto pelo botão "Editar".
+    await expect(page.getByTestId('reading-lines')).toBeVisible();
+    await page.getByRole('button', { name: 'Editar', exact: true }).click();
+    const editor =page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' });
     await expect(editor).toBeVisible();
     await expect(page.getByRole('button', { name: 'Salvar cifra', exact: true })).toBeInViewport();
     await expect(page.getByTestId('pdf-settings-panel')).not.toBeVisible();
