@@ -14,6 +14,7 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     const chord = { id: 'gate2', title: 'Caminho de luz', artist_name: 'Equipe LouvAIO', original_key: 'C', content: '[Intro]\n[| C | G | Am | F |]\n\n[C]Hoje eu quero [G]cantar\n[Am]Uma nova [F]melodia\n\n[C]Com alegria e [G]esperanca\ne|--0h2--3--0--|', created_at: '2026-11-04', updated_at: '2026-11-04' };
     await page.route(/\/smart-chords(?:\?|\/|$)/, route => new URL(route.request().url()).pathname.startsWith('/src/') ? route.fallback() : route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [chord] }) }));
     mkdirSync(directory, { recursive: true });
+    await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
     await page.goto('/cifras');
     if (!process.env.SMART_CHORD_SKIP_SCREENSHOTS) await page.screenshot({ path: resolve(directory, `${width}-${theme}-initial.png`) });
     await expect(page.getByText(chord.title, { exact: true })).toBeVisible();

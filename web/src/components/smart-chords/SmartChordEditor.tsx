@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { Song, SmartChordSongLink, SmartChordSongVersionSummary } from '../../types';
+import { SmartChordVisualEditor } from './SmartChordVisualEditor';
 
 interface Props {
   title: string;
@@ -23,6 +25,20 @@ interface Props {
   relationsLoading: boolean;
   linkLoading: boolean;
   canManageRepertoireLinks?: boolean;
+  /** Overrides the remembered mode; mainly for tests. */
+  initialMode?: EditorMode;
+}
+
+export type EditorMode = 'visual' | 'text';
+export const EDITOR_MODE_STORAGE_KEY = 'louvaio_chord_editor_mode';
+
+/** Visual is the default; the last choice is a local, non-authoritative preference of this browser. */
+function readEditorMode(): EditorMode {
+  try {
+    return window.localStorage.getItem(EDITOR_MODE_STORAGE_KEY) === 'text' ? 'text' : 'visual';
+  } catch {
+    return 'visual';
+  }
 }
 
 const keysList = [
@@ -46,6 +62,7 @@ export function SmartChordEditor({
   relationsLoading,
   linkLoading,
   canManageRepertoireLinks = false,
+  initialMode,
   handleTitleChange,
   setArtistName,
   setOriginalKey,
@@ -55,6 +72,11 @@ export function SmartChordEditor({
   setContent,
   setAutoCreateSong,
 }: Props) {
+  const [mode, setMode] = useState<EditorMode>(() => initialMode ?? readEditorMode());
+  const chooseMode = (next: EditorMode) => {
+    setMode(next);
+    try { window.localStorage.setItem(EDITOR_MODE_STORAGE_KEY, next); } catch { /* the choice still holds until the page closes */ }
+  };
   const selectedSong = songId && songId !== 'new'
     ? repertoireSongs.find((song) => song.id === songId)
     : undefined;
@@ -251,7 +273,18 @@ export function SmartChordEditor({
       )}
 
       <div className="form-group smart-chords-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
-        <label className="form-label">Conteúdo da Cifra (Formato Bracket) *</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
+          <label className="form-label" style={{ margin: 0 }}>
+            {mode === 'visual' ? 'Conteúdo da Cifra *' : 'Conteúdo da Cifra (Formato Bracket) *'}
+          </label>
+          <div className="sc-ve-modes" role="group" aria-label="Modo de edição">
+            <button type="button" className="sc-ve-mode" aria-pressed={mode === 'visual'} onClick={() => chooseMode('visual')}>Visual</button>
+            <button type="button" className="sc-ve-mode" aria-pressed={mode === 'text'} onClick={() => chooseMode('text')}>Texto</button>
+          </div>
+        </div>
+        {mode === 'visual' ? (
+          <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} />
+        ) : (
         <textarea
           aria-label="Conteúdo bracket da cifra"
           spellCheck={false}
@@ -268,6 +301,7 @@ export function SmartChordEditor({
           onChange={(e) => setContent(e.target.value)}
           placeholder="Ex: [C]Amanhã [G]será outro [Am]dia..."
         />
+        )}
       </div>
     </div>
   );

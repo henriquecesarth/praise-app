@@ -13,6 +13,7 @@ test('inline bar edits preserve annotations and every untouched source character
     const detail = new URL(route.request().url()).pathname.endsWith('/inline-preserve-local');
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(detail ? stored : { data: [stored] }) });
   });
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
 
@@ -51,6 +52,7 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
     const detail = new URL(route.request().url()).pathname.endsWith('/notation-local');
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(detail ? stored : { data: [stored] }) });
   });
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
@@ -114,6 +116,7 @@ test('metadata save preserves CRLF, tabs and trailing source bytes', async ({ pa
     const detail = route.request().method() === 'PUT' || new URL(route.request().url()).pathname.endsWith('/raw-local');
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(detail ? stored : { data: [stored] }) });
   });
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
   await page.getByRole('button', { name: 'Editar', exact: true }).click();

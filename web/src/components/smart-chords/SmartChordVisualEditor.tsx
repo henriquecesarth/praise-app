@@ -1,0 +1,349 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
+import {
+  addChord, commitHistory, createHistory, harmonicField, lineToRaw, moveMark, normalizeChordInput,
+  parseLine, redoHistory, removeMark, replaceMark, shiftMarkBySyllable, syllableStarts, undoHistory,
+  type EditableLine, type EditHistory, type LineMark,
+} from '../../utils/smart_chord_editing';
+import './visual-editor.css';
+
+interface Props {
+  content: string;
+  originalKey: string;
+  onChange: (content: string) => void;
+}
+
+interface SourceLine { body: string; eol: string }
+interface Selection { line: number; offset: number; markIndex: number | null }
+interface Segment { start: number; end: number }
+
+// The "\r" of a CRLF line stays out of the line that is edited and is put back when saving.
+function splitContent(content: string): SourceLine[] {
+  return content.split('\n').map(line => (line.endsWith('\r') ? { body: line.slice(0, -1), eol: '\r' } : { body: line, eol: '' }));
+}
+function joinContent(lines: SourceLine[]): string {
+  return lines.map(line => line.body + line.eol).join('\n');
+}
+
+/** Cells of a lyric line: every syllable, every whitespace run, and every place that already holds a mark. */
+function segmentsOf(line: EditableLine): Segment[] {
+  const text = line.text;
+  const bounds = new Set<number>([0]);
+  for (const start of syllableStarts(text)) bounds.add(start);
+  for (const mark of line.marks) bounds.add(mark.offset);
+  for (const run of text.matchAll(/\s+/g)) {
+    bounds.add(run.index!);
+    bounds.add(run.index! + run[0].length);
+  }
+  bounds.delete(text.length);
+  const sorted = [...bounds].filter(b => b >= 0 && b < text.length).sort((a, b) => a - b);
+  return sorted.map((start, i) => ({ start, end: sorted[i + 1] ?? text.length }));
+}
+
+function ChordPicker({ syllable, mark, field, error, onApply, onShift, onRemove, onClose }: {
+  syllable: string;
+  mark: LineMark | null;
+  field: ReturnType<typeof harmonicField>;
+  error: string | null;
+  onApply: (chord: string) => void;
+  onShift: (direction: -1 | 1) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const [typed, setTyped] = useState(mark?.kind === 'chord' ? mark.value : '');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  const invalid = typed.trim() !== '' && normalizeChordInput(typed) === null;
+  const submit = () => { if (normalizeChordInput(typed) !== null) onApply(typed); };
+
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="group"
+      aria-label={mark ? `Editar acorde ${mark.value}` : 'Escolher acorde'}
+      className="sc-ve-picker"
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
+    >
+      <div className="sc-ve-picker-head">
+        <strong>{mark ? `Acorde ${mark.value}` : 'Novo acorde'}</strong>
+        <span className="sc-ve-picker-where">{syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
+      </div>
+      {field.length > 0 && (
+        <div className="sc-ve-field" aria-label="Campo harmônico do tom">
+          {[{ label: 'Tríades', pick: (d: (typeof field)[number]) => d.triad }, { label: 'Com sétima', pick: (d: (typeof field)[number]) => d.seventh }].map(row => (
+            <div className="sc-ve-field-row" key={row.label}>
+              <span className="sc-ve-field-label">{row.label}</span>
+              {field.map(degree => (
+                <button
+                  type="button"
+                  key={row.label + degree.degree}
+                  className="sc-ve-btn sc-ve-field-btn"
+                  aria-label={`${row.pick(degree)} (${degree.degree})`}
+                  onClick={() => onApply(row.pick(degree))}
+                >
+                  {row.pick(degree)}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="sc-ve-typed">
+        <input
+          className="form-control sc-ve-input"
+          aria-label="Digitar acorde"
+          aria-invalid={invalid}
+          placeholder="Ex: Am7/G"
+          value={typed}
+          autoCapitalize="off"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={event => setTyped(event.target.value)}
+          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }}
+        />
+        <button type="button" className="sc-ve-btn sc-ve-primary" disabled={normalizeChordInput(typed) === null} onClick={submit}>
+          {mark ? 'Trocar' : 'Adicionar'}
+        </button>
+      </div>
+      {invalid && <p className="sc-ve-hint" role="status">Acorde não reconhecido.</p>}
+      {error && <p className="sc-ve-hint" role="alert">{error}</p>}
+      <div className="sc-ve-actions">
+        {mark && (
+          <>
+            <button type="button" className="sc-ve-btn" onClick={() => onShift(-1)}>← sílaba</button>
+            <button type="button" className="sc-ve-btn" onClick={() => onShift(1)}>sílaba →</button>
+            <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemove}>Remover</button>
+          </>
+        )}
+        <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
+/** Chords above the syllable they sit on. Edits the same bracket text the Text mode edits. */
+export function SmartChordVisualEditor({ content, originalKey, onChange }: Props) {
+  const lines = useMemo(() => splitContent(content), [content]);
+  const field = useMemo(() => harmonicField(originalKey), [originalKey]);
+  const [history, setHistory] = useState<EditHistory<string>>(() => createHistory(content));
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dropAt, setDropAt] = useState<string | null>(null);
+  const dragRef = useRef<{ line: number; markIndex: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // When the picker goes away, focus goes back to the cell it came from (keyboard and screen-reader users keep their place).
+  const focusAfter = useRef<{ line: number; offset: number } | 'root' | null>(null);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    focusAfter.current = null;
+    if (target === 'root') { rootRef.current?.focus({ preventScroll: true }); return; }
+    const cells = [...(rootRef.current?.querySelectorAll<HTMLElement>(`[data-sc-line="${target.line}"] [data-sc-cell]`) ?? [])];
+    let best: HTMLElement | undefined;
+    for (const cell of cells) if (Number(cell.dataset.scOffset) <= target.offset) best = cell;
+    (best ?? cells[0])?.focus({ preventScroll: true });
+  });
+
+  const select = (next: Selection) => { setNotice(null); setSelected(next); };
+  const closePicker = (selection: Selection) => {
+    focusAfter.current = { line: selection.line, offset: selection.offset };
+    setSelected(null);
+    setNotice(null);
+  };
+
+  // Content changed from outside (another chord loaded, Text mode edit): start a fresh history.
+  const presentRef = useRef(content);
+  useEffect(() => {
+    if (content === presentRef.current) return;
+    presentRef.current = content;
+    setHistory(createHistory(content));
+    setSelected(null);
+  }, [content]);
+
+  const commit = useCallback((next: string) => {
+    presentRef.current = next;
+    setHistory(current => commitHistory(current, next));
+    onChange(next);
+  }, [onChange]);
+
+  const applyToLine = (lineIndex: number, edit: (line: EditableLine) => EditableLine | null): EditableLine | null => {
+    const result = edit(parseLine(lines[lineIndex].body));
+    if (!result) {
+      setNotice('Não foi possível aplicar essa alteração aqui.');
+      return null;
+    }
+    setNotice(null);
+    commit(joinContent(lines.map((line, i) => (i === lineIndex ? { ...line, body: lineToRaw(result) } : line))));
+    return result;
+  };
+
+  const travel = (next: EditHistory<string>) => {
+    presentRef.current = next.present;
+    setHistory(next);
+    setSelected(null);
+    setNotice(null);
+    focusAfter.current = 'root';
+    onChange(next.present);
+  };
+  const undo = () => travel(undoHistory(history));
+  const redo = () => travel(redoHistory(history));
+
+  const onContainerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).tagName === 'INPUT') return;
+    const mod = event.ctrlKey || event.metaKey;
+    if (!mod) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
+    else if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redo(); }
+  };
+
+  const applyChord = (selection: Selection, chord: string) => {
+    const result = applyToLine(selection.line, line =>
+      selection.markIndex !== null ? replaceMark(line, selection.markIndex, chord) : addChord(line, selection.offset, chord));
+    if (result) closePicker(selection);
+  };
+
+  const shiftSelected = (selection: Selection, direction: -1 | 1) => {
+    if (selection.markIndex === null) return;
+    const previous = parseLine(lines[selection.line].body).marks;
+    const result = applyToLine(selection.line, line => shiftMarkBySyllable(line, selection.markIndex!, direction));
+    if (!result) return;
+    // The moved mark lands at the end of the marks that share its new offset: the offset whose count grew.
+    const count = (marks: readonly LineMark[], offset: number) => marks.filter(mark => mark.offset === offset).length;
+    const target = result.marks.find(mark => count(result.marks, mark.offset) > count(previous, mark.offset))?.offset;
+    let index = -1;
+    result.marks.forEach((mark, i) => { if (mark.offset === target) index = i; });
+    setSelected(index >= 0 ? { line: selection.line, offset: target!, markIndex: index } : null);
+  };
+
+  const onDrop = (event: DragEvent, lineIndex: number, offset: number) => {
+    event.preventDefault();
+    setDropAt(null);
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || drag.line !== lineIndex) return;
+    applyToLine(lineIndex, line => moveMark(line, drag.markIndex, offset));
+  };
+
+  const focusSibling = (target: HTMLElement, step: 1 | -1) => {
+    const cells = [...(target.closest('.sc-ve-line')?.querySelectorAll<HTMLElement>('[data-sc-cell]') ?? [])];
+    cells[cells.indexOf(target) + step]?.focus();
+  };
+
+  const renderMarks = (lineIndex: number, line: EditableLine, offset: number) =>
+    line.marks.map((mark, markIndex) => ({ mark, markIndex })).filter(item => item.mark.offset === offset).map(({ mark, markIndex }) =>
+      mark.kind === 'chord' ? (
+        <button
+          type="button"
+          key={`c${markIndex}`}
+          className={`sc-ve-chord${selected?.line === lineIndex && selected.markIndex === markIndex ? ' is-selected' : ''}`}
+          draggable
+          aria-label={`Acorde ${mark.value}`}
+          onDragStart={event => { dragRef.current = { line: lineIndex, markIndex }; event.dataTransfer.setData('text/plain', mark.value); event.dataTransfer.effectAllowed = 'move'; }}
+          onDragEnd={() => { dragRef.current = null; setDropAt(null); }}
+          onClick={() => select({ line: lineIndex, offset: mark.offset, markIndex })}
+          onKeyDown={event => {
+            if (event.key === 'Delete' || event.key === 'Backspace') {
+              event.preventDefault();
+              if (applyToLine(lineIndex, current => removeMark(current, markIndex))) {
+                focusAfter.current = { line: lineIndex, offset: mark.offset };
+              }
+            }
+          }}
+        >
+          {mark.value}
+        </button>
+      ) : (
+        <span key={`a${markIndex}`} className="sc-ve-note" title="Anotação">{mark.value.replace(/^\^/, '')}</span>
+      ));
+
+  const renderLine = (source: SourceLine, lineIndex: number) => {
+    const body = source.body;
+    if (body.trim() === '') return <div key={lineIndex} className="sc-ve-blank" aria-hidden="true" />;
+    const header = getSectionLabel(body);
+    if (header) return <div key={lineIndex} className="sc-ve-section" role="heading" aria-level={3}>{header}</div>;
+    if (isTablatureLine(body)) return <pre key={lineIndex} className="sc-ve-tab">{body}</pre>;
+
+    const line = parseLine(body);
+    const segments = segmentsOf(line);
+    const selectedHere = selected?.line === lineIndex ? selected : null;
+    const selectedMark = selectedHere && selectedHere.markIndex !== null ? line.marks[selectedHere.markIndex] ?? null : null;
+    const cell = (start: number, label: string, text: string, extraClass = '') => {
+      const here = line.marks.findIndex(mark => mark.kind === 'chord' && mark.offset === start);
+      const key = `${lineIndex}:${start}`;
+      return (
+        <span
+          key={key}
+          className={`sc-ve-cell${dropAt === key ? ' is-drop' : ''}${selectedHere?.offset === start ? ' is-active' : ''}`}
+          onDragOver={event => { if (dragRef.current?.line === lineIndex) { event.preventDefault(); setDropAt(key); } }}
+          onDragLeave={() => setDropAt(current => (current === key ? null : current))}
+          onDrop={event => onDrop(event, lineIndex, start)}
+        >
+          <span className="sc-ve-marks">{renderMarks(lineIndex, line, start)}</span>
+          <button
+            type="button"
+            data-sc-cell=""
+            data-sc-offset={start}
+            className={`sc-ve-syl ${extraClass}`}
+            aria-label={label}
+            onClick={() => select({ line: lineIndex, offset: start, markIndex: here >= 0 ? here : null })}
+            onKeyDown={event => {
+              if (event.key === 'ArrowRight') { event.preventDefault(); focusSibling(event.currentTarget, 1); }
+              else if (event.key === 'ArrowLeft') { event.preventDefault(); focusSibling(event.currentTarget, -1); }
+              else if ((event.key === 'Delete' || event.key === 'Backspace') && here >= 0) {
+                event.preventDefault();
+                applyToLine(lineIndex, current => removeMark(current, here));
+              }
+            }}
+          >
+            {text.replace(/ /g, ' ') || ' '}
+          </button>
+        </span>
+      );
+    };
+
+    return (
+      <div key={lineIndex} className="sc-ve-block">
+        <div className="sc-ve-line" data-sc-line={lineIndex}>
+          {segments.map(segment => {
+            const text = line.text.slice(segment.start, segment.end);
+            const isSpace = text.trim() === '';
+            return cell(segment.start, isSpace ? `Espaço, posição ${segment.start}` : `Sílaba ${text}`, text, isSpace ? 'is-space' : '');
+          })}
+          {cell(line.text.length, 'Fim da linha', '＋', 'is-end')}
+        </div>
+        {selectedHere && (
+          <ChordPicker
+            key={`${selectedHere.line}:${selectedHere.offset}:${selectedHere.markIndex}`}
+            syllable={line.text.slice(selectedHere.offset, segments.find(s => s.start === selectedHere.offset)?.end ?? selectedHere.offset)}
+            mark={selectedMark}
+            field={field}
+            error={notice}
+            onApply={chord => applyChord(selectedHere, chord)}
+            onShift={direction => shiftSelected(selectedHere, direction)}
+            onRemove={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}
+            onClose={() => closePicker(selectedHere)}
+          />
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="sc-ve" ref={rootRef} tabIndex={-1} onKeyDown={onContainerKeyDown} data-testid="visual-editor">
+      <div className="sc-ve-toolbar">
+        <button type="button" className="sc-ve-btn" onClick={undo} disabled={history.past.length === 0} aria-label="Desfazer">Desfazer</button>
+        <button type="button" className="sc-ve-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer">Refazer</button>
+        <span className="sc-ve-tip">Toque numa sílaba para pôr um acorde; toque num acorde para trocar, mover ou remover.</span>
+      </div>
+      {notice && !selected && <p className="sc-ve-hint" role="alert">{notice}</p>}
+      {content.trim() === '' ? (
+        <p className="sc-ve-empty">Ainda não há letra. Escreva ou cole a cifra no modo Texto e volte ao modo Visual para posicionar os acordes.</p>
+      ) : (
+        <div className="sc-ve-sheet">{lines.map(renderLine)}</div>
+      )}
+    </div>
+  );
+}

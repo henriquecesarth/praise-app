@@ -1,0 +1,212 @@
+import { useState } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { SmartChordVisualEditor } from './SmartChordVisualEditor';
+import { SmartChordEditor, EDITOR_MODE_STORAGE_KEY } from './SmartChordEditor';
+
+function Harness({ initial, originalKey = 'C', onChange }: { initial: string; originalKey?: string; onChange?: (value: string) => void }) {
+  const [content, setContent] = useState(initial);
+  return (
+    <>
+      <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={value => { setContent(value); onChange?.(value); }} />
+      <output data-testid="content">{content}</output>
+    </>
+  );
+}
+const content = () => screen.getByTestId('content').textContent;
+
+describe('SmartChordVisualEditor', () => {
+  it('shows chords above their syllables and keeps section headers', () => {
+    render(<Harness initial={'[Refrão]\nSan[C]to Se[G]nhor'} />);
+    expect(screen.getByRole('heading', { name: 'Refrão' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Acorde C' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Acorde G' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sílaba to' })).toBeInTheDocument();
+  });
+
+  it('places a chord picked from the harmonic field of the key on the tapped syllable', () => {
+    render(<Harness initial="Santo Senhor" originalKey="G" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba Se' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Em (vi)' }));
+    expect(content()).toBe('Santo [Em]Senhor');
+  });
+
+  it('adds a typed chord and refuses one the grammar rejects', () => {
+    render(<Harness initial="Santo" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba San' }));
+    const input = screen.getByLabelText('Digitar acorde');
+    fireEvent.change(input, { target: { value: 'banana' } });
+    expect(screen.getByText('Acorde não reconhecido.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+    fireEvent.change(input, { target: { value: 'Am7/G' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    expect(content()).toBe('[Am7/G]Santo');
+  });
+
+  it('moves a chord one syllable with the buttons and removes it', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
+    expect(content()).toBe('San[C]to Senhor');
+    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
+    expect(content()).toBe('Santo [C]Senhor');
+    fireEvent.click(screen.getByRole('button', { name: '← sílaba' }));
+    expect(content()).toBe('San[C]to Senhor');
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    expect(content()).toBe('Santo Senhor');
+  });
+
+  it('moves a chord by dragging it onto another syllable of the same line', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    const data: Record<string, string> = {};
+    const dataTransfer = { setData: (k: string, v: string) => { data[k] = v; }, effectAllowed: '' };
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Acorde C' }), { dataTransfer });
+    const target = screen.getByRole('button', { name: 'Sílaba nhor' }).closest('.sc-ve-cell') as HTMLElement;
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+    expect(content()).toBe('Santo Se[C]nhor');
+  });
+
+  it('ignores a drop that comes from another line', () => {
+    render(<Harness initial={'[C]Santo\nSenhor'} />);
+    const dataTransfer = { setData: () => undefined, effectAllowed: '' };
+    fireEvent.dragStart(screen.getByRole('button', { name: 'Acorde C' }), { dataTransfer });
+    const target = screen.getByRole('button', { name: 'Sílaba Se' }).closest('.sc-ve-cell') as HTMLElement;
+    fireEvent.drop(target, { dataTransfer });
+    expect(content()).toBe('[C]Santo\nSenhor');
+  });
+
+  it('undoes and redoes through the buttons and the keyboard', () => {
+    render(<Harness initial="Santo" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba San' }));
+    fireEvent.click(screen.getByRole('button', { name: 'C (I)' }));
+    expect(content()).toBe('[C]Santo');
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(content()).toBe('Santo');
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refazer' }));
+    expect(content()).toBe('[C]Santo');
+    fireEvent.keyDown(screen.getByTestId('visual-editor'), { key: 'z', ctrlKey: true });
+    expect(content()).toBe('Santo');
+    fireEvent.keyDown(screen.getByTestId('visual-editor'), { key: 'y', ctrlKey: true });
+    expect(content()).toBe('[C]Santo');
+  });
+
+  it('removes the chord of the focused syllable with Delete and moves focus with the arrows', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    const first = screen.getByRole('button', { name: 'Sílaba San' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(screen.getByRole('button', { name: 'Sílaba to' })).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'Delete' });
+    expect(content()).toBe('Santo Senhor');
+  });
+
+  it('closes the picker with Escape and keeps the text untouched', () => {
+    render(<Harness initial="Santo" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba San' }));
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Escolher acorde' }), { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Escolher acorde' })).toBeNull();
+    expect(content()).toBe('Santo');
+  });
+
+  it('keeps annotations, CRLF endings and tablature exactly as they were', () => {
+    const original = '{{2x}}[C]Santo\r\ne|---0---|\r\n';
+    const onChange = vi.fn();
+    render(<Harness initial={original} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    expect(onChange).toHaveBeenCalledWith('{{2x}}Santo\r\ne|---0---|\r\n');
+  });
+
+  it('replaces a chord by typing a new one', () => {
+    render(<Harness initial={'[C]Santo'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    fireEvent.change(screen.getByLabelText('Digitar acorde'), { target: { value: 'D' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar' }));
+    expect(content()).toBe('[D]Santo');
+  });
+
+  it('tells the user when an edit cannot be applied, without changing the text, and clears the notice on the next selection', () => {
+    // "[Refrão]" is not a section header here (annotation on the line), so a chord inside it would be lost on reload.
+    render(<Harness initial={'{{2x}}[Refrão]'} />);
+    const syllables = screen.getAllByRole('button', { name: /^Sílaba / });
+    fireEvent.click(syllables[syllables.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: 'C (I)' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível aplicar');
+    expect(content()).toBe('{{2x}}[Refrão]');
+    fireEvent.click(syllables[0]);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the right chord selected after a shift when the same chord repeats on the line', () => {
+    render(<Harness initial="[C]a [C]b [C]c" />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Acorde C' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
+    expect(content()).toBe('a [C][C]b [C]c');
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    expect(content()).toBe('a [C]b [C]c');
+  });
+
+  it('returns focus to the syllable after the picker closes', () => {
+    render(<Harness initial="Santo" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba San' }));
+    fireEvent.click(screen.getByRole('button', { name: 'C (I)' }));
+    expect(screen.getByRole('button', { name: 'Sílaba San' })).toHaveFocus();
+  });
+
+  it('removes a focused chord with Delete', () => {
+    render(<Harness initial="[C]Santo" />);
+    const chord = screen.getByRole('button', { name: 'Acorde C' });
+    fireEvent.keyDown(chord, { key: 'Delete' });
+    expect(content()).toBe('Santo');
+  });
+
+  it('edits only the chosen line of a CRLF song with blank lines and a bar progression', () => {
+    const original = '[Intro]\r\n[| C | G |]\r\n\r\nSanto';
+    const onChange = vi.fn();
+    render(<Harness initial={original} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba San' }));
+    fireEvent.click(screen.getByRole('button', { name: 'C (I)' }));
+    expect(onChange).toHaveBeenCalledWith('[Intro]\r\n[| C | G |]\r\n\r\n[C]Santo');
+  });
+
+  it('starts a fresh history when the content is replaced from outside', () => {
+    const { rerender } = render(<SmartChordVisualEditor content="Santo" originalKey="C" onChange={() => undefined} />);
+    rerender(<SmartChordVisualEditor content="Outra letra" originalKey="C" onChange={() => undefined} />);
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeDisabled();
+  });
+
+  it('explains how to start when there is no text yet', () => {
+    render(<Harness initial="" />);
+    expect(screen.getByText(/modo Texto/)).toBeInTheDocument();
+  });
+});
+
+describe('SmartChordEditor modes', () => {
+  const props = {
+    title: 'T', artistName: '', originalKey: 'C', songId: '', songVersionId: '', newSongTitle: '', content: '[C]Santo',
+    handleTitleChange: () => undefined, setArtistName: () => undefined, setOriginalKey: () => undefined,
+    setSongId: () => undefined, setSongVersionId: () => undefined, handleNewSongTitleChange: () => undefined,
+    setContent: () => undefined, autoCreateSong: false, setAutoCreateSong: () => undefined,
+    repertoireSongs: [], relationsLoading: false, linkLoading: false,
+  };
+
+  it('opens in Visual mode by default and switches to Text, remembering the choice', () => {
+    window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
+    render(<SmartChordEditor {...props} />);
+    expect(screen.getByTestId('visual-editor')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toBeNull();
+    fireEvent.click(within(screen.getByRole('group', { name: 'Modo de edição' })).getByRole('button', { name: 'Texto' }));
+    expect(screen.getByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toHaveValue('[C]Santo');
+    expect(window.localStorage.getItem(EDITOR_MODE_STORAGE_KEY)).toBe('text');
+    window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
+  });
+
+  it('honours a remembered Text mode', () => {
+    window.localStorage.setItem(EDITOR_MODE_STORAGE_KEY, 'text');
+    render(<SmartChordEditor {...props} />);
+    expect(screen.getByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toBeInTheDocument();
+    window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
+  });
+});

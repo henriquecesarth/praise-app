@@ -23,6 +23,7 @@ test('SIMULATED API delayed save cannot navigate back into an abandoned editor',
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [chord] }) });
   });
   page.on('dialog', dialog => dialog.accept());
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras/late-save/editar');
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' }).fill('[D]Conteúdo com salvamento atrasado');
@@ -42,6 +43,7 @@ test('real Preview browser boundary without credentials or writes', async ({ pag
   const health = await request.get(`${remote}/api/health`, { timeout: 20000 });
   const publicHealth = await health.json();
   const auth = await request.get(`${remote}/api/v1/auth/me`, { headers: { Origin: 'http://127.0.0.1:4176' }, timeout: 20000 });
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   const browser = await page.evaluate(async url => {
     try { const response = await fetch(url, { credentials: 'omit' }); return { readable: true, status: response.status }; }
@@ -83,6 +85,7 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: stored ? [stored] : [] }) });
   });
   page.on('dialog', dialog => dialog.accept());
+  await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await expect(page.getByText('Carregando...', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: resolve(directory, 'library-loading-1366.png') });

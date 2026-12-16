@@ -78,6 +78,7 @@ describe('raw chord editor typography', () => {
         autoCreateSong={false} repertoireSongs={[]} relationsLoading={false} linkLoading={false}
         handleTitleChange={noop} setArtistName={noop} setOriginalKey={noop} setSongId={noop} setSongVersionId={noop}
         handleNewSongTitleChange={noop} setContent={noop} setAutoCreateSong={noop}
+        initialMode="text"
       />,
     );
     expect(screen.getByRole('textbox', { name: 'Conteúdo bracket da cifra' }).style.fontFamily).toBe('var(--font-mono, monospace)');

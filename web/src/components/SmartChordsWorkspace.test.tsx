@@ -50,6 +50,8 @@ describe('SmartChordsWorkspace', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    // These suites drive the bracket textarea; the visual editor has its own tests.
+    localStorage.setItem('louvaio_chord_editor_mode', 'text');
     sessionStorage.clear();
     getArtists.mockResolvedValue([]);
     getSongs.mockResolvedValue({ songs: [], totalCount: 0 });
