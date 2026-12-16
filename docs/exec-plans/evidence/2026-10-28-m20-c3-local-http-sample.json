@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-10-28T18:54:08.520Z",
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32",
+    "execution": "local backend Node process, not Vercel"
+  },
+  "source_url": "https://www.cifraclub.com.br/projeto-sola/glorificar/",
+  "conditions": {
+    "timeout_ms": 8000,
+    "max_bytes": 2097152,
+    "user_agent": "LouvAIO-HTML-Proof/1.0",
+    "accept_encoding": "identity",
+    "dns": "public IPv4 checked and pinned into TLS",
+    "redirects": false,
+    "retries": 0,
+    "cookies": false,
+    "credentials": false,
+    "headless": false
+  },
+  "hosted_acquisition": "Unknown / Not yet verified",
+  "http_status": 200,
+  "http_elapsed_ms": 756,
+  "response_bytes": 502887,
+  "projection_characters": 3268,
+  "musical_summary": {
+    "title": "Glorificar",
+    "artist": "Projeto Sola",
+    "explicit_key": "Bb",
+    "original_key": "Bb",
+    "characters": 2885,
+    "source_lines": 145,
+    "tab_rows": 24,
+    "warning_codes": []
+  },
+  "checks": {
+    "title_artist": true,
+    "explicit_bb": true,
+    "intro": true,
+    "interlude": true,
+    "eb_g": true,
+    "ab_bb": true,
+    "tab_24_rows": true,
+    "tabs_exact": true,
+    "musical_content": true,
+    "no_manual_paste": true,
+    "chord_lyric_pairs_checked": 44,
+    "chord_columns_and_lyrics_exact": true,
+    "no_duplicated_paired_rows": true
+  },
+  "outcome": "LOCAL_REAL_CONTENT_VERIFIED; not a hosted E2E PASS",
+  "resources": {
+    "elapsed_ms": 906,
+    "process_cpu_ms": 375,
+    "rss_before_bytes": 93429760,
+    "rss_after_bytes": 122949632,
+    "note": "Single local sample, parser/module startup excluded; not a Vercel bill or browser benchmark"
+  }
+}

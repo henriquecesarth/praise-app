@@ -1,0 +1,496 @@
+  FRONTEND_AUDIT_STATUS = COMPLETED_WITH_FINDINGS (REPROVADO PARA HOMOLOGAÇÃO INTEGRAL — 5 BLOCKERS E MÚLTIPLOS ACHADOS HIGH/MEDIUM)
+
+  ACTIVE_MODEL = Gemini 4 Hydrogen (XHigh) ("model": "Gemini 4 Hydrogen (XHigh)" verificado anteriormente na configuração do Antigravity;
+  raciocínio solicitado High, configurado Extra High; sem API programática interna de introspecção de modelo em runtime)
+
+  BASE_SHA = 9f15ccf7b78ff5f24a10bde1b1969207f65d0e1b (integration/louvaio-unified-20261112, worktree .worktrees/louvaio-unified, árvore limpa
+  exceto ?? backend/dist-publish/ pré-existente)
+
+  SKILLS_DISCOVERED =
+
+  • Workspace (.agents/): apenas as 6 definições de agentes em .agents/agents/ (product-architect, feature-engineer, feature-reviewer, billing-
+  engineer, billing-reviewer, sandbox-auditor). Nenhuma skill (SKILL.md) instalada no escopo do repositório.
+  • Perfil global (~/.gemini/config/skills/) — obrigatórias solicitadas (todas instaladas): react-best-practices, composition-patterns, web-
+  design-guidelines, javascript-testing-patterns, systematic-debugging, verification-before-completion (e variantes vercel-react-best-practices,
+  vercel-composition-patterns).
+  • Perfil global Flutter/Dart/UI (~/.gemini/config/skills/): flutter-build-responsive-layout, flutter-apply-architecture-best-practices,
+  flutter-fix-layout-issues, flutter-setup-declarative-routing, flutter-add-widget-test, flutter-add-integration-test, flutter-add-widget-preview,
+  flutter-implement-json-serialization, flutter-setup-localization, flutter-use-http-package, dart-run-static-analysis, dart-fix-runtime-errors,
+  dart-add-unit-test, dart-generate-test-mocks, além de e2e-testing-patterns, differential-review, code-review-excellence, auth-implementation-
+  patterns, api-design-principles, architecture-patterns, nodejs-backend-patterns.
+  • Plugins / Builtin (~/.gemini/config/plugins/superpowers/skills/ e ~/.gemini/antigravity-cli/builtin/skills/): cópias do plugin superpowers
+  (brainstorming, systematic-debugging, verification-before-completion, using-superpowers, etc.) e skills internas (agy-customizations,
+  antigravity_guide, native_swarm, etc.).
+
+  SKILLS_ACTIVATED =
+
+  • web-design-guidelines (~/.gemini/config/skills/web-design-guidelines/SKILL.md) — contraste WCAG, semântica, alvos de toque e regressões
+  visuais (nota: sem fetch externo à URL do Vercel; aplicadas regras locais de acessibilidade/layout).
+  • react-best-practices (~/.gemini/config/skills/react-best-practices/SKILL.md) e composition-patterns
+  (~/.gemini/config/skills/composition-patterns/SKILL.md) — prevenção de efeitos colaterais/waterfalls, listeners e ref/state cleanup, modais e
+  componentes compostos.
+  • javascript-testing-patterns (~/.gemini/config/skills/javascript-testing-patterns/SKILL.md) — análise da suíte Vitest/Playwright e flakiness
+  por contenção temporal.
+  • flutter-build-responsive-layout (~/.gemini/config/skills/flutter-build-responsive-layout/SKILL.md), flutter-apply-architecture-best-practices
+  (~/.gemini/config/skills/flutter-apply-architecture-best-practices/SKILL.md), flutter-fix-layout-issues
+  (~/.gemini/config/skills/flutter-fix-layout-issues/SKILL.md) e flutter-setup-declarative-routing
+  (~/.gemini/config/skills/flutter-setup-declarative-routing/SKILL.md).
+  • systematic-debugging (~/.gemini/config/skills/systematic-debugging/SKILL.md) e verification-before-completion
+  (~/.gemini/config/skills/verification-before-completion/SKILL.md).
+  ──────
+  WEB_ARCHITECTURE_FINDINGS =
+
+  1. [BLOCKER] Regressão E2E real no mobile (390×844): .chord-pill transborda o viewport no SongDetail
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/styles/repertoire.css:541-555,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:803-819, .worktrees/louvaio-unified/web/e2e/mobile-audit.spec.ts:38-59
+      • Impacto real: Quando há duas cifras vinculadas e a segunda possui título longo, a pílula .chord-pill ultrapassa a borda direita do card e
+      da tela (501.86px em viewport 390px), quebrando a suíte Playwright E2E oficial (PW_EXIT=1) e truncando o texto sem reticências.
+      • Evidência: Execução de npx playwright test e2e/mobile-audit.spec.ts --project=390x844-dark falhou em e2e\mobile-audit.spec.ts:113:
+      visible elements exceeded the viewport: [{"tag":"BUTTON","className":"chord-pill ","text":"Canção Com Um Título Extraordinariamente Longo..
+      .","left":161.86,"right":501.86,"width":340,"viewportWidth":390}]; confirmado visualmente em test-failed-1.png.
+      • Reprodução: Abrir /repertorio/song-1 em viewport 390×844 com duas cifras inteligentes vinculadas em que uma tem título longo.
+      • Proposta concreta de solução: Aplicar max-width: 100%; overflow: hidden; em .chord-pill com min-width: 0; overflow: hidden; text-
+      overflow: ellipsis; white-space: nowrap; no <span> do título em .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:817 (ou
+      permitir flex-wrap: wrap controlado) e incluir .music-stand-bar__chord-tabs e .music-stand-bar__version-tabs na checagem de scroller local
+      caso rolagem horizontal intencional seja mantida.
+  2. [HIGH] Falha silenciosa / falta de proteção contra resposta obsoleta ao trocar ministério (DashboardView, MinistryView, TeamsView, RolesView,
+  LiturgiesView, CreateScheduleModal, App)
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/App.tsx:275-291, .worktrees/louvaio-unified/web/src/App.tsx:346-360,
+      .worktrees/louvaio-unified/web/src/components/DashboardView.tsx:317-383,
+      .worktrees/louvaio-unified/web/src/components/MinistryView.tsx:182-201, .worktrees/louvaio-unified/web/src/components/TeamsView.tsx:71-98,
+      .worktrees/louvaio-unified/web/src/components/RolesView.tsx:58-72, .worktrees/louvaio-unified/web/src/components/LiturgiesView.tsx:43-61,
+      .worktrees/louvaio-unified/web/src/components/CreateScheduleModal.tsx:171-228
+      • Impacto real: Se uma requisição lenta do ministério A terminar após o usuário alternar para o ministério B (ou desmontar o componente),
+      dados de aniversariantes, membros, equipes, funções, liturgias ou seleção de grupo sobrescrevem o estado atual, misturando contexto entre
+      ministérios e disparando erros após desmontagem (como observado em stderr no LiturgiesRouteIntegration.test.tsx: Erro ao carregar
+      aniversariantes). Em App.tsx:275-291, [search, filters] ainda dispara loadSongs() fora da aba de repertório quando filters é resetado.
+      • Evidência: Nenhum dos blocos acima usa AbortController, flag active = false no cleanup do useEffect (exceto conflictGenRef em
+      CreateScheduleModal.tsx:239 e useEffect de avisos em DashboardView.tsx:166) nem compara activeGroup.id antes de chamar setState.
+      • Reprodução: Alternar rapidamente entre dois ministérios na sidebar enquanto GET /ministries/:id/members do primeiro está pendente; a
+      lista do primeiro popula o estado do segundo.
+      • Proposta concreta de solução: Adotar AbortController + guard if (cancelled || currentMinistryId !== requestMinistryId) return; nos
+      useEffect/loaders listados, e restringir App.tsx:275-291 quando activeGroup existe e mainModule === 'repertoire'.
+  3. [HIGH] Identificação permissiva e fallback perigoso de userParticipant no ScheduleDetailView
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/ScheduleDetailView.tsx:148-162
+      • Impacto real: Quando o usuário autenticado não está na lista de participantes da escala, userParticipant cai no fallback schedule.
+      participants[0] (line 161), além de aceitar correspondência parcial de nome (pName.includes(uName) || uName.includes(pName)). Isso exibe o
+      status/cartão de confirmação do primeiro integrante escalado como se fosse do observador logado (divergindo do Flutter, que exige match
+      exato).
+      • Evidência: Código literal em .worktrees/louvaio-unified/web/src/components/ScheduleDetailView.tsx:149-161.
+      • Reprodução: Abrir detalhes de uma escala com participante(s) como um admin/membro que não faz parte daquela escala e observar
+      userParticipant resolver para schedule.participants[0].
+      • Proposta concreta de solução: Remover o fallback para schedule.participants[0] e remover includes por substring; casar apenas por
+      currentUserId (p.userId === currentUserId || p.id === currentUserId) ou nome normalizado idêntico apenas quando userId não existir.
+  4. [MEDIUM] Ausência de tratamento global de sessão expirada (401) / refresh de token na API Web
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/api.ts:374-412, .worktrees/louvaio-unified/web/src/api.ts:2127-2148
+      • Impacto real: handleResponse lança ApiError em 401 sem renovar token ou disparar evento global de expiração de sessão (o refreshToken só
+      é usado no fluxo isolado de exclusão de conta nas linhas 2127-2148), enquanto o Mobile possui AuthInterceptor dedicado com controle
+      geracional de conta.
+      • Evidência: .worktrees/louvaio-unified/web/src/api.ts:374-412 não intercepta response.status === 401.
+      • Reprodução: Expirar o JWT do localStorage (praise_auth_token) durante uma sessão Web aberta; ações subsequentes falham com erro genérico
+      sem renovar token nem retornar ao login.
+      • Proposta concreta de solução: Centralizar detecção de 401 em handleResponse (exceto rotas de login/reauth) emitindo evento de sessão
+      expirada ou renovação controlada quando aplicável.
+  5. [LOW] Uso de alert()/confirm() nativos em LiturgiesView, ScheduleDetailView e VocalExercisePlayer
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/LiturgiesView.tsx:100,
+      .worktrees/louvaio-unified/web/src/components/LiturgiesView.tsx:108,
+      .worktrees/louvaio-unified/web/src/components/ScheduleDetailView.tsx:115,
+      .worktrees/louvaio-unified/web/src/components/ScheduleDetailView.tsx:174,
+      .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.tsx:381
+      • Impacto real: Diálogos bloqueantes de navegador quebram acessibilidade, tema escuro e consistência com modais/toasts do produto.
+      • Evidência: Chamadas diretas a alert(...), confirm(...) e window.confirm(...) nas linhas citadas.
+      • Reprodução: Excluir exercício customizado no M21 ou tentar enviar comentário/confirmação com erro de rede em ScheduleDetailView.
+      • Proposta concreta de solução: Substituir por modal de confirmação acessível (role="dialog") e showToast padrão do app.
+
+  ──────
+  FLUTTER_FINDINGS =
+
+  1. [HIGH] Race condition em VocalAudioPlayer.kt (AudioTrack.release() concorrente com renderThread) e ausência de AudioFocus / Noisy Receiver
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/android/app/src/main/kotlin/com/louvaio/louvaio_mobile/vocal/VocalAudioPlayer.kt:81-88,
+      .worktrees/louvaio-unified/mobile/android/app/src/main/kotlin/com/louvaio/louvaio_mobile/vocal/VocalAudioPlayer.kt:100-128,
+      .worktrees/louvaio-unified/mobile/android/app/src/main/kotlin/com/louvaio/louvaio_mobile/vocal/VocalAudioPlayer.kt:246-264
+      • Impacto real: stopInternal invoca track.stop(); track.flush(); track.release() antes de renderThread?.interrupt() (line 260) e sem join(),
+      permitindo IllegalStateException ou leitura/escrita em AudioTrack já liberado. O loop de conclusão (lines 113-124) faz polling até played
+      >= mixer.totalFrames, arriscando espera infinita se o hardware parar alguns frames antes. Além disso, o uso de AudioTrack(AudioManager.
+      STREAM_MUSIC, ...) ocorre sem requestAudioFocus e sem ACTION_AUDIO_BECOMING_NOISY (ao desconectar fones no ensaio/palco, o áudio continua
+      saindo no alto-falante do tablet/celular).
+      • Evidência: Ordem invertida em
+      .worktrees/louvaio-unified/mobile/android/app/src/main/kotlin/com/louvaio/louvaio_mobile/vocal/VocalAudioPlayer.kt:246-264.
+      • Reprodução: Acionar Play e imediatamente Stop/Restart em exercícios rápidos ou desconectar fone P2/Bluetooth durante reprodução.
+      • Proposta concreta de solução: Sinalizar cancelamento e interromper/join(timeout) a renderThread antes de chamar stop/flush/release em
+      AudioTrack; usar AudioAttributes + AudioFocusRequest e registrar BroadcastReceiver para ACTION_AUDIO_BECOMING_NOISY; limitar espera final
+      pelo tempo restante estimado + timeout de segurança.
+  2. [HIGH] Providers de Cifras Inteligentes e Formulário não são invalidados/resetados na troca de ministério no AppShell
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/app/shell/app_shell.dart:38-92,
+      .worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/controllers/song_smart_chords_controller.dart:58
+      • Impacto real: Ao trocar de ministério ativo no AppShell, a lista explícita de invalidações (lines 38-92) esquece
+      songSmartChordsNotifierProvider, smartChordRepertoireLinkNotifierProvider, smartChordListNotifierProvider, smartChordDetailNotifierProvider
+      e songFormNotifierProvider. Como SongSmartChordsNotifier.load (line 58) faz short-circuit por state.songId == songId sem considerar
+      ministryId, estado anterior pode persistir após troca de ministério.
+      • Evidência: Omissão comprovada entre .worktrees/louvaio-unified/mobile/lib/app/shell/app_shell.dart:38-92 e providers.dart.
+      • Reprodução: Vincular cifra a música no ministério A, alternar para o ministério B e inspecionar estado mantido nos providers não
+      invalidados.
+      • Proposta concreta de solução: Invalidar os 5 providers citados no listener de troca de ministério em AppShell e incluir ministryId na
+      chave de cache de SongSmartChordsState.
+  3. [MEDIUM] Vazamento de TextEditingController em SmartChordReaderScreen e falta de telas equivalentes para Pastas/Artistas
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/views/smart_chord_reader_screen.dart:1042,
+      .worktrees/louvaio-unified/mobile/lib/features/repertoire/presentation/views/repertoire_view.dart
+      • Impacto real: markerController criado em _showPdfSheetPreview nunca é descartado via .dispose(), e o Repertório Mobile carece de abas
+      Pastas e Artistas (ver detalhamento nas seções dedicadas).
+      • Evidência: Instanciação local de TextEditingController em smart_chord_reader_screen.dart:1042 sem dispose().
+      • Reprodução: Abrir o sheet de configuração/preview no leitor de cifras repetidamente.
+      • Proposta concreta de solução: Descartar markerController após o await showModalBottomSheet(...) ou encapsular o sheet em um
+      StatefulWidget dedicado.
+
+  ──────
+  DESIGN_SYSTEM_FINDINGS =
+
+  Distinção documental crítica: .worktrees/louvaio-unified/docs/decisions/2026-08-28-louvaio-visual-identity.md registra decisões aprovadas e
+  implementadas (Verde #0F2A1F, Terracota #B85A3C/#C96F52, Creme #F5EFE6/#0B1913, preto #121212), cujos tokens v1.0 já entraram em
+  .worktrees/louvaio-unified/web/src/styles/louvaio-brand.css. Já .worktrees/louvaio-unified/docs/design/LouvAIO_Design_System_v0_1.md,
+  .worktrees/louvaio-unified/docs/design/LouvAIO_Design_System_v1_0.md e
+  .worktrees/louvaio-unified/docs/design/D1_Especificacao_Repertorio_e_Cifras.md são propostas visuais para aprovação, enquanto
+  .worktrees/louvaio-unified/docs/design/D1_Auditoria_Visual_e_Inventario.md retrata uma base anterior (itens como o contraste do label em
+  .worktrees/louvaio-unified/web/src/components/ui/FloatingInput.tsx:43-48 e
+  .worktrees/louvaio-unified/web/src/components/ui/FloatingSelect.tsx:60-65 já foram corrigidos neste branch unificado, mas o D1 também afirma
+  incorretamente nas linhas 42 e 160 que /exercicios-vocais dispensa login). Achados ativos no código atual:
+
+  1. [BLOCKER] Selects do modal de exercício vocal customizado ficam branco-creme sobre fundo branco no Tema Escuro
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1430,
+      .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1450
+      • Impacto real: Em Tema Escuro, .vocal-note-select e .vocal-duration-select forçam background-color: #ffffff enquanto herdam color: var(--
+      text-primary) (#F5EFE6), tornando notas (Dó4, Ré4, etc.) e durações praticamente ilegíveis (~1.1:1 de contraste). Os botões ↑, ↓, 🗑️ (.
+      vocal-order-btn, .vocal-note-remove-btn) também ficam quadrados brancos no escuro.
+      • Evidência: Auditoria visual Playwright visual-audit.json:191-196 e screenshot desktop-1440-vocal-modal-dark.png: bg: "rgb(255, 255, 255)",
+      color: "rgb(245, 239, 230)" em .vocal-note-select.
+      • Reprodução: Ativar Tema Escuro, acessar /exercicios-vocais e clicar em Novo exercício.
+      • Proposta concreta de solução: Substituir #ffffff e azuis/violetas hardcoded (#8b5cf6, #3b82f6, #eff6ff nas linhas 719, 1012-1053, 1255,
+      1381, 1406-1407, 1430, 1450) pelos tokens semânticos de .worktrees/louvaio-unified/web/src/styles/louvaio-brand.css (--bg-surface, --bg-
+      surface-subtle, --text-primary, --action-primary-bg, --border-strong).
+  2. [HIGH] Ícone invisível no card "Ordens do Culto" da tela de Login no Tema Escuro
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/LoginPage.tsx:101-107
+      • Impacto real: O ícone <BookOpen> usa color: 'var(--louvaio-green)' (#0F2A1F) sobre rgba(15, 42, 31, 0.14) em fundo escuro, ficando quase
+      invisível ao usuário.
+      • Evidência: Código literal na linha 102 e capturas visuais desktop-1440-vocal.png e mobile-390-home.png.
+      • Reprodução: Abrir / deslogado em Tema Escuro e comparar o 2º card (Ordens do Culto) com o 1º e o 3º.
+      • Proposta concreta de solução: Trocar para token contrastante em ambos os temas (var(--structural-accent) ou #7CC4A4 no escuro / var(--
+      louvaio-green) no claro).
+  3. [HIGH] SmartChordImportModal com paleta Slate/Azul hardcoded quebra Tema Claro e identidade LouvAIO
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/SmartChordImportModal.tsx:455-550 (e linhas 897, 946)
+      • Impacto real: Modal permanece azul-marinho #1e293b/#0f172a com abas #3b82f6 até no Tema Claro creme (#F5EFE6), gerando choque visual
+      severo e tab "Imagem / tr..." cortada no modal estreito.
+      • Evidência: Screenshot tablet-800-import-light.png em Tema Claro e rg em SmartChordImportModal.tsx.
+      • Reprodução: Ativar Tema Claro, ir a /cifras e clicar em Importar.
+      • Proposta concreta de solução: Migrar estilos inline do modal para tokens --bg-surface, --bg-surface-subtle, --text-primary, --text-
+      secondary, --action-primary-bg, --border-subtle e --status-danger-*.
+  4. [MEDIUM] Divergência de paleta escura e CTA primário entre Flutter (AppTheme) e Web (louvaio-brand.css), além de tokens legados
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/app/theme/app_theme.dart:14-18,
+      .worktrees/louvaio-unified/mobile/lib/app/theme/app_theme.dart:83-144,
+      .worktrees/louvaio-unified/mobile/lib/features/dashboard/presentation/widgets/upcoming_schedule_card.dart:155,
+      .worktrees/louvaio-unified/mobile/lib/features/availability/presentation/widgets/availability_card.dart:157,
+      .worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/views/smart_chord_import_screen.dart:868,
+      .worktrees/louvaio-unified/mobile/lib/features/schedules/presentation/views/schedule_form_screen.dart:1192-2534,
+      .worktrees/louvaio-unified/web/src/index.css:29, .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1230
+      • Impacto real: Flutter usa cinza neutro #121212/#1A1A1A/#242424 no Dark Mode (vs verde noturno #0B1913/#11231B da Web) e
+      elevatedButtonTheme verde no Claro vs terracota no Escuro (#B85A3C com branco = 4.52:1, no limite mínimo AA). Na Web persistem --color-
+      brand-accent: #7C3AED (index.css:29), fallback #161b28 (SmartChordsWorkspace.tsx:1230) e cards multicoloridos fora da paleta (#A855F7,
+      #3b82f6, Colors.purple.shade600, Colors.blueAccent, Colors.amber.shade900).
+      • Evidência: Comparação direta dos arquivos de tema e desktop-1440-home-auth.png / mobile-390-song-detail.png / test-failed-1.png.
+      • Reprodução: Comparar ThemeMode.dark entre App Android e Web, ou abrir SmartChordImportScreen/UpcomingScheduleCard no Flutter.
+      • Proposta concreta de solução: Alinhar tokens escuros do AppColors ao verde noturno #0B1913/#11231B/#162C22, padronizar CTA em
+      #AE5235/#B85A3C, remover #7C3AED/#161b28 da Web e substituir Colors.purple/blueAccent/amber.shade900 por ColorScheme/tokens de status.
+  5. [LOW] Toast PWA "Fallback offline preparado" sobrepõe o header/botão de tema e caixa vazia no SongDetail
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/InstallPWAPrompt.tsx:110-137,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:973-985
+      • Impacto real: Em desktop (1440×900) e tablet (768×1024), o aviso flutuante cobre o botão de tema e o título do cabeçalho (tablet-768-
+      home-auth.png). No SongDetail, quando lyrics ou conteúdo está vazio, renderiza-se um bloco .lyrics-box.song-detail-sheet vazio (mobile-390-
+      song-detail.png, test-failed-1.png).
+      • Evidência: Capturas tablet-768-home-auth.png, desktop-1440-home-auth.png, mobile-390-song-detail.png e SongDetail.tsx:973-985.
+      • Reprodução: Carregar sessão com SW registrado em 768×1024 ou abrir música sem letra em SongDetail.
+      • Proposta concreta de solução: Posicionar toast PWA abaixo da altura do header (ou canto inferior em desktop) e exibir estado vazio
+      explicativo/omitir caixa vazia no SongDetail quando não houver texto nem blocos musicais.
+
+  ──────
+  RESPONSIVENESS_FINDINGS =
+
+  1. [HIGH] Lacuna de 1px nos breakpoints Web em 768px exatos
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/index.css:2255-2259 vs .worktrees/louvaio-unified/web/src/index.css:6128-6135
+      • Impacto real: Aos 768px (largura clássica de tablet/split-screen), .desktop-only já está oculto (max-width: 768px), mas aside.no-print só
+      some e .bottom-nav só aparece abaixo de 767px (max-width: 767px).
+      • Evidência: Medição real em Chromium (visual-audit.json:239-241 em tablet-768-song-detail-dark): vw=768, asideVisible: true,
+      bottomNavVisible: false, desktopOnlyVisible: false.
+      • Reprodução: Redimensionar navegador para 768×1024 e navegar até /repertorio/song-1.
+      • Proposta concreta de solução: Padronizar ambos os media queries no mesmo corte (max-width: 767px para comportamento mobile e min-width:
+      768px para desktop/tablet lateral, ou ambos em 768px).
+  2. [HIGH] Telas Flutter secundárias sem ConstrainedBox(maxWidth) ou layout adaptativo em tablet Lenovo (800×1333dp / 1333×800dp paisagem)
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/app/shell/app_shell.dart:388,
+      .worktrees/louvaio-unified/mobile/lib/features/schedules/presentation/views/schedules_view.dart:265-268,
+      .worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/views/smart_chord_reader_screen.dart:690-706,
+      .worktrees/louvaio-unified/mobile/lib/features/vocal/presentation/vocal_player_screen.dart:501-985 (vs
+      .worktrees/louvaio-unified/mobile/lib/features/dashboard/presentation/dashboard_view.dart:88-135 e
+      .worktrees/louvaio-unified/mobile/lib/features/repertoire/presentation/views/repertoire_view.dart:105; também observado em
+      MembersDirectoryScreen, TeamsScreen, LiturgiesScreen, NotificationCenterScreen e SmartChordsScreen)
+      • Impacto real: Enquanto DashboardView, RepertoireView, SongDetailView (line 286) e ScheduleDetailView (line 254) adaptam largura (maxWidth
+      ou 2 colunas), as telas listadas esticam cartões, listas e barras por mais de 1050dp em paisagem (1333×800dp = Lenovo TB-J616F 1200×2000px
+      @ 240dpi, registrado no perfil da sessão, porém atualmente desconectado em adb devices -l), degradando leitura em estante musical e
+      ergonomia.
+      • Evidência: Inspeção dos layouts e regra de flutter-build-responsive-layout (LayoutBuilder + ConstrainedBox(maxWidth) / GridView
+      adaptativo). Nota: não houve execução física em hardware nesta rodada porque adb -s HND29KG9 retornou device not found.
+      • Reprodução: Abrir Escalas, Membros, Equipes, Liturgias, Notificações, Perfil, Leitor de Cifras ou Exercícios Vocais em tablet 1333×800dp
+      paisagem.
+      • Proposta concreta de solução: Centralizar conteúdo com ConstrainedBox(maxWidth: 840–960) nas telas de lista/leitura/perfil e usar layout
+      em 2 colunas (>= 840dp disponíveis) em VocalPlayerScreen (controles/piano à esquerda, biblioteca colapsável à direita) seguindo o padrão de
+      DashboardView.
+  3. [MEDIUM] Formulário em linha do modal vocal e abas no SmartChordImportModal sem quebra em viewports estreitos
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1318-1321,
+      .worktrees/louvaio-unified/web/src/components/SmartChordImportModal.tsx:490-545
+      • Impacto real: .vocal-form-row (grid-template-columns: 1fr 1fr) nunca empilha em coluna única no celular e as 4 abas do modal de
+      importação truncam o rótulo final ("Imagem / tr...").
+      • Evidência: Screenshot tablet-800-import-light.png e regra CSS em vocal-exercise.css:1318-1321.
+      • Reprodução: Abrir SmartChordImportModal em tablet/celular ou CustomExerciseModal em 320px–390px.
+      • Proposta concreta de solução: Adicionar @media (max-width: 600px) empilhando .vocal-form-row e habilitar flex-wrap: wrap / overflow-x:
+      auto limpo nas abas de importação.
+
+  ──────
+  ACCESSIBILITY_FINDINGS =
+
+  1. [HIGH] Renderização caractere a caractere no SmartChordReader cria centenas de <div role="button"> de 7×18px e oculta a letra para leitores
+  de tela
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordReader.tsx:996-1077
+      • Impacto real: Cada caractere vira uma parada de teclado (tabIndex={0}, role="button"), gerando 108 alvos de 7×18px apenas numa cifra de
+      amostra pequena; aria-hidden="true" no caractere impede leitura corrida e userSelect: 'none' bloqueia cópia/seleção do texto no leitor.
+      • Evidência: Auditoria Chromium (visual-audit.json:40-48 e 658-675): "smallTargetsCount": 108 com { tag: "DIV", role: "button", w: 7, h: 18
+      } e leitura literal das linhas 1010-1075.
+      • Reprodução: Navegar por Tab ou inspecionar o DOM de qualquer cifra no modo Visualizar em /cifras/:id/editar.
+      • Proposta concreta de solução: Agrupar interação por sílaba/palavra ou acorde + botão dedicado por linha/modo de edição rápida (com texto
+      .sr-only completo por linha como no SongDetail, sem quebrar palavras para o leitor).
+  2. [HIGH] Dupla leitura de letra no SongDetail + itens clicáveis sem teclado
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1131,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1190-1198,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1484-1524
+      • Impacto real: SongDetail mantém <span className="sr-only"> (1131) e renderiza cada letra visível em <span>{char}</span> sem aria-
+      hidden="true", fazendo leitores de tela lerem a linha inteira e depois soletrar cada letra. No modal de vínculo (1484-1524), os cards são
+      <div onClick> inacessíveis por teclado (Tab/Enter) e o texto (1475) afirma erroneamente "cadastradas neste ministério".
+      • Evidência: Comparação literal entre SongDetail.tsx:1131, 1190-1198 e 1475-1524.
+      • Reprodução: Usar leitor de tela no SongDetail ou tentar selecionar uma cifra vinculável usando apenas Tab no modal de vínculo.
+      • Proposta concreta de solução: Marcar aria-hidden="true" nas células visuais por caractere após o .sr-only da linha, converter itens de
+      vínculo em <button type="button"> nativos e corrigir o texto para indicar que as cifras são pessoais do usuário.
+  3. [MEDIUM] Modais sem role="dialog" / aria-modal / Escape, botões sem type="button"/aria-label e alvos < 44px (Vocal, DashboardView,
+  SongDetail, PianoKeyboard)
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/TeamsView.tsx:337-424,
+      .worktrees/louvaio-unified/web/src/components/RolesView.tsx:252-335, .worktrees/louvaio-unified/web/src/components/MinistryView.tsx:1185,
+      .worktrees/louvaio-unified/web/src/components/MinistryView.tsx:1213, .worktrees/louvaio-unified/web/src/components/FilterPopover.tsx:58-84,
+      .worktrees/louvaio-unified/web/src/components/vocal/CustomExerciseModal.tsx:140-246,
+      .worktrees/louvaio-unified/web/src/components/vocal/PianoKeyboard.tsx:72-116,
+      .worktrees/louvaio-unified/web/src/components/DashboardView.tsx:562-572, .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:961,
+      .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1162-1163,
+      .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1447-1448
+      • Impacto real: Faltam semântica de diálogo (role="dialog", aria-modal="true"), fechamento com Escape e aria-label em botões "✕"
+      (TeamsView.tsx:417, RolesView.tsx:332, FilterPopover.tsx:79). Em PianoKeyboard.tsx, aria-pressed aparece em <div> sem role. Em toque mobile,
+      botões ficam em 28px (.vocal-card-action-btn medido em 28×44 no Chromium em visual-audit.json:128-134), 32×32 (SongDetail.tsx:961), 36×36
+      (DashboardView.tsx:562,572), além de sidebar-group-select com altura 32px (visual-audit.json:208-214).
+      • Evidência: Auditoria DOM Playwright (visual-audit.json:126-184, 195, 206-215) e leitura de código.
+      • Reprodução: Navegar com Tab/Escape em TeamsView, RolesView, FilterPopover e CustomExerciseModal, ou medir botões no /exercicios-vocais.
+      • Proposta concreta de solução: Criar componente base de modal acessível (com role="dialog", aria-modal="true", Escape e foco inicial) e
+      garantir largura/altura mínimas de 44px no mobile (e >=36px no desktop).
+
+  ──────
+  PERFORMANCE_FINDINGS =
+
+  1. [MEDIUM] Acúmulo de nós de áudio e timers sem limpeza na troca/desmontagem no módulo Vocal Web + flakiness de 5s sob carga paralela
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.tsx:307,
+      .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.tsx:346,
+      .worktrees/louvaio-unified/web/src/components/vocal/CustomExerciseModal.tsx:75-77,
+      .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.test.tsx:92
+      • Impacto real: oscillators.current.push(clickOsc) (line 307) nunca remove osciladores concluídos durante exercícios longos até stop(); o
+      setTimeout (line 346) e os áudios/timers de prévia em CustomExerciseModal não têm cleanup ao desmontar. Nos testes sob carga paralela dos
+      41 arquivos, VocalExercisePlayer.test.tsx:92 atingiu timeout de 5000ms em execução anterior (passou em execução subsequente e isolada, mas
+      operou próximo ao limite de ~3.8s).
+      • Evidência: Execução anterior Vitest (Test timed out in 5000ms na linha 92 vs 92.60s total passando na rodada final).
+      • Reprodução: Executar exercício vocal longo com metrônomo ativo ou fechar o modal de criação durante pré-escuta.
+      • Proposta concreta de solução: Limpar osciladores em onended (via Set em vez de array acumulativo), armazenar e limpar timeouts no cleanup
+      do useEffect de desmontagem, e mockar/acelerar decodificação de samples nos testes de componente.
+  2. [MEDIUM] Renderização pesada de milhares de nós DOM para cifras longas no SmartChordReader
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordReader.tsx:996-1077
+      • Impacto real: Cifras extensas criam milhares de <div> + <span> individuais por caractere com inline styles repetidos, aumentando tempo de
+      layout/reconciliação em edições de acorde ou zoom.
+      • Evidência: Em apenas 1 linha de amostra (Grande É o Senhor...), o Playwright contabilizou 108 <div role="button">.
+      • Reprodução: Abrir uma cifra de 50 linhas no SmartChordReader e alterar o tamanho da fonte ou editar um acorde inline.
+      • Proposta concreta de solução: Renderizar segmentos de texto contínuos e criar nós interativos apenas onde há acordes ou pontos editáveis
+      quando o modo de edição rápida estiver ativo.
+
+  ──────
+  SMART_CHORDS_FINDINGS =
+
+  1. [BLOCKER] Mobile não possui exportação/compartilhamento real de PDF — botão apenas copia texto para o Clipboard
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/views/smart_chord_reader_screen.dart:1085-1353,
+      .worktrees/louvaio-unified/mobile/pubspec.yaml
+      • Impacto real: Diferente da Web (que renderiza e baixa PDF A4 real via html2pdf), o menu "Visualização de Folha / PDF" no Android apenas
+      mostra um modal de prévia e executa Clipboard.setData (line 1134) copiando texto plano — sem gerar arquivo .pdf, sem imprimir e sem
+      compartilhar via intent nativo.
+      • Evidência: Leitura direta de smart_chord_reader_screen.dart:1103, 1134 e pubspec.yaml (sem dependência pdf ou printing).
+      • Reprodução: Abrir qualquer cifra no app Flutter → tocar no botão de folha/PDF → acionar exportação; nenhum .pdf é gerado.
+      • Proposta concreta de solução: Gerar PDF A4 com pdf + compartilhamento/impressão (printing / share_plus), preservando layout com acordes
+      sobre sílabas, marcador e espaçamento.
+  2. [HIGH] Variáveis de tamanho de fonte invertidas entre Leitor e PDF para Tablaturas + progressões cortadas na geração PDF Web
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordReader.tsx:800 vs
+      .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1642,
+      .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1663-1666
+      • Impacto real: Na tela (SmartChordReader.tsx:800), a tablatura usa pdfFontSize em vez de printFontSize; no PDF (SmartChordsWorkspace.
+      tsx:1642), a tablatura usa printFontSize em vez de pdfFontSize (contradizendo o texto "Fonte, tamanho e marcador são exclusivos do PDF").
+      Além disso, #printable-sheet-pdf [data-musical-progression] (1664-1666) aplica flexWrap: 'nowrap' com overflowX: 'auto', cortando compassos
+      largos no PDF estático.
+      • Evidência: Código literal nas linhas indicadas e modal em desktop-1440-pdf-settings.png.
+      • Reprodução: Ajustar Tamanho no PDF para valor distinto do leitor em cifra que contenha [tab] e progressão de 8+ compassos, e gerar o
+      preview PDF.
+      • Proposta concreta de solução: Inverter para printFontSize no leitor (SmartChordReader.tsx:800) e pdfFontSize no PDF
+      (SmartChordsWorkspace.tsx:1642), e usar flexWrap: 'wrap' em #printable-sheet-pdf [data-musical-progression].
+  3. [MEDIUM] Ação duplicada de PDF na toolbar Web + CSS inline sobreposto + dupla ancoragem bottom: 100%
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1221-1305,
+      .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1441,
+      .worktrees/louvaio-unified/web/src/components/SmartChordsWorkspace.tsx:1694,
+      .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordToolbar.tsx:48-75,
+      .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordReader.tsx:869,
+      .worktrees/louvaio-unified/web/src/components/smart-chords/SmartChordReader.tsx:1059
+      • Impacto real: onExport={handlePrint} e onPdfSettings={handlePrint} chamam exatamente a mesma função (SmartChordsWorkspace.tsx:1305).
+      Anotações ancoradas (1059, 1694, 869) empilham dois bottom: 100% absolutos consecutivos sem cálculo reservado de altura superior. No Mobile
+      (SmartChordReaderScreen e SmartChordFormScreen), faltam auto-scroll e modo tela cheia disponíveis na Web.
+      • Evidência: Código literal nas linhas citadas e captura desktop-1440-cifra-read.png.
+      • Reprodução: Abrir SmartChordToolbar (••• vs Exportar PDF) ou inserir anotação {{obs}} sobre o primeiro acorde da primeira linha.
+      • Proposta concreta de solução: Unificar em botão único PDF / Imprimir na toolbar, remover tags <style> inline duplicadas para workspace.
+      css e reservar espaçamento superior proporcional quando houver anotação acima do acorde.
+
+  ──────
+  REPERTOIRE_FINDINGS =
+
+  1. [HIGH] Mobile sem paridade para Pastas, Artistas e controles de palco (zoom/tela cheia/auto-scroll) presentes na Web
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/features/repertoire/presentation/views/repertoire_view.dart,
+      .worktrees/louvaio-unified/mobile/lib/features/repertoire/presentation/views/song_detail_view.dart:807-1081
+      • Impacto real: Usuários no Android não conseguem navegar ou gerenciar pastas temáticas (Pastas) nem filtrar por Artistas/YouTube como na
+      Web; no SongDetailView Mobile, a prévia embutida de Cifra Inteligente (1068-1076) não permite zoom de fonte, tela cheia nem rolagem
+      automática diretamente na visualização da música.
+      • Evidência: Busca rg 'folder|pasta' em mobile/lib retornou zero UI de pastas; comparação direta entre SongDetailView.dart:1040-1081 e
+      SongDetail.tsx.
+      • Reprodução: Acessar aba Repertório e abrir uma música com cifra vinculada no app Flutter.
+      • Proposta concreta de solução: Expor segmentos Músicas | Pastas | Artistas em RepertoireView utilizando os endpoints já existentes na API
+      e adicionar atalhos de zoom/palco ou abertura direta no leitor enriquecido.
+  2. [MEDIUM] Inconsistência tipográfica e de espaçamento nas linhas de compassos/tablaturas do SongDetail Web
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1012,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1038, .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1040,
+      .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:1126
+      • Impacto real: Linhas de tablatura e progressão fixam fontSize: '14px' (não acompanham escala de leitura) e 1040 fixa paddingTop: '16px'
+      mesmo quando há anotações ancoradas acima da linha (ao contrário de 1126, que eleva para '28px'). Somado ao problema da .chord-pill
+      reportado nos Blockers Web.
+      • Evidência: Leitura direta de SongDetail.tsx:1012, 1038, 1040, 1126.
+      • Reprodução: Abrir no SongDetail Web uma música com cifra vinculada contendo progressão | G | D | e anotação {{...}}.
+      • Proposta concreta de solução: Usar o tamanho de fonte configurado pelo usuário e aplicar o mesmo cálculo condicional de paddingTop (28px
+      vs 16px) nas linhas de progressão.
+
+  ──────
+  VOCAL_M21_FINDINGS =
+
+  1. [BLOCKER] Tela /exercicios-vocais (M21) inacessível pela navegação Mobile da Web (+ código morto e divergência de acesso público)
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/App.tsx:799-812, .worktrees/louvaio-unified/web/src/App.tsx:1077-1090,
+      .worktrees/louvaio-unified/web/src/App.tsx:1520, .worktrees/louvaio-unified/web/src/components/BottomNav.tsx:18-50,
+      .worktrees/louvaio-unified/web/src/styles/../../index.css:6128-6135
+      • Impacto real: Embora o módulo M21 exista em /exercicios-vocais e possua botão na sidebar desktop (App.tsx:1077-1090), no mobile (<=767px)
+      aside.no-print é ocultada, BottomNav oferece apenas 5 abas sem vocal e MinistryView/MobileAccountMenu não têm link para Vocal — deixando o
+      M21 fisicamente inacessível pela UI mobile Web (além de exigir login na Web por App.tsx:799 e App.auth.test.tsx, enquanto o Flutter
+      LoginScreen permite abrir /vocal antes do login). O bloco App.tsx:1520 (mainModule === 'vocal') é código morto inalcançável pelo return
+      antecipado em App.tsx:812.
+      • Evidência: Auditoria Playwright real em mobile-390-home-dark (visual-audit.json:15): "asideVisible": false, "bottomNavVisible": true,
+      "vocalButtonVisible": false; em desktop-1440-home-dark (625): "vocalButtonVisible": true.
+      • Reprodução: Abrir a aplicação Web logada em 390×844 e tentar alcançar Exercícios vocais tocando na interface (sem digitar URL
+      manualmente).
+      • Proposta concreta de solução: Expor acesso claro a Exercícios vocais no Hub Ministério e/ou DashboardView mobile Web (além da sidebar),
+      remover código morto em App.tsx:1520, e alinhar decisão de acesso com/sem login entre Web e Flutter.
+  2. [HIGH] Modal de criação/edição de exercício vocal Web mantém dados da abertura anterior (initialExercise) e oculta erros iniciais
+      • Arquivo / Linha: .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.tsx:135-161,
+      .worktrees/louvaio-unified/web/src/components/VocalExercisePlayer.tsx:747-754,
+      .worktrees/louvaio-unified/web/src/components/vocal/CustomExerciseModal.tsx:45-68
+      • Impacto real: <CustomExerciseModal> é montado sem prop key (VocalExercisePlayer.tsx:747-754) e inicializa useState a partir de
+      initialExercise uma única vez sem useEffect; se o usuário editar exercício X, fechar ou criar novo sem desmontar entre transições, ou
+      alternar props, o formulário pode reter estado anterior. Além disso, VocalExercisePlayer.tsx:140, 154 engolem falhas de API com .catch(()
+      => null)/.catch(() => []) sem feedback visual.
+      • Evidência: Leitura literal de CustomExerciseModal.tsx:1-68 (sequer importa useEffect) e VocalExercisePlayer.tsx:135-161, 747-754.
+      • Reprodução: Abrir editor para exercício customizado, alternar para criação mantendo o modal montado ou simular falha 500 em GET /vocal-
+      exercises/custom.
+      • Proposta concreta de solução: Passar key={editingExercise?.id ?? 'new'} ao renderizar <CustomExerciseModal> e sincronizar via useEffect
+      quando initialExercise mudar; exibir estado de erro/retry para falhas ao carregar customizados.
+  3. [HIGH] Pré-escuta no editor vocal Mobile (_togglePreview) reverte _isPreviewing em ~10ms antes de o áudio terminar
+      • Arquivo / Linha: .worktrees/louvaio-unified/mobile/lib/features/vocal/presentation/widgets/custom_exercise_editor_sheet.dart:168-198,
+      .worktrees/louvaio-unified/mobile/lib/features/vocal/presentation/vocal_player_screen.dart:215-229,
+      .worktrees/louvaio-unified/mobile/android/app/src/main/kotlin/com/louvaio/louvaio_mobile/vocal/VocalAudioPlayer.kt:139
+      • Impacto real: VocalAudioPlayer.playSequence retorna result.success(response) assim que dispara a thread nativa (VocalAudioPlayer.kt:139).
+      Logo em seguida, o bloco finally de _togglePreview() (custom_exercise_editor_sheet.dart:194-196) zera _isPreviewing = false
+      instantaneamente, impedindo o usuário de acompanhar ou parar a prévia pelo botão enquanto o piano toca.
+      • Evidência: Fluxo verificado entre custom_exercise_editor_sheet.dart:168-198, vocal_player_screen.dart:215-229 e VocalAudioPlayer.kt:139.
+      • Reprodução: No Flutter, abrir criação/edição de exercício vocal customizado e tocar em Testar som.
+      • Proposta concreta de solução: Aguardar evento de conclusão do canal nativo / stream de estado do VocalExerciseController em
+      _previewCustomPattern (cancelando em stop ou ao fechar o sheet) antes de limpar _isPreviewing.
+
+
+  (Observação positiva confirmada: o catálogo M21 possui os 40 exercícios em mobile/domain/vocal_catalog.dart / assets/vocal-exercises.json,
+  biblioteca colapsável responsiva em vocal_exercise_library.dart, piano C3–C6 e persistência de tessitura por conta verificados por testes
+  automatizados, restando os achados de acesso mobile Web, contraste dark do modal Web e segurança de thread/ÁudioFocus no Android).
+  ──────
+  TEST_RESULTS =
+
+  • Web — Verificação de tipos (npx tsc --noEmit em web/): PASS (WEB_TSC_EXIT=0, executado na revisão final).
+  • Web — Suíte Vitest completa (npm test / vitest run em web/): PASS na execução final (41 arquivos passaram de 41, 762 testes passaram de 762,
+  duração 92.60s, WEB_VITEST_EXIT=0). Nota de estabilidade: numa execução anterior durante a auditoria, VocalExercisePlayer.test.tsx:92 falhou
+  intermitentemente por Error: Test timed out in 5000ms sob contenção paralela (passando isoladamente em 13.54s).
+  • Web — Playwright E2E direcionado (npx playwright test e2e/mobile-audit.spec.ts --project=390x844-dark com artifacts redirecionados ao
+  diretório scratch): FAIL (PW_EXIT=1, 1 failed, 4 passed em 53.2s). Falha reproduzível em e2e/mobile-audit.spec.ts:69 (linha 113) devido ao
+  overflow horizontal de .chord-pill (right: 501.86px > 390px) no SongDetail. Demais 11 projetos de viewport (320..430 light/dark) da suíte
+  completa não foram reexecutados (NOT_EXECUTED).
+  • Web — Auditoria Visual Playwright Chromium (visual-audit.mjs em vite preview, rotas mockadas em 390×844, 768×1024, 800×1333 e 1440×900
+  Light/Dark): PASS (VISUAL_EXIT=0, com captura de DOM/screenshots comprovando branco-sobre-creme em .vocal-note-select, contraste azul-slate de
+  importação no Claro, gap do breakpoint em 768px, 108 mini-botões de letra no Cifrador, sobreposição do toast PWA e ausência de botão M21 no
+  mobile).
+  • Web — Lint / Build (npm run build): Build Android/Web completo não reexecutado por regra de revisão somente leitura (NOT_EXECUTED; web/dist
+  pré-existente servido apenas em vite preview); Web não possui script lint em web/package.json.
+  • Mobile — Análise estática (flutter analyze --no-pub em mobile/): PASS (No issues found! (ran in 11.7s), MOBILE_ANALYZE_EXIT=0).
+  • Mobile — Suíte completa Flutter (flutter test --no-pub em mobile/): PASS (05:05 +1225: All tests passed!, MOBILE_TEST_EXIT=0).
+  • Mobile — Verificação física em hardware Android (Tablet Lenovo): NOT_EXECUTED / DISCONNECTED — adb devices -l retornou lista vazia e adb -s
+  HND29KG9 retornou device 'HND29KG9' not found nesta etapa (mantida ainda a restrição de não rodar build Gradle/APK pesado).
+  ──────
+  RECOMMENDED_FIX_ORDER =
+
+  1. Corrigir .chord-pill no SongDetail / repertoire.css e revalidar npx playwright test e2e/mobile-audit.spec.ts para zerar a falha real de E2E
+  em 390×844.
+  2. Corrigir contraste crítico no Tema Escuro Web: .vocal-note-select/botões em vocal-exercise.css:1430-1450, ícone "Ordens do Culto" em
+  LoginPage.tsx:102 e tokenização completa de SmartChordImportModal.tsx.
+  3. Expor entrada real de Exercícios vocais (M21) no Mobile Web (DashboardView/MinistryView), remover código morto App.tsx:1520 e corrigir
+  reidratação (key + useEffect) + erro explícito no CustomExerciseModal / VocalExercisePlayer.
+  4. Blindar segurança de áudio e sincronia de estado no Flutter/Kotlin: corrigir ordem interrupt/join -> stop/release + AudioFocus +
+  ACTION_AUDIO_BECOMING_NOISY em VocalAudioPlayer.kt, aguardar término real no _togglePreview do CustomExerciseEditorSheet e invalidar os 5
+  providers omitidos no AppShell ao trocar de ministério.
+  5. Corrigir fallback indevido de userParticipant (ScheduleDetailView.tsx:161) e race conditions de troca de ministério/aba na Web
+  (DashboardView, MinistryView, TeamsView, RolesView, LiturgiesView, CreateScheduleModal, App.tsx).
+  6. Resolver bugs musicais/PDF no Cifrador e Repertório: implementar geração/compartilhamento real de .pdf no Flutter (SmartChordReaderScreen),
+  corrigir inversão pdfFontSize/printFontSize + flexWrap: wrap no PDF Web (SmartChordReader.tsx:800 / SmartChordsWorkspace.tsx:1642, 1664),
+  eliminar botão duplicado na toolbar e otimizar acessibilidade/DOM do SmartChordReader e SongDetail.
+  7. Uniformizar responsividade tablet Lenovo (800×1333dp / 1333×800dp) e breakpoint 768px: adicionar ConstrainedBox/LayoutBuilder nas telas
+  Flutter sem limite de largura, fechar gap 767px vs 768px em web/src/index.css e corrigir posição do InstallPWAPrompt / caixa vazia do
+  SongDetail.
+  8. Consolidar paridade e acessibilidade fina: adicionar Pastas/Artistas e zoom/palco no Repertório Flutter, alinhar AppTheme.darkTheme à paleta
+  noturna LouvAIO, padronizar modais Web com role="dialog"/Escape/toque >=44px e substituir alert/confirm nativos.
+  ──────
+  BLOCKERS =
+
+  1. [BLOCKER-1 — Falha ativa de regressão E2E Mobile (PW_EXIT=1)]: Pílula .chord-pill com título longo em
+  .worktrees/louvaio-unified/web/src/styles/repertoire.css:541-555 + .worktrees/louvaio-unified/web/src/components/SongDetail.tsx:811-819 estoura
+  501.86px no viewport 390px e reprova web/e2e/mobile-audit.spec.ts:69 (1 failed).
+  2. [BLOCKER-2 — M21 Vocal inacessível no Mobile Web]: Nenhuma navegação UI em 390×844 leva a /exercicios-vocais (apenas sidebar desktop oculta
+  em <=767px), confirmado pelo Playwright ("vocalButtonVisible": false).
+  3. [BLOCKER-3 — Campos ilegíveis no Tema Escuro em CustomExerciseModal (M21 Web)]: background-color: #ffffff com texto creme #F5EFE6 (rgb(245,
+  239, 230) sobre rgb(255, 255, 255) em .worktrees/louvaio-unified/web/src/styles/vocal-exercise.css:1430) torna o editor de notas inutilizável
+  no Dark Mode.
+  4. [BLOCKER-4 — Ausência de exportação PDF real no Mobile (SmartChordReaderScreen)]: Ação "Visualização de Folha / PDF"
+  (.worktrees/louvaio-unified/mobile/lib/features/smart_chords/presentation/views/smart_chord_reader_screen.dart:1103-1134) apenas copia texto
+  para o Clipboard, sem gerar ou exportar .pdf.
+  5. [BLOCKER-5 — Segurança de áudio nativo e contexto multi-ministério no Mobile + Fallback de participante na Web]: Risco concorrente em
+  VocalAudioPlayer.kt:246-264 (AudioTrack.release() antes de interrupt/sem join e sem AudioFocus/ACTION_AUDIO_BECOMING_NOISY), omissão de
+  invalidação dos providers de cifras no AppShell (app_shell.dart:38-92) e fallback para schedule.participants[0] em ScheduleDetailView.tsx:161
+  exigem correção antes da liberação.

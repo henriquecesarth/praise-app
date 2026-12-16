@@ -1,0 +1,283 @@
+[
+  {
+    "pdf": "long-arial.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-arial-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-arial-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-arial-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "long-courier-new.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-courier-new-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-courier-new-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-courier-new-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "long-georgia.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-georgia-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-georgia-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-georgia-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "long-monospace.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-monospace-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-monospace-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-monospace-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "long-times-new-roman.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-times-new-roman-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-times-new-roman-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-times-new-roman-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "long-verdana.pdf",
+    "pages": 3,
+    "allA4": true,
+    "images": [
+      {
+        "file": "long-verdana-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-verdana-page-2.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "long-verdana-page-3.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-arial.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-arial-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-arial-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-courier-new.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-courier-new-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-courier-new-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-georgia.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-georgia-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-georgia-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-monospace.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-monospace-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-monospace-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-times-new-roman.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-times-new-roman-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-times-new-roman-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "medium-verdana.pdf",
+    "pages": 2,
+    "allA4": true,
+    "images": [
+      {
+        "file": "medium-verdana-page-1.jpg",
+        "baselineIdentical": true
+      },
+      {
+        "file": "medium-verdana-page-2.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-arial.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-arial-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-courier-new.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-courier-new-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-D.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-D-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-georgia.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-georgia-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-monospace.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-monospace-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-times-new-roman.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-times-new-roman-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  },
+  {
+    "pdf": "short-verdana.pdf",
+    "pages": 1,
+    "allA4": true,
+    "images": [
+      {
+        "file": "short-verdana-page-1.jpg",
+        "baselineIdentical": true
+      }
+    ]
+  }
+]

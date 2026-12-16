@@ -1,0 +1,71 @@
+{
+  "initialGetMe": {
+    "status": 200,
+    "id": "iAMAEGqN4ZR0RRK081UopYEOh5n2",
+    "preferences": {
+      "chord_font_family": "Georgia",
+      "chord_line_spacing_px": 14
+    }
+  },
+  "setExplicit8": {
+    "status": 200,
+    "preferences": {
+      "chord_font_family": "Arial",
+      "chord_line_spacing_px": 8
+    }
+  },
+  "getMeWith8": {
+    "status": 200,
+    "spacing": 8
+  },
+  "partialFontUpdate": {
+    "status": 200,
+    "font": "Georgia",
+    "spacingPreserved": 8
+  },
+  "partialSpacingUpdate": {
+    "status": 200,
+    "fontPreserved": "Georgia",
+    "spacing": 14
+  },
+  "defaultZeroWhenAbsent": {
+    "status": 200,
+    "spacing": 0,
+    "font": "monospace"
+  },
+  "patchZeroExplicit": {
+    "status": 200,
+    "spacing": 0
+  },
+  "invalidRejections": [
+    {
+      "desc": "odd spacing",
+      "status": 400,
+      "ok": true
+    },
+    {
+      "desc": "negative spacing",
+      "status": 400,
+      "ok": true
+    },
+    {
+      "desc": "spacing > 24",
+      "status": 400,
+      "ok": true
+    },
+    {
+      "desc": "unsupported font",
+      "status": 400,
+      "ok": true
+    },
+    {
+      "desc": "unrecognized field",
+      "status": 400,
+      "ok": true
+    }
+  ],
+  "authGuards": {
+    "badTokenStatus": 401,
+    "noTokenStatus": 401
+  }
+}

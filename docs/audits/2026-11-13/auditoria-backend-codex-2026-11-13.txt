@@ -1,0 +1,266 @@
+A auditoria identificou 14 achados HIGH, 9 MEDIUM e 2 LOW. Nenhum BLOCKER foi comprovado, mas os HIGH justificam correção antes de uma promoção de versão.
+
+Foram aprovados 1.278 testes em 47 arquivos distintos, além da checagem TypeScript. A suíte completa permanece BLOCKED por dependências de Firestore e timeouts. Não houve alteração de código, commit, push, PR, merge, deploy ou acesso a produção.
+
+O worktree auditado foi .worktrees/louvaio-unified, na branch e SHA solicitados. O único item não rastreado era o preexistente backend/dist-publish/; o diff rastreado permaneceu vazio.
+
+As reproduções em memória executaram código auditado com dependências simuladas. Nos achados classificados como estáticos, o teste descrito abaixo é uma regressão proposta, ainda não executada.
+
+BLOCKER
+
+Nenhum comprovado. Isso não equivale à aprovação do backend: existem falhas HIGH e lacunas de validação.
+
+HIGH
+
+H01 — Administrador de um ministério altera o perfil global de outro usuário.
+Arquivo: MinistryRepository.ts:898 (.worktrees/louvaio-unified/backend/src/repositories/MinistryRepository.ts:898).
+
+- Comportamento/evidência estática: editar nome ou nascimento de um integrante vinculado também grava em users/{uid}. Outros ministérios priorizam esses dados globais.
+- Risco: um admin de A altera o perfil pessoal de U e os dados apresentados em B, sem autoridade em B.
+- Reprodução: U pertence a A/B; admin A altera U por PATCH /ministries/A/members/:memberId; verificar users/U, /auth/me e a listagem de B.
+- Correção: limitar essa operação aos metadados locais do membership; exigir autorização do próprio usuário para alterar seu perfil global.
+
+H02 — Confirmação de presença autoriza por nome parcial.
+Arquivo: ScheduleRepository.ts:267 (.worktrees/louvaio-unified/backend/src/repositories/ScheduleRepository.ts:267).
+
+- Comportamento: nomes e IDs são comparados também por substring.
+- Risco: um membro confirma ou recusa a presença de outra pessoa.
+- Evidência executada: Ana, ausente da escala, conseguiu confirmar Ana Paula, cujo usuário e membership eram distintos.
+- Correção/teste: comparar exclusivamente identidades canônicas. Testar nomes parciais, homônimos e IDs semelhantes; somente a entrada vinculada ao ator deve mudar.
+
+H03 — Revogação não remove administrador com membership legado.
+Arquivo: OrganizationRepository.ts:148 (.worktrees/louvaio-unified/backend/src/repositories/OrganizationRepository.ts:148).
+
+- Comportamento: a autorização aceita documentos encontrados por query de compatibilidade, mas a remoção apaga apenas ${orgId}_${userId}.
+- Risco: o administrador aparentemente removido conserva acesso, inclusive à administração de WhatsApp.
+- Evidência executada: após remover U, getOrganizationMember continuou retornando o documento legacyRandomId com papel admin.
+- Correção/teste: remover todas as referências efetivas do par organização/usuário; depois da revogação, a mesma sessão deve perder acesso.
+- Documentos desse formato em produção: Unknown / Not yet verified.
+
+H04 — Convites podem ultrapassar max_uses em concorrência.
+Arquivo: MinistryRepository.ts:372 (.worktrees/louvaio-unified/backend/src/repositories/MinistryRepository.ts:372).
+
+- Evidência estática: a transação valida freshInvite, mas incrementa uses_count usando o convite capturado antes dela.
+- Risco: admissões excedentes e contagem perdida.
+- Reprodução: coordenar três joins que leiam inicialmente uses_count=0 em convite com dois usos. Transações posteriores podem continuar gravando 1.
+- Correção: validar existência, validade e limite no snapshot transacional e incrementar esse mesmo snapshot. Esperado: duas admissões e uma rejeição.
+
+H05 — Pagamento histórico remove inadimplência de outro ciclo.
+Arquivo: BillingRepository.ts:4065 (.worktrees/louvaio-unified/backend/src/repositories/BillingRepository.ts:4065).
+
+- Comportamento: o ramo de transação já paga limpa past_due antes de classificar temporalmente a cobrança.
+- Risco: liberar direito de uso sem quitar a obrigação corrente.
+- Evidência executada: P de outubro já paga, assinatura inadimplente em novembro; reapresentar P retornou already_settled e mudou as duas projeções para active.
+- Correção/teste: duplicata histórica deve preservar a inadimplência corrente. Manter recuperação de falhas parciais somente quando houver correlação com a obrigação que está sendo regularizada.
+
+H06 — Reconciliação aceita valor divergente rejeitado pelo webhook.
+Arquivo: billing.service.ts:4806 (.worktrees/louvaio-unified/backend/src/features/billing/billing.service.ts:4806).
+
+- Evidência estática: /reconcile encaminha o valor encontrado ao settlement sem a validação contratual aplicada pelo webhook em :1621.
+- Risco: ativar um ciclo pago por valor inferior ao contratado.
+- Reprodução: contrato de 1490 centavos; cobrança vencida de 500 registrada no ledger; confirmação de 500. Comparar os caminhos webhook e reconciliação.
+- Correção: validar valor, moeda e contrato persistido na operação canônica compartilhada. Ambos os caminhos devem preservar a restrição diante da divergência.
+
+H07 — Recompra paga preserva cotas Free.
+Arquivo: subscription.service.ts:454 (.worktrees/louvaio-unified/backend/src/features/subscriptions/subscription.service.ts:454).
+
+- Comportamento: cancelamento grava cotas travadas Free; a compra seguinte usa changePlan, preservando os campos antigos.
+- Risco: cliente paga Pro/Premium e continua restrito a 10 integrantes e 50 músicas.
+- Evidência executada: mudança para Premium manteve cotas 10/50 e retornou restricted_over_limit.
+- Correção/teste: aplicar integralmente o snapshot contratado da recompra, substituindo o anterior. Testar cancelamento concluído → recompra → summary e enforcement, sem recalcular contratos antigos pelo catálogo atual.
+
+H08 — Cancelamento converte a data civil e antecipa a renovação na reversão.
+Arquivos: billing.service.ts:2262 (.worktrees/louvaio-unified/backend/src/features/billing/billing.service.ts:2262), billing-transition-domain.service.ts:331 (.worktrees/louvaio-unified/backend/src/features/billing/billing-transition-domain.service.ts:331).
+
+- Comportamento: prepara o cancelamento pelo ISO UTC, ignorando a data civil persistida; a reversão usa o cutoff resultante como nextDueDate.
+- Risco: renovação/cobrança um dia antes.
+- Evidência executada: 2026-10-01T00:00:00Z produziu effective_billing_date=2026-09-30 em São Paulo. O envio posterior dessa data foi confirmado estaticamente.
+- Correção/teste: preservar a data civil canônica. Testar compra/renovação → cancelamento → reversão, conservando 2026-10-01.
+
+H09 — Checkout Free durante inadimplência muda o produto sem tratar a recorrência.
+Arquivo: billing.service.ts:609 (.worktrees/louvaio-unified/backend/src/features/billing/billing.service.ts:609).
+
+- Evidência estática: o ramo Free precede a guarda de inadimplência e só cancela contratos com status active.
+- Risco: produto passa a Free enquanto esse fluxo não inativa nem cancela a recorrência financeira.
+- Reprodução: assinatura paga past_due → checkout planId=free; verificar mudança local sem transição financeira correspondente.
+- Correção: encaminhar contratos pagos ao cancelamento canônico ou rejeitar explicitamente a operação. Não retornar sucesso após mera mudança local.
+
+H10 — Trabalho obsoleto pode reativar uma conexão desconectada.
+Arquivos: whatsapp-connection.service.ts:755 (.worktrees/louvaio-unified/backend/src/features/whatsapp/whatsapp-connection.service.ts:755), whatsapp-reconciliation.service.ts:426 (.worktrees/louvaio-unified/backend/src/features/whatsapp/whatsapp-reconciliation.service.ts:426).
+
+- Evidência estática: a transição conectada não barra disconnected; o reconciliador também grava connected após aguardar o provedor, usando estado anterior.
+- Risco: desfazer uma desconexão confirmada pelo usuário e interferir no cleanup.
+- Reprodução: bloquear a resposta saudável de number-info, desconectar, liberar a resposta.
+- Correção: transação final verificando estado, identidade, lease e intenção atual. O teste deve preservar disconnected/USER_DISCONNECTED e o cleanup pendente.
+
+H11 — Desconexão pode omitir cleanup de conta materializada concorrentemente.
+Arquivo: whatsapp-connection.service.ts:2884 (.worktrees/louvaio-unified/backend/src/features/whatsapp/whatsapp-connection.service.ts:2884).
+
+- Evidência estática: isMaterialized é calculado antes da transação e reutilizado apesar da leitura de freshConn.
+- Risco: desconectar localmente e apagar secret sem criar os jobs duráveis necessários.
+- Reprodução: desconexão lê conexão sem conta; materialização confirma provider_account_id; desconexão continua.
+- Correção/teste: derivar a decisão de freshConn dentro da transação; exigir criação atômica dos jobs de cleanup/reconciliação.
+
+H12 — Exclusão Zernio negativa ou desconhecida vira prova de cleanup.
+Arquivos: zernio-http-client.ts:603 (.worktrees/louvaio-unified/backend/src/features/whatsapp/zernio-http-client.ts:603), whatsapp-cleanup.service.ts:788 (.worktrees/louvaio-unified/backend/src/features/whatsapp/whatsapp-cleanup.service.ts:788).
+
+- Comportamento: o cliente aceita success:false, transforma payload incompatível em success:true, e o worker ignora o retorno antes do settlement.
+- Risco: liberar claims e remover secret enquanto o recurso remoto ainda existe.
+- Evidência executada: retorno negativo foi aceito; retorno null virou {success:true}. O settlement subsequente foi confirmado estaticamente.
+- Correção/teste: exigir confirmação positiva ou prova de ausência; respostas negativas/desconhecidas devem preservar ownership.
+- Ocorrência desses payloads no provedor real: Unknown / Not yet verified.
+
+H13 — Exclusão de conta termina conservando dados pessoais.
+Arquivo: AccountDeletionRepository.ts:310 (.worktrees/louvaio-unified/backend/src/repositories/AccountDeletionRepository.ts:310).
+
+- Evidência estática: deletePersonalData não trata users/{uid}/custom_vocal_exercises. O detach em :347 usa a remoção administrativa, que apenas marca memberships como removed, preservando identificadores e PII.
+- Risco: job completed com dados pessoais residuais.
+- Reprodução: excluir conta com exercício personalizado e membership contendo nome/email/telefone; inspecionar ambos após conclusão e retry.
+- Correção: distinguir remoção administrativa reversível da exclusão definitiva solicitada pelo usuário, preservando ajuste de quota exatamente uma vez.
+
+H14 — Módulos permitem mutações apesar de suspensão/restrição comercial.
+Arquivos: announcement.routes.ts:14 (.worktrees/louvaio-unified/backend/src/features/announcements/announcement.routes.ts:14), classification.routes.ts:14 (.worktrees/louvaio-unified/backend/src/features/classifications/classification.routes.ts:14), availability.routes.ts:33 (.worktrees/louvaio-unified/backend/src/features/availability/availability.routes.ts:33).
+
+- Evidência estática: essas mutações aplicam RBAC, mas não enforceOperationalAccess; os services também não consultam o direito de uso.
+- Risco: ministério suspenso continua escrevendo; avisos ainda podem disparar notificações.
+- Reprodução: executar POST válido como admin sob administratively_suspended=true.
+- Correção/teste: aplicar a política autoritativa e definir exceções explícitas. Suspensão/restrição deve produzir 403 e zero escrita/notificação nas operações bloqueadas.
+
+MEDIUM
+
+M01 — Confirmações simultâneas perdem atualizações.
+Arquivo: ScheduleRepository.ts:234 (.worktrees/louvaio-unified/backend/src/repositories/ScheduleRepository.ts:234).
+
+O método lê e regrava o array completo sem transação. Reprodução executada: U/V confirmaram simultaneamente; U terminou false e V true. Também pode desfazer edição administrativa concorrente. Correção: reler em transação e modificar somente a identidade canônica do ator; testar confirmação dupla e inclusão administrativa concorrente.
+
+M02 — Registro de token push perde a exclusividade entre usuários.
+Arquivo: PushDeviceRepository.ts:36 (.worktrees/louvaio-unified/backend/src/repositories/PushDeviceRepository.ts:36).
+
+A checagem de ownership e a escrita são separadas. Reprodução executada: duas contas registraram simultaneamente o mesmo token; ambas receberam sucesso e o último usuário substituiu o primeiro. Risco: associação inconsistente do dispositivo. Correção: transação/create condicional; exatamente uma operação deve vencer e a outra receber conflito.
+
+M03 — Saga silencia falha e perde consistência de quota.
+Arquivo: AccountDeletionRepository.ts:347 (.worktrees/louvaio-unified/backend/src/repositories/AccountDeletionRepository.ts:347).
+
+Qualquer erro transacional leva a delete direto; a falha desse delete também é silenciada. Risco: membership removido com contador intacto, ou documento preservado com checkpoint concluído. Reprodução proposta: falhar a transação e permitir o delete direto. Correção: manter checkpoint pendente até confirmar limpeza consistente e idempotente.
+
+M04 — Aliases /groups quebram roles, classifications e templates.
+Arquivo representativo: template.controller.ts:13 (.worktrees/louvaio-unified/backend/src/features/templates/template.controller.ts:13).
+
+Os controllers leem somente ministryId, embora app.ts monte aliases com groupId. Reprodução executada: controller chamado com groupId=A encaminhou tenant undefined. Risco: consultas inválidas e incompatibilidade HTTP. Correção: resolver ambos os parâmetros consistentemente; comparar CRUD pelos dois caminhos.
+
+M05 — Listagem de liturgias é ilimitada e faz leituras sequenciais N+1.
+Arquivo: LiturgyRepository.ts:56 (.worktrees/louvaio-unified/backend/src/repositories/LiturgyRepository.ts:56).
+
+A consulta lê todas as liturgias, busca itens por liturgia e músicas individualmente. Evidência estática: quantidade de consultas cresce como 1 + L + S, incluindo músicas repetidas. Risco: custo e latência crescentes. Teste proposto: contar leituras com várias liturgias compartilhando músicas. Correção: paginação e leituras agrupadas/deduplicadas, preservando tenancy. Latência real: Unknown / Not yet verified.
+
+M06 — Operações financeiras Asaas não têm deadline explícito.
+Arquivo representativo: asaas.provider.ts:710 (.worktrees/louvaio-unified/backend/src/features/billing/providers/asaas/asaas.provider.ts:710).
+
+Diversos fetch de leitura/inativação não recebem AbortSignal; o deployment limita a função a 60 segundos. Risco: execução terminar antes da recuperação/classificação do resultado financeiro. Teste proposto: provedor que não responde ou responde após o orçamento. Correção: deadline propagado e classificação de resultado incerto, sem retry financeiro cego.
+
+M07 — Erros de parsing retornam 500 e registram o corpo recebido.
+Arquivo: error-handler.ts:36 (.worktrees/louvaio-unified/backend/src/middleware/error-handler.ts:36).
+
+Erros conhecidos do parser caem no caminho genérico, que imprime o objeto completo. Reprodução HTTP local executada: JSON malformado e corpo acima do limite retornaram 500; uma senha fictícia presente no JSON malformado apareceu no log. Risco: exposição de campos sensíveis e classificação incorreta de falhas. Correção: mapear erros conhecidos para 400/413 e registrar somente metadados sanitizados.
+
+M08 — Inspeção de dependências Meta faz query sem limite.
+Arquivo: WhatsAppConnectionRepository.ts:471 (.worktrees/louvaio-unified/backend/src/repositories/WhatsAppConnectionRepository.ts:471).
+
+findActivePlatformDependencies lê todos os candidatos e filtra TTL/exclusões em memória, inclusive em fluxo transacional. Risco: exceder o orçamento dos workers conforme o conjunto cresce. Teste proposto: dependência sobrevivente além da primeira página. Correção: páginas limitadas com teto e resultado inconclusivo seguro; nunca autorizar unsubscribe após truncamento silencioso.
+
+M09 — Suíte mistura testes isolados e Firestore sem verificação inicial.
+Arquivos: vitest.config.ts:5 (.worktrees/louvaio-unified/backend/vitest.config.ts:5), complimentary.service.test.ts:79 (.worktrees/louvaio-unified/backend/src/features/subscriptions/complimentary.service.test.ts:79).
+
+A configuração aponta para um emulador, mas não verifica sua disponibilidade. Há testes sem sufixo integration usando repositórios reais; fixtures de cortesia simulam apenas um colaborador e deixam BillingRepository real. Evidência: 12 timeouts reproduzidos no diagnóstico separado. Risco: execução lenta, resultados ambíguos e validação incompleta. Correção: separar projetos de teste, completar os mocks e verificar o emulador antes das integrações.
+
+LOW
+
+L01 — Intervalo diário de reconciliação é ignorado.
+Arquivo: WhatsAppWabaReconciliationJobRepository.ts:335 (.worktrees/louvaio-unified/backend/src/repositories/WhatsAppWabaReconciliationJobRepository.ts:335).
+
+Chamadores passam {nextAttemptSeconds:86400}, mas o modo standalone aceita somente número. Reprodução executada: o intervalo gravado foi 300 segundos. Risco: até 288 revisitas diárias em vez de uma. Correção/teste: unificar a assinatura e verificar next_attempt_at.
+
+L02 — Permanecem caminhos legados sem consumidores no runtime inspecionado.
+Arquivos: supabase.ts:6 (.worktrees/louvaio-unified/backend/src/lib/supabase.ts:6), group.routes.ts:1 (.worktrees/louvaio-unified/backend/src/features/groups/group.routes.ts:1).
+
+A busca não encontrou consumidores das funções Supabase nem importação do router legado de groups; app.ts usa ministryRoutes no alias. A dependência Supabase permanece instalada. Risco: manutenção de caminhos obsoletos e dependência desnecessária. Verificação proposta: confirmar referências de scripts/entrypoints antes da remoção. Preservar os aliases HTTP ativos.
+
+Validação e limites
+
+| Verificação | Resultado |
+|---|---|
+| Vitest direcionado: autenticação, configuração, quotas, contratos Asaas e importação | PASS — 356 testes, 16 arquivos, 54,16 s |
+| Vitest direcionado: repositories, IDOR, WhatsApp/providers, notificações e módulos de produto | PASS — 922 testes, 31 arquivos, 50,71 s |
+| tsc -p tsconfig.publish.json --noEmit | PASS — exit 0 |
+| Diagnóstico de projection concurrency e complimentary | FAIL na ferramenta — 12 timeouts; classificação da auditoria: BLOCKED por dependência de ambiente |
+| Rodadas amplas | BLOCKED/incompletas — encerradas pelo limite de 240 s |
+| Reproduções adicionais em memória/HTTP local | PASS — comportamentos descritos acima observados |
+| git diff --check, diff/stat e status | PASS — nenhum diff rastreado |
+| Build com emissão de artefatos e homologação externa | NOT_EXECUTED |
+
+Não havia Firestore ouvindo na porta configurada. Existem JARs em cache, mas Java não estava disponível no PATH nem no JAVA_HOME informado. Não interpretei esses timeouts como defeitos funcionais.
+
+Logs: primeira rodada (C:/Users/henrique.hermogenes/AppData/Local/Temp/louvaio-audit-targeted-20261112.log), rodada de domínio/providers (C:/Users/henrique.hermogenes/AppData/Local/Temp/louvaio-audit-domain-provider-20261112.log), diagnóstico dos timeouts (C:/Users/henrique.hermogenes/AppData/Local/Temp/louvaio-audit-timeout-diagnostic-20261112.log).
+
+A cobertura incluiu autenticação/sessões, RBAC, ministérios, organizações, equipes, escalas, repertório, Smart Chords, exercícios vocais, disponibilidade, avisos, notificações, exclusão de conta, billing/Asaas e WhatsApp/Meta/Zernio. A revisão foi ampla e orientada a risco; não certifica todos os caminhos nem os contratos atuais dos provedores. Índices implantados, proteção de borda/rate limiting, vulnerabilidades atuais das dependências e comportamento em produção: Unknown / Not yet verified.
+
+A arquitetura em camadas é reconhecível. Os maiores problemas estão nas fronteiras de autoridade e nas operações concorrentes: validações financeiras divergentes, decisões baseadas em snapshots antigos e reutilização da remoção administrativa na exclusão definitiva. As correções propostas podem ser locais; uma grande reescrita não é pré-requisito.
+
+BACKEND_AUDIT_STATUS = COMPLETED_WITH_FINDINGS; FULL_VALIDATION_BLOCKED
+BASE_SHA = 9f15ccf7b78ff5f24a10bde1b1969207f65d0e1b
+
+SKILLS_DISCOVERED =
+  60 nomes únicos nas raízes globais verificadas, além do catálogo de plugins.
+  Pertinentes: nodejs-backend-patterns, api-design-principles,
+  javascript-testing-patterns, architecture-patterns,
+  systematic-debugging, verification-before-completion,
+  code-review-excellence, auth-implementation-patterns,
+  differential-review, semgrep, supply-chain-risk-auditor.
+  security-scan: não encontrada.
+  SKILL.md de projeto em backend/.agents/.codex: nenhum encontrado.
+
+SKILLS_ACTIVATED =
+  using-superpowers, nodejs-backend-patterns, api-design-principles,
+  javascript-testing-patterns, architecture-patterns,
+  systematic-debugging, verification-before-completion,
+  code-review-excellence.
+
+SECURITY_FINDINGS =
+  H01–H04, H10–H14, M02, M07.
+
+ARCHITECTURE_FINDINGS =
+  Divergência financeira H05–H09; persistência M01–M03;
+  compatibilidade M04; isolamento de testes M09; legado L02.
+
+PERFORMANCE_FINDINGS =
+  M05, M06, M08, L01.
+  Impacto em produção: Unknown / Not yet verified.
+
+TEST_RESULTS =
+  PASS: 1278 testes / 47 arquivos distintos; TypeScript sem emissão; diff.
+  BLOCKED: suíte completa e integração Firestore.
+  Diagnóstico: 12 timeouts, sem comprovação de falha funcional.
+  NOT_EXECUTED: build emitido e homologação externa.
+
+RECOMMENDED_FIX_ORDER =
+  1. H05, H06, H08, H09 — correção financeira.
+  2. H01–H04 — autoridade, revogação e admissão.
+  3. H10–H12 — lifecycle e cleanup WhatsApp.
+  4. H13, H14, H07, M03 — dados pessoais e direito de uso.
+  5. M01, M02, M04, M07, M09 — concorrência, contratos e testes.
+  6. M05, M06, M08, L01, L02 — recursos e manutenção.
+
+REGRESSION_RISKS =
+  Preservar snapshots contratuais e price locks.
+  Distinguir data civil de instante UTC.
+  Preservar idempotência e recuperação de falhas parciais legítimas.
+  Validar intenção atual antes de liberar claims ou reativar conexões.
+  Preservar aliases e formatos legados suportados.
+  Não transformar downgrade/cancelamento em exclusão de dados.
+
+BLOCKERS =
+  Nenhum achado de severidade BLOCKER comprovado.
+  Validação completa bloqueada pela indisponibilidade do emulador.
+  Contratos externos e estado de produção: Unknown / Not yet verified.
+
+A investigação foi dividida entre /root/billing_audit, /root/domain_security_audit e /root/whatsapp_audit, todos somente leitura, com resultados consolidados acima.

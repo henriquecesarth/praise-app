@@ -1,0 +1,33 @@
+{
+  "target": "preview",
+  "projectId": "prj_IXyRDcVckZ5E15nVWPch1YKD9m5S",
+  "teamId": "team_ylfphncn6owT7qNenQR0kyjY",
+  "rootDirectory": "web",
+  "branch": "feat/m20-phase-2a-android-share",
+  "head": "452a2558e9fbb16e509a99a682c368e329821d15",
+  "uncommittedWipIncluded": true,
+  "backendUrlPresent": true,
+  "markers": {
+    "Gerar e visualizar PDF": true,
+    "PDF desatualizado": true,
+    "/cifras/nova": true,
+    "smart-chords-workspace": true
+  },
+  "assets": [
+    {
+      "path": "/assets/index-DFKotv_I.js",
+      "sha256": "c207c7091dbb7b6b2d9d54a595ee1a8b6cfd7449668498c645c731080a2064ed"
+    },
+    {
+      "path": "/assets/index-MUD_a2Sn.css",
+      "sha256": "90400a606f5553294ac8d4e6cbbbd6cef71c5aacdd3d4931e47cf3837d8db4db"
+    }
+  ],
+  "sourceSha256": {
+    "web\\src\\components\\SmartChordsWorkspace.tsx": "57356be4f4824b35742bf2754a922b2803da3fc81bf1b9d3f17748162288496e",
+    "web\\src\\components\\smart-chords\\SmartChordsLibrary.tsx": "dae5f190593b2bac5f6b5f49adfe806ebbe4525c4310e65cf65830fa9a4ed228",
+    "web\\src\\components\\smart-chords\\SmartChordEditor.tsx": "fc4b8b85dc5d4351cd92c1aabec7981e55b99f22f7681a1fa063eb1243b4185c",
+    "web\\src\\components\\smart-chords\\SmartChordReader.tsx": "ebee4533c9a4242cb9be0e0ee11b7bebea017d4760c8c535a88446362b35edd3",
+    "web\\src\\components\\smart-chords\\SmartChordPdfSettings.tsx": "6d1331c742bbaf4f99ec2b3642e4f5158c960a07df388d0a3bb92c6857196bd5"
+  }
+}

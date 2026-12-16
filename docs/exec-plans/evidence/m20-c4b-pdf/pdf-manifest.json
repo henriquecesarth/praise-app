@@ -1,0 +1,32 @@
+[
+  {
+    "file": "c4b-arial.pdf",
+    "bytes": 540231,
+    "sha256": "6d01a9bbe4011f2d3d15c2e9ba091e6579b548cb657336c2fae7c8146dc6b82a"
+  },
+  {
+    "file": "c4b-courier-new.pdf",
+    "bytes": 545574,
+    "sha256": "a9eec93798b48532e79980492c991eb59542d1784bbbf49dd8aea9d41a403a20"
+  },
+  {
+    "file": "c4b-georgia.pdf",
+    "bytes": 554922,
+    "sha256": "aeddc0dfc027bb17703e4a1f3f54c5940360381404d34263cbbe447416c0ddb6"
+  },
+  {
+    "file": "c4b-monospace.pdf",
+    "bytes": 531339,
+    "sha256": "f789295ef470e07aec6ea0f160ff4a960fa6c273d60dbc28f43cf450f825fb69"
+  },
+  {
+    "file": "c4b-times-new-roman.pdf",
+    "bytes": 494861,
+    "sha256": "6480965c51777547999a41eed66683e508d36274eca4c9bbaf26f1612e8c7c34"
+  },
+  {
+    "file": "c4b-verdana.pdf",
+    "bytes": 606663,
+    "sha256": "af8ad5facd79b5edfffca032b9157a72b3fd0b5e8f93a77d3f1dd93850897fba"
+  }
+]

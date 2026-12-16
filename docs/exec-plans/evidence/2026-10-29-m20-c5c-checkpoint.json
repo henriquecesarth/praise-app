@@ -5,7 +5,7 @@
   "head": "e3c4902e0d8786e164ea0686486c564f9dea1578",
   "device": {
     "model": "Lenovo TB-J616F",
-    "serial": "REDACTED_DEVICE_IDENTIFIER",
+    "serial": "HND29KG9",
     "android_version": "12 (API 31)",
     "duraspeed_system": null,
     "duraspeed_global": null,
@@ -23,7 +23,7 @@
     "webview_capture_executed": false
   },
   "tests": [
-    "mobile/integration_test/m20_c5a_android_flow_test.dart (REDACTED_DEVICE_IDENTIFIER, flavor cifraProbe, VALIDATE_AUTH_ONLY=true): ALL TESTS PASSED"
+    "mobile/integration_test/m20_c5a_android_flow_test.dart (HND29KG9, flavor cifraProbe, VALIDATE_AUTH_ONLY=true): ALL TESTS PASSED"
   ],
   "evidence": {
     "markers": [

@@ -1,0 +1,28 @@
+{
+  "id": "alphabet-p",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "ABCDEFGHIJKLMNOP",
+  "font": "Arial",
+  "size": 13,
+  "description": "2. ABCDEFGHIJKLMNOP (Ends in P)",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "ABCDEFGHIJKLMNOP",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1106
+  },
+  "safeDistanceCanvasPx": 27,
+  "safeDistanceCssPx": 13.5,
+  "isFullyInsideCanvas": true,
+  "hash": "0ab465cecc6fa77e2a4206fffae4c0447f998a7cf1056d3b6f96292128e076d0",
+  "sameBlobHash": true
+}

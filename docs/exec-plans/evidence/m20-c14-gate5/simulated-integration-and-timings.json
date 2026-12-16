@@ -1,0 +1,45 @@
+{
+  "backend": "SIMULATED API ONLY",
+  "persistedDuringTest": {
+    "title": "Gate 5 sintética",
+    "artist_name": "Equipe de teste",
+    "original_key": "D",
+    "content": "[D]Texto editado [A]preservado",
+    "id": "gate5-synthetic",
+    "user_id": "user-1",
+    "created_at": "2026-11-04",
+    "updated_at": "2026-11-04"
+  },
+  "writes": [
+    {
+      "method": "POST",
+      "id": "smart-chords"
+    },
+    {
+      "method": "PUT",
+      "id": "gate5-synthetic"
+    },
+    {
+      "method": "PUT",
+      "id": "gate5-synthetic"
+    }
+  ],
+  "timings": {
+    "unit": "ms",
+    "environment": "Windows, local production Vite preview, Playwright driver; includes transport/autowait and rendering, not isolated CPU latency",
+    "browserVersion": "156.0.8078.74",
+    "nodeVersion": "v24.18.0",
+    "editorInitialCharacters": 2907,
+    "editorTyping16Characters": [
+      348.0526000000027,
+      310.3793000000005,
+      298.28029999999853
+    ],
+    "editViewRoundTrip": [
+      424.9670000000042,
+      387.5714000000007,
+      374.1244000000006
+    ],
+    "markerTypingMs": 518.9187999999995
+  }
+}

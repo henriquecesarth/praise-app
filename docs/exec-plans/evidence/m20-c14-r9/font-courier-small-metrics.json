@@ -1,0 +1,28 @@
+{
+  "id": "font-courier-small",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "Min. Infantil IBBP",
+  "font": "Courier New",
+  "size": 10,
+  "description": "6b. Courier New tamanho 10px",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Min. Infantil IBBP",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 894
+  },
+  "safeDistanceCanvasPx": 26,
+  "safeDistanceCssPx": 13,
+  "isFullyInsideCanvas": true,
+  "hash": "2e02222aa6be10a77da03e7bae4c641501d173462eb43655fc2a2842a0818242",
+  "sameBlobHash": true
+}

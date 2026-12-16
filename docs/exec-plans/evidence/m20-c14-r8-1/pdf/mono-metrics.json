@@ -1,0 +1,20 @@
+{
+  "id": "mono",
+  "marker": "Min. Infantil IBBP",
+  "title": "Meu universo",
+  "font": "monospace",
+  "size": 24,
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "2px",
+  "markerText": "Min. Infantil IBBP",
+  "markerRightClearance": 2,
+  "markerOverflow": false,
+  "effectiveKey": true,
+  "lineSpacing": "0px",
+  "pages": 9,
+  "sameBlobHash": true,
+  "hash": "111db5c9cf74220a96f7be8bfd4ed3b309c54579ac0e4c9a4073bcd11ca6857d",
+  "engineCalls": 1
+}

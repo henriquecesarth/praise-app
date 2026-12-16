@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "backendUrl": true,
+    "oldBackendUrlAbsent": true,
+    "pdfHeaderToneSimplified": true,
+    "pdfOldLabelsRemovedFromPdfHeader": true,
+    "customMarkerInput": true,
+    "customMarkerSpan": true,
+    "customMarkerUserIsolation": true,
+    "spacingDefaultZeroInWorkspace": true,
+    "spacingResetToZero": true,
+    "spacingApiFallbackZero": true,
+    "spacingRange0to24": true,
+    "modalSpacingControls": true,
+    "exact10mmMargin": true,
+    "realPageCountApi": true,
+    "realPageCountUi": true,
+    "blobReusedOnDownload": true,
+    "underlinesClean": true
+  },
+  "allPassed": true
+}

@@ -5,7 +5,7 @@
   "head": "e3c4902e0d8786e164ea0686486c564f9dea1578",
   "device": {
     "model": "Lenovo TB-J616F",
-    "serial": "REDACTED_DEVICE_IDENTIFIER",
+    "serial": "HND29KG9",
     "android_version": "12 (API 31)",
     "duraspeed_initial": null,
     "duraspeed_temporary": 0,
@@ -66,7 +66,7 @@
     "flutter_test_output": "All tests passed! (exit code 0)"
   },
   "tests": [
-    "mobile/integration_test/m20_c5a_android_flow_test.dart (Lenovo TB-J616F REDACTED_DEVICE_IDENTIFIER, flavor cifraProbe): 2/2 PASS in 00:34"
+    "mobile/integration_test/m20_c5a_android_flow_test.dart (Lenovo TB-J616F HND29KG9, flavor cifraProbe): 2/2 PASS in 00:34"
   ],
   "android_release_readiness": "TECHNICAL_READY_FOR_EXPERIMENTAL_FLAG - Native capture logic, DOM parser, preview/edit, Firestore persistence, and share-routing are fully functional on physical Android hardware. MediaTek devices with active DuraSpeed require DuraSpeed suppression disabling (setting.duraspeed.enabled=0) or fallback to Backend URL Acquisition (M20-C3/C4C). Capture remains disabled by default (cifraClubDirectImportEnabledProvider: false).",
   "next_gate": "M20 Consolidação Final / Submissão ao Codex principal para revisão e alinhamento de release"

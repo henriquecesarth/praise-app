@@ -1,0 +1,402 @@
+[
+  {
+    "file": "1366-dark-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-dark-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-dark-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 636,
+    "changedPercent": 0.060624084919472916,
+    "changedOver16": 0,
+    "maxDelta": 3
+  },
+  {
+    "file": "1366-light-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-light-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-light-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1366,
+    "height": 768,
+    "changedPixels": 816,
+    "changedPercent": 0.07778184480234261,
+    "changedOver16": 0,
+    "maxDelta": 5
+  },
+  {
+    "file": "1920-dark-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-dark-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-dark-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-light-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-light-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-light-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 1920,
+    "height": 1080,
+    "changedPixels": 156,
+    "changedPercent": 0.007523148148148148,
+    "changedOver16": 0,
+    "maxDelta": 1
+  },
+  {
+    "file": "390-dark-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 264,
+    "changedPercent": 0.08020415603353992,
+    "changedOver16": 75,
+    "maxDelta": 82
+  },
+  {
+    "file": "390-dark-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 97,
+    "changedPercent": 0.029468951269899138,
+    "changedOver16": 9,
+    "maxDelta": 37
+  },
+  {
+    "file": "390-dark-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 343,
+    "changedPercent": 0.10420464211933406,
+    "changedOver16": 44,
+    "maxDelta": 82
+  },
+  {
+    "file": "390-light-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "390-light-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "390-light-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 390,
+    "height": 844,
+    "changedPixels": 188,
+    "changedPercent": 0.05711508081176327,
+    "changedOver16": 0,
+    "maxDelta": 1
+  },
+  {
+    "file": "768-dark-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-dark-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-dark-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 636,
+    "changedPercent": 0.08087158203125,
+    "changedOver16": 0,
+    "maxDelta": 3
+  },
+  {
+    "file": "768-light-editor.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-light-library.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-light-reader.png",
+    "group": "m20-c14-gate4/views",
+    "width": 768,
+    "height": 1024,
+    "changedPixels": 628,
+    "changedPercent": 0.07985432942708333,
+    "changedOver16": 0,
+    "maxDelta": 5
+  },
+  {
+    "file": "1366-dark-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 1040,
+    "height": 708,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-dark-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 180,
+    "changedPercent": 0.0495703899537343,
+    "changedOver16": 0,
+    "maxDelta": 2
+  },
+  {
+    "file": "1366-light-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 1040,
+    "height": 708,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1366-light-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 180,
+    "changedPercent": 0.0495703899537343,
+    "changedOver16": 0,
+    "maxDelta": 1
+  },
+  {
+    "file": "1920-dark-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 1040,
+    "height": 900,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-dark-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-light-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 1040,
+    "height": 900,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "1920-light-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 188,
+    "changedPercent": 0.05177351839612249,
+    "changedOver16": 0,
+    "maxDelta": 2
+  },
+  {
+    "file": "390-dark-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 374,
+    "height": 844,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "390-dark-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 358,
+    "height": 638,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "390-light-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 374,
+    "height": 844,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "390-light-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 358,
+    "height": 638,
+    "changedPixels": 188,
+    "changedPercent": 0.08231029228910176,
+    "changedOver16": 0,
+    "maxDelta": 2
+  },
+  {
+    "file": "768-dark-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 738,
+    "height": 900,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-dark-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 188,
+    "changedPercent": 0.05177351839612249,
+    "changedOver16": 0,
+    "maxDelta": 3
+  },
+  {
+    "file": "768-light-preview.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 738,
+    "height": 900,
+    "changedPixels": 0,
+    "changedPercent": 0,
+    "changedOver16": 0,
+    "maxDelta": 0
+  },
+  {
+    "file": "768-light-settings.png",
+    "group": "m20-c14-gate4/pdf",
+    "width": 680,
+    "height": 534,
+    "changedPixels": 360,
+    "changedPercent": 0.0991407799074686,
+    "changedOver16": 0,
+    "maxDelta": 1
+  }
+]

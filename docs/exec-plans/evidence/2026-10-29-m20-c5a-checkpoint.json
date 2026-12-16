@@ -4,7 +4,7 @@
   "branch": "feat/m20-phase-2a-android-share",
   "head": "e3c4902e0d8786e164ea0686486c564f9dea1578",
   "verdict": "INCOMPLETE - device restored; full Android URL and Share E2E blocked at login API bootstrap",
-  "device": "Lenovo TB-J616F REDACTED_DEVICE_IDENTIFIER, Android 12 API 31",
+  "device": "Lenovo TB-J616F HND29KG9, Android 12 API 31",
   "duraspeed": {
     "preflight_original_value": null,
     "preflight_key_existed": false,

@@ -1,0 +1,834 @@
+[
+  {
+    "text": "[Intro]",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "BbLuz no Eb/Gmar",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 380.703125
+      },
+      {
+        "text": "Eb/G",
+        "x": 378.203125,
+        "y": 380.703125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "e|--0h2--[7]--12/14----------------------------------------------------------------------------------------------------------------------------------------------19p17--|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "B|--3----[7]-----|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "G|--2----[7]-----|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "D|--0------------|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "A|---------------|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "E|---------------|",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "BbLinha 1 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 537.53125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 537.53125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 2 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 586.921875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 586.921875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 3 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 636.3125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 636.3125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 4 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 685.703125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 685.703125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 5 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 735.09375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 735.09375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 6 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 784.484375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 784.484375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 7 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 833.875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 833.875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 8 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 883.265625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 883.265625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 9 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 932.65625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 426.25,
+        "y": 932.65625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 10 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 982.046875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 982.046875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 11 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1031.4375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1031.4375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 12 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1080.828125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1080.828125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 13 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1130.21875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1130.21875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 14 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1179.609375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1179.609375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 15 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1229
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1229
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 16 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1278.390625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1278.390625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 17 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1327.78125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1327.78125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 18 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1377.171875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1377.171875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 19 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1426.5625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1426.5625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 20 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1475.953125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1475.953125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 21 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1525.34375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1525.34375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 22 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1574.734375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1574.734375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 23 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1624.125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1624.125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 24 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1673.515625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1673.515625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 25 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1722.90625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1722.90625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 26 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1772.296875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1772.296875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 27 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1821.6875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1821.6875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 28 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1871.078125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1871.078125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 29 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1920.46875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1920.46875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 30 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 1969.859375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 1969.859375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 31 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2019.25
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2019.25
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 32 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2068.640625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2068.640625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 33 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2118.03125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2118.03125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 34 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2167.421875
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2167.421875
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 35 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2216.8125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2216.8125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 36 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2266.203125
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2266.203125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 37 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2315.59375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2315.59375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 38 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2364.984375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2364.984375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 39 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2414.375
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2414.375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "BbLinha 40 com Ab/Bbespaços preservados",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2463.765625
+      },
+      {
+        "text": "Ab/Bb",
+        "x": 435.859375,
+        "y": 2463.765625
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "[Final]",
+    "chords": [],
+    "underlines": []
+  },
+  {
+    "text": "BbFim",
+    "chords": [
+      {
+        "text": "Bb",
+        "x": 310.9375,
+        "y": 2562.546875
+      }
+    ],
+    "underlines": [
+      "none"
+    ]
+  }
+]

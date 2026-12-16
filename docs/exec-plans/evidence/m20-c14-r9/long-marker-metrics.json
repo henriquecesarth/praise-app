@@ -1,0 +1,28 @@
+{
+  "id": "long-marker",
+  "title": "Meu universo",
+  "artist": "PG",
+  "key": "G",
+  "marker": "Ministério Infantil IBBP — Celebração especial com todas as equipes e famílias participantes",
+  "font": "Verdana",
+  "size": 16,
+  "description": "3. Um marcador longo, que exija quebra",
+  "sourceWidth": 718.109375,
+  "headerWidth": 718.109375,
+  "sourceOverflow": false,
+  "paddingRight": "12px",
+  "markerText": "Ministério Infantil IBBP — Celebração especial com todas as equipes e famílias participantes",
+  "markerRightClearance": 12,
+  "markerOverflow": false,
+  "titleOverflow": false,
+  "lineSpacing": "0px",
+  "canvasDimensions": {
+    "width": 1438,
+    "height": 1388
+  },
+  "safeDistanceCanvasPx": 26,
+  "safeDistanceCssPx": 13,
+  "isFullyInsideCanvas": true,
+  "hash": "8311dd0bd042f18e94123c91bf0901bdc30688ffeb9439bbb5c5459e387387fb",
+  "sameBlobHash": true
+}

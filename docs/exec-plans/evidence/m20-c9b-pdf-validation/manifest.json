@@ -1,0 +1,78 @@
+[
+  {
+    "pdf": "long-arial.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "long-courier-new.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "long-georgia.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "long-monospace.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "long-times-new-roman.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "long-verdana.pdf",
+    "pages": 3
+  },
+  {
+    "pdf": "medium-arial.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "medium-courier-new.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "medium-georgia.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "medium-monospace.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "medium-times-new-roman.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "medium-verdana.pdf",
+    "pages": 2
+  },
+  {
+    "pdf": "short-arial.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-courier-new.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-D.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-georgia.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-monospace.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-times-new-roman.pdf",
+    "pages": 1
+  },
+  {
+    "pdf": "short-verdana.pdf",
+    "pages": 1
+  }
+]

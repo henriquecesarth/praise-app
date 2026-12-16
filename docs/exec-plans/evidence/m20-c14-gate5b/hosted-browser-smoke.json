@@ -1,0 +1,43 @@
+{
+  "browserVersion": "156.0.8078.74",
+  "credentialSource": "NONE - fresh isolated browser context",
+  "appAuthenticatedTests": "BLOCKED: no legitimate synthetic session available to runner",
+  "rows": [
+    {
+      "width": 1366,
+      "height": 768,
+      "responseStatus": 200,
+      "finalOrigin": "https://vercel.com",
+      "onAuthorizedAlias": false,
+      "louvaioTitle": false,
+      "authenticatedSyntheticSession": false
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "responseStatus": 200,
+      "finalOrigin": "https://vercel.com",
+      "onAuthorizedAlias": false,
+      "louvaioTitle": false,
+      "authenticatedSyntheticSession": false
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "responseStatus": 200,
+      "finalOrigin": "https://vercel.com",
+      "onAuthorizedAlias": false,
+      "louvaioTitle": false,
+      "authenticatedSyntheticSession": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "responseStatus": 200,
+      "finalOrigin": "https://vercel.com",
+      "onAuthorizedAlias": false,
+      "louvaioTitle": false,
+      "authenticatedSyntheticSession": false
+    }
+  ]
+}

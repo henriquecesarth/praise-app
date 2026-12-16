@@ -1,0 +1,336 @@
+{
+  "spacingTests": [
+    {
+      "spacingPx": 0,
+      "sheetHeightPx": 1344.5625,
+      "rowTops": [
+        95.5,
+        149.875,
+        181.3125,
+        212.75,
+        244.1875,
+        279.375
+      ],
+      "shownPages": 2,
+      "pdfPages": 2,
+      "placements": [
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 223.97432391882862,
+          "xPt": 28.34645669291339,
+          "yPt": 589.569219388258,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 79.01,
+          "topMarginMm": 10,
+          "bottomMarginMm": 207.99,
+          "rightMarginMm": 10
+        }
+      ],
+      "previewDownloadParity": true
+    },
+    {
+      "spacingPx": 8,
+      "sheetHeightPx": 1672.5625,
+      "rowTops": [
+        95.5,
+        165.875,
+        213.3125,
+        260.75,
+        308.1875,
+        351.375
+      ],
+      "shownPages": 2,
+      "pdfPages": 2,
+      "placements": [
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 474.1663780622693,
+          "xPt": 28.34645669291339,
+          "yPt": 339.3771652448173,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 167.28,
+          "topMarginMm": 10,
+          "bottomMarginMm": 119.72,
+          "rightMarginMm": 10
+        }
+      ],
+      "previewDownloadParity": true
+    },
+    {
+      "spacingPx": 16,
+      "sheetHeightPx": 2000.5625,
+      "rowTops": [
+        95.5,
+        181.875,
+        245.3125,
+        308.75,
+        372.1875,
+        423.375
+      ],
+      "shownPages": 2,
+      "pdfPages": 2,
+      "placements": [
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 713.8713401158651,
+          "xPt": 28.34645669291339,
+          "yPt": 99.67220319122157,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 251.84,
+          "topMarginMm": 10,
+          "bottomMarginMm": 35.16,
+          "rightMarginMm": 10
+        }
+      ],
+      "previewDownloadParity": true
+    },
+    {
+      "spacingPx": 24,
+      "sheetHeightPx": 2328.5625,
+      "rowTops": [
+        95.5,
+        197.875,
+        277.3125,
+        356.75,
+        436.1875,
+        495.375
+      ],
+      "shownPages": 3,
+      "pdfPages": 3,
+      "placements": [
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 174.53517549527447,
+          "xPt": 28.34645669291339,
+          "yPt": 639.0083678118121,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 61.57,
+          "topMarginMm": 10,
+          "bottomMarginMm": 225.43,
+          "rightMarginMm": 10
+        }
+      ],
+      "previewDownloadParity": true
+    }
+  ],
+  "fontTests": [
+    {
+      "font": "Arial",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    },
+    {
+      "font": "Times New Roman",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    },
+    {
+      "font": "Georgia",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    },
+    {
+      "font": "Verdana",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    },
+    {
+      "font": "Courier New",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    },
+    {
+      "font": "monospace",
+      "shownPages": 1,
+      "pdfPages": 1,
+      "overlapCount": 0,
+      "underlinesNone": true,
+      "previewDownloadParity": true
+    }
+  ],
+  "sizeTests": [
+    {
+      "case": "long",
+      "shownPages": 4,
+      "pdfPages": 4,
+      "placements": [
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 785.1970866141731,
+          "xPt": 28.34645669291339,
+          "yPt": 28.34645669291342,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 277,
+          "topMarginMm": 10,
+          "bottomMarginMm": 10,
+          "rightMarginMm": 10
+        },
+        {
+          "widthPt": 538.5870866141731,
+          "heightPt": 392.5168753627632,
+          "xPt": 28.34645669291339,
+          "yPt": 421.0266679443234,
+          "leftMarginMm": 10,
+          "widthMm": 190,
+          "heightMm": 138.47,
+          "topMarginMm": 10,
+          "bottomMarginMm": 148.53,
+          "rightMarginMm": 10
+        }
+      ]
+    }
+  ],
+  "transpositionTest": {
+    "from": "C",
+    "to": "D",
+    "firstChords": [
+      "D",
+      "A/C#",
+      "Bm7",
+      "G9",
+      "D",
+      "A"
+    ]
+  },
+  "responsiveViewports": [
+    {
+      "width": 360,
+      "left": 8,
+      "right": 352,
+      "viewportWidth": 360,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "left": 8,
+      "right": 382,
+      "viewportWidth": 390,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "left": 15.359375,
+      "right": 752.640625,
+      "viewportWidth": 768,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "left": 20.46875,
+      "right": 1003.53125,
+      "viewportWidth": 1024,
+      "overflow": false
+    },
+    {
+      "width": 1366,
+      "left": 163,
+      "right": 1203,
+      "viewportWidth": 1366,
+      "overflow": false
+    }
+  ]
+}

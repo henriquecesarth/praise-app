@@ -1,0 +1,84 @@
+[
+  {
+    "text": "CHoje eu quero Gcantar",
+    "chords": [
+      {
+        "text": "C",
+        "x": 310.9375,
+        "y": 331.3125
+      },
+      {
+        "text": "G",
+        "x": 414.609375,
+        "y": 331.3125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "AmUma nova Fcanção",
+    "chords": [
+      {
+        "text": "Am",
+        "x": 310.9375,
+        "y": 380.703125
+      },
+      {
+        "text": "F",
+        "x": 387.015625,
+        "y": 380.703125
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "CCom alegria e Gesperança",
+    "chords": [
+      {
+        "text": "C",
+        "x": 310.9375,
+        "y": 430.09375
+      },
+      {
+        "text": "G",
+        "x": 411.09375,
+        "y": 430.09375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none"
+    ]
+  },
+  {
+    "text": "FGuardadas Gno Ccoração",
+    "chords": [
+      {
+        "text": "F",
+        "x": 310.9375,
+        "y": 479.484375
+      },
+      {
+        "text": "G",
+        "x": 391.65625,
+        "y": 479.484375
+      },
+      {
+        "text": "C",
+        "x": 413.59375,
+        "y": 479.484375
+      }
+    ],
+    "underlines": [
+      "none",
+      "none",
+      "none"
+    ]
+  }
+]

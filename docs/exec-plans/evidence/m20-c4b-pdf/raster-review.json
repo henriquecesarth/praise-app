@@ -1,0 +1,236 @@
+[
+  {
+    "file": "c4b-arial-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      63,
+      1376,
+      2048
+    ]
+  },
+  {
+    "file": "c4b-arial-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      18,
+      470,
+      2016
+    ]
+  },
+  {
+    "file": "c4b-arial-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      14,
+      102,
+      84
+    ]
+  },
+  {
+    "file": "c4b-courier-new-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      59,
+      66,
+      1376,
+      2048
+    ]
+  },
+  {
+    "file": "c4b-courier-new-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      17,
+      558,
+      2014
+    ]
+  },
+  {
+    "file": "c4b-courier-new-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      15,
+      107,
+      84
+    ]
+  },
+  {
+    "file": "c4b-georgia-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      59,
+      63,
+      1376,
+      2048
+    ]
+  },
+  {
+    "file": "c4b-georgia-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      17,
+      459,
+      2015
+    ]
+  },
+  {
+    "file": "c4b-georgia-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      13,
+      106,
+      84
+    ]
+  },
+  {
+    "file": "c4b-monospace-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      66,
+      1376,
+      2048
+    ]
+  },
+  {
+    "file": "c4b-monospace-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      17,
+      516,
+      2015
+    ]
+  },
+  {
+    "file": "c4b-monospace-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      13,
+      102,
+      84
+    ]
+  },
+  {
+    "file": "c4b-times-new-roman-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      65,
+      1376,
+      2048
+    ]
+  },
+  {
+    "file": "c4b-times-new-roman-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      19,
+      422,
+      2015
+    ]
+  },
+  {
+    "file": "c4b-times-new-roman-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      15,
+      102,
+      84
+    ]
+  },
+  {
+    "file": "c4b-verdana-page-1.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      63,
+      1376,
+      2050
+    ]
+  },
+  {
+    "file": "c4b-verdana-page-2.jpg",
+    "size": [
+      1438,
+      2096
+    ],
+    "nonwhite_bbox": [
+      60,
+      16,
+      517,
+      2018
+    ]
+  },
+  {
+    "file": "c4b-verdana-page-3.jpg",
+    "size": [
+      1438,
+      126
+    ],
+    "nonwhite_bbox": [
+      60,
+      12,
+      106,
+      86
+    ]
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "deployment": "dpl_EJfKuTikmQhLKoBEZNvuUYdAjLRx",
+  "url": "https://praise-app-m7tn-advbnm60c-henriquecesarths-projects.vercel.app",
+  "projectId": "prj_IXyRDcVckZ5E15nVWPch1YKD9m5S",
+  "teamId": "team_ylfphncn6owT7qNenQR0kyjY",
+  "target": null,
+  "readyState": "READY",
+  "alias": "praise-app-m7tn-git-feat-m20-p-904232-henriquecesarths-projects.vercel.app",
+  "aliasBefore": "dpl_6G2oZpyJW4ggsYVUxmHBWRx4keHn",
+  "aliasAfter": "dpl_EJfKuTikmQhLKoBEZNvuUYdAjLRx",
+  "rollbackUrl": "https://praise-app-m7tn-hv99uzd4x-henriquecesarths-projects.vercel.app",
+  "backendDeployment": "dpl_FqJPG3H3rTXHWVVVtZd9Jz4vTy8c",
+  "backendUrl": "https://praise-qvjml6wfi-henriquecesarths-projects.vercel.app/api/v1",
+  "sourceBranch": "feat/m20-phase-2a-android-share",
+  "sourceHead": "452a2558e9fbb16e509a99a682c368e329821d15",
+  "wipIncluded": true,
+  "protectionAfter": {
+    "enabled": true,
+    "deploymentType": "all_except_custom_domains"
+  },
+  "productionDomains": [
+    "praise-app-m7tn-henriquecesarths-projects.vercel.app",
+    "praise-app-m7tn-git-main-henriquecesarths-projects.vercel.app"
+  ],
+  "preAliasRouteSmoke": [
+    {
+      "path": "/",
+      "status": 200
+    },
+    {
+      "path": "/cifras",
+      "status": 200
+    },
+    {
+      "path": "/cifras/nova",
+      "status": 200
+    },
+    {
+      "path": "/cifras/m20-c14-smoke/editar",
+      "status": 200
+    }
+  ],
+  "assets": [
+    {
+      "path": "/assets/index-DFKotv_I.js",
+      "status": 200,
+      "contentType": "application/javascript; charset=utf-8",
+      "utf16Length": 949294,
+      "fnv1aUtf16": "e42b87a1",
+      "backendUrlPresent": true,
+      "m20C14Markers": [
+        {
+          "marker": "Gerar e visualizar PDF",
+          "present": true
+        },
+        {
+          "marker": "PDF desatualizado",
+          "present": true
+        },
+        {
+          "marker": "/cifras/nova",
+          "present": true
+        }
+      ]
+    },
+    {
+      "path": "/assets/index-MUD_a2Sn.css",
+      "status": 200,
+      "contentType": "text/css; charset=utf-8",
+      "utf16Length": 167449,
+      "fnv1aUtf16": "49c048fc",
+      "backendUrlPresent": false
+    }
+  ],
+  "assetFingerprintsMatchLocalBuild": true,
+  "transport": "Read-only authenticated Vercel connector; anonymous unique URL redirects under Deployment Protection.",
+  "securityConfigurationChanged": false
+}

@@ -1,0 +1,51 @@
+{
+  "file": "long-georgia.pdf",
+  "pages": [
+    {
+      "page": 1,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I0",
+          "filename": "long-georgia-page-1.jpg",
+          "width": 1438,
+          "height": 2096
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I1",
+          "filename": "long-georgia-page-2.jpg",
+          "width": 1438,
+          "height": 2096
+        }
+      ]
+    },
+    {
+      "page": 3,
+      "size": {
+        "width": 595.28,
+        "height": 841.89
+      },
+      "images": [
+        {
+          "name": "/I2",
+          "filename": "long-georgia-page-3.jpg",
+          "width": 1438,
+          "height": 732
+        }
+      ]
+    }
+  ],
+  "note": "Actual html2pdf pages are raster JPEGs; fonts are rendered pixels, not embedded searchable fonts."
+}
