@@ -1,0 +1,38 @@
+# Editor visual de cifras e anotações (web e Android)
+
+## Status
+S1 implementada, aguardando revisão e commit. S2–S5 não iniciadas.
+
+## Objetivo
+Editor visual de cifras: acordes acima da letra alinhados à sílaba, seletor com campo harmônico, mover/remover, colar cifra "acordes em cima, letra embaixo" com prévia, anotações por parte e por linha, mostrar/ocultar na leitura, toque no tablet e teclado na web, desfazer/refazer. Modo Texto continua disponível. Estilo Sereno.
+
+## Invariantes
+- Formato salvo inalterado: `[Acorde]` e `{{...}}` no texto. Nenhuma migração, nenhum campo novo na API.
+- Acordes validados pelo T2 (`isMusicalChord`); acorde inválido nunca é gravado.
+- Smart Chords privados do autor; importação gera prévia sem escrita; persistir e vincular exigem confirmação (regras existentes).
+- Paridade web/Dart garantida por fixture comum, não por código comum.
+
+## Decisões (aprovadas em 2026-12-16)
+1. Anotação por parte e por linha, formato preservado.
+   - Por linha: `{{texto}}` no offset 0 da linha de letra.
+   - Por parte: linha própria `{{texto}}` logo abaixo do cabeçalho (`[Refrão]`). **Desvio do pedido literal ("no cabeçalho")**: colocar `{{...}}` na mesma linha quebraria `getSectionLabel`, que exige a linha só com o cabeçalho (usado em SongDetail e nos leitores). Linha própria mantém o cabeçalho reconhecido e é lida como anotação de linha inteira pelo parser atual. Pendente confirmação do responsável.
+2. Mostrar/ocultar anotações: preferência local (navegador/aparelho), sem API nem banco.
+3. Alinhamento por sílaba: estender `portuguese_syllabifier` do backend para `/import/text` (S4).
+
+## Compartilhado web ↔ Dart
+- `shared/fixtures/chord-editing-v1.json`: casos de parse/round-trip, operações, sílabas, snap, anotações de parte e campo harmônico. Web e Dart executam todos os casos; o backend executa os de sílabas (teste de paridade do silabificador). Toda edição só é aceita se o texto salvo reler com exatamente as mesmas marcas; senão a operação devolve nulo (ex.: acorde dentro de `[Refrão]`).
+- Reimplementado por plataforma: modelo de edição (`smart_chord_editing.ts` / `.dart`), silabificador cliente, histórico, interface.
+
+## Sessões
+- [x] **S1 — Modelo e fixtures (sem UI).** `smart_chord_editing.ts/.dart`, silabificador web e Dart, histórico de desfazer/refazer, campo harmônico, fixture comum, teste de paridade do silabificador no backend. Observação: o `getHarmonicFieldChords` antigo do Dart tem tabela fixa e trata menores pelo mesmo tom maior; a S3 o substitui por `harmonicField`.
+- [ ] **S2 — Editor visual web.** Modo Visual padrão, alternância com Texto, seletor com campo harmônico + digitação, arrastar e ←/→ sílaba, remover, teclado, desfazer/refazer, Sereno.
+- [ ] **S3 — Editor visual Android.** Mesma função, alvos ≥ 48 dp. Deploy em staging ao fim da S3.
+- [ ] **S4 — Colar cifra com prévia (web e Android).** Botão dentro do editor chamando `/import/text` (sem escrita), prévia e confirmação; silabificador do backend no alinhamento do normalizador.
+- [ ] **S5 — Anotações.** Seletor por parte/linha com sugestões (2x, Só voz, Instrumental, Pausa, Ritardando, Sobe ½ tom) e texto livre; leitura com etiquetas discretas na cor de destaque e mostrar/ocultar local (Reader e PDF). Verificar nesta sessão como Reader e PDF desenham `{{texto}}` no início de linha e em linha própria.
+
+## Riscos abertos
+- Dois acordes no mesmo offset são válidos no formato; o modelo os preserva e a UI deve exibi-los lado a lado.
+- `getSectionLabel` só reconhece uma lista fixa de cabeçalhos; anotação de parte só existe para eles.
+
+## Fluxo
+Commit de cada sessão com ok do responsável; push e CI autorizados após cada commit; staging só ao fim da S3. Mudanças de código passam por revisor separado antes do commit.
