@@ -27,6 +27,34 @@ void main() {
     );
   }
 
+  test('writes the transposed chords with flats when asked, and with sharps otherwise', () {
+    final chord = buildSampleChord(
+      content: '[G]Santo é o [D/F#]Senhor\n[ ||: G | D | Em7 :|| ]',
+    );
+    String pdfFor({required bool preferFlats}) => latin1.decode(
+          SmartChordPdfBuilder.build(
+            SmartChordPdfDocumentOptions(
+              chord: chord,
+              semitones: 1, // G +1 is Ab major
+              preferFlats: preferFlats,
+              currentKey: preferFlats ? 'Ab' : 'G#',
+            ),
+          ),
+        );
+
+    final flats = pdfFor(preferFlats: true);
+    expect(flats, contains('(Ab) Tj'));
+    expect(flats, contains('(Eb/G) Tj'));
+    expect(flats, contains('(Eb) Tj'));
+    expect(flats, isNot(contains('(G#) Tj')));
+
+    final sharps = pdfFor(preferFlats: false);
+    expect(sharps, contains('(G#) Tj'));
+    expect(sharps, contains('(D#/G) Tj'));
+    expect(sharps, contains('(D#) Tj'));
+    expect(sharps, isNot(contains('(Ab) Tj')));
+  });
+
   test('generates structurally valid multi-page A4 %PDF-1.4 with transposed chords, tabs, progressions, annotations, and font selection', () {
     final longVerse = List.generate(
       45,

@@ -2,6 +2,13 @@
 
 Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
+## Revisão das cifras inteligentes, 2026-12-16 (plano em `docs/exec-plans/active/2026-11-27-v3-violao-harmonia.md`)
+
+- Itens A, B, C, D, F, H e J commitados na branch (6 commits, incluindo os testes da preferência de grafia); revisados pelo `feature-reviewer` (0 BLOCKER, 0 HIGH; o ReDoS do regex de extensão foi corrigido). G, E e I ficam para depois do piloto.
+- Backlog novo: GAP-028 (o importador do backend não normaliza ♭ e ♯).
+- Contrato T2 alterado (power chord, 7M/7+ e apelidos) com os vetores compartilhados em TypeScript e Dart; grafia de acordes por tom com preferência local.
+- Validação e limites no plano.
+
 ## Ajustes pequenos do backlog, 2026-12-14
 
 - Itens 2 a 11 da lista do responsável implementados (GAP-013, 015, 018, 021, 022 e 023 corrigidos em `docs/system-status.md`); o limite no "Esqueci a senha" ficou como GAP-026, para antes do lançamento público. Sem push e sem deploy.

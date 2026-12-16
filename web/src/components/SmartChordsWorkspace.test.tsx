@@ -1898,6 +1898,31 @@ describe('SmartChordsWorkspace', () => {
     alertSpy.mockRestore();
   });
 
+  describe('Grafia dos acordes (sustenidos ou bemóis)', () => {
+    it('follows the key of the transposed chart and obeys the user choice', async () => {
+      getSmartChords.mockResolvedValueOnce([
+        { id: 'sc-spelling', title: 'Cifra Grafia', originalKey: 'A', content: '[A]Graça [D]sublime', createdAt: '', updatedAt: '' },
+      ]);
+      render(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-spelling" />);
+      fireEvent.click(await screen.findByText('Cifra Grafia'));
+      fireEvent.click(screen.getByRole('button', { name: 'Transpor um semitom acima' }));
+
+      // A +1 is Bb major: by the key, flats.
+      expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Editar acorde Eb na linha/ })).toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'sharps' } });
+      expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
+      expect(localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
+      // The transposed key shown in the reader follows the same spelling.
+      expect(screen.getAllByText('A#').length).toBeGreaterThan(0);
+
+      fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'auto' } });
+      expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
+    });
+  });
+
   describe('T3 — Diagrama de piano e ação complementar no popover inline', () => {
     it('primary click opens inline-chord-input, and "Ver piano" button opens ChordPianoDiagramPanel with transposed chord without altering chord content', async () => {
       getSmartChords.mockResolvedValueOnce([

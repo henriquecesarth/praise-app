@@ -484,6 +484,34 @@ describe('SongDetail (D2-B Delivery 2)', () => {
     expect(screen.getByRole('button', { name: 'Voltar para Escala' })).toBeInTheDocument();
   });
 
+  it('spells the transposed chart with sharps or flats as chosen, and keeps the choice', async () => {
+    window.localStorage.removeItem('louvaio_chord_spelling');
+    vi.mocked(api.getMySmartChordsForSong).mockResolvedValue([{ ...mockNotationChord, userId: 'admin-owner-1' }]);
+    vi.mocked(api.getMyPendingSmartChordsForSong).mockResolvedValue([]);
+    render(
+      <SongDetail
+        song={multiVersionSong}
+        ministryId="min-1"
+        userRole="member"
+        currentUserId="member-user-1"
+        classifications={mockClassifications}
+        onBack={vi.fn()}
+      />
+    );
+    const chordSheet = await screen.findByTestId('song-detail-chord-sheet');
+    fireEvent.click(screen.getByRole('button', { name: '+1 Semitom' }));
+    // G +1 is Ab major: by the key, flats.
+    expect(chordSheet).toHaveTextContent('Ab(add9)/C');
+
+    fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'sharps' } });
+    expect(chordSheet).toHaveTextContent('G#(add9)/C');
+    expect(window.localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
+
+    fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'auto' } });
+    expect(chordSheet).toHaveTextContent('Ab(add9)/C');
+    expect(window.localStorage.getItem('louvaio_chord_spelling')).toBeNull();
+  });
+
   it('R2.2 RBAC (member & fail-closed): displays shared admin chord for reading/transposition while hiding all admin linking/unlinking controls', async () => {
     const adminSharedChord: SmartChord = {
       ...mockNotationChord,

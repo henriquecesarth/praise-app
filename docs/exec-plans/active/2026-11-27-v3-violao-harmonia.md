@@ -27,7 +27,7 @@ Início: 2026-11-27. Branch `fix/louvaio-audit-remediation-20261113`, sobre `5b9
 ## Pendências do revisor
 - Corrigidas em 2026-11-27 (web e Flutter): `C9/E`, baixo enarmônico e transposição. Revisadas pelo `feature-reviewer` (leitura estática): 0 bloqueios, 0 HIGH, 1 MEDIUM, 5 LOW.
 - Corrigidos depois (sem nova revisão): linha sem colchetes no Flutter com `C7(4)` (também na importação por imagem); legenda de `C/B#`; transposição de `(M7)`, `(add11)`, `(#13)`, `(b11)`; `A/2` e datas deixam de ser acorde (a parte numérica após a barra só aceita graus 4, 5, 6, 7, 9, 11, 13); vetor `C/9/E`.
-- Aberto: o backend (`smart_chord_normalizer.ts`) tem cópia própria sem a notação nova; fica para tarefa própria. No Flutter, a cor do ponto do baixo em `C/B#` não usa a cor da fundamental.
+- Fechado em 2026-12-16 (ver abaixo): o backend (`smart_chord_normalizer.ts`) passou a usar a notação do leitor e a cor do ponto do baixo em `C/B#` no Flutter segue a da fundamental.
 - A reimportação passou a aceitar 15 formas com baixo enarmônico (2527 aceitas, 598 rejeitadas, 737 acordes, 2549 formas). No corpus, `E/G#`, `Db/F` e `F#/A#` ganharam uma posição cada.
 - Abertas (menores): busca de posições sem cache; rótulo `Vsus47`; anúncio de posição para leitor de tela.
 
@@ -50,7 +50,7 @@ Início: 2026-11-27. Branch `fix/louvaio-audit-remediation-20261113`, sobre `5b9
 
 ## Limites conhecidos
 - Sem forma em 4 de 660 combinações testadas (maj13 em Db, F#, Ab e A).
-- `C5` e `alt` continuam fora da gramática.
+- `alt` e `C2` (ambíguo entre sus2 e add9) continuam fora da gramática. `C5` entrou em 2026-12-16 (power chord), mas a análise de graus segue sem interpretá-lo.
 - Formas com muitas notas (11, 13) são corretas pelo validador, mas a ergonomia ainda não foi conferida por pessoa.
 
 ## Validação final (2026-11-27, após a UI)
@@ -62,3 +62,14 @@ Início: 2026-11-27. Branch `fix/louvaio-audit-remediation-20261113`, sobre `5b9
 ## Validação dos motores (antes da UI)
 - Web: música e smart-chords PASS (421); `npm test` com falhas nos vetores novos de contrato (corrigidas e repetidas: PASS) e em dois testes fora do escopo: `AdminAvailabilityView` 8 (falha isolada; usa datas fixas de 2026-09; causa Unknown / Not yet verified) e `VocalExercisePlayer` (passa isolado). `tsc` PASS; `vite build` BLOCKED ("Verified publish environment required").
 - Flutter: `test/core/music` PASS (384); `test/features/smart_chords` PASS (619); `flutter analyze` de `lib/core/music` e `test/core/music` PASS.
+
+## Revisão das cifras inteligentes, 2026-12-16
+Escopo aprovado: A, B, C, D, F, H e J. G (capotraste no leitor), E (unificar os parsers) e I (importação real de URL/imagem) ficam para depois do piloto.
+- A: specs gate2 e gate5 atualizados (a cifra abre em leitura; o editor abre por "Editar"; o teste do Preview real só roda com `SMART_CHORD_GATE5_PREVIEW_URL`). Defeito real achado pelo gate2 em 768 px: o painel "Mais ações" ficava sob o menu lateral; a barra agora abre o painel para o lado com espaço.
+- B: `Cb`, `Fb`, `E#` e `B#` transpõem no leitor web, no Dart e no backend.
+- C: o importador do backend reconhece `C°`, `Cø`, `Cm(maj7)`, `Cm(7M)`, `C7(4)` e baixos numéricos como o leitor, e avisa (`UNKNOWN_CHORD_TOKEN`) sobre símbolos que não reconhece, mantendo o texto.
+- D e H (contrato T2, revisão de 2026-12-16 em `shared/fixtures/README.md`): 7M, M7 e (7M) são sétima maior em todos os motores, com a escrita original preservada; `C7+` é sétima maior (convenção brasileira); apelidos `sus`, `7sus`, `69`, `maj`, `-` e `ø`; power chord `5` (qualidade `power`, 3 cordas no violão, entra no catálogo v2). `C2` e `Co` seguem fora de propósito.
+- F: grafia pelo tom (bemóis nos tons de bemol) com preferência "Pelo tom / Sustenidos / Bemóis" em web e Android. A preferência é local ao navegador/aparelho (não sincroniza pela API de preferências). Mudança visível: C+1 mostra `Db` em vez de `C#` (testes e e2e atualizados).
+- J: `guitarStringIsRoot` no Flutter; o ponto do baixo de `C/B#` usa a cor da fundamental.
+- Validação: web `tsc` e `npm test` PASS (2070); backend `npm run build` e testes de cifras PASS; Flutter `analyze` PASS e suítes de smart_chords, repertoire, core, app, auth, profile e schedules PASS; gate2/gate5 PASS (Preview NOT_EXECUTED). `npm run build` da web: BLOCKED pela trava "Verified publish environment required".
+- Revisão (`feature-reviewer`): 0 BLOCKER, 0 HIGH, 3 MEDIUM, 6 LOW. Corrigidos: ReDoS no regex de extensão (tokens com mais de 24 caracteres são rejeitados nos três motores), ruído do aviso com separadores e preferência em memória sem `localStorage`. Testes da preferência adicionados nos três componentes e no PDF. Abertos (LOW): largura fixa de 230 px do painel; `C7+` muda a leitura de quem usava `+` como aumentado; normalização de ♭ e ♯ no importador (GAP-028 em `docs/system-status.md`).
