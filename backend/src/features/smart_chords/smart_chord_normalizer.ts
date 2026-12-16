@@ -1,7 +1,12 @@
 import { SmartChordImportDraft, ImportWarning } from './smart_chord_import.types';
 
 export const ROOT_REGEX = /^([A-G][#b]?)(.*)$/i;
-export const EXT_REGEX = /^(m|min|maj|M|dim|aug|sus[24]?|add[249]?|[0-9]+|\+|\-|\((b5|#5|b9|#9|9|11|#11|13|b13|5-|5\+|add[249])\)|b5|#5|b9|#9|b13|#11|alt|7M|M7)*$/;
+// Keep this suffix grammar in step with web/src/utils/smart_chord.ts and the Flutter SmartChordParser:
+// the three recognise the same written chords (including the Brazilian 7M and the º/°/ø signs).
+export const EXT_REGEX = /^(m|min|maj|M|dim|aug|sus[24]?|add[249]?|[0-9]+|\+|\-|\((b5|#5|b9|#9|4|9|b11|11|#11|13|b13|#13|5-|5\+|maj7|M7|7M|add(?:11|13)|add[249]?)\)|b5|#5|b9|#9|b11|b13|#11|#13|alt|7M|M7|º|°|ø)*$/;
+// Slash parts that extend the chord instead of naming a bass: /9, /4(9).
+// Only chord degrees, so a marker such as A/2 or a date is not a chord.
+export const NUMERIC_EXTENSION_REGEX = /^(?:4|5|6|7|9|11|13)(\((?:4|9|11|13|[b#](?:5|9|11|13))\))*$/;
 
 export const SECTION_HEADER_REGEX = /^(Intro|Verso|Pré-refrão|Pre-refrao|Refrão|Refrao|Coro|Ponte|Solo|Interlúdio|Interludio|Instrumental|Final|Coda|Tag)(\s+\d+)?[:\s]*$/i;
 export const BRACKETED_SECTION_REGEX = /^\[(Intro|Verso|Pré-refrão|Pre-refrao|Refrão|Refrao|Coro|Ponte|Solo|Interlúdio|Interludio|Instrumental|Final|Coda|Tag)(\s+\d+)?\]$/i;
@@ -14,6 +19,11 @@ export const FLAT_MAP: Record<string, string> = {
   'Gb': 'F#',
   'Ab': 'G#',
   'Bb': 'A#',
+  // Enharmonic spellings that the scale does not list; without them a chord such as Cb never moved.
+  'Cb': 'B',
+  'Fb': 'E',
+  'E#': 'F',
+  'B#': 'C',
 };
 
 /**
@@ -26,10 +36,15 @@ function alternativeChordParts(token: string): RegExpMatchArray | null {
   return match && isMusicalChord(match[1]) && isMusicalChord(match[2]) ? match : null;
 }
 
+/** Longest real chord ("C7M(#11)/E" has 10); anything longer is not run through the regexes. */
+const MAX_CHORD_TOKEN_LENGTH = 24;
+
 export function isMusicalChord(token: string): boolean {
   if (!token || typeof token !== 'string') return false;
   const trimmed = token.trim();
   if (!trimmed) return false;
+  // The extension grammar is ambiguous; a long token must not reach it (ReDoS).
+  if (trimmed.length > MAX_CHORD_TOKEN_LENGTH) return false;
 
   if (trimmed.startsWith('(') && trimmed.endsWith(')') && trimmed.length > 2) {
     const inner = trimmed.slice(1, -1).trim();
@@ -39,7 +54,6 @@ export function isMusicalChord(token: string): boolean {
   if (alternativeChordParts(trimmed)) return true;
 
   const slashParts = trimmed.split('/');
-  if (slashParts.length > 2) return false;
 
   const mainPart = slashParts[0];
   const match = mainPart.match(ROOT_REGEX);
@@ -48,12 +62,14 @@ export function isMusicalChord(token: string): boolean {
   const ext = match[2];
   if (ext && !EXT_REGEX.test(ext)) return false;
 
-  if (slashParts.length === 2) {
-    const bassPart = slashParts[1];
+  const rest = slashParts.slice(1);
+  while (rest.length && NUMERIC_EXTENSION_REGEX.test(rest[0])) rest.shift();
+  if (rest.length > 1) return false;
+  if (rest.length === 1) {
+    const bassPart = rest[0];
     if (!bassPart) return false;
     const isBassRoot = ROOT_REGEX.test(bassPart) && EXT_REGEX.test(bassPart.match(ROOT_REGEX)?.[2] || '');
-    const isNumericExtension = /^[0-9]+$/.test(bassPart);
-    if (!isBassRoot && !isNumericExtension) return false;
+    if (!isBassRoot) return false;
   }
 
   return true;
@@ -126,12 +142,10 @@ export function transposeChordSafe(chord: string, semitones: number): string {
   if (!isMusicalChord(chord)) return chord;
 
   if (chord.includes('/')) {
-    const parts = chord.split('/');
-    if (parts.length === 2 && /^[0-9]+$/.test(parts[1])) {
-      // Compound extension like A7M/9
-      return transposeSingleChordRoot(parts[0], semitones) + '/' + parts[1];
-    }
-    return parts.map(part => transposeSingleChordRoot(part, semitones)).join('/');
+    // Compound extensions such as A7M/9 are kept as written.
+    return chord.split('/')
+      .map((part, index) => (index > 0 && NUMERIC_EXTENSION_REGEX.test(part) ? part : transposeSingleChordRoot(part, semitones)))
+      .join('/');
   }
 
   return transposeSingleChordRoot(chord, semitones);
@@ -155,6 +169,25 @@ export function tokenizeLine(line: string): TokenWithPosition[] {
     });
   }
   return tokens;
+}
+
+const REPEAT_OR_SILENCE_TOKEN = /^(?:\d+[xX]|[xX]\d+|N\.?C\.?)$/i;
+const INLINE_SECTION_TOKEN = /^(Intro|Solo|Verso|Refrão|Refrao|Coro|Ponte|Pausa|Interlúdio|Interludio|Final)[:\s]*$/i;
+
+/** Tokens of a chord line that are neither chords, bars, annotations, repeat marks nor section names. */
+export function unknownChordLikeTokens(tokens: TokenWithPosition[]): string[] {
+  const bars = ['|', '||', '||:', ':||', '|:', ':|', '%', '/'];
+  return tokens
+    .filter(t => !t.isChord
+      && !bars.includes(t.text)
+      // Separators and arrows between chords (C - G, C → G) carry no letter or digit.
+      && /[\p{L}\p{N}]/u.test(t.text)
+      && !/^\([^()]*\)$/.test(t.text)
+      && !/^\[[^[\]]*\]$/.test(t.text)
+      && !REPEAT_OR_SILENCE_TOKEN.test(t.text)
+      && !SECTION_HEADER_REGEX.test(t.text)
+      && !INLINE_SECTION_TOKEN.test(t.text))
+    .map(t => t.text);
 }
 
 export function isChordLine(line: string): boolean {
@@ -290,6 +323,18 @@ export function normalizeChordText(rawText: string): SmartChordImportDraft {
       // Check if current line is a chord line
       if (isChordLine(currentLine)) {
         const currentTokens = tokenizeLine(currentLine);
+        // A line that is mostly chords may still hold a symbol this parser does not know (for
+        // example a chord written in a notation not yet supported). It stays in the text, but the
+        // user must be told, otherwise the chord silently loses its brackets.
+        for (const unknown of unknownChordLikeTokens(currentTokens)) {
+          if (!warnings.some(w => w.code === 'UNKNOWN_CHORD_TOKEN' && w.message.includes(`"${unknown}"`))) {
+            warnings.push({
+              code: 'UNKNOWN_CHORD_TOKEN',
+              message: `Acorde ou símbolo não reconhecido "${unknown}" mantido no texto para revisão.`,
+              line: i + 1,
+            });
+          }
+        }
         const hasBarlines = currentTokens.some(t => ['|', '||', '||:', ':||', '%'].includes(t.text));
         // A bar-delimited progression is a complete musical line. Never project
         // its chords into the following text line, which may itself contain

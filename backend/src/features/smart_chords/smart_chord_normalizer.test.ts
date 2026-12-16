@@ -242,4 +242,69 @@ describe('Smart Chord Normalizer & Chord Grammar Test Suite', () => {
       expect(draft.content).toContain('[D9]');
     });
   });
+
+  describe('chords written like the reader accepts them', () => {
+    it('recognises the symbols the web and Flutter readers already accept', () => {
+      for (const chord of ['C°', 'Cø', 'Cm(maj7)', 'Cm(7M)', 'C7M(#11)', 'C7M/E', 'C7(4)', 'C7/4(9)', 'C7(b11)', 'Cmaj7(#13)', 'C7M(9)', 'Cm7M']) {
+        expect(isMusicalChord(chord), chord).toBe(true);
+      }
+      for (const text of ['Baixo', 'Fim', 'C/2', 'C△']) {
+        expect(isMusicalChord(text), text).toBe(false);
+      }
+    });
+
+    it('brackets those chords when a chord line is projected onto the lyrics', () => {
+      const draft = normalizeChordText('Cø    Cm(7M)   G7(4)\nAmor que me alcançou ainda hoje');
+      expect(draft.content).toContain('[Cø]');
+      expect(draft.content).toContain('[Cm(7M)]');
+      expect(draft.warnings.filter(w => w.code === 'UNKNOWN_CHORD_TOKEN')).toEqual([]);
+    });
+
+    it('warns about an unknown symbol in a chord line instead of leaving it silently unbracketed', () => {
+      const draft = normalizeChordText('C   C△   G\nLetra de teste para o aviso');
+      const warning = draft.warnings.find(w => w.code === 'UNKNOWN_CHORD_TOKEN');
+      expect(warning?.message).toContain('"C△"');
+      expect(warning?.line).toBe(1);
+      expect(draft.content).toContain('C△');
+    });
+
+    it('does not warn about repeat marks, silence, section names or annotations', () => {
+      const draft = normalizeChordText('Intro: C   G   Am   (2x)   N.C.   x2\nLetra de teste');
+      expect(draft.warnings.filter(w => w.code === 'UNKNOWN_CHORD_TOKEN')).toEqual([]);
+    });
+  });
+
+  describe('hostile input', () => {
+    it('does not hang on a very long token that looks like a chord', () => {
+      const started = Date.now();
+      expect(isMusicalChord('A' + '1'.repeat(40) + 'x')).toBe(false);
+      expect(Date.now() - started).toBeLessThan(200);
+    });
+
+    it('does not warn about separators between chords', () => {
+      const result = normalizeChordText('C - G - Am');
+      expect(result.warnings.filter(w => w.code === 'UNKNOWN_CHORD_TOKEN')).toEqual([]);
+    });
+  });
+
+  describe('Brazilian 7M and 7+', () => {
+    it('recognises them and keeps the written form when transposing', () => {
+      const written = ['C7M', 'C7M(9)', 'C7M/E', 'Cm7M', 'Cm(7M)', 'C7M(#11)', 'C7+', 'Cm7+'];
+      const plusTwo = ['D7M', 'D7M(9)', 'D7M/F#', 'Dm7M', 'Dm(7M)', 'D7M(#11)', 'D7+', 'Dm7+'];
+      written.forEach((chord, index) => {
+        expect(isMusicalChord(chord), chord).toBe(true);
+        expect(transposeChordSafe(chord, 2), chord).toBe(plusTwo[index]);
+        expect(transposeChordSafe(chord, 0), chord).toBe(chord);
+      });
+    });
+  });
+
+  describe('enharmonic roots', () => {
+    it('moves Cb, Fb, E# and B# instead of leaving them untouched', () => {
+      expect(transposeChordSafe('Cb', 2)).toBe('C#');
+      expect(transposeChordSafe('Fbmaj7', 1)).toBe('Fmaj7');
+      expect(transposeChordSafe('E#m7', 2)).toBe('Gm7');
+      expect(transposeChordSafe('B#/D', 1)).toBe('C#/D#');
+    });
+  });
 });

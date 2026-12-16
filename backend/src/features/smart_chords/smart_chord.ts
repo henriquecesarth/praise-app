@@ -8,6 +8,10 @@ const FLAT_MAP: Record<string, string> = {
   Gb: 'F#',
   Ab: 'G#',
   Bb: 'A#',
+  Cb: 'B',
+  Fb: 'E',
+  'E#': 'F',
+  'B#': 'C',
 };
 
 export function parseSmartChord(text: string): ISmartChordLine[] {
