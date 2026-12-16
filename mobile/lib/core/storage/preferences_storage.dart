@@ -67,6 +67,13 @@ abstract class ChordSpellingPreferenceStorage {
   String? getChordSpelling();
 }
 
+/// Capability interface for showing or hiding the {{...}} annotations of a chord sheet
+/// while reading, chosen on this device. Non-authoritative and local.
+abstract class AnnotationVisibilityPreferenceStorage {
+  Future<void> setShowAnnotations(bool show);
+  bool getShowAnnotations();
+}
+
 /// Capability interface for remembering, per user, when this device invited
 /// them to turn notifications on.
 abstract class UserNotificationInviteStorage {
@@ -195,6 +202,21 @@ extension UserChordFontPreferencesStorageExtension on PreferencesStorage {
         : null;
   }
 
+  Future<void> setShowAnnotations(bool show) async {
+    final self = this;
+    if (self is AnnotationVisibilityPreferenceStorage) {
+      await (self as AnnotationVisibilityPreferenceStorage).setShowAnnotations(show);
+    }
+  }
+
+  /// Annotations are shown unless the reader chose to hide them.
+  bool getShowAnnotations() {
+    final self = this;
+    return self is AnnotationVisibilityPreferenceStorage
+        ? (self as AnnotationVisibilityPreferenceStorage).getShowAnnotations()
+        : true;
+  }
+
   Future<void> setVocalPlayerVolume(double volume, {String? userId}) async {
     final self = this;
     if (self is VocalPlayerVolumePreferencesStorage) {
@@ -225,10 +247,12 @@ class SharedPreferencesStorage
         VocalPlayerVolumePreferencesStorage,
         UserMinistrySelectionStorage,
         ChordSpellingPreferenceStorage,
+        AnnotationVisibilityPreferenceStorage,
         UserNotificationInviteStorage {
   final SharedPreferences _prefs;
 
   static const _keyChordSpelling = 'louvaio_chord_spelling';
+  static const _keyHideAnnotations = 'louvaio_chord_hide_annotations';
   static const _keySelectedMinistryId = 'louvaio_selected_ministry_id';
   static const _keyThemeMode = 'louvaio_theme_mode';
   static String _keyUserChordFont(String userId) =>
@@ -417,6 +441,18 @@ class SharedPreferencesStorage
 
   @override
   String? getChordSpelling() => _prefs.getString(_keyChordSpelling);
+
+  @override
+  Future<void> setShowAnnotations(bool show) async {
+    if (show) {
+      await _prefs.remove(_keyHideAnnotations);
+    } else {
+      await _prefs.setBool(_keyHideAnnotations, true);
+    }
+  }
+
+  @override
+  bool getShowAnnotations() => !(_prefs.getBool(_keyHideAnnotations) ?? false);
 
   @override
   Future<void> setNotificationInvite(String userId, String record) async {

@@ -1048,6 +1048,30 @@ void main() {
     });
   }
 
+  testWidgets('annotations show in the accent color and can be hidden and shown again', (tester) async {
+    final chord = sampleChord.copyWith(content: '[Refrão]\n{{2x}}\n{{Só voz}}[C]Santo [G]Senhor');
+    repo.chord = chord;
+    await tester.pumpWidget(buildApp(chordId: chord.id, initialChord: chord));
+    await tester.tap(find.text('Abrir Reader'));
+    await tester.pumpAndSettle();
+    expect(find.text('(2x)'), findsOneWidget);
+    expect(find.textContaining('Só voz'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_annotations_toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('(2x)'), findsNothing);
+    expect(find.textContaining('Só voz'), findsNothing);
+    // The sheet itself stays: header, chords and lyric.
+    expect(find.text('C'), findsOneWidget);
+    expect(find.text('G'), findsOneWidget);
+    expect(repo.chord!.content, chord.content);
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_annotations_toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('(2x)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 360.0, 393.0]) {
     for (final textScale in [1.0, 1.3]) {
       testWidgets('reader toolbar fits $width at ${textScale}x with Original and all actions', (tester) async {

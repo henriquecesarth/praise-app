@@ -1,3 +1,6 @@
+import '../../../smart_chords/domain/smart_chord_annotations.dart';
+import '../../../smart_chords/presentation/controllers/show_annotations_controller.dart';
+import '../../../smart_chords/presentation/widgets/annotations_toggle_button.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
@@ -1208,6 +1211,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
               step('song_detail_transpose_up_button', 'Meio tom acima',
                   Icons.add, 1),
             if (chord != null) const ChordSpellingMenu(),
+            if (chord != null) AnnotationsToggleButton(content: chord.content),
           ],
         ),
       ),
@@ -1821,6 +1825,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
     );
     final authUser = ref.watch(authNotifierProvider.select((s) => s.user));
     final chordSpelling = ref.watch(chordSpellingProvider);
+    final showAnnotations = ref.watch(showAnnotationsProvider);
     final currentUserId = authUser?.id.trim();
     final canManageMinistryChords =
         widget.isAdmin && currentUserId != null && currentUserId.isNotEmpty;
@@ -2742,7 +2747,7 @@ class _SongDetailContentState extends ConsumerState<_SongDetailContent> {
                           ),
                           child: Builder(
                             builder: (_) {
-                              final inlineLines = activeChord.content
+                              final inlineLines = (showAnnotations ? activeChord.content : withoutAnnotations(activeChord.content))
                                   .replaceAll('\r\n', '\n')
                                   .replaceAll('\r', '\n')
                                   .split('\n');
@@ -3213,6 +3218,7 @@ class _SongFullscreenStandScreenState
     final smartChordsState = ref.watch(songSmartChordsNotifierProvider);
     final authUser = ref.watch(authNotifierProvider).user;
     final chordSpelling = ref.watch(chordSpellingProvider);
+    final showAnnotations = ref.watch(showAnnotationsProvider);
     final fontConfig = ChordSheetFontResolver.resolve(authUser?.chordFontFamily);
     final monospaceFamily =
         ChordSheetFontResolver.monospaceFamily(authUser?.chordFontFamily);
@@ -3275,7 +3281,7 @@ class _SongFullscreenStandScreenState
         final bottomPadding = hasSequence ? 136.0 : 96.0;
         final lines = activeChord == null
             ? const <String>[]
-            : activeChord.content
+            : (showAnnotations ? activeChord.content : withoutAnnotations(activeChord.content))
                 .replaceAll('\r\n', '\n')
                 .replaceAll('\r', '\n')
                 .split('\n');

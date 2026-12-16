@@ -17,6 +17,7 @@ import {
 } from '../utils/smart_chord';
 import { parseNotation, transposeNotationChord } from '../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
+import { useShowAnnotations } from '../utils/annotation_visibility';
 import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
 import { ChordSpellingSelect } from './smart-chords/ChordSpellingSelect';
 import {
@@ -1123,7 +1124,9 @@ export const SongDetail: React.FC<SongDetailProps> = ({
   const currentKeyTransposed = transposeChord(originalKey, semitones, preferFlats);
   const rawLines = activeChord ? activeChord.content.split(/\r\n|\n|\r/) : [];
   const detailNotation = parseNotation(activeChord?.content ?? '');
-  const detailInstructions = extractMusicalInstructions(detailNotation);
+  // The reading preference to hide annotations also applies here.
+  const [showAnnotations] = useShowAnnotations();
+  const detailInstructions = showAnnotations ? extractMusicalInstructions(detailNotation) : [];
   const artistText = (typeof song.artist === 'string' ? song.artist : (song.artist as any)?.name) || song.artistName || 'Artista não especificado';
 
   const cleanLyricsFromActiveChord = activeChord

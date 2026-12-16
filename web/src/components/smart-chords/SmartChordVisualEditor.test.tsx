@@ -210,3 +210,72 @@ describe('SmartChordEditor modes', () => {
     window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
   });
 });
+
+describe('annotations', () => {
+  it('adds a line annotation from a suggestion, saved as {{...}} at the start of the line', () => {
+    render(<Harness initial={'Santo Senhor'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
+    const picker = screen.getByRole('group', { name: 'Anotação da linha' });
+    fireEvent.click(within(picker).getByRole('button', { name: 'Só voz' }));
+    expect(screen.getByTestId('content').textContent).toBe('{{Só voz}}Santo Senhor');
+    expect(screen.queryByRole('group', { name: 'Anotação da linha' })).toBeNull();
+  });
+
+  it('edits and removes an existing line annotation', () => {
+    render(<Harness initial={'{{2x}}Santo Senhor'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Anotação da linha: 2x. Editar' }));
+    const picker = screen.getByRole('group', { name: 'Anotação da linha' });
+    fireEvent.change(within(picker).getByLabelText('Digitar anotação'), { target: { value: 'Entra a bateria' } });
+    fireEvent.click(within(picker).getByRole('button', { name: 'Trocar' }));
+    expect(screen.getByTestId('content').textContent).toBe('{{Entra a bateria}}Santo Senhor');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anotação da linha: Entra a bateria. Editar' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da linha' })).getByRole('button', { name: 'Remover' }));
+    expect(screen.getByTestId('content').textContent).toBe('Santo Senhor');
+  });
+
+  it('puts the annotation of a part on its own line below the header, which stays a plain header', () => {
+    render(<Harness initial={'[Refrão]\nSanto Senhor'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: '2x' }));
+    expect(screen.getByTestId('content').textContent).toBe('[Refrão]\n{{2x}}\nSanto Senhor');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anotação da parte: 2x. Editar' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: 'Remover' }));
+    expect(screen.getByTestId('content').textContent).toBe('[Refrão]\nSanto Senhor');
+  });
+
+  it('annotates a part whose header is the last line and keeps CRLF', () => {
+    render(<Harness initial={'Santo\r\n[Final]'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Final' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: 'Pausa' }));
+    expect(screen.getByTestId('content').textContent).toBe('Santo\r\n[Final]\r\n{{Pausa}}');
+  });
+
+  it('refuses text that cannot be saved as an annotation and offers every suggestion', () => {
+    render(<Harness initial={'Santo Senhor'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
+    const picker = screen.getByRole('group', { name: 'Anotação da linha' });
+    for (const name of ['2x', 'Só voz', 'Instrumental', 'Pausa', 'Ritardando', 'Sobe ½ tom']) {
+      expect(within(picker).getByRole('button', { name })).toBeTruthy();
+    }
+    fireEvent.change(within(picker).getByLabelText('Digitar anotação'), { target: { value: 'a}}b' } });
+    expect(within(picker).getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+    expect(screen.getByTestId('content').textContent).toBe('Santo Senhor');
+  });
+
+  it('does not take a lyric line with annotations around it for the annotation of the part', () => {
+    render(<Harness initial={'[Refrão]\n{{Só voz}} Aleluia {{2x}}'} />);
+    expect(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: 'Pausa' }));
+    expect(screen.getByTestId('content').textContent).toBe('[Refrão]\n{{Pausa}}\n{{Só voz}} Aleluia {{2x}}');
+  });
+  it('undo takes back an annotation', () => {
+    render(<Harness initial={'Santo Senhor'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da linha' })).getByRole('button', { name: 'Pausa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(screen.getByTestId('content').textContent).toBe('Santo Senhor');
+  });
+});

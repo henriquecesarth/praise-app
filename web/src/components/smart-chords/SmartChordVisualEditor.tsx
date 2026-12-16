@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
-  addChord, commitHistory, createHistory, harmonicField, lineToRaw, moveMark, normalizeChordInput,
-  parseLine, redoHistory, removeMark, replaceMark, shiftMarkBySyllable, syllableStarts, undoHistory,
+  ANNOTATION_SUGGESTIONS, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField,
+  lineToRaw, moveMark, normalizeAnnotationInput, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
+  setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, syllableStarts, undoHistory,
   type EditableLine, type EditHistory, type LineMark,
 } from '../../utils/smart_chord_editing';
 import './visual-editor.css';
@@ -122,6 +123,65 @@ function ChordPicker({ syllable, mark, field, error, onApply, onShift, onRemove,
   );
 }
 
+function AnnotationPicker({ title, value, error, onApply, onRemove, onClose }: {
+  title: string;
+  value: string | null;
+  error: string | null;
+  onApply: (text: string) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const [typed, setTyped] = useState(value ?? '');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  const invalid = typed.trim() !== '' && normalizeAnnotationInput(typed) === null;
+  const submit = () => { if (typed.trim() !== '' && normalizeAnnotationInput(typed) !== null) onApply(typed); };
+
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="group"
+      aria-label={title}
+      className="sc-ve-picker"
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
+    >
+      <div className="sc-ve-picker-head">
+        <strong>{title}</strong>
+        <span className="sc-ve-picker-where">{value ? `atual: “${value}”` : 'sem anotação'}</span>
+      </div>
+      <div className="sc-ve-field" aria-label="Sugestões">
+        <div className="sc-ve-field-row">
+          {ANNOTATION_SUGGESTIONS.map(suggestion => (
+            <button type="button" key={suggestion} className="sc-ve-btn" onClick={() => onApply(suggestion)}>{suggestion}</button>
+          ))}
+        </div>
+      </div>
+      <div className="sc-ve-typed">
+        <input
+          className="form-control sc-ve-input"
+          aria-label="Digitar anotação"
+          aria-invalid={invalid}
+          placeholder="Ex: Entra a bateria"
+          value={typed}
+          autoComplete="off"
+          onChange={event => setTyped(event.target.value)}
+          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }}
+        />
+        <button type="button" className="sc-ve-btn sc-ve-primary" disabled={typed.trim() === '' || invalid} onClick={submit}>
+          {value ? 'Trocar' : 'Adicionar'}
+        </button>
+      </div>
+      {invalid && <p className="sc-ve-hint" role="status">Esse texto não pode ser salvo como anotação.</p>}
+      {error && <p className="sc-ve-hint" role="alert">{error}</p>}
+      <div className="sc-ve-actions">
+        {value && <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemove}>Remover</button>}
+        <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
 /** Chords above the syllable they sit on. Edits the same bracket text the Text mode edits. */
 export function SmartChordVisualEditor({ content, originalKey, onChange }: Props) {
   const lines = useMemo(() => splitContent(content), [content]);
@@ -146,7 +206,12 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     (best ?? cells[0])?.focus({ preventScroll: true });
   });
 
-  const select = (next: Selection) => { setNotice(null); setSelected(next); };
+  // Annotation being edited: a line (its text at offset 0) or a part (the line below its header).
+  const [annot, setAnnot] = useState<{ kind: 'line' | 'part'; line: number } | null>(null);
+  const openAnnot = (kind: 'line' | 'part', line: number) => { setNotice(null); setSelected(null); setAnnot({ kind, line }); };
+  const closeAnnot = () => { focusAfter.current = 'root'; setAnnot(null); setNotice(null); };
+
+  const select = (next: Selection) => { setNotice(null); setAnnot(null); setSelected(next); };
   const closePicker = (selection: Selection) => {
     focusAfter.current = { line: selection.line, offset: selection.offset };
     setSelected(null);
@@ -160,6 +225,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     presentRef.current = content;
     setHistory(createHistory(content));
     setSelected(null);
+    setAnnot(null);
   }, [content]);
 
   const commit = useCallback((next: string) => {
@@ -183,6 +249,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     presentRef.current = next.present;
     setHistory(next);
     setSelected(null);
+    setAnnot(null);
     setNotice(null);
     focusAfter.current = 'root';
     onChange(next.present);
@@ -197,6 +264,33 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
     else if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redo(); }
+  };
+
+  const applyAnnotation = (target: { kind: 'line' | 'part'; line: number }, text: string) => {
+    if (target.kind === 'line') {
+      if (applyToLine(target.line, line => setLineAnnotation(line, text))) closeAnnot();
+      return;
+    }
+    const bodies = lines.map(line => line.body);
+    const result = setPartAnnotation(bodies, target.line, text);
+    if (!result) { setNotice('Não foi possível aplicar essa alteração aqui.'); return; }
+    const next = [...lines];
+    const header = lines[target.line];
+    if (result.length > bodies.length) {
+      // A new line below the header; when the header was the last line it gets the line break instead.
+      const isLast = target.line === lines.length - 1;
+      next.splice(target.line + 1, 0, { body: result[target.line + 1], eol: isLast ? '' : header.eol });
+      if (isLast) next[target.line] = { ...header, eol: content.includes('\r\n') ? '\r' : '' };
+    } else if (result.length < bodies.length) {
+      const removed = lines[target.line + 1];
+      next.splice(target.line + 1, 1);
+      next[target.line] = { ...header, eol: removed.eol };
+    } else {
+      next[target.line + 1] = { ...lines[target.line + 1], body: result[target.line + 1] };
+    }
+    setNotice(null);
+    commit(joinContent(next));
+    closeAnnot();
   };
 
   const applyChord = (selection: Selection, chord: string) => {
@@ -255,18 +349,65 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
         >
           {mark.value}
         </button>
+      ) : mark.offset === 0 && markIndex === line.marks.findIndex(item => item.offset === 0 && item.kind === 'annotation') ? (
+        <button
+          type="button"
+          key={`a${markIndex}`}
+          className="sc-ve-note sc-ve-note-btn"
+          aria-label={`Anotação da linha: ${mark.value.replace(/^\^/, '')}. Editar`}
+          onClick={() => openAnnot('line', lineIndex)}
+        >
+          {mark.value.replace(/^\^/, '')}
+        </button>
       ) : (
         <span key={`a${markIndex}`} className="sc-ve-note" title="Anotação">{mark.value.replace(/^\^/, '')}</span>
       ));
+
+  const renderAnnotPicker = (kind: 'line' | 'part', line: number, value: string | null) =>
+    annot?.kind === kind && annot.line === line ? (
+      <AnnotationPicker
+        key={`annot:${kind}:${line}`}
+        title={kind === 'part' ? 'Anotação da parte' : 'Anotação da linha'}
+        value={value}
+        error={notice}
+        onApply={text => applyAnnotation({ kind, line }, text)}
+        onRemove={() => applyAnnotation({ kind, line }, '')}
+        onClose={closeAnnot}
+      />
+    ) : null;
+
+  const bodies = lines.map(line => line.body);
 
   const renderLine = (source: SourceLine, lineIndex: number) => {
     const body = source.body;
     if (body.trim() === '') return <div key={lineIndex} className="sc-ve-blank" aria-hidden="true" />;
     const header = getSectionLabel(body);
-    if (header) return <div key={lineIndex} className="sc-ve-section" role="heading" aria-level={3}>{header}</div>;
+    if (header) {
+      const partNote = getPartAnnotation(bodies, lineIndex);
+      return (
+        <div key={lineIndex} className="sc-ve-block">
+          <div className="sc-ve-section" role="heading" aria-level={3}>{header}</div>
+          {partNote === null && (
+            <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à parte ${header}`} onClick={() => openAnnot('part', lineIndex)}>＋ nota da parte</button>
+          )}
+          {partNote === null && renderAnnotPicker('part', lineIndex, null)}
+        </div>
+      );
+    }
+    // The line right below a header that holds only `{{text}}` is the annotation of that part.
+    if (lineIndex > 0 && getSectionLabel(bodies[lineIndex - 1]) && getPartAnnotation(bodies, lineIndex - 1) !== null) {
+      const text = getPartAnnotation(bodies, lineIndex - 1)!;
+      return (
+        <div key={lineIndex} className="sc-ve-block">
+          <button type="button" className="sc-ve-note sc-ve-note-btn" aria-label={`Anotação da parte: ${text}. Editar`} onClick={() => openAnnot('part', lineIndex - 1)}>{text}</button>
+          {renderAnnotPicker('part', lineIndex - 1, text)}
+        </div>
+      );
+    }
     if (isTablatureLine(body)) return <pre key={lineIndex} className="sc-ve-tab">{body}</pre>;
 
     const line = parseLine(body);
+    const lineNote = getLineAnnotation(line);
     const segments = segmentsOf(line);
     const selectedHere = selected?.line === lineIndex ? selected : null;
     const selectedMark = selectedHere && selectedHere.markIndex !== null ? line.marks[selectedHere.markIndex] ?? null : null;
@@ -306,6 +447,9 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
 
     return (
       <div key={lineIndex} className="sc-ve-block">
+        {lineNote === null && (
+          <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}>＋ nota</button>
+        )}
         <div className="sc-ve-line" data-sc-line={lineIndex}>
           {segments.map(segment => {
             const text = line.text.slice(segment.start, segment.end);
@@ -314,6 +458,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
           })}
           {cell(line.text.length, 'Fim da linha', '＋', 'is-end')}
         </div>
+        {renderAnnotPicker('line', lineIndex, lineNote)}
         {selectedHere && (
           <ChordPicker
             key={`${selectedHere.line}:${selectedHere.offset}:${selectedHere.markIndex}`}
@@ -338,7 +483,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
         <button type="button" className="sc-ve-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer">Refazer</button>
         <span className="sc-ve-tip">Toque numa sílaba para pôr um acorde; toque num acorde para trocar, mover ou remover.</span>
       </div>
-      {notice && !selected && <p className="sc-ve-hint" role="alert">{notice}</p>}
+      {notice && !selected && !annot && <p className="sc-ve-hint" role="alert">{notice}</p>}
       {content.trim() === '' ? (
         <p className="sc-ve-empty">Ainda não há letra. Escreva ou cole a cifra no modo Texto e volte ao modo Visual para posicionar os acordes.</p>
       ) : (

@@ -73,6 +73,7 @@
     { "id": "move-rejects-offset-inside-skipped-bracket", "raw": "[C][Refrão]", "op": "moveMark", "args": { "index": 0, "offset": 3 }, "expected": null }
   ],
   "partAnnotation": [
+    { "id": "part-set-keeps-lyric-with-two-annotations", "lines": ["[Refrão]", "{{x}} [C]letra {{y}}"], "header": 0, "text": "2x", "expected": ["[Refrão]", "{{2x}}", "{{x}} [C]letra {{y}}"] },
     { "id": "part-set", "lines": ["[Refrão]", "[C]Santo"], "header": 0, "text": "2x", "expected": ["[Refrão]", "{{2x}}", "[C]Santo"] },
     { "id": "part-replace", "lines": ["[Refrão]", "{{2x}}", "[C]Santo"], "header": 0, "text": "Só voz", "expected": ["[Refrão]", "{{Só voz}}", "[C]Santo"] },
     { "id": "part-clear", "lines": ["[Refrão]", "{{2x}}", "[C]Santo"], "header": 0, "text": "", "expected": ["[Refrão]", "[C]Santo"] },
@@ -82,7 +83,9 @@
   "partAnnotationRead": [
     { "id": "read-present", "lines": ["[Verso 1]", "{{Instrumental}}"], "header": 0, "expected": "Instrumental" },
     { "id": "read-absent", "lines": ["[Verso]", "[C]a"], "header": 0, "expected": null },
-    { "id": "read-above-marker-is-not-part", "lines": ["[Verso]", "{{^2x}}"], "header": 0, "expected": null }
+    { "id": "read-above-marker-is-not-part", "lines": ["[Verso]", "{{^2x}}"], "header": 0, "expected": null },
+    { "id": "read-two-annotations-is-not-part", "lines": ["[Verso]", "{{a}}{{b}}"], "header": 0, "expected": null },
+    { "id": "read-lyric-between-annotations-is-not-part", "lines": ["[Verso]", "{{x}} letra {{y}}"], "header": 0, "expected": null }
   ],
   "snap": [
     { "id": "inside-syllable", "text": "Santo Senhor", "offset": 4, "expected": 3 },

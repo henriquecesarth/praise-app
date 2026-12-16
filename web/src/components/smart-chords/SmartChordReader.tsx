@@ -15,6 +15,7 @@ import { parseNotation } from '../../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../../utils/smart_chord_annotation_semantics';
 import { resolvePreferFlats, useChordSpelling } from '../../utils/chord_spelling';
 import { ChordSpellingSelect } from './ChordSpellingSelect';
+import { useShowAnnotations } from '../../utils/annotation_visibility';
 
 export interface SmartChordEditTarget {
   lineIdx: number;
@@ -79,7 +80,9 @@ export function SmartChordReader({
   const [chordSpelling, setChordSpelling] = useChordSpelling();
   const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
   const rawLines = content ? content.split(/\r\n|\n|\r/) : [];
-  const notationInstructions = extractMusicalInstructions(parseNotation(content));
+  const [showAnnotations, setShowAnnotations] = useShowAnnotations();
+  const allInstructions = extractMusicalInstructions(parseNotation(content));
+  const notationInstructions = showAnnotations ? allInstructions : [];
   const notationDocument = parseNotation(content);
   const activeFontFamilyCss = getFontFamilyCss(sheetFontFamily);
 
@@ -429,6 +432,17 @@ export function SmartChordReader({
               </button>
             )}
             <ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} />
+            {allInstructions.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '44px', fontSize: '0.8rem', padding: '0 10px' }}
+                aria-pressed={showAnnotations}
+                onClick={() => setShowAnnotations(!showAnnotations)}
+              >
+                {showAnnotations ? 'Ocultar anotações' : 'Mostrar anotações'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -814,7 +828,7 @@ export function SmartChordReader({
             if (notationDocument.lines[lineIdx]?.kind === 'annotation') {
               const lineOnlyInstructions = lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target);
               if (lineOnlyInstructions.length === 0) return null;
-              return <div key={lineIdx} data-notation-annotation-line style={{ fontSize: `${printFontSize}px`, color: 'var(--text-secondary)' }}>{lineOnlyInstructions.map((item, idx) => <span key={idx} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}</div>;
+              return <div key={lineIdx} data-notation-annotation-line style={{ fontSize: `${printFontSize}px`, color: 'var(--chord-text)' }}>{lineOnlyInstructions.map((item, idx) => <span key={idx} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}</div>;
             }
             if (isTablatureLine(lineText) && !hasBarProgression(lineText)) {
               return (
@@ -884,7 +898,7 @@ export function SmartChordReader({
                           data-notation-annotation
                           data-annotation-placement="above-next-chord"
                           data-annotation-target-token={item.target?.token}
-                          style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)' }}
+                          style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)' }}
                         >
                           {item.displayText}
                         </span>
@@ -980,7 +994,7 @@ export function SmartChordReader({
                       </span>
                     );
                   })}
-                  {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)', marginInlineStart: 8 }}>{item.displayText}</span>)}
+                  {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)', marginInlineStart: 8 }}>{item.displayText}</span>)}
                 </div>
               );
             }
@@ -1212,7 +1226,7 @@ export function SmartChordReader({
                             padding: '0 1px',
                           }}
                         >
-                          {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
+                          {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
                           <span className="chord-hit-label">{transposedChord}</span>
                         </span>
                       )}
@@ -1306,7 +1320,7 @@ export function SmartChordReader({
                             padding: '0 1px',
                           }}
                         >
-                          {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)' }}>{item.displayText}</span>)}
+                          {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
                           <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones, preferFlats)}</span>
                         </span>
                       )}
@@ -1314,7 +1328,7 @@ export function SmartChordReader({
                     </button>
                   );
                 })()}
-                {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--text-secondary)', marginInlineStart: 8 }}>{item.displayText}</span>)}
+                {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)', marginInlineStart: 8 }}>{item.displayText}</span>)}
               </div>
             );
           })}

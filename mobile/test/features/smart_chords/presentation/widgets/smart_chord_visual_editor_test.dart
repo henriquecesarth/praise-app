@@ -198,4 +198,110 @@ void main() {
     await pumpHost(tester, '');
     expect(find.textContaining('modo Texto'), findsOneWidget);
   });
+
+  group('annotations', () {
+    testWidgets(
+      'adds a line annotation from a suggestion, saved as {{...}} at the start of the line',
+      (tester) async {
+        await pumpHost(tester, 'Santo Senhor');
+        await tester.tap(find.byKey(const ValueKey('annot_add_line_0')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('annotation_picker')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('annot_suggestion_Só voz')));
+        await tester.pumpAndSettle();
+        expect(log.last, '{{Só voz}}Santo Senhor');
+        expect(find.byKey(const ValueKey('annotation_picker')), findsNothing);
+      },
+    );
+
+    testWidgets('edits and removes an existing line annotation', (
+      tester,
+    ) async {
+      await pumpHost(tester, '{{2x}}Santo Senhor');
+      await tester.tap(find.byKey(const ValueKey('annot_line_0')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('annot_input')),
+        'Entra a bateria',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('annot_apply')));
+      await tester.pumpAndSettle();
+      expect(log.last, '{{Entra a bateria}}Santo Senhor');
+
+      await tester.tap(find.byKey(const ValueKey('annot_line_0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('annot_remove')));
+      await tester.pumpAndSettle();
+      expect(log.last, 'Santo Senhor');
+    });
+
+    testWidgets(
+      'puts the annotation of a part on its own line below the header',
+      (tester) async {
+        await pumpHost(tester, '[Refrão]\nSanto Senhor');
+        await tester.tap(find.byKey(const ValueKey('annot_add_part_0')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('annot_suggestion_2x')));
+        await tester.pumpAndSettle();
+        expect(log.last, '[Refrão]\n{{2x}}\nSanto Senhor');
+
+        await tester.tap(find.byKey(const ValueKey('annot_part_1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('annot_remove')));
+        await tester.pumpAndSettle();
+        expect(log.last, '[Refrão]\nSanto Senhor');
+      },
+    );
+
+    testWidgets(
+      'annotates a part whose header is the last line and keeps CRLF',
+      (tester) async {
+        await pumpHost(tester, 'Santo\r\n[Final]');
+        await tester.tap(find.byKey(const ValueKey('annot_add_part_1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('annot_suggestion_Pausa')));
+        await tester.pumpAndSettle();
+        expect(log.last, 'Santo\r\n[Final]\r\n{{Pausa}}');
+      },
+    );
+
+    testWidgets(
+      'offers every suggestion, refuses unsavable text and undo takes the annotation back',
+      (tester) async {
+        await pumpHost(tester, 'Santo Senhor');
+        await tester.tap(find.byKey(const ValueKey('annot_add_line_0')));
+        await tester.pumpAndSettle();
+        for (final s in [
+          '2x',
+          'Só voz',
+          'Instrumental',
+          'Pausa',
+          'Ritardando',
+          'Sobe ½ tom',
+        ]) {
+          expect(find.byKey(ValueKey('annot_suggestion_$s')), findsOneWidget);
+        }
+        await tester.enterText(
+          find.byKey(const ValueKey('annot_input')),
+          'a}}b',
+        );
+        await tester.pump();
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const ValueKey('annot_apply')))
+              .onPressed,
+          isNull,
+        );
+        expect(log, isEmpty);
+
+        await tester.tap(find.byKey(const ValueKey('annot_suggestion_Pausa')));
+        await tester.pumpAndSettle();
+        expect(log.last, '{{Pausa}}Santo Senhor');
+        await tester.tap(find.byKey(const ValueKey('visual_undo')));
+        await tester.pumpAndSettle();
+        expect(log.last, 'Santo Senhor');
+      },
+    );
+  });
 }

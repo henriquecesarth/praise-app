@@ -18,6 +18,9 @@ import '../../domain/smart_chord_parser.dart';
 import '../../services/smart_chord_pdf_exporter.dart';
 import '../controllers/chord_spelling_controller.dart';
 import '../widgets/chord_spelling_menu.dart';
+import '../widgets/annotations_toggle_button.dart';
+import '../controllers/show_annotations_controller.dart';
+import '../../domain/smart_chord_annotations.dart';
 import '../controllers/smart_chord_form_controller.dart';
 import '../controllers/smart_chord_repertoire_link_controller.dart';
 import '../widgets/song_link_picker_modal.dart';
@@ -443,6 +446,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     final activeMinistry = ref.watch(ministryContextNotifierProvider).selectedMinistry;
     final chordFont = ref.watch(chordFontPreferenceProvider);
     final chordSpelling = ref.watch(chordSpellingProvider);
+    final showAnnotations = ref.watch(showAnnotationsProvider);
     final int lineSpacing = _lineSpacingOverride ??
         ref.watch(chordLineSpacingPreferenceProvider) ?? AuthUser.defaultChordLineSpacingPx;
     final fontConfig = ChordFontFamilyResolver.resolve(chordFont);
@@ -630,7 +634,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
           final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
           final currentKey = SmartChordParser.transposeKey(chord.originalKey, semitones, preferFlats: preferFlats);
           _diagramKey = currentKey;
-          final lines = chord.content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+          final lines = (showAnnotations ? chord.content : withoutAnnotations(chord.content)).replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
 
           return Column(
             children: [
@@ -710,6 +714,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
                     ];
                     final originalControls = <Widget>[
                       const ChordSpellingMenu(),
+                      AnnotationsToggleButton(content: chord.content),
                       if (semitones != 0) ...[
                         const SizedBox(width: 4),
                         TextButton(
@@ -1410,7 +1415,11 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
             savedMarkerText.trim().isNotEmpty)
         : false;
 
-    final rawLines = chord.content
+    // The PDF follows the reading preference: hidden annotations stay out of the sheet.
+    final shownChord = ref.read(showAnnotationsProvider)
+        ? chord
+        : chord.copyWith(content: withoutAnnotations(chord.content));
+    final rawLines = shownChord.content
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')
         .split('\n');
@@ -1422,7 +1431,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _SmartChordPdfPreviewSheet(
-        chord: chord,
+        chord: shownChord,
         semitones: semitones,
         preferFlats: preferFlats,
         currentKey: currentKey,

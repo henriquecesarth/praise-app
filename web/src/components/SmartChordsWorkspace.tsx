@@ -55,6 +55,7 @@ import { preferenceWriter } from '../utils/preferenceWriter';
 import { transposeNotationChord } from '../utils/smart_chord_notation';
 import { parseNotation } from '../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
+import { useShowAnnotations } from '../utils/annotation_visibility';
 import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
 import { parseNotation as parseSmartNotation } from '../utils/smart_chord_notation';
 
@@ -1445,7 +1446,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
   // Parsing & pitch shifting preview
   const printLines = (content || '').trimEnd().split(/\r\n|\n|\r/);
-  const printInstructions = extractMusicalInstructions(parseNotation(content));
+  // The reading preference to hide annotations also applies to the PDF.
+  const [showAnnotations] = useShowAnnotations();
+  const printInstructions = showAnnotations ? extractMusicalInstructions(parseNotation(content)) : [];
   const printNotation = parseSmartNotation(content);
 
 

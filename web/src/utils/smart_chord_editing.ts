@@ -185,6 +185,9 @@ export function setLineAnnotation(line: EditableLine, text: string): EditableLin
   return checked({ text: line.text, marks: insertMark(line.marks, { offset: 0, kind: 'annotation', value }, true) });
 }
 
+/** Quick choices offered for an annotation; any other text can be typed. Same list in the Dart editor. */
+export const ANNOTATION_SUGGESTIONS: readonly string[] = ['2x', 'Só voz', 'Instrumental', 'Pausa', 'Ritardando', 'Sobe ½ tom'];
+
 /** The annotation that opens the line, or null. */
 export function getLineAnnotation(line: EditableLine): string | null {
   return line.marks.find(mark => mark.offset === 0 && mark.kind === 'annotation')?.value ?? null;
@@ -192,7 +195,8 @@ export function getLineAnnotation(line: EditableLine): string | null {
 
 // Part annotations live on their own line right below the section header, so the header line
 // stays exactly `[Refrão]` and keeps being recognised as a section label.
-const PART_ANNOTATION_LINE = /^\s*\{\{(?!\^)(.*?)\}\}\s*$/;
+// One single annotation and nothing else: `{{a}}{{b}}` or `{{x}} lyric {{y}}` are lyric lines, not a part note.
+const PART_ANNOTATION_LINE = /^\s*\{\{(?!\^)((?:(?!\}\}).)*)\}\}\s*$/;
 
 export function getPartAnnotation(lines: readonly string[], headerIndex: number): string | null {
   if (!getSectionLabel(lines[headerIndex] ?? '')) return null;

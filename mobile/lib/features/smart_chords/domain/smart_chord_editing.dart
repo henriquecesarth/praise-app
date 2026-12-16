@@ -297,6 +297,16 @@ EditableLine? setLineAnnotation(EditableLine line, String text) {
   ));
 }
 
+/// Quick choices offered for an annotation; any other text can be typed. Same list in the web editor.
+const List<String> annotationSuggestions = [
+  '2x',
+  'Só voz',
+  'Instrumental',
+  'Pausa',
+  'Ritardando',
+  'Sobe ½ tom',
+];
+
 /// The annotation that opens the line, or null.
 String? getLineAnnotation(EditableLine line) {
   for (final mark in line.marks) {
@@ -312,7 +322,9 @@ final RegExp _sectionHeader = RegExp(
   r'^\s*\[\s*((?:Verso|Refrão|Refrao|Coro|Ponte|Intro|Interlúdio|Interludio|Final|Strophe|Chorus|Bridge)(?:\s+\d{1,2})?)\s*\]\s*$',
   caseSensitive: false,
 );
-final RegExp _partAnnotationLine = RegExp(r'^\s*\{\{(?!\^)(.*?)\}\}\s*$');
+// One single annotation and nothing else: `{{a}}{{b}}` or `{{x}} lyric {{y}}` are lyric lines, not a part note.
+final RegExp _partAnnotationLine =
+    RegExp(r'^\s*\{\{(?!\^)((?:(?!\}\}).)*)\}\}\s*$');
 
 /// Whether [line] is exactly a section header such as `[Refrão]` (web `getSectionLabel`).
 bool isSectionHeaderLine(String line) => _sectionHeader.hasMatch(line);
