@@ -6,6 +6,9 @@ Atualizado em 2026-12-10. Atualize ao fim de cada marco.
 
 - Itens A, B, C, D, F, H e J commitados na branch (6 commits, incluindo os testes da preferência de grafia); revisados pelo `feature-reviewer` (0 BLOCKER, 0 HIGH; o ReDoS do regex de extensão foi corrigido). G, E e I ficam para depois do piloto.
 - Backlog novo: GAP-028 (o importador do backend não normaliza ♭ e ♯).
+- Push da branch em 2026-12-16 (`4f8c131..9b2c68d`, sem force); Backend CI (49802359108), Web CI (49802359147) e Android/APK (49802359146) PASS.
+- Staging em 2026-12-16 (commit `9b2c68d`, Preview, sem `--prod`): API `praise-bfbylsimv` em `louvaio-staging-api` e web `praise-app-m7tn-8jzpouyfk` em `louvaio-staging-web`. Smoke: `/api/health` 200, `/auth/me` 401, preflight 204 com a origem da web; web 200 com o bundle apontando para a API de staging e com o texto novo. Rollback: os alvos anteriores registrados na entrada de 2026-12-15 (API `praise-qh4fx2q2c`, web `praise-app-m7tn-ihhuhafuf`); não reconferi o alias antes de trocá-lo, então se houve deploy entre as duas entradas: **Unknown / Not yet verified**.
+- APK do run 49802359146 (SHA-256 conferido contra `apk-sha256.txt`; manifesto: commit `9b2c68d`, API de staging) instalado por cima no tablet; o app abriu sem crash novo. O menu de grafia e os fluxos no aparelho: NOT_EXECUTED.
 - Contrato T2 alterado (power chord, 7M/7+ e apelidos) com os vetores compartilhados em TypeScript e Dart; grafia de acordes por tom com preferência local.
 - Validação e limites no plano.
 

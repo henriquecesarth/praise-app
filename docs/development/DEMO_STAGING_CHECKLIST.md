@@ -11,6 +11,7 @@ Deploy e publicação de índice exigem autorização explícita. Nunca rodar em
    Sem o `--project`, o `.firebaserc` aponta para **produção**; não alterar o arquivo. Publica o índice novo de `devotionals` e o pendente de `audio_recordings`. Esperar o status "Enabled" antes do passo 4.
 4. **Deploy Preview manual**, da API e depois da web, a partir de um checkout limpo do commit (o auto-deploy por Git está desligado). Na raiz do checkout, com `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` do projeto (`praise-app` = API, `praise-app-m7tn` = web):
    `vercel deploy --yes` (nunca `--prod`), depois `vercel alias set <url do preview> louvaio-staging-api.vercel.app` (ou `-web`).
+   Antes de cada deploy, crie na raiz do checkout um `.vercelignore` com as linhas `mobile/`, `.env`, `.env.local` e `.env*.local`. O `vercel link` grava um `.env.local` (token OIDC) no checkout; apague-o antes de `vercel deploy`. Conferência em 2026-12-16 no deploy `praise-bfbylsimv`: nenhum `.env` ou `.env.local` foi enviado (só `backend/.env.example`, o modelo versionado), lida pela API de arquivos do deployment (`vercel api /v6/deployments/<id>/files`), só nomes.
    A API usa a `PREVIEW_ALLOWED_UIDS` geral de Preview.
 5. **Dados.** Em `backend/`, em um terminal interativo (as senhas são digitadas sem eco e não são gravadas):
    `npx tsx scripts/demo-staging-seed.ts <e-mail do líder> <e-mail do membro>`
