@@ -60,6 +60,27 @@ void main() {
     expect(find.text('to'), findsOneWidget);
   });
 
+  testWidgets('keeps each chord as narrow as the chord and above its syllable', (tester) async {
+    await pumpHost(tester, 'San[C]to Se[G]nhor');
+    final editorWidth = tester.getSize(find.byKey(const ValueKey('smart_chord_visual_editor'))).width;
+
+    for (final (chord, syllable) in [('C', 'to'), ('G', 'nhor')]) {
+      final chordBox = tester.getRect(chip(chord));
+      final syllableBox = tester.getRect(find.text(syllable));
+      // Not a full-width strip with the chord centered on the screen.
+      final chipBox = tester.getRect(
+        find.ancestor(of: chip(chord), matching: find.byType(Container)).first,
+      );
+      expect(chipBox.width, lessThan(editorWidth / 4), reason: 'chip $chord');
+      // Directly above its syllable, not on a line of its own far away.
+      expect(chordBox.bottom, lessThanOrEqualTo(syllableBox.top + 1), reason: 'chord $chord');
+      expect(syllableBox.top - chordBox.bottom, lessThan(40), reason: 'chord $chord');
+      expect((chordBox.center.dx - syllableBox.center.dx).abs(), lessThan(60), reason: 'chord $chord');
+    }
+    // The whole line stays on one row: "San" and "to" share the same baseline band.
+    expect((tester.getRect(find.text('San')).center.dy - tester.getRect(find.text('to')).center.dy).abs(), lessThan(4));
+  });
+
   testWidgets('places a chord picked from the harmonic field of the key', (tester) async {
     await pumpHost(tester, 'Santo Senhor', key: 'G');
     await tester.tap(find.text('Se'));

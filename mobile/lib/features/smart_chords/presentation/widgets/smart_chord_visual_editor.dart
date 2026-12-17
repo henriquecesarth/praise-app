@@ -646,7 +646,6 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         minWidth: _kTarget,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: isSelected ? tones.pendingContainer : null,
         border: Border.all(
@@ -654,9 +653,18 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         ),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        mark.value,
-        style: TextStyle(fontWeight: FontWeight.w700, color: tones.accentText),
+      // `Container.alignment` would wrap the text in an Align that fills the
+      // whole line and breaks the chord/syllable cell; widthFactor keeps the
+      // chip as wide as the chord.
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          mark.value,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: tones.accentText,
+          ),
+        ),
       ),
     );
     return Semantics(
