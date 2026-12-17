@@ -39,6 +39,15 @@ Atualizado em 2026-12-16. Atualize ao fim de cada marco.
 7. Tablet: `adb devices`, instalar o APK do run 49888716987 por cima (`adb install -r`), silenciar os pop-ups do tablet antes de capturas de tela.
 8. Regras que continuam valendo: nada na `main`, sem force push, push e deploy só com autorização, revisor separado antes do commit de código, nunca registrar valores de `.env` ou tokens.
 
+## Computador macOS 12, 2026-12-17 (decisão de ambiente)
+
+- Este Mac (macOS 12.7.6, Intel) **não roda Flutter**: a Dart VM exige macOS 14 ou superior. Decisão do responsável: web e backend rodam e são validados localmente; o mobile é editado aqui e validado pelo CI (`flutter analyze`, testes e APK). `flutter pub get`, `analyze` e `test` locais: NOT_EXECUTED neste computador.
+- Git global: `core.autocrlf=input` (Mac); `core.longpaths` não definido (só vale no Windows). Isso substitui o item 1 e 2 do checklist acima para este computador.
+- Instalados sem administrador: GitHub CLI 2.107.0 (brew), firebase-tools 16.0.0 (npm -g) e só o `adb` do Android platform-tools 1.0.41 (brew cask), para instalar APKs no tablet. Sem Android SDK completo, sem `local.properties` e sem keystore de release neste computador por ora.
+- Node 22.14.0 via nvm (não fnm) e JDK Temurin 21 atendem ao checklist. Logins `gh`, `firebase` e `vercel` ficam com o responsável.
+- `.vercel/` só via `vercel link` em worktree limpa de deploy, como antes; `.env.local` baixado é apagado antes de qualquer `vercel deploy`.
+- Provas deste computador: `npm ci` (backend e web), `npm run build` e teste do backend, utils da web (453 testes): PASS em 2026-12-17.
+
 ## Revisão das cifras inteligentes, 2026-12-16 (plano em `docs/exec-plans/active/2026-11-27-v3-violao-harmonia.md`)
 
 - Itens A, B, C, D, F, H e J commitados na branch (6 commits, incluindo os testes da preferência de grafia); revisados pelo `feature-reviewer` (0 BLOCKER, 0 HIGH; o ReDoS do regex de extensão foi corrigido). G, E e I ficam para depois do piloto.
