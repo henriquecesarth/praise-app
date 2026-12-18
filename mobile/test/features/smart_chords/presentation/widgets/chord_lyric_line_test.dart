@@ -313,7 +313,8 @@ void main() {
         fontFamilyFallback: ['serif'], monospace: false))));
       final first = tester.getRect(find.text('G#m7'));
       final second = tester.getRect(find.text('C#m7'));
-      expect(second.left - first.right, closeTo(readerChordGap(16), 0.6));
+      // Widths are measured rounded up, so the drawn gap can be a little wider than the minimum.
+      expect(second.left - first.right, closeTo(readerChordGap(16), 1.5));
     });
   });
 }

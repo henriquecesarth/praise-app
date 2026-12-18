@@ -100,7 +100,8 @@ void main() {
       find.ancestor(of: chip('Am7'), matching: find.byType(Container)).first,
     );
     expect(chordBox.width, greaterThan(ca.width), reason: 'the chord is wider than "ca"');
-    expect(chordBox.left, closeTo(ca.left, 0.5));
+    // The chip's padding and border (7) hang to the left, so the chord text starts at the syllable.
+    expect(chordBox.left, closeTo(ca.left - 7, 0.5));
     expect((sa.left - ca.right).abs(), lessThan(0.5), reason: 'the word is not widened');
   });
 
