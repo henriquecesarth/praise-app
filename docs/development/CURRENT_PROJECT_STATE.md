@@ -48,6 +48,11 @@ Atualizado em 2026-12-16. Atualize ao fim de cada marco.
 - `.vercel/` só via `vercel link` em worktree limpa de deploy, como antes; `.env.local` baixado é apagado antes de qualquer `vercel deploy`.
 - Provas deste computador: `npm ci` (backend e web), `npm run build` e teste do backend, utils da web (453 testes): PASS em 2026-12-17.
 
+## PDF Android igual ao da web, 2026-12-18 (na branch, fora da produção)
+- `SmartChordPdfBuilder.build` segue o `#printable-sheet-pdf` da web: margens de 10 mm, cabeçalho em uma linha (título, Artista, Tom; sem capo), texto preto, acordes sobre a sílaba (`chordLeadPads`), anotações `{{}}`, larguras reais Helvetica/Times, sem rodapé. Tamanho do PDF no leitor: `_fontSize * 0.65` (15 → 9,75 pt = 13 px da web).
+- CI (`unified-staging-ci.yml`) publica o artefato `louvaio-pdf-compare` com os PDFs da cifra de referência (teste `smart_chord_pdf_compare_artifact_test.dart`, só grava com `PDF_COMPARE_OUT`).
+- Validado: CI verde, comparação página a página com a web (padrão, Arial, transposto, anotações ocultas) e PDF gerado no tablet (staging). Limitações: a web gera imagem raster (html2pdf) e o Android texto vetorial; a folha de visualização do app é outro componente (contagem "Página x de N" pode diferir do PDF real). Não promovido em produção.
+
 ## Editor visual compacto e separador de sílabas, 2026-12-18 (mudança em revisão)
 
 - **Diagnóstico do "Con t en tes"**: o separador já dividia certo (`con-ten-tes`, `ren-dei`). As partes extras vinham das posições de acorde gravadas no meio da sílaba (`Cont[A4]entes`), que o editor somava às fronteiras. Agora o Visual (web e Android) mostra a palavra inteira, com as sílabas e as posições de acorde só como alvos de toque.
