@@ -43,7 +43,7 @@ B|--3-----3-----|
     final out = Platform.environment['PDF_COMPARE_OUT'];
     if (out == null || out.isEmpty) return;
     Directory(out).createSync(recursive: true);
-    final chord = SmartChord(
+    const chord = SmartChord(
       id: 'pdf-compare',
       userId: 'user-1',
       title: 'Cantai que o Salvador chegou',
