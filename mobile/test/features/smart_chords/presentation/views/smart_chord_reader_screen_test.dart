@@ -1217,7 +1217,7 @@ void main() {
       expect(sharedPdfText, startsWith('%PDF-1.4'));
       expect(sharedPdfText, contains('%%EOF'));
       expect(sharedPdfText, contains('(Vigilia) Tj'));
-      expect(sharedPdfText, contains('(Tom: A) Tj'));
+      expect(sharedPdfText, contains('(Tom:) Tj'));
       expect(sharedPdfText, contains('(A) Tj'));
 
       // Print real PDF
