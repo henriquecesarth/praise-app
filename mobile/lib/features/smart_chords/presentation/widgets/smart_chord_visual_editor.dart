@@ -1219,17 +1219,26 @@ class _ChordPickerState extends State<_ChordPicker> {
         style: TextButton.styleFrom(
           minimumSize: const Size.fromHeight(_kTarget),
           foregroundColor: on ? widget.tones.accentText : widget.tones.muted,
-          shape: Border(
-            bottom: BorderSide(
-              color: on ? widget.tones.accent : Colors.transparent,
-              width: 3,
-            ),
-          ),
         ),
         onPressed: () => setState(() => _tab = index),
-        child: Text(
-          label,
-          style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: on ? widget.tones.accent : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
         ),
       ),
     );
