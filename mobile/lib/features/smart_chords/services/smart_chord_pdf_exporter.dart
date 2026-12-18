@@ -452,6 +452,8 @@ class SmartChordPdfBuilder {
 
     addMeta('Artista:', artist);
     addMeta('Tom:', options.currentKey);
+    final capo = chord.capo;
+    if (capo != null && capo > 0) addMeta('Capo:', '${capo}ª casa');
     headerRows.add(headerRow);
     final markerText = options.markerText.trim();
     if (options.markerEnabled && markerText.isNotEmpty) {
@@ -898,6 +900,24 @@ class SmartChordPdfExporter {
       'fileName': fileName,
       'title': title,
     });
+  }
+
+  /// The pages of [bytes] as PNG images, drawn by the platform's own PDF renderer, or null when
+  /// it is not available (the caller then falls back to a widget preview).
+  Future<List<Uint8List>?> renderPdfPages({
+    required Uint8List bytes,
+    int widthPx = 1100,
+  }) async {
+    try {
+      final result = await channel.invokeMethod<List<dynamic>>('renderPdfPages', <String, dynamic>{
+        'bytes': bytes,
+        'widthPx': widthPx,
+      });
+      if (result == null || result.isEmpty) return null;
+      return [for (final page in result) page as Uint8List];
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> printPdf({

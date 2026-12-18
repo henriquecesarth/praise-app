@@ -679,6 +679,14 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
                                 color: theme.colorScheme.onPrimaryContainer,
                               ),
                             ),
+                            if (chord.capo != null && chord.capo! > 0)
+                              Text(
+                                'Capo: ${chord.capo}ª casa',
+                                key: const ValueKey('reader_capo'),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+                                ),
+                              ),
                             if (semitones != 0) ...[
                               const SizedBox(width: 4),
                               Text(
@@ -1509,24 +1517,20 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
   int _pageIndex = 0;
   bool _isExporting = false;
 
+  /// The pages of the real PDF (the file that is shared and printed), drawn by the platform;
+  /// null while it is being drawn or when the platform cannot (then the widget sheet is shown).
+  List<Uint8List>? _renderedPages;
+  int _renderSeq = 0;
+
   @override
   void initState() {
     super.initState();
     _markerController = TextEditingController(text: widget.initialMarkerText);
     _markerEnabled = widget.initialMarkerEnabled;
+    _renderPreview();
   }
 
-  @override
-  void dispose() {
-    _markerController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _exportPdf({required bool printMode}) async {
-    if (_isExporting) return;
-    setState(() => _isExporting = true);
-    try {
-      final bytes = SmartChordPdfBuilder.build(
+  Uint8List _buildPdfBytes() => SmartChordPdfBuilder.build(
         SmartChordPdfDocumentOptions(
           chord: widget.chord,
           semitones: widget.semitones,
@@ -1539,6 +1543,29 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
           markerText: _markerController.text.trim(),
         ),
       );
+
+  /// Draws the PDF that would be shared right now; a result that arrives after a newer request is dropped.
+  Future<void> _renderPreview() async {
+    final seq = ++_renderSeq;
+    final pages = await widget.exporter.renderPdfPages(bytes: _buildPdfBytes());
+    if (!mounted || seq != _renderSeq) return;
+    setState(() {
+      _renderedPages = pages;
+      if (pages != null) _pageIndex = _pageIndex.clamp(0, pages.length - 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _markerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _exportPdf({required bool printMode}) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final bytes = _buildPdfBytes();
       final fileName =
           SmartChordPdfExporter.buildPdfFileName(widget.chord.title);
       if (printMode) {
@@ -1576,8 +1603,11 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final pages = widget.pages;
-    final safePageIndex = _pageIndex.clamp(0, pages.length - 1);
-    final activePageLines = pages[safePageIndex];
+    final rendered = _renderedPages;
+    final pageCount = rendered?.length ?? pages.length;
+    final safePageIndex = _pageIndex.clamp(0, pageCount - 1);
+    // The widget pages only matter for the fallback sheet; the real PDF has its own page count.
+    final activePageLines = rendered == null ? pages[safePageIndex] : const <String>[];
     final markerText = _markerController.text.trim();
 
     final pageWidgets = <Widget>[];
@@ -1709,6 +1739,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
                       onChanged: (val) {
                         setState(() => _markerEnabled = val);
                         widget.onPersistMarkerEnabled?.call(val);
+                        _renderPreview();
                       },
                     ),
                     const SizedBox(width: 8),
@@ -1731,6 +1762,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
                               _markerEnabled = true;
                             }
                           });
+                          _renderPreview();
                           widget.onPersistMarkerText
                               ?.call(trimmed.isEmpty ? null : trimmed);
                           if (trimmed.isNotEmpty) {
@@ -1754,7 +1786,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
                       icon: const Icon(Icons.chevron_left),
                     ),
                     Text(
-                      'Página ${safePageIndex + 1} de ${pages.length}',
+                      'Página ${safePageIndex + 1} de $pageCount',
                       key: const ValueKey('pdf_page_indicator'),
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -1763,7 +1795,7 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
                     IconButton(
                       key: const ValueKey('pdf_next_page_button'),
                       tooltip: 'Próxima página',
-                      onPressed: safePageIndex < pages.length - 1
+                      onPressed: safePageIndex < pageCount - 1
                           ? () => setState(() => _pageIndex++)
                           : null,
                       icon: const Icon(Icons.chevron_right),
@@ -1775,7 +1807,26 @@ class _SmartChordPdfPreviewSheetState extends State<_SmartChordPdfPreviewSheet> 
           ),
           const Divider(height: 1),
           Expanded(
-            child: SingleChildScrollView(
+            child: rendered != null
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: DecoratedBox(
+                      key: ValueKey('pdf_rendered_page_${safePageIndex + 1}'),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(
+                          color: theme.dividerColor.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Image.memory(
+                        rendered[safePageIndex],
+                        fit: BoxFit.fitWidth,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => const SizedBox(height: 240),
+                      ),
+                    ),
+                  )
+                : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Container(
                 key: ValueKey('pdf_sheet_page_${safePageIndex + 1}'),

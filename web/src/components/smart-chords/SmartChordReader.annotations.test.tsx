@@ -4,11 +4,12 @@ import { SmartChordReader } from './SmartChordReader';
 
 const CONTENT = '[Refrão]\n{{2x}}\n{{Só voz}}[C]Santo [G]Senhor\n[Am]Digno';
 
-function renderReader(content = CONTENT) {
+function renderReader(content = CONTENT, capo?: number | null) {
   return render(
     <SmartChordReader
       title="Cifra"
       selectedArtistName="Artista"
+      capo={capo}
       originalKey="C"
       currentKeyTransposed="C"
       content={content}
@@ -62,5 +63,13 @@ describe('SmartChordReader annotations', () => {
   it('offers no button when the sheet has no annotation', () => {
     renderReader('[C]Santo [G]Senhor');
     expect(screen.queryByRole('button', { name: /anotações/ })).toBeNull();
+  });
+
+  it('shows the capo in the header only when there is one', () => {
+    const { unmount } = renderReader(CONTENT, 2);
+    expect(screen.getByTestId('reader-capo').textContent).toBe('Capo: 2ª casa');
+    unmount();
+    renderReader(CONTENT, 0);
+    expect(screen.queryByTestId('reader-capo')).toBeNull();
   });
 });

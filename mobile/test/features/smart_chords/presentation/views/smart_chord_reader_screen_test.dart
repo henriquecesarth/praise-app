@@ -1128,6 +1128,55 @@ void main() {
     }
   }
 
+  testWidgets('the PDF preview shows the pages of the real PDF drawn by the platform, with its page count', (tester) async {
+    const testChannel = MethodChannel('com.louvaio.mobile/pdf_export_preview_test');
+    final renderCalls = <MethodCall>[];
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(testChannel, (call) async {
+      if (call.method != 'renderPdfPages') return null;
+      renderCalls.add(call);
+      return <Uint8List>[png, png, png];
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(testChannel, null);
+    });
+    final chord = sampleChord.copyWith(content: '[G]Linha um', capo: 2);
+    repo.chord = chord;
+
+    await tester.pumpWidget(buildApp(
+      chordId: chord.id,
+      initialChord: chord,
+      pdfExporterOverride: const SmartChordPdfExporter(channel: testChannel),
+    ));
+    await tester.tap(find.text('Abrir Reader'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reader_capo')), findsOneWidget);
+    expect(find.text('Capo: 2ª casa'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
+    await tester.pumpAndSettle();
+
+    expect(renderCalls, isNotEmpty);
+    final sent = renderCalls.first.arguments['bytes'] as Uint8List;
+    expect(latin1.decode(sent.sublist(0, 5)), '%PDF-');
+    expect(find.text('Página 1 de 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_rendered_page_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_sheet_page_1')), findsNothing);
+
+    final before = renderCalls.length;
+    await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Culto');
+    await tester.pumpAndSettle();
+    expect(renderCalls.length, greaterThan(before), reason: 'the marker is part of the PDF, so it is drawn again');
+
+    await tester.tap(find.byKey(const ValueKey('pdf_next_page_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Página 2 de 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_rendered_page_2')), findsOneWidget);
+  });
+
   testWidgets('PDF sheet preview paginates long chords and renders custom top marker on page 1 only', (tester) async {
     final longLines = List.generate(25, (i) => '[G]Linha ${i + 1} [D]com acordes').join('\n');
     final chord = sampleChord.copyWith(content: longLines, capo: 2);
@@ -1166,6 +1215,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(testChannel, (call) async {
+        if (call.method == 'renderPdfPages') return null; // the preview falls back to the widget sheet
         recordedCalls.add(call);
         if (shouldFail) {
           throw PlatformException(code: 'PDF_ERROR', message: 'Falha simulada');

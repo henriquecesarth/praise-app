@@ -1017,7 +1017,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
   const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
   const currentKeyTransposed = transposeChord(originalKey, semitones, preferFlats);
   const selectedArtistName = artistName || artists.find(a => a.id === artistId)?.name || 'Desconhecido';
-  const pdfSignature = JSON.stringify([currentUserId ?? null, ministryId, selectedChord?.id ?? null, title || 'Sem T\u00edtulo', selectedArtistName, originalKey, currentKeyTransposed, semitones, pdfFontFamily, pdfFontSize, chordLineSpacingPx, pdfCustomMarker.trim(), content]);
+  const pdfSignature = JSON.stringify([currentUserId ?? null, ministryId, selectedChord?.id ?? null, selectedChord?.capo ?? null, title || 'Sem T\u00edtulo', selectedArtistName, originalKey, currentKeyTransposed, semitones, pdfFontFamily, pdfFontSize, chordLineSpacingPx, pdfCustomMarker.trim(), content]);
 
   const latestPdfSignature = useRef(pdfSignature);
   latestPdfSignature.current = pdfSignature;
@@ -1496,7 +1496,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
             {/* Preview & Transposition (printable right workspace column) */}
             <SmartChordReader
-              title={title} selectedArtistName={selectedArtistName} originalKey={originalKey}
+              title={title} selectedArtistName={selectedArtistName} capo={selectedChord?.capo} originalKey={originalKey}
               currentKeyTransposed={currentKeyTransposed} content={content} semitones={semitones}
               sheetFontFamily={sheetFontFamily} printFontSize={printFontSize} pdfFontSize={pdfFontSize} chordLineSpacingPx={chordLineSpacingPx}
               editingCell={editingCell} setEditingCell={setEditingCell} setEditingChordValue={setEditingChordValue}
@@ -1733,6 +1733,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                       </strong>
                       <span><strong>Artista:</strong> {selectedArtistName}</span>
                       <span><strong>Tom:</strong> {currentKeyTransposed || originalKey || 'C'}</span>
+                      {selectedChord?.capo != null && selectedChord.capo > 0 ? <span><strong>Capo:</strong> {selectedChord.capo}ª casa</span> : null}
                     </div>
                     {pdfCustomMarker.trim() ? (
                       <span

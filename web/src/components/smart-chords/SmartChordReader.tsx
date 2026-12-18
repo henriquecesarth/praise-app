@@ -37,6 +37,8 @@ const SCROLL_SPEEDS_PX_PER_SEC: Record<number, number> = {
 interface Props {
   title: string;
   selectedArtistName: string;
+  /** Capo fret of the saved sheet; shown in the header only when above zero. */
+  capo?: number | null;
   originalKey: string;
   currentKeyTransposed: string;
   content: string;
@@ -61,6 +63,7 @@ interface Props {
 export function SmartChordReader({
   title,
   selectedArtistName,
+  capo,
   originalKey,
   currentKeyTransposed,
   content,
@@ -811,6 +814,11 @@ export function SmartChordReader({
               <span>
                 <strong>Tom:</strong> <strong style={{ color: 'var(--chord-text)' }}>{currentKeyTransposed}</strong>
               </span>
+              {capo != null && capo > 0 && (
+                <span data-testid="reader-capo">
+                  <strong>Capo:</strong> {capo}ª casa
+                </span>
+              )}
             </div>
           </div>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>

@@ -2,6 +2,10 @@ package com.louvaio.louvaio_mobile.pdf
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -12,6 +16,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -31,6 +36,7 @@ class SmartChordPdfHandler(
     companion object {
         const val MAX_PDF_EXPORT_BYTES = 10 * 1024 * 1024 // 10 MiB
         private val PDF_MAGIC = byteArrayOf(0x25, 0x50, 0x44, 0x46, 0x2D) // %PDF-
+        private const val MAX_PREVIEW_PAGES = 30
         private const val SHARED_PDF_DIR = "shared_pdfs"
         private const val STALE_AGE_MS = 24L * 60L * 60L * 1000L
 
@@ -69,6 +75,38 @@ class SmartChordPdfHandler(
         val safeTitle = title?.trim()?.ifEmpty { null } ?: safeName
         bridge.launchShareChooser(file, safeTitle)
         return file.absolutePath
+    }
+
+    /** Draws every page of [bytes] as a PNG [widthPx] wide (white background), for the in-app preview. */
+    fun renderPages(bytes: ByteArray, widthPx: Int): List<ByteArray> {
+        require(hasValidPdfHeader(bytes)) { "Payload PDF inválido ou acima do limite permitido." }
+        val width = widthPx.coerceIn(300, 1600)
+        val dir = File(context.cacheDir, SHARED_PDF_DIR)
+        if (!dir.exists() && !dir.mkdirs()) throw IOException("Não foi possível criar diretório temporário de PDF.")
+        val temp = File.createTempFile("preview_", ".pdf", dir)
+        try {
+            FileOutputStream(temp).use { it.write(bytes) }
+            val pages = ArrayList<ByteArray>()
+            ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                PdfRenderer(fd).use { renderer ->
+                    for (index in 0 until minOf(renderer.pageCount, MAX_PREVIEW_PAGES)) {
+                        renderer.openPage(index).use { page ->
+                            val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            Canvas(bitmap).drawColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val out = ByteArrayOutputStream()
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                            bitmap.recycle()
+                            pages.add(out.toByteArray())
+                        }
+                    }
+                }
+            }
+            return pages
+        } finally {
+            temp.delete()
+        }
     }
 
     fun printPdf(bytes: ByteArray, jobName: String?): String {

@@ -129,6 +129,46 @@ void main() {
     expect(pdf, isNot(contains('Entrada')));
   });
 
+  test('the header has no capo entry when the sheet has no capo', () {
+    final pdf = latin1.decode(SmartChordPdfBuilder.build(SmartChordPdfDocumentOptions(
+      chord: buildSampleChord(title: 'Sample', capo: null, content: '[C]Aba'),
+      semitones: 0,
+      currentKey: 'C',
+      chordFont: 'monospace',
+      lineSpacingPx: 0,
+    )));
+    expect(pdf, contains('(Tom:) Tj'));
+    expect(pdf, isNot(contains('Capo')));
+  });
+
+  test('renderPdfPages returns the platform pages, and null when the platform cannot draw', () async {
+    const channel = MethodChannel('com.louvaio.mobile/pdf_export_render_test');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final bytes = SmartChordPdfBuilder.build(SmartChordPdfDocumentOptions(
+      chord: buildSampleChord(title: 'Sample', content: '[C]Aba'),
+      semitones: 0,
+      currentKey: 'C',
+      chordFont: 'monospace',
+      lineSpacingPx: 0,
+    ));
+    MethodCall? seen;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      seen = call;
+      return <Uint8List>[Uint8List.fromList([1, 2]), Uint8List.fromList([3])];
+    });
+    const exporter = SmartChordPdfExporter(channel: channel);
+    final pages = await exporter.renderPdfPages(bytes: bytes, widthPx: 900);
+    expect(seen!.method, 'renderPdfPages');
+    expect(seen!.arguments['widthPx'], 900);
+    expect(pages, hasLength(2));
+    expect(pages!.first, [1, 2]);
+
+    messenger.setMockMethodCallHandler(channel, (call) async => throw PlatformException(code: 'X'));
+    expect(await exporter.renderPdfPages(bytes: bytes), isNull);
+    messenger.setMockMethodCallHandler(channel, null);
+    expect(await exporter.renderPdfPages(bytes: bytes), isNull, reason: 'no platform code at all');
+  });
+
   test('a marker is drawn bold on the right of the header, in grey', () {
     final pdf = pdfOf('[C]Aba', markerEnabled: true, marker: 'Culto');
     final marker = drawsOf(pdf, 'Culto').single;
@@ -228,10 +268,11 @@ void main() {
     expect(pdfText, contains('(:||) Tj'));
     // Custom top marker rendered on page 1
     expect(pdfText, contains('(Culto de Domingo) Tj'));
-    // The header is the web one: title, then "Artista:" and "Tom:" labels; no capo line.
+    // The header is the web one: title, then "Artista:", "Tom:" and, only with a capo, "Capo:".
     expect(pdfText, contains('(Tom:) Tj'));
     expect(pdfText, contains('(Artista:) Tj'));
-    expect(pdfText, isNot(contains('Capo')));
+    expect(pdfText, contains('(Capo:) Tj'));
+    expect(pdfText, contains('(2\\252 casa) Tj'));
   });
 
   test('supports monospace Courier and Helvetica (Arial) font mappings', () {

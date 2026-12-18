@@ -273,6 +273,22 @@ class MainActivity : FlutterActivity() {
                         result.error("PDF_SHARE_FAILED", ex.message ?: "Erro ao compartilhar PDF.", null)
                     }
                 }
+                "renderPdfPages" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    val widthPx = call.argument<Int>("widthPx") ?: 1100
+                    if (bytes == null || !SmartChordPdfHandler.hasValidPdfHeader(bytes)) {
+                        result.error("INVALID_PDF", "Arquivo PDF inválido ou vazio.", null)
+                        return@setMethodCallHandler
+                    }
+                    Thread {
+                        try {
+                            val pages = pdfHandler.renderPages(bytes, widthPx)
+                            runOnUiThread { result.success(pages) }
+                        } catch (ex: Throwable) {
+                            runOnUiThread { result.error("PDF_RENDER_FAILED", ex.message ?: "Erro ao desenhar o PDF.", null) }
+                        }
+                    }.start()
+                }
                 "printPdf" -> {
                     val bytes = call.argument<ByteArray>("bytes")
                     val jobName = call.argument<String>("jobName")
