@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import '../domain/smart_chord.dart';
+import '../domain/smart_chord_editing.dart' show chordLeadPads, readerChordGap;
 import '../domain/smart_chord_parser.dart';
 
 /// Configuration describing how a SmartChord sheet is rendered to an A4 PDF.
@@ -616,12 +617,16 @@ class SmartChordPdfBuilder {
       var rowWords = <List<SmartChordSegment>>[];
       var rowWidth = 0.0;
 
-      double fragmentWidth(SmartChordSegment frag) {
-        final lyricW = _measureWidth(frag.text, fontPair.regular, bodySize);
+      // Same layout rule as the editor and the readers: the chord is drawn
+      // over its syllable and never widens the lyric; space is opened before a
+      // fragment only where two chords would touch (chordLeadPads).
+      double lyricWidth(SmartChordSegment frag) =>
+          _measureWidth(frag.text, fontPair.regular, bodySize);
+      double? tierWidth(SmartChordSegment frag) {
         var tierW = 0.0;
         if (frag.hasChord) {
-          final tChord =
-              SmartChordParser.transposeChord(frag.chord, options.semitones, preferFlats: options.preferFlats);
+          final tChord = SmartChordParser.transposeChord(frag.chord, options.semitones,
+              preferFlats: options.preferFlats);
           tierW += _measureWidth(tChord, fontPair.bold, chordSize);
         }
         if (frag.hasChord && frag.hasComment) {
@@ -630,9 +635,23 @@ class SmartChordPdfBuilder {
         if (frag.hasComment) {
           tierW += _measureWidth(frag.comment, fontPair.bold, commentSize);
         }
-        if (tierW > 0) tierW += 5.5;
-        return math.max(lyricW, tierW);
+        return tierW > 0 ? tierW : null;
       }
+
+      final padOf = Map<SmartChordSegment, double>.identity();
+      {
+        final flat = [for (final w in words) ...w];
+        final pads = chordLeadPads(
+          [for (final f in flat) (width: lyricWidth(f), tier: tierWidth(f))],
+          readerChordGap(bodySize),
+        );
+        for (var i = 0; i < flat.length; i++) {
+          padOf[flat[i]] = pads[i];
+        }
+      }
+
+      double fragmentWidth(SmartChordSegment frag) =>
+          (padOf[frag] ?? 0) + lyricWidth(frag);
 
       for (final w in words) {
         final wWidth = w.fold<double>(0.0, (acc, f) => acc + fragmentWidth(f));
@@ -659,7 +678,8 @@ class SmartChordPdfBuilder {
 
         for (final w in rWords) {
           for (final frag in w) {
-            final fWidth = fragmentWidth(frag);
+            final fWidth = lyricWidth(frag);
+            fx += padOf[frag] ?? 0;
             var cx = fx;
             if (frag.hasChord) {
               final tChord = SmartChordParser.transposeChord(

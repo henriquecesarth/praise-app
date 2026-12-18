@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_editing.dart' show readerChordGap;
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_parser.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_lyric_line.dart';
+import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_tap_target.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/musical_progression_line.dart';
 
 void main() {
@@ -15,7 +17,8 @@ void main() {
       ))));
       final chord = find.text(offset == 1 ? 'A#m(G#)' : 'Am(G)');
       expect(chord, findsOneWidget);
-      final fragment = find.ancestor(of: chord, matching: find.byType(Column)).first;
+      final fragment = find.ancestor(of: chord, matching: find.byWidgetPredicate((widget) =>
+        widget is Stack && widget.key.toString().contains('reader-fragment-'))).first;
       final lyric = find.descendant(of: fragment, matching: find.text('em '));
       expect(lyric, findsOneWidget);
       expect(tester.getTopLeft(chord).dx, closeTo(tester.getTopLeft(lyric).dx, 0.1));
@@ -85,30 +88,18 @@ void main() {
           final fragmentRect = tester.getRect(fragments[i]);
           // Alignment uses layout anchors; glyph boxes include font-specific side bearings.
           expect(tester.getRect(tiers.at(0)).left, closeTo(lyricRect.left, 0.1));
-          expect(chordRect.right, lessThanOrEqualTo(fragmentRect.right - 5));
+          // The chord is drawn over its syllable: the fragment is as wide as its lyric.
+          expect(fragmentRect.width, closeTo(lyricRect.width, 0.5));
           expect(lyricRect.top, greaterThanOrEqualTo(chordRect.bottom));
           chordBounds.add(chordRect);
         }
         for (int i = 1; i < chordBounds.length; i++) {
           if ((chordBounds[i].top - chordBounds[i - 1].top).abs() < 1) {
-            expect(chordBounds[i].left - chordBounds[i - 1].right, greaterThanOrEqualTo(5));
+            expect(chordBounds[i].left - chordBounds[i - 1].right, greaterThanOrEqualTo(readerChordGap(18) - 1));
           }
         }
         // The syllables of "amor" cannot wrap independently.
         expect(tester.getTopLeft(fragments[0]).dy, tester.getTopLeft(fragments[1]).dy);
-        if (!monospace) {
-          expect(tester.getTopLeft(find.byKey(const ValueKey('reader-word-1'))).dy,
-            greaterThan(tester.getTopLeft(find.byKey(const ValueKey('reader-word-0'))).dy));
-        } else {
-          final scroll = tester.state<ScrollableState>(find.descendant(
-            of: find.byType(SingleChildScrollView).first, matching: find.byType(Scrollable)).first);
-          final row = find.descendant(of: find.byKey(const ValueKey('reader-word-0')),
-            matching: find.byType(Row));
-          final overflow = (tester.getSize(row).width - 180).clamp(0.0, double.infinity);
-          expect(scroll.position.maxScrollExtent, closeTo(overflow, 0.1));
-          expect(tester.getTopLeft(find.byKey(const ValueKey('reader-word-1'))).dy,
-            greaterThan(tester.getTopLeft(find.byKey(const ValueKey('reader-word-0'))).dy));
-        }
         expect(tester.takeException(), isNull);
       });
     }
@@ -148,7 +139,7 @@ void main() {
                   child: ChordLyricLine(line: input, semitones: offset, fontSize: 18,
                     fontFamily: font, fontFamilyFallback: font == 'Courier New' ? ['monospace'] : [],
                     monospace: true)))))));
-            final fragments = find.byWidgetPredicate((widget) => widget is Column &&
+            final fragments = find.byWidgetPredicate((widget) => widget is Stack &&
               widget.key.toString().contains('reader-fragment-'));
             final chordBounds = <Rect>[];
             final lyricTexts = <String>[];
@@ -168,8 +159,9 @@ void main() {
                 final bounds = boxes.map((box) => Rect.fromLTRB(box.left, box.top, box.right, box.bottom))
                   .reduce((a, b) => a.expandToInclude(b));
                 final global = bounds.shift(paragraph.localToGlobal(Offset.zero));
+                // The chord hangs over its syllable and may pass the fragment's right edge.
                 expect(global.left, greaterThanOrEqualTo(fragmentRect.left - 1));
-                expect(global.right, lessThanOrEqualTo(fragmentRect.right + 1));
+                if (tier == 1) expect(global.right, lessThanOrEqualTo(fragmentRect.right + 1));
                 expect(global.bottom, lessThanOrEqualTo(fragmentRect.bottom + 1));
                 expect(paragraph.size.height, lessThan(18 * scale * 1.6));
                 rects.add(global);
@@ -185,7 +177,7 @@ void main() {
               tester.getTopLeft(find.byKey(const ValueKey('reader-fragment-1'))).dy);
             for (var i = 1; i < chordBounds.length; i++) {
               if ((chordBounds[i].top - chordBounds[i - 1].top).abs() < 1) {
-                expect(chordBounds[i].left - chordBounds[i - 1].right, greaterThanOrEqualTo(6));
+                expect(chordBounds[i].left - chordBounds[i - 1].right, greaterThanOrEqualTo(readerChordGap(18) - 1));
               }
             }
             expect(tester.getTopLeft(find.byKey(const ValueKey('reader-word-5'))).dy,
@@ -292,6 +284,36 @@ void main() {
       expect(tappedChord, 'Bm');
 
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('chord over the syllable (same rule as the editor)', () {
+    testWidgets('a chord wider than its syllable hangs over the next one without widening the lyric, and a tap on the overhang still opens it', (tester) async {
+      String? tapped;
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: ChordHitSlopScope(
+        child: ChordLyricLine(
+          line: '[D/F#]a mor', semitones: 0, fontSize: 16, fontFamily: 'Georgia',
+          fontFamilyFallback: const ['serif'], monospace: false,
+          onChordTap: (chord) => tapped = chord)))));
+      final fragment = find.byKey(const ValueKey('reader-fragment-0'));
+      expect(tester.getSize(fragment).width, closeTo(tester.getSize(find.text('a ')).width, 0.5));
+      final chordRect = tester.getRect(find.text('D/F#'));
+      expect(chordRect.right, greaterThan(tester.getRect(fragment).right));
+      // The second syllable starts right after the first: no space opened.
+      expect(tester.getTopLeft(find.byKey(const ValueKey('reader-fragment-1'))).dx,
+        closeTo(tester.getRect(fragment).right, 0.5));
+      await tester.tapAt(Offset(chordRect.right - 3, chordRect.center.dy));
+      await tester.pump();
+      expect(tapped, 'D/F#');
+    });
+
+    testWidgets('two chords that would touch get only the space they need', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ChordLyricLine(
+        line: '[G#m7]a[C#m7]mor', semitones: 0, fontSize: 16, fontFamily: 'Georgia',
+        fontFamilyFallback: ['serif'], monospace: false))));
+      final first = tester.getRect(find.text('G#m7'));
+      final second = tester.getRect(find.text('C#m7'));
+      expect(second.left - first.right, closeTo(readerChordGap(16), 0.6));
     });
   });
 }

@@ -50,6 +50,14 @@ Decisões do responsável, aplicadas a `music-theory-v1.json` (também em `contr
 - **Fora de propósito:** `C2` (pode ser sus2 ou add9) e `Co` (um `o` depois da raiz se confunde com palavras) seguem unsupported.
 - **Violão v2.** O sufixo `5` do chords-db passou a ser importado (13 formas) e entraram as formas comuns `C5 x355xx`, `A5 x022xx` e `D5 xx023x`; `alt` e `sus2sus4` seguem sem mapeamento. `web/scripts/import-chords-db.mjs` reproduz o catálogo anterior byte a byte sem essas mudanças.
 
+## Revisão de 2026-12-18 (leitor usa a regra do editor: acorde sobreposto)
+
+Uma só regra de layout para tudo que desenha acorde sobre a letra: o acorde fica sobre a sílaba, a letra é contínua (o acorde nunca alarga o fragmento) e só se abre espaço antes de uma célula quando o acorde dela encostaria no anterior (`chordLeadPads`, função pura da web e do Dart, conferida pelos casos `chordSpacing` deste fixture, que agora incluem casos de célula de um caractere do leitor). O espaço mínimo entre acordes é metade do tamanho da fonte da letra no leitor (`readerChordGap`) e 2 px entre as caixas do editor (que já incluem o padding do acorde).
+
+- **Usam a regra:** editor Visual; leitor e leitura em tela cheia (web `SmartChordReader`, Android `ChordLyricLine`); folha de ensaio e tela da música (web `SongDetail`, Android `song_detail_view` via `ChordLyricLine`); PDF (web `printable-sheet-pdf`, Android `SmartChordPdfExporter`). Na web a medição é feita nas células renderizadas (`chord_sheet_layout.ts`: `data-chord-line`, `data-chord-cell`, `data-chord-text`, `data-chord-tier`); no Android, com `TextPainter` e `_measureWidth`.
+- **Continuam em grade monoespaçada (texto puro):** "Copiar folha" do Android (linha de acordes + linha de letra), a prévia `chordOverLyric` da colagem/importação na web e o equivalente no Android, e as linhas de progressão/tablatura (`| C | Am |`), que não são acorde sobre sílaba.
+- **Limite:** como no editor, o espaço é calculado sobre a linha inteira, sem reiniciar na quebra de linha; um acorde largo no fim de uma palavra pode passar por cima da palavra seguinte (sem acorde próprio ali).
+
 ## Revisão de 2026-12-18 (nomes brasileiros na exibição: 7M e º)
 
 Decisão do responsável: tudo que o app gera ou mostra usa a sétima maior como `7M` (`m7M` para o acorde menor com sétima maior) e o diminuto como `º`; a grafia digitada pelo usuário nunca é reescrita.

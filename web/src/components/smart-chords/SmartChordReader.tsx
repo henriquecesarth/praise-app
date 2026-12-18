@@ -11,6 +11,7 @@ import {
   rawToVisual,
 } from '../../utils/smart_chord';
 import { transposeNotationChord } from '../../utils/smart_chord_notation';
+import { groupWords, readerChordGap, useChordLeadPads } from '../../utils/chord_sheet_layout';
 import { parseNotation } from '../../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../../utils/smart_chord_annotation_semantics';
 import { resolvePreferFlats, useChordSpelling } from '../../utils/chord_spelling';
@@ -88,6 +89,8 @@ export function SmartChordReader({
 
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const sheetScrollRef = useRef<HTMLDivElement | null>(null);
+  // One layout rule for the chords over the lyric, shared with the visual editor, the PDF and the song screen.
+  const pads = useChordLeadPads(readerContainerRef, readerChordGap(printFontSize));
 
   const [autoScrollState, setAutoScrollState] = useState<AutoScrollState>('stopped');
   const [scrollSpeedLevel, setScrollSpeedLevel] = useState<number>(2);
@@ -1069,32 +1072,15 @@ export function SmartChordReader({
               }
             }
 
-            return (
-              <div
-                key={lineIdx}
-                role="group"
-                data-musical-progression
-                aria-label={lineText || 'Linha vazia'}
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  rowGap: `${printFontSize + 7 + chordLineSpacingPx}px`,
-                  fontFamily: activeFontFamilyCss,
-                  fontSize: `${printFontSize}px`,
-                  lineHeight: '1.4',
-                  paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : printFontSize + 3}px`,
-                }}
-              >
-                <span className="sr-only">
-                  {anchoredInstructions.length ? `${anchoredInstructions.map(item => item.displayText).join(' ')} ` : ''}
-                  {text}
-                </span>
-                {segments.map((segment) => {
+            const segmentNodes = segments.map((segment) => {
                   if (segment.kind === 'run') {
                     return (
                       <span
                         key={`run-${segment.startIdx}`}
                         aria-hidden="true"
+                        data-chord-cell=""
+                        data-chord-key={`${lineIdx}:${segment.startIdx}`}
+                        data-chord-text=""
                         className="smart-chord-lyric-run"
                         onClick={(event) => {
                           if (window.getSelection()?.toString()) return;
@@ -1140,22 +1126,19 @@ export function SmartChordReader({
                   const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                   const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                   const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
-                  const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                  const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
-                  const reserveBeforeChord = hasChord && previousChordIndex !== undefined
-                    ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * printFontSize * 0.58
-                    : 0;
+                  const padKey = `${lineIdx}:${charIdx}`;
                   const cellStyle = {
                     display: 'flex',
                     flexDirection: 'column' as const,
                     position: 'relative' as const,
-                    marginLeft: reserveBeforeChord ? `${reserveBeforeChord}px` : undefined,
+                    marginLeft: pads[padKey] ? `${pads[padKey]}px` : undefined,
                     cursor: 'pointer' as const,
                     userSelect: 'none' as const,
                   };
                   const charNode = (
                     <span
                       aria-hidden="true"
+                      data-chord-text=""
                       className={hasChord ? 'has-chord' : ''}
                       style={{
                         textDecoration: hasChord ? 'underline 2px solid var(--chord-text)' : 'none',
@@ -1168,7 +1151,7 @@ export function SmartChordReader({
 
                   if (isEditing) {
                     return (
-                      <div key={charIdx} style={cellStyle}>
+                      <div key={charIdx} data-chord-cell="" data-chord-key={padKey} style={cellStyle}>
                         {renderInlineEditor(lineIdx, charIdx)}
                         {charNode}
                       </div>
@@ -1180,6 +1163,8 @@ export function SmartChordReader({
                       key={charIdx}
                       type="button"
                       className="smart-chord-char-btn"
+                      data-chord-cell=""
+                      data-chord-key={padKey}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={charIdx}
                       aria-label={pianoOnTap && hasChord
@@ -1215,6 +1200,7 @@ export function SmartChordReader({
                           aria-hidden="true"
                           className={pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}
                           data-chord-display
+                          data-chord-tier=""
                           style={{
                             position: 'absolute',
                             bottom: '100%',
@@ -1233,10 +1219,8 @@ export function SmartChordReader({
                       {charNode}
                     </button>
                   );
-                })}
-
-                {/* Extra cell tap "+" at the end */}
-                {(() => {
+                });
+            const endNode = (() => {
                   const isEditingExtra = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === text.length;
                   const hasExtraChord = visual.chords[text.length] !== undefined;
                   const extraChord = visual.chords[text.length] || '';
@@ -1249,10 +1233,11 @@ export function SmartChordReader({
                     position: 'relative' as const,
                     cursor: 'pointer' as const,
                     userSelect: 'none' as const,
-                    marginLeft: '4px',
+                    marginLeft: `${4 + (pads[`${lineIdx}:${text.length}`] ?? 0)}px`,
                   };
                   const plusNode = (
                     <span
+                      data-chord-text=""
                       className="smart-chords-insert-hint"
                       aria-hidden="true"
                       style={{ fontSize: `${Math.round(printFontSize * 0.8)}px`, color: 'var(--text-muted)', opacity: 0.6 }}
@@ -1263,7 +1248,7 @@ export function SmartChordReader({
 
                   if (isEditingExtra) {
                     return (
-                      <div style={extraStyle}>
+                      <div data-chord-cell="" data-chord-key={`${lineIdx}:${text.length}`} style={extraStyle}>
                         {renderInlineEditor(lineIdx, text.length)}
                         {plusNode}
                       </div>
@@ -1274,6 +1259,8 @@ export function SmartChordReader({
                     <button
                       type="button"
                       className="smart-chord-end-btn"
+                      data-chord-cell=""
+                      data-chord-key={`${lineIdx}:${text.length}`}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={text.length}
                       aria-label={pianoOnTap && hasExtraChord
@@ -1309,6 +1296,7 @@ export function SmartChordReader({
                           aria-hidden="true"
                           className={pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}
                           data-chord-display
+                          data-chord-tier=""
                           style={{
                             position: 'absolute',
                             bottom: '100%',
@@ -1327,7 +1315,47 @@ export function SmartChordReader({
                       {plusNode}
                     </button>
                   );
+                })();
+
+            return (
+              <div
+                key={lineIdx}
+                role="group"
+                data-musical-progression
+                data-chord-line=""
+                aria-label={lineText || 'Linha vazia'}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  rowGap: `${printFontSize + 7 + chordLineSpacingPx}px`,
+                  fontFamily: activeFontFamilyCss,
+                  fontSize: `${printFontSize}px`,
+                  lineHeight: '1.4',
+                  paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : printFontSize + 3}px`,
+                }}
+              >
+                <span className="sr-only">
+                  {anchoredInstructions.length ? `${anchoredInstructions.map(item => item.displayText).join(' ')} ` : ''}
+                  {text}
+                </span>
+                {(() => {
+                  const ends = segments.map(item => /\s$/.test(item.kind === 'run' ? item.text : item.char));
+                  const words = groupWords(segmentNodes.map((node, index) => ({ node, ends: ends[index] })), item => item.ends);
+                  const lastIsOpen = words.length > 0 && !words[words.length - 1][words[words.length - 1].length - 1].ends;
+                  // The end-of-line cell sticks to the last word, so it never wraps alone onto a row of its own.
+                  return (
+                    <>
+                      {words.map((word, wordIndex) => (
+                        <span key={`word-${wordIndex}`} data-chord-word style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
+                          {word.map(item => item.node)}
+                          {lastIsOpen && wordIndex === words.length - 1 ? endNode : null}
+                        </span>
+                      ))}
+                      {lastIsOpen ? null : endNode}
+                    </>
+                  );
                 })()}
+
                 {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)', marginInlineStart: 8 }}>{item.displayText}</span>)}
               </div>
             );

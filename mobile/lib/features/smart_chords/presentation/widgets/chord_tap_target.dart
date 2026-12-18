@@ -80,6 +80,28 @@ class _ChordTapTargetState extends State<ChordTapTarget> {
 
   void _activate() => widget.onActivate();
 
+  /// Whether a tap at [position] reaches this chord by itself. A chord drawn
+  /// over its syllable can hang past the box that holds it, and Flutter does not
+  /// hit test outside the parent's bounds, so that part has to be handled by
+  /// [ChordHitSlopScope].
+  bool _reachedBy(Offset position) {
+    final box = context.findRenderObject();
+    final view = View.maybeOf(context);
+    if (box is! RenderBox || view == null) return true;
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, position, view.viewId);
+    for (final entry in result.path) {
+      RenderObject? node = entry.target is RenderObject
+          ? entry.target as RenderObject
+          : null;
+      while (node != null) {
+        if (identical(node, box)) return true;
+        node = node.parent;
+      }
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -146,7 +168,11 @@ class _ChordHitSlopScopeState extends State<ChordHitSlopScope> {
     for (final target in _targets) {
       final rect = target._globalRect;
       if (rect == null || !target._isOnScreen(rect.center)) continue;
-      if (rect.contains(position)) return null;
+      if (rect.contains(position)) {
+        // On the chord itself: it handles its own tap, unless it hangs outside
+        // the box that holds it (then this scope does).
+        return target._reachedBy(position) ? null : target;
+      }
       final area = Rect.fromCenter(
         center: rect.center,
         width: math.max(rect.width, kChordTargetSize),

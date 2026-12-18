@@ -238,6 +238,10 @@ final RegExp _whitespace = RegExp(r'\s');
 /// the width of what is drawn above it (null when nothing is).
 typedef ChordSlot = ({double width, double? tier});
 
+/// Space kept between two chords in the readers, in logical pixels: half the
+/// lyric font size (web `readerChordGap`).
+double readerChordGap(double fontSize) => fontSize * 0.5 < 2 ? 2 : fontSize * 0.5;
+
 /// Chords are drawn over their syllable without widening it. Space is opened
 /// before a cell only when its chord would touch the previous chord, and only by
 /// what is needed to keep [gap] between them. Returns that extra space per cell.

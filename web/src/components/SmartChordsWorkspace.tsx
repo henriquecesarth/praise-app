@@ -53,6 +53,7 @@ import { lineNeighbours } from './smart-chords/lineNeighbours';
 import type { HarmonyNeighbours } from '../music/theory';
 import { preferenceWriter } from '../utils/preferenceWriter';
 import { transposeNotationChord } from '../utils/smart_chord_notation';
+import { chordWords, readerChordGap, useChordLeadPads } from '../utils/chord_sheet_layout';
 import { parseNotation } from '../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
 import { useShowAnnotations } from '../utils/annotation_visibility';
@@ -236,6 +237,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
   const [pdfPageCount, setPdfPageCount] = useState<number | null>(null);
   const [isGeneratingPdfPreview, setIsGeneratingPdfPreview] = useState(false);
   const pdfCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const pdfSheetRef = useRef<HTMLDivElement>(null);
+  // The PDF uses the same chord-over-syllable rule as the editor and the reader (collisions only).
+  const pdfPads = useChordLeadPads(pdfSheetRef, readerChordGap(pdfFontSize));
   const pdfModalOpenerRef = useRef<HTMLElement | null>(null);
   const exportingPdfRef = useRef(false);
   const isPrintModalOpenRef = useRef(false);
@@ -1658,6 +1662,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                 {/* This is the box that is sent to html2pdf generator (190mm usable area inside 210x297mm A4 with 10mm margins) */}
                 <div
                   id="printable-sheet-pdf"
+                  ref={pdfSheetRef}
                   style={{
                     '--pdf-font-family': activePdfFontFamilyCss,
                     '--pdf-line-spacing': `-${chordLineSpacingPx}px`,
@@ -1884,6 +1889,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                         role="group"
                           data-musical-progression
                         className="pdf-line-row"
+                        data-chord-line=""
                         aria-label={lineText || 'Linha vazia'}
                         style={{
                           display: 'flex',
@@ -1898,26 +1904,24 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                           pageBreakInside: 'avoid'
                         }}
                       >
-                        {text.split('').map((char, charIdx) => {
+                        {chordWords(text.split('').map((char, charIdx) => {
                           const hasChord = visual.chords[charIdx] !== undefined;
                           const chord = visual.chords[charIdx] || '';
                           const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                           const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                           const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
-                          const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                          const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
-                          const reserveBeforeChord = hasChord && previousChordIndex !== undefined
-                            ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * pdfFontSize * 0.58
-                            : 0;
+                          const padKey = `${lineIdx}:${charIdx}`;
 
                           return (
                             <div
                               key={charIdx}
+                              data-chord-cell=""
+                              data-chord-key={padKey}
                               style={{
                                 display: 'flex',
                                 flexDirection: 'column',
                                 position: 'relative',
-                                marginLeft: reserveBeforeChord ? `${reserveBeforeChord}px` : undefined
+                                marginLeft: pdfPads[padKey] ? `${pdfPads[padKey]}px` : undefined
                               }}
                             >
                               {hasChord && (
@@ -1925,6 +1929,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                                   aria-hidden="true"
                                   className="print-chord-span"
                                   data-chord-display
+                                  data-chord-tier=""
                                   style={{
                                     position: 'absolute',
                                     bottom: '100%',
@@ -1942,6 +1947,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                               )}
                             <span
                               aria-hidden="true"
+                              data-chord-text=""
                               className={hasChord ? 'has-chord' : ''}
                                 style={{
                                   textDecoration: 'none',
@@ -1952,7 +1958,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                               </span>
                             </div>
                           );
-                        })}
+                        }), text.split('').map(char => /\s/.test(char)))}
                         {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black', marginInlineStart: 8 }}>{item.displayText}</span>)}
 
                         {/* Extra cell chord at the end */}
@@ -1964,17 +1970,20 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
                           return hasExtraChord ? (
                             <div
+                              data-chord-cell=""
+                              data-chord-key={`${lineIdx}:${text.length}`}
                               style={{
                                 display: 'flex',
                                 flexDirection: 'column',
                                 position: 'relative',
-                                marginLeft: '4px'
+                                marginLeft: `${4 + (pdfPads[`${lineIdx}:${text.length}`] ?? 0)}px`
                               }}
                             >
                               <span
                                 aria-hidden="true"
                                 className="print-chord-span"
                                 data-chord-display
+                                data-chord-tier=""
                                 style={{
                                   position: 'absolute',
                                   bottom: '100%',

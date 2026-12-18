@@ -48,7 +48,8 @@
 .sc-ve-scope .sc-ve-btn.is-on { background: var(--ve-selected-bg); border-color: var(--ve-selected-line); color: var(--ve-chord); font-weight: 700; }
 .sc-ve-note-btn.is-selected { background: var(--ve-selected-bg); border-color: var(--ve-selected-line); }
 .sc-ve-cell.is-active .sc-ve-syl { background: var(--surface-variant); }
-.sc-ve-marks { position: absolute; left: 0; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; }
+/* left: the chip's padding and border, so the chord text starts exactly where the syllable starts (same as the reader). */
+.sc-ve-marks { position: absolute; left: -7px; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; }
 .sc-ve-chord {
   position: relative; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--radius-sm);
   background: transparent; color: var(--ve-chord); font: inherit; font-size: 1.05rem; line-height: 1.3; font-weight: 700; cursor: grab;

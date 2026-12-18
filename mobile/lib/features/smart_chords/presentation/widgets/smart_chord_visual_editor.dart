@@ -783,7 +783,9 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
               ),
               if (markWidgets.isNotEmpty)
                 Positioned(
-                  left: 0,
+                  // The chip's padding and border, so the chord text starts
+                  // exactly where the syllable starts (same as the readers).
+                  left: -7,
                   top: 0,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

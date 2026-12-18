@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../auth/domain/auth_user.dart';
+import '../../domain/smart_chord_editing.dart' show chordLeadPads, readerChordGap;
 import '../../domain/smart_chord_parser.dart';
 import 'chord_tap_target.dart';
 
@@ -68,8 +69,11 @@ class ChordLyricLine extends StatelessWidget {
       return SelectableText(line, style: lyricStyle);
     }
     final scale = MediaQuery.textScalerOf(context);
+    // Text widgets inherit the surrounding DefaultTextStyle (letter spacing of
+    // the Material theme, for instance), so the measurement must too.
+    final inherited = DefaultTextStyle.of(context).style;
     double width(String value, TextStyle style) {
-      final painter = TextPainter(text: TextSpan(text: value, style: style),
+      final painter = TextPainter(text: TextSpan(text: value, style: inherited.merge(style)),
         textDirection: Directionality.of(context), textScaler: scale)..layout();
       final measured = painter.width.ceilToDouble();
       painter.dispose();
@@ -155,71 +159,98 @@ class ChordLyricLine extends StatelessWidget {
     }
     if (word.isNotEmpty) words.add(word);
 
-    if (monospace) {
-      // SelectableText can wrap inside a fixed fragment even in a horizontal
-      // scroller. Its inherited style can also differ from the standalone
-      // TextPainter measurement (for example Material letter spacing).
-      // Let the displayed paragraphs determine their own intrinsic widths,
-      // including inherited style, text scaling, locale and platform fallback.
-      return LayoutBuilder(builder: (context, constraints) {
-        var fragmentIndex = 0;
-        return SelectionArea(child: Wrap(runSpacing: spacingPx,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              for (var wordIndex = 0; wordIndex < words.length; wordIndex++)
-                IntrinsicWidth(child: ConstrainedBox(
-                  key: ValueKey('reader-word-$wordIndex'),
-                  constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-                  child: SingleChildScrollView(scrollDirection: Axis.horizontal,
-                    child: Row(mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final fragment in words[wordIndex])
-                          Column(key: ValueKey('reader-fragment-${fragmentIndex++}'),
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Padding(padding: const EdgeInsets.only(right: 7),
-                                child: buildChordTier(fragment)),
-                              Text(fragment.text.isEmpty ? ' ' : fragment.text,
-                                style: lyricStyle, softWrap: false),
-                            ]),
-                      ])),
-                )),
-            ]));
-      });
+    // One layout rule for every surface (same as the visual editor, the web
+    // reader and the PDF): the chord is drawn over its syllable and never
+    // widens the lyric; space is opened before a fragment only where two
+    // chords would touch (chordLeadPads, tied to the web port by the
+    // `chordSpacing` cases of chord-editing-v1.json).
+    final fragments = [for (final word in words) ...word];
+    final tierHeight = () {
+      final painter = TextPainter(
+        text: TextSpan(text: 'Ag', style: inherited.merge(chordStyle)),
+        textDirection: Directionality.of(context),
+        textScaler: scale,
+      )..layout();
+      final measured = painter.height.ceilToDouble();
+      painter.dispose();
+      return measured;
+    }();
+    double lyricWidth(SmartChordSegment fragment) =>
+        width(fragment.text.isEmpty ? ' ' : fragment.text, lyricStyle);
+    double? tierWidth(SmartChordSegment fragment) {
+      final measured = chordTierWidth(fragment);
+      return measured == 0 ? null : measured - 6;
     }
 
+    final pads = chordLeadPads(
+      [
+        for (final fragment in fragments)
+          (width: lyricWidth(fragment), tier: tierWidth(fragment)),
+      ],
+      readerChordGap(fontSize),
+    );
+
     return LayoutBuilder(builder: (context, constraints) {
-      int fragmentIndex = 0;
+      var fragmentIndex = 0;
       final items = <Widget>[];
-      for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
-        final fragments = <Widget>[];
-        double wordWidth = 0;
+      for (var wordIndex = 0; wordIndex < words.length; wordIndex++) {
+        var wordWidth = 0.0;
+        var tierEnd = 0.0;
+        final children = <Widget>[];
         for (final fragment in words[wordIndex]) {
-          final cWidth = chordTierWidth(fragment);
-          final fragmentWidth = math.max(width(fragment.text, lyricStyle), cWidth) + 1;
-          wordWidth += fragmentWidth;
-          fragments.add(SizedBox(width: fragmentWidth,
-            child: Column(key: ValueKey('reader-fragment-${fragmentIndex++}'),
-              crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+          final index = fragmentIndex++;
+          final pad = pads[index];
+          final tier = tierWidth(fragment);
+          if (tier != null) {
+            tierEnd = math.max(tierEnd, wordWidth + pad + tier);
+          }
+          wordWidth += pad + lyricWidth(fragment);
+          children.add(Padding(
+            padding: EdgeInsets.only(left: pad),
+            child: Stack(
+              key: ValueKey('reader-fragment-$index'),
+              clipBehavior: Clip.none,
               children: [
-                buildChordTier(fragment),
-                Text(fragment.text.isEmpty ? ' ' : fragment.text, style: lyricStyle, softWrap: false),
-              ])));
+                Positioned(left: 0, top: 0, child: buildChordTier(fragment)),
+                Padding(
+                  padding: EdgeInsets.only(top: tierHeight),
+                  child: Text(fragment.text.isEmpty ? ' ' : fragment.text,
+                      style: lyricStyle, softWrap: false),
+                ),
+              ],
+            ),
+          ));
         }
-        final row = Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end,
-          children: fragments);
-        items.add(SizedBox(key: ValueKey('reader-word-$wordIndex'),
-          width: !monospace && wordWidth > constraints.maxWidth ? constraints.maxWidth : wordWidth,
-          child: !monospace && wordWidth > constraints.maxWidth
-            ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: row) : row));
+        final oversized = wordWidth > constraints.maxWidth;
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            ...children,
+            // A chord that hangs past the last syllable stays inside the
+            // scroll extent of an oversized word.
+            if (oversized && tierEnd > wordWidth)
+              SizedBox(width: tierEnd - wordWidth),
+          ],
+        );
+        items.add(KeyedSubtree(
+          key: ValueKey('reader-word-$wordIndex'),
+          child: oversized
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                  child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal, child: row),
+                )
+              : row,
+        ));
       }
-      return monospace
-        ? SingleChildScrollView(scrollDirection: Axis.horizontal,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: items))
-        : SelectionArea(child: Wrap(runSpacing: spacingPx, crossAxisAlignment: WrapCrossAlignment.end,
-            children: items));
+      return SelectionArea(
+        child: Wrap(
+          runSpacing: spacingPx,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: items,
+        ),
+      );
     });
   }
 }

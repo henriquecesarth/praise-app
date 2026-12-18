@@ -16,6 +16,7 @@ import {
   CHORD_FONT_FAMILIES,
 } from '../utils/smart_chord';
 import { parseNotation, transposeNotationChord } from '../utils/smart_chord_notation';
+import { chordWords, readerChordGap, useChordLeadPads } from '../utils/chord_sheet_layout';
 import { extractMusicalInstructions } from '../utils/smart_chord_annotation_semantics';
 import { useShowAnnotations } from '../utils/annotation_visibility';
 import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
@@ -309,6 +310,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
       return 15;
     }
   });
+  // The same chord-over-syllable rule as the editor and the reader (collisions only).
+  const songPads = useChordLeadPads(chordSheetContainerRef, readerChordGap(chordFontSize));
   const updateChordFontSize = (nextSize: number) => {
     const clamped = Math.max(12, Math.min(24, nextSize));
     setChordFontSize(clamped);
@@ -1913,6 +1916,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                       key={lineIdx}
                       role="group"
                       data-musical-progression
+                      data-chord-line=""
                       aria-label={lineText || 'Linha vazia'}
                       style={{
                         display: 'flex',
@@ -1941,23 +1945,22 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                       >
                         {anchoredInstructions.map(item => item.displayText).join(' ')} {text}
                       </span>
-                      {text.split('').map((char, charIdx) => {
+                      {chordWords(text.split('').map((char, charIdx) => {
                         const hasChord = visual.chords[charIdx] !== undefined;
                         const chord = visual.chords[charIdx] || '';
                         const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
                         const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                         const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
-                        const previousChordIndex = visualChordIndexes.filter(index => index < charIdx).pop();
-                        const previousChord = previousChordIndex === undefined ? '' : transposeNotationChord(visual.chords[previousChordIndex], semitones, preferFlats);
-                        const reserveBeforeChord = hasChord && previousChordIndex !== undefined
-                          ? Math.max(0, previousChord.length - (charIdx - previousChordIndex - 1)) * chordFontSize * 0.58 : 0;
+                        const padKey = `${lineIdx}:${charIdx}`;
 
                         return (
                           <div
                             key={charIdx}
                             data-char-idx={charIdx}
+                            data-chord-cell=""
+                            data-chord-key={padKey}
                             style={{
-                              marginLeft: reserveBeforeChord ? `${reserveBeforeChord}px` : undefined,
+                              marginLeft: songPads[padKey] ? `${songPads[padKey]}px` : undefined,
                               display: 'flex',
                               flexDirection: 'column',
                               position: 'relative',
@@ -1969,6 +1972,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                 className="print-chord-span chord-hit-target"
                                 data-chord={transposedChord}
                                 data-chord-display
+                                data-chord-tier=""
                                 data-anchor-idx={charIdx}
                                 data-chord-active={activePianoChord && activeChordAnchor === `${lineIdx}:${charIdx}` ? '' : undefined}
                                 aria-label={`Ver diagrama do acorde ${transposedChord}`}
@@ -2009,6 +2013,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                             )}
                             <span
                               aria-hidden="true"
+                              data-chord-text=""
                               className={hasChord ? 'has-chord' : ''}
                               style={{
                                 color: 'var(--text-primary)',
@@ -2019,7 +2024,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                             </span>
                           </div>
                         );
-                      })}
+                      }), text.split('').map(char => /\s/.test(char)))}
                       {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
 
                       {/* Extra chord at end of line (if any, at text.length) */}
@@ -2034,17 +2039,20 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                           <div
                             key="extra"
                             data-char-idx={text.length}
+                            data-chord-cell=""
+                            data-chord-key={`${lineIdx}:${text.length}`}
                             style={{
                               display: 'flex',
                               flexDirection: 'column',
                               position: 'relative',
-                              marginLeft: '4px',
+                              marginLeft: `${4 + (songPads[`${lineIdx}:${text.length}`] ?? 0)}px`,
                             }}
                           >
                             <button
                               type="button"
                               className="print-chord-span chord-hit-target"
                               data-chord-display
+                              data-chord-tier=""
                               data-chord={transposedExtra}
                               data-anchor-idx={text.length}
                               data-chord-active={activePianoChord && activeChordAnchor === `${lineIdx}:${text.length}` ? '' : undefined}

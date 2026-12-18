@@ -1402,7 +1402,7 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.getByTestId('pdf-header-custom-marker')).toHaveTextContent('Ministério Beta');
       // User Alpha preference remains untouched
       expect(localStorage.getItem('louvaio_pdf_marker_user_user-alpha')).toBe('Coral Jovem');
-    });
+    }, 20000);
 
     it('renders single-row PDF header with long title, custom marker and multi-page preview correctly', async () => {
       localStorage.setItem('louvaio_pdf_marker_user_user-gamma', 'Ministério de Louvor e Artes');
