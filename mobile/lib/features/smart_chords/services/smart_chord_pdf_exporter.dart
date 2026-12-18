@@ -453,7 +453,7 @@ class SmartChordPdfBuilder {
     addMeta('Artista:', artist);
     addMeta('Tom:', options.currentKey);
     final capo = chord.capo;
-    if (capo != null && capo > 0) addMeta('Capo:', '${capo}ª casa');
+    if (capo != null && capo > 0) addMeta('Capo:', '$capoª casa');
     headerRows.add(headerRow);
     final markerText = options.markerText.trim();
     if (options.markerEnabled && markerText.isNotEmpty) {
