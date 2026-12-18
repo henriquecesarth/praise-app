@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  brazilianChordName,
   analyzeBass,
   analyzeDegree,
   chordTones,
@@ -215,5 +216,19 @@ describe('T5 TypeScript contextual harmonic analysis & inversions', () => {
     expect(analyzeDegree('Bb', 'C')).toMatchObject({ status: 'indeterminate', reason: 'nonDiatonicChord' });
     expect(analyzeDegree('E7', 'Am')).toMatchObject({ status: 'indeterminate', reason: 'nonDiatonicToNaturalMinor' });
     expect(analyzeDegree('Fm', 'Am')).toMatchObject({ status: 'indeterminate', reason: 'nonDiatonicChord' });
+  });
+});
+
+describe('display names (Brazilian 7M and º)', () => {
+  const corpus = JSON.parse(readFileSync(resolve(__dirname, '../../../shared/fixtures/music-theory-v1.json'), 'utf-8'));
+  for (const c of corpus.displayNames as Array<{ id: string; canonical: string; display: string }>) {
+    it(`display name: ${c.id}`, () => expect(brazilianChordName(c.canonical)).toBe(c.display));
+  }
+  it('the canonical symbols of typed chords map to the Brazilian name', () => {
+    for (const [typed, shown] of [['Cmaj7', 'C7M'], ['C7M', 'C7M'], ['Bdim', 'Bº'], ['Bº', 'Bº'], ['Cm7M', 'Cm7M']]) {
+      const result = parseChord(typed);
+      expect(result.status).toBe('parsed');
+      if (result.status === 'parsed') expect(brazilianChordName((result.normalized as { canonicalSymbol: string }).canonicalSymbol)).toBe(shown);
+    }
   });
 });

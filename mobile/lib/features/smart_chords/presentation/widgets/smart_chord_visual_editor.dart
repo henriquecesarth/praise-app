@@ -52,6 +52,9 @@ class _AnnotTarget {
   const _AnnotTarget.part(this.line) : isPart = true;
 }
 
+/// Where an annotation written from the syllable picker applies.
+enum _AnnotScope { here, line, part }
+
 class _MarkDrag {
   final int line;
   final int markIndex;
@@ -312,6 +315,54 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
           : addChord(line, selection.offset, chord),
     );
     if (result != null) _closePicker();
+  }
+
+  // Annotation from the syllable picker: here (inline at the syllable), the
+  // whole line, or the part the line belongs to.
+  void _applyInlineAnnotation(
+    _Selection selection,
+    String text,
+    _AnnotScope scope,
+  ) {
+    if (scope == _AnnotScope.line) {
+      if (_applyToLine(selection.line, (line) => setLineAnnotation(line, text)) !=
+          null) {
+        _closePicker();
+      }
+      return;
+    }
+    if (scope == _AnnotScope.part) {
+      final lines = _lines;
+      var header = -1;
+      for (var i = selection.line - 1; i >= 0 && header < 0; i--) {
+        if (isSectionHeaderLine(lines[i].body)) header = i;
+      }
+      if (header < 0) {
+        setState(() => _notice = 'Esta linha não está em uma parte.');
+        return;
+      }
+      _applyAnnotation(_AnnotTarget.part(header), text);
+      setState(() => _selected = null);
+      return;
+    }
+    final markIndex = selection.markIndex;
+    final result = _applyToLine(selection.line, (line) {
+      final existing = markIndex != null && markIndex < line.marks.length
+          ? line.marks[markIndex]
+          : null;
+      return existing?.kind == MarkKind.annotation
+          ? replaceMark(line, markIndex!, text)
+          : addAnnotation(line, selection.offset, text);
+    });
+    if (result != null) _closePicker();
+  }
+
+  bool _partAvailableFor(int lineIndex) {
+    final lines = _lines;
+    for (var i = 0; i < lineIndex && i < lines.length; i++) {
+      if (isSectionHeaderLine(lines[i].body)) return true;
+    }
+    return false;
   }
 
   void _removeMarkAt(int lineIndex, int markIndex) {
@@ -665,7 +716,12 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       return Padding(
         padding: EdgeInsets.only(left: pads[index]),
         child: DragTarget<_MarkDrag>(
-          onWillAcceptWithDetails: (details) => details.data.line == lineIndex,
+          onWillAcceptWithDetails: (details) {
+            final accepts = details.data.line == lineIndex;
+            // A light tick each time the chord reaches another syllable.
+            if (accepts) HapticFeedback.selectionClick();
+            return accepts;
+          },
           onAcceptWithDetails: (details) =>
               _drop(details.data, lineIndex, start),
           // The highlight is drawn behind the syllable only: a neighbouring
@@ -680,12 +736,21 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                 child: Container(
                   decoration: BoxDecoration(
                     color: candidates.isNotEmpty
-                        ? tones.successContainer
+                        ? tones.accent
                         : (selectedHere?.offset == start
                               ? tones.surface2
                               : null),
                     borderRadius: BorderRadius.circular(4),
                   ),
+                  // Destination of a drag: filled with the accent colour and
+                  // outlined (the outline is a foreground, so it never moves
+                  // the layout).
+                  foregroundDecoration: candidates.isNotEmpty
+                      ? BoxDecoration(
+                          border: Border.all(color: tones.accentText, width: 2),
+                          borderRadius: BorderRadius.circular(4),
+                        )
+                      : null,
                   child: Semantics(
                     button: true,
                     excludeSemantics: true,
@@ -704,7 +769,9 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                           child: Text(
                             spec.text.replaceAll(' ', '\u00A0'),
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              color: isEnd ? tones.muted : null,
+                              color: candidates.isNotEmpty
+                                  ? tones.onAccent
+                                  : (isEnd ? tones.muted : null),
                               height: 1.3,
                             ),
                           ),
@@ -802,7 +869,8 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                 context,
                 tones,
                 picked,
-                selectedMark,
+                selectedMark?.kind == MarkKind.chord ? selectedMark : null,
+                selectedMark?.kind == MarkKind.annotation ? selectedMark : null,
                 line.text.substring(
                   picked.offset,
                   segments
@@ -839,19 +907,41 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
           onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
         );
       }
-      return Container(
-        margin: const EdgeInsets.only(right: 4, bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: tones.surface2,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          mark.value.startsWith('^') ? mark.value.substring(1) : mark.value,
-          style: TextStyle(
-            fontSize: 12,
-            fontStyle: FontStyle.italic,
-            color: tones.muted,
+      // Same gesture as a chord: tapping it opens the picker on the
+      // Anotação tab to change or remove it.
+      final noteSelected = selectedHere?.markIndex == markIndex;
+      void selectNote() =>
+          _select(_Selection(lineIndex, mark.offset, markIndex));
+      return Semantics(
+        button: true,
+        excludeSemantics: true,
+        label: 'Anotação: $shown. Editar',
+        child: _target(
+          'note-pill:$lineIndex:$markIndex',
+          selectNote,
+          InkWell(
+            key: ValueKey('annot_inline_${lineIndex}_$markIndex'),
+            borderRadius: BorderRadius.circular(999),
+            onTap: selectNote,
+            child: Container(
+              margin: const EdgeInsets.only(right: 4, bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: noteSelected ? tones.pendingContainer : tones.surface2,
+                border: Border.all(
+                  color: noteSelected ? tones.accent : Colors.transparent,
+                ),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                shown,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontStyle: FontStyle.italic,
+                  color: noteSelected ? tones.accentText : tones.muted,
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -887,7 +977,34 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       label: 'Acorde ${mark.value}',
       child: LongPressDraggable<_MarkDrag>(
         data: _MarkDrag(lineIndex, markIndex, mark.value),
-        feedback: Material(color: Colors.transparent, child: chip),
+        // The ghost chord follows the finger, drawn above it so the finger
+        // does not hide it: a filled accent chip with a shadow.
+        dragAnchorStrategy: (draggable, context, position) => Offset(
+          _textWidth(mark.value, Theme.of(context).textTheme.bodyLarge) / 2 +
+              16,
+          72,
+        ),
+        feedback: Material(
+          color: Colors.transparent,
+          elevation: 6,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            key: const ValueKey('drag_ghost'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: tones.accent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              mark.value,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: tones.onAccent,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ),
         childWhenDragging: Opacity(opacity: 0.35, child: chip),
         child: _target(
           'mark:$lineIndex:$markIndex',
@@ -1003,6 +1120,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     SerenoTones tones,
     _Selection selection,
     LineMark? mark,
+    LineMark? annotMark,
     String syllable,
   ) {
     return _ChordPicker(
@@ -1012,9 +1130,15 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       tones: tones,
       syllable: syllable,
       mark: mark,
+      annotMark: annotMark,
+      partAvailable: _partAvailableFor(selection.line),
       field: harmonicField(widget.originalKey),
       error: _notice,
       onApply: (chord) => _applyChord(selection, chord),
+      onApplyAnnotation: (text, scope) =>
+          _applyInlineAnnotation(selection, text, scope),
+      onRemoveAnnotation: () =>
+          _removeMarkAt(selection.line, selection.markIndex!),
       onShift: (direction) => _shiftSelected(selection, direction),
       onRemove: () => _removeMarkAt(selection.line, selection.markIndex!),
       onClose: _closePicker,
@@ -1026,11 +1150,15 @@ class _ChordPicker extends StatefulWidget {
   final SerenoTones tones;
   final String syllable;
   final LineMark? mark;
+  final LineMark? annotMark;
+  final bool partAvailable;
   final List<HarmonicDegree> field;
   final String? error;
   final ValueChanged<String> onApply;
   final ValueChanged<int> onShift;
   final VoidCallback onRemove;
+  final void Function(String text, _AnnotScope scope) onApplyAnnotation;
+  final VoidCallback onRemoveAnnotation;
   final VoidCallback onClose;
 
   const _ChordPicker({
@@ -1038,11 +1166,15 @@ class _ChordPicker extends StatefulWidget {
     required this.tones,
     required this.syllable,
     required this.mark,
+    required this.annotMark,
+    required this.partAvailable,
     required this.field,
     required this.error,
     required this.onApply,
     required this.onShift,
     required this.onRemove,
+    required this.onApplyAnnotation,
+    required this.onRemoveAnnotation,
     required this.onClose,
   });
 
@@ -1054,11 +1186,164 @@ class _ChordPickerState extends State<_ChordPicker> {
   late final TextEditingController _typed = TextEditingController(
     text: widget.mark?.kind == MarkKind.chord ? widget.mark!.value : '',
   );
+  // 0 = Acorde, 1 = Anotação. Tapping an existing annotation opens the second.
+  late int _tab = widget.annotMark != null ? 1 : 0;
+  _AnnotScope _scope = _AnnotScope.here;
+  late final TextEditingController _annotTyped = TextEditingController(
+    text: widget.annotMark?.value.replaceFirst(RegExp(r'^\^'), '') ?? '',
+  );
 
   @override
   void dispose() {
     _typed.dispose();
+    _annotTyped.dispose();
     super.dispose();
+  }
+
+  bool get _annotInvalid =>
+      _annotTyped.text.trim().isNotEmpty &&
+      normalizeAnnotationInput(_annotTyped.text) == null;
+  bool get _annotCanSubmit =>
+      _annotTyped.text.trim().isNotEmpty &&
+      normalizeAnnotationInput(_annotTyped.text) != null;
+
+  void _submitAnnotation() {
+    if (_annotCanSubmit) widget.onApplyAnnotation(_annotTyped.text, _scope);
+  }
+
+  Widget _tabButton(int index, String key, String label) {
+    final on = _tab == index;
+    return Expanded(
+      child: TextButton(
+        key: ValueKey(key),
+        style: TextButton.styleFrom(
+          minimumSize: const Size.fromHeight(_kTarget),
+          foregroundColor: on ? widget.tones.accentText : widget.tones.muted,
+          shape: Border(
+            bottom: BorderSide(
+              color: on ? widget.tones.accent : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        onPressed: () => setState(() => _tab = index),
+        child: Text(
+          label,
+          style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _annotationChildren(ThemeData theme, SerenoTones tones) {
+    final annotMark = widget.annotMark;
+    const labels = {
+      _AnnotScope.here: 'Aqui',
+      _AnnotScope.line: 'Linha',
+      _AnnotScope.part: 'Parte',
+    };
+    return [
+      if (annotMark == null) ...[
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final scope in _AnnotScope.values)
+              ChoiceChip(
+                key: ValueKey('annot_scope_${scope.name}'),
+                label: Text(labels[scope]!),
+                selected: _scope == scope,
+                onSelected: scope == _AnnotScope.part && !widget.partAvailable
+                    ? null
+                    : (_) => setState(() => _scope = scope),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+      ],
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final suggestion in annotationSuggestions)
+            OutlinedButton(
+              key: ValueKey('annot_suggestion_$suggestion'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(_kTarget, _kTarget),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              onPressed: () => widget.onApplyAnnotation(suggestion, _scope),
+              child: Text(suggestion),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('annot_input'),
+              controller: _annotTyped,
+              decoration: InputDecoration(
+                labelText: 'Digitar anotação',
+                hintText: 'Ex: Entra a bateria',
+                errorText: _annotInvalid
+                    ? 'Esse texto não pode ser salvo como anotação.'
+                    : null,
+                border: serenoFieldBorder,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _submitAnnotation(),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            key: const ValueKey('annot_apply'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(_kTarget, _kTarget),
+            ),
+            onPressed: _annotCanSubmit ? _submitAnnotation : null,
+            child: Text(annotMark != null ? 'Trocar' : 'Adicionar'),
+          ),
+        ],
+      ),
+      if (widget.error != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              widget.error!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tones.accentText,
+              ),
+            ),
+          ),
+        ),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (annotMark != null)
+            OutlinedButton(
+              key: const ValueKey('annot_remove'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(_kTarget, _kTarget),
+              ),
+              onPressed: widget.onRemoveAnnotation,
+              child: const Text('Remover'),
+            ),
+          OutlinedButton(
+            key: const ValueKey('chord_close'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(_kTarget, _kTarget),
+            ),
+            onPressed: widget.onClose,
+            child: const Text('Fechar'),
+          ),
+        ],
+      ),
+    ];
   }
 
   void _submit() {
@@ -1107,7 +1392,9 @@ class _ChordPickerState extends State<_ChordPicker> {
             TextSpan(
               children: [
                 TextSpan(
-                  text: mark != null ? 'Acorde ${mark.value} ' : 'Novo acorde ',
+                  text: widget.annotMark != null
+                      ? 'Anotação '
+                      : (mark != null ? 'Acorde ${mark.value} ' : 'Novo acorde '),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 TextSpan(
@@ -1117,7 +1404,17 @@ class _ChordPickerState extends State<_ChordPicker> {
               ],
             ),
           ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              _tabButton(0, 'tab_chord', 'Acorde'),
+              _tabButton(1, 'tab_annotation', 'Anotação'),
+            ],
+          ),
           const SizedBox(height: 8),
+          if (_tab == 1)
+            ..._annotationChildren(theme, tones)
+          else ...[
           if (widget.field.isNotEmpty) ...[
             Text(
               'Tríades',
@@ -1231,6 +1528,7 @@ class _ChordPickerState extends State<_ChordPicker> {
               ),
             ],
           ),
+          ],
         ],
       ),
     );

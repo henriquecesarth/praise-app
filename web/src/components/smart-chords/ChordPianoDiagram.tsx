@@ -10,6 +10,7 @@ import {
   ChordNormalized,
   Interval,
   Parsed,
+  brazilianChordName,
 } from '../../music/theory';
 import { findGuitarVoicings } from '../../music/guitarCatalog';
 import {
@@ -666,12 +667,12 @@ export function ChordPianoDiagramPanel({
                 <h2 id="chord-piano-title" style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700 }}>
                   {result.originalText}
                 </h2>
-                {result.normalized.canonicalSymbol !== result.originalText && (
+                {brazilianChordName(result.normalized.canonicalSymbol) !== result.originalText && (
                   <span
                     data-testid="chord-canonical-symbol"
                     style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}
                   >
-                    Canônico: {result.normalized.canonicalSymbol}
+                    Canônico: {brazilianChordName(result.normalized.canonicalSymbol)}
                   </span>
                 )}
               </div>

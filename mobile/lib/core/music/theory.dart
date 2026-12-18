@@ -1954,3 +1954,13 @@ HarmonyAnalysisResult analyzeDegree(
     ),
   );
 }
+
+/// Brazilian name of a canonical symbol, for everything the app shows or
+/// generates: 7M for the major seventh (m7M for the minor chord that has it)
+/// and º for diminished. The canonical symbol stays the internal key; text
+/// typed by the user is never rewritten with this. Same rule as the web
+/// `brazilianChordName`, tied by `displayNames` in music-theory-v1.json.
+String brazilianChordName(String symbol) => symbol
+    .replaceFirst('(maj7)', '7M')
+    .replaceFirst('maj7', '7M')
+    .replaceFirst('dim', 'º');

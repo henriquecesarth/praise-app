@@ -551,11 +551,11 @@ class _ChordPianoDiagramSheetState extends State<ChordPianoDiagramSheet> {
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
-                  if (chord.canonicalSymbol != widget.chordSymbol)
+                  if (brazilianChordName(chord.canonicalSymbol) != widget.chordSymbol)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        'Canônico: ${chord.canonicalSymbol}',
+                        'Canônico: ${brazilianChordName(chord.canonicalSymbol)}',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

@@ -251,7 +251,8 @@ void main() {
         ),
       ));
       expect(find.text('C7M'), findsWidgets);
-      expect(find.text('Canônico: Cmaj7'), findsOneWidget);
+      // The Brazilian name is the same as the typed one: no canonical row.
+      expect(find.textContaining('Canônico:'), findsNothing);
       expect(tester.takeException(), isNull);
 
       // F#m7(b5)

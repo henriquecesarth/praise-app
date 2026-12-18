@@ -1050,24 +1050,24 @@ class SmartChordParser {
     }
 
     const majorFields = <String, List<String>>{
-      'C': ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim'],
-      'C#': ['C#', 'D#m', 'E#m', 'F#', 'G#', 'A#m', 'B#dim'],
-      'Db': ['Db', 'Ebm', 'Fm', 'Gb', 'Ab', 'Bbm', 'Cdim'],
-      'D': ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#dim'],
-      'Eb': ['Eb', 'Fm', 'Gm', 'Ab', 'Bb', 'Cm', 'Ddim'],
-      'E': ['E', 'F#m', 'G#m', 'A', 'B', 'C#m', 'D#dim'],
-      'F': ['F', 'Gm', 'Am', 'Bb', 'C', 'Dm', 'Edim'],
-      'F#': ['F#', 'G#m', 'A#m', 'B', 'C#', 'D#m', 'E#dim'],
-      'Gb': ['Gb', 'Abm', 'Bbm', 'Cb', 'Db', 'Ebm', 'Fdim'],
-      'G': ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim'],
-      'Ab': ['Ab', 'Bbm', 'Cm', 'Db', 'Eb', 'Fm', 'Gdim'],
-      'A': ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#dim'],
-      'Bb': ['Bb', 'Cm', 'Dm', 'Eb', 'F', 'Gm', 'Adim'],
-      'B': ['B', 'C#m', 'D#m', 'E', 'F#', 'G#m', 'A#dim'],
+      'C': ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº'],
+      'C#': ['C#', 'D#m', 'E#m', 'F#', 'G#', 'A#m', 'B#º'],
+      'Db': ['Db', 'Ebm', 'Fm', 'Gb', 'Ab', 'Bbm', 'Cº'],
+      'D': ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#º'],
+      'Eb': ['Eb', 'Fm', 'Gm', 'Ab', 'Bb', 'Cm', 'Dº'],
+      'E': ['E', 'F#m', 'G#m', 'A', 'B', 'C#m', 'D#º'],
+      'F': ['F', 'Gm', 'Am', 'Bb', 'C', 'Dm', 'Eº'],
+      'F#': ['F#', 'G#m', 'A#m', 'B', 'C#', 'D#m', 'E#º'],
+      'Gb': ['Gb', 'Abm', 'Bbm', 'Cb', 'Db', 'Ebm', 'Fº'],
+      'G': ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#º'],
+      'Ab': ['Ab', 'Bbm', 'Cm', 'Db', 'Eb', 'Fm', 'Gº'],
+      'A': ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#º'],
+      'Bb': ['Bb', 'Cm', 'Dm', 'Eb', 'F', 'Gm', 'Aº'],
+      'B': ['B', 'C#m', 'D#m', 'E', 'F#', 'G#m', 'A#º'],
     };
 
     final field =
-        majorFields[key] ?? const ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim'];
+        majorFields[key] ?? const ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº'];
 
     if (isMinor) {
       return [
@@ -1099,10 +1099,10 @@ class SmartChordParser {
       'm',
       '7',
       'm7',
-      'maj7',
+      '7M',
       '9',
       'sus4',
-      'dim',
+      'º',
       'm7(b5)',
     ];
 

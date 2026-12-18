@@ -50,6 +50,15 @@ Decisões do responsável, aplicadas a `music-theory-v1.json` (também em `contr
 - **Fora de propósito:** `C2` (pode ser sus2 ou add9) e `Co` (um `o` depois da raiz se confunde com palavras) seguem unsupported.
 - **Violão v2.** O sufixo `5` do chords-db passou a ser importado (13 formas) e entraram as formas comuns `C5 x355xx`, `A5 x022xx` e `D5 xx023x`; `alt` e `sus2sus4` seguem sem mapeamento. `web/scripts/import-chords-db.mjs` reproduz o catálogo anterior byte a byte sem essas mudanças.
 
+## Revisão de 2026-12-18 (nomes brasileiros na exibição: 7M e º)
+
+Decisão do responsável: tudo que o app gera ou mostra usa a sétima maior como `7M` (`m7M` para o acorde menor com sétima maior) e o diminuto como `º`; a grafia digitada pelo usuário nunca é reescrita.
+
+- **`canonicalSymbol` não muda.** Continua a chave interna (`Cmaj7`, `Bdim`, `Cm(maj7)`): as vozes de violão, o importador e os vetores de harmonia dependem dela. A mudança é uma camada de exibição, `brazilianChordName` (web `music/theory.ts`, Dart `core/music/theory.dart`), conferida pelos vetores `displayNames` deste arquivo (`music-theory-v1.json`): `Cmaj7`→`C7M`, `Cm(maj7)`→`Cm7M`, `Bdim`→`Bº`, `Bdim7`→`Bº7`; `Bm7b5`, `Am7` e `G7` ficam como estão.
+- **Onde se aplica:** campo harmônico e sugestões do seletor de acordes (editor visual e fluxo antigo, web e Dart; `harmonicField` em `chord-editing-v1.json`), e a linha "Canônico:" do diagrama (que some quando o nome brasileiro é igual ao digitado). A análise de graus (`Imaj7`, `IVmaj7`) é rótulo de grau, não nome de acorde, e não mudou.
+- **Limite conhecido:** só `maj7` e `(maj7)` viram `7M`; `maj9`/`maj13` e combinações com `sus` ficam como estão no rótulo "Canônico:".
+- **Transposição:** só troca a raiz; o sufixo `7M` ou `º` é mantido (`D7M`, `Bº` seguem como estão).
+
 ## Compatibilidade e divergências registradas
 
 A comparação anterior à extração confirmou 34/34 IDs, textos, expectativas +2 e flags Unicode iguais em TS/Dart. A extração mantém cada caractere, inclusive CRLF, emojis, espaços e anotações. O teste Dart conserva também sua verificação independente de instruções semânticas.

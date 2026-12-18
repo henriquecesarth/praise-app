@@ -427,4 +427,102 @@ void main() {
       },
     );
   });
+
+  group('annotation from the syllable picker (tabs Acorde | Anotação)', () {
+    Future<void> openAnnotationTab(WidgetTester tester, String syllable) async {
+      await tester.tap(find.text(syllable));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tab_annotation')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('here: puts the annotation inline, then edits and removes it', (
+      tester,
+    ) async {
+      await pumpHost(tester, 'Santo Senhor');
+      await openAnnotationTab(tester, 'Se');
+      await tester.tap(find.byKey(const ValueKey('annot_suggestion_2x')));
+      await tester.pumpAndSettle();
+      expect(log.last, 'Santo {{2x}}Senhor');
+
+      // The inline annotation is a tappable label that reopens the Anotação tab.
+      await tester.tap(find.byKey(const ValueKey('annot_inline_0_0')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('annot_input')),
+        'Entra a bateria',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('annot_apply')));
+      await tester.pumpAndSettle();
+      expect(log.last, 'Santo {{Entra a bateria}}Senhor');
+
+      await tester.tap(find.byKey(const ValueKey('annot_inline_0_0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('annot_remove')));
+      await tester.pumpAndSettle();
+      expect(log.last, 'Santo Senhor');
+    });
+
+    testWidgets('line: writes the annotation at the start of the line', (
+      tester,
+    ) async {
+      await pumpHost(tester, 'Santo Senhor');
+      await openAnnotationTab(tester, 'Se');
+      await tester.tap(find.byKey(const ValueKey('annot_scope_line')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('annot_suggestion_Só voz')));
+      await tester.pumpAndSettle();
+      expect(log.last, '{{Só voz}}Santo Senhor');
+    });
+
+    testWidgets('part: below the header; disabled without a header', (
+      tester,
+    ) async {
+      await pumpHost(tester, 'Santo Senhor');
+      await openAnnotationTab(tester, 'Se');
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const ValueKey('annot_scope_part')))
+            .onSelected,
+        isNull,
+      );
+
+      await pumpHost(
+        tester,
+        '[Refrão]\nSanto Senhor',
+        hostKey: UniqueKey(),
+      );
+      await openAnnotationTab(tester, 'Se');
+      await tester.tap(find.byKey(const ValueKey('annot_scope_part')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('annot_suggestion_Pausa')));
+      await tester.pumpAndSettle();
+      expect(log.last, '[Refrão]\n{{Pausa}}\nSanto Senhor');
+    });
+  });
+
+  testWidgets(
+    'a dragged chord shows a ghost chip and fills the destination syllable',
+    (tester) async {
+      await pumpHost(tester, '[C]Santo Senhor');
+      final gesture = await tester.startGesture(tester.getCenter(chip('C')));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await gesture.moveTo(tester.getCenter(find.text('nhor')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('drag_ghost')), findsOneWidget);
+      final filled = tester
+          .widgetList<Container>(find.byType(Container))
+          .where(
+            (c) =>
+                c.foregroundDecoration is BoxDecoration &&
+                (c.foregroundDecoration! as BoxDecoration).border != null,
+          );
+      expect(filled, isNotEmpty);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(log.last, 'Santo Se[C]nhor');
+      expect(find.byKey(const ValueKey('drag_ghost')), findsNothing);
+    },
+  );
 }

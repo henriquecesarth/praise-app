@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvaio_mobile/core/music/theory.dart' show brazilianChordName;
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_parser.dart';
 import '../../../support/music_theory_corpus.dart';
 
@@ -287,6 +288,14 @@ void main() {
         );
       },
     );
+  });
+
+  group('Brazilian display names (7M and º)', () {
+    for (final c in (corpus['displayNames'] as List).cast<Map<String, dynamic>>()) {
+      test('display name: ${c['id']}', () {
+        expect(brazilianChordName(c['canonical'] as String), c['display']);
+      });
+    }
   });
 
   group('Shared legacy observations (not normative engine claims)', () {

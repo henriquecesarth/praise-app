@@ -117,6 +117,13 @@ export function addChord(line: EditableLine, offset: number, chord: string): Edi
   return checked({ text: line.text, marks: insertMark(line.marks, { offset, kind: 'chord', value }) });
 }
 
+/** Adds an inline annotation `{{text}}` at `offset` (before any chord already there). Null when not savable. */
+export function addAnnotation(line: EditableLine, offset: number, text: string): EditableLine | null {
+  const value = normalizeAnnotationInput(text);
+  if (value === null || !validOffset(line, offset) || isTablatureLine(line.text)) return null;
+  return checked({ text: line.text, marks: insertMark(line.marks, { offset, kind: 'annotation', value }, true) });
+}
+
 /** Replaces the value of mark `index`; chords are validated, annotations must be savable. */
 export function replaceMark(line: EditableLine, index: number, input: string): EditableLine | null {
   const mark = line.marks[index];
@@ -271,12 +278,12 @@ const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#',
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const MAJOR_FIELD = [
-  [0, 'I', '', 'maj7'], [2, 'ii', 'm', 'm7'], [4, 'iii', 'm', 'm7'], [5, 'IV', '', 'maj7'],
-  [7, 'V', '', '7'], [9, 'vi', 'm', 'm7'], [11, 'vii°', 'dim', 'm7(b5)'],
+  [0, 'I', '', '7M'], [2, 'ii', 'm', 'm7'], [4, 'iii', 'm', 'm7'], [5, 'IV', '', '7M'],
+  [7, 'V', '', '7'], [9, 'vi', 'm', 'm7'], [11, 'vii°', 'º', 'm7(b5)'],
 ] as const;
 const MINOR_FIELD = [
-  [0, 'i', 'm', 'm7'], [2, 'ii°', 'dim', 'm7(b5)'], [3, 'III', '', 'maj7'], [5, 'iv', 'm', 'm7'],
-  [7, 'v', 'm', 'm7'], [8, 'VI', '', 'maj7'], [10, 'VII', '', '7'],
+  [0, 'i', 'm', 'm7'], [2, 'ii°', 'º', 'm7(b5)'], [3, 'III', '', '7M'], [5, 'iv', 'm', 'm7'],
+  [7, 'v', 'm', 'm7'], [8, 'VI', '', '7M'], [10, 'VII', '', '7'],
 ] as const;
 
 /**

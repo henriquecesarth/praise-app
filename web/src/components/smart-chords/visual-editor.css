@@ -33,7 +33,20 @@
 .sc-ve-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius-sm); }
 /* The chord is drawn over its own syllable and never widens it: the cell only reserves the height of the chord row. */
 .sc-ve-cell.has-marks { padding-top: var(--ve-tier); }
-.sc-ve-cell.is-drop { background: var(--ve-drop-bg); outline: 2px dashed var(--ve-drop-line); }
+.sc-ve-cell.is-drop { background: transparent; outline: none; }
+/* Destination of a drag: the syllable is filled with the accent colour and outlined, so it is unmistakable. */
+.sc-ve-cell.is-drop .sc-ve-syl { background: var(--ve-selected-line); color: var(--ve-on-accent); outline: 2px solid var(--ve-chord); outline-offset: 1px; border-radius: 4px; }
+.sc-ve-ghost {
+  position: fixed; top: -200px; left: -200px; pointer-events: none; padding: 4px 10px; border-radius: 6px;
+  background: var(--ve-selected-line); color: var(--ve-on-accent); font: inherit; font-weight: 700; font-size: 1.05rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+.sc-ve-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ve-border); }
+.sc-ve-tab-btn { min-height: 0; min-width: 0; padding: 12px 14px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.sc-ve-tab-btn.is-on { color: var(--ve-chord); border-bottom-color: var(--ve-selected-line); }
+.sc-ve-scope { display: flex; gap: 6px; }
+.sc-ve-scope .sc-ve-btn.is-on { background: var(--ve-selected-bg); border-color: var(--ve-selected-line); color: var(--ve-chord); font-weight: 700; }
+.sc-ve-note-btn.is-selected { background: var(--ve-selected-bg); border-color: var(--ve-selected-line); }
 .sc-ve-cell.is-active .sc-ve-syl { background: var(--surface-variant); }
 .sc-ve-marks { position: absolute; left: 0; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; }
 .sc-ve-chord {

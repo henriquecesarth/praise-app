@@ -340,3 +340,65 @@ describe('annotations', () => {
     expect(screen.getByTestId('content').textContent).toBe('Santo Senhor');
   });
 });
+describe('annotation from the syllable picker (tabs Acorde | Anotação)', () => {
+  const openAnnotationTab = (syllable: string) => {
+    fireEvent.click(screen.getByRole('button', { name: `Sílaba ${syllable}` }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Anotação' }));
+    return screen.getByRole('group', { name: 'Escolher acorde' });
+  };
+
+  it('opens on the Acorde tab and switches to Anotação', () => {
+    render(<Harness initial="Santo Senhor" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba Se' }));
+    expect(screen.getByRole('tab', { name: 'Acorde' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Anotação' }));
+    expect(screen.getByRole('tab', { name: 'Anotação' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('radio', { name: 'Aqui' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('here: puts the annotation inline at the syllable, shown as a label that can be tapped', () => {
+    render(<Harness initial="Santo Senhor" />);
+    const picker = openAnnotationTab('Se');
+    fireEvent.click(within(picker).getByRole('button', { name: '2x' }));
+    expect(content()).toBe('Santo {{2x}}Senhor');
+    // The inline annotation is now editable without the Text mode.
+    fireEvent.click(screen.getByRole('button', { name: 'Anotação: 2x. Editar' }));
+    const edit = screen.getByRole('group', { name: 'Editar anotação 2x' });
+    const input = within(edit).getByLabelText('Digitar anotação');
+    fireEvent.change(input, { target: { value: 'Entra a bateria' } });
+    fireEvent.click(within(edit).getByRole('button', { name: 'Trocar' }));
+    expect(content()).toBe('Santo {{Entra a bateria}}Senhor');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotação: Entra a bateria. Editar' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Editar anotação Entra a bateria' })).getByRole('button', { name: 'Remover' }));
+    expect(content()).toBe('Santo Senhor');
+  });
+
+  it('line: writes the annotation at the start of the line', () => {
+    render(<Harness initial="Santo Senhor" />);
+    const picker = openAnnotationTab('Se');
+    fireEvent.click(within(picker).getByRole('radio', { name: 'Linha' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Só voz' }));
+    expect(content()).toBe('{{Só voz}}Santo Senhor');
+  });
+
+  it('part: writes the annotation below the section header, and is off when there is no header', () => {
+    const { unmount } = render(<Harness initial="Santo Senhor" />);
+    const noPart = openAnnotationTab('Se');
+    expect(within(noPart).getByRole('radio', { name: 'Parte' })).toBeDisabled();
+    unmount();
+    render(<Harness initial={'[Refrão]\nSanto Senhor'} />);
+    const picker = openAnnotationTab('Se');
+    fireEvent.click(within(picker).getByRole('radio', { name: 'Parte' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Pausa' }));
+    expect(content()).toBe('[Refrão]\n{{Pausa}}\nSanto Senhor');
+  });
+
+  it('keeps a chord and an annotation on the same syllable', () => {
+    render(<Harness initial="Santo Se[G]nhor" />);
+    const picker = openAnnotationTab('Se');
+    fireEvent.click(within(picker).getByRole('button', { name: '2x' }));
+    expect(content()).toBe('Santo {{2x}}Se[G]nhor');
+    expect(screen.getByRole('button', { name: 'Acorde G' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anotação: 2x. Editar' })).toBeInTheDocument();
+  });
+});

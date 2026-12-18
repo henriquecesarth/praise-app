@@ -14,7 +14,8 @@
     "revisions": [
       "2026-12-16: power chord C5 parses (quality power, intervals root and perfect fifth); vector unsupported-power-chord replaced by chord-power-c5. Harmony analysis keeps C5 unsupported (powerChordOutsideV1).",
       "2026-12-16: Brazilian 7M is the major seventh in every engine (C7M, C7M(9), C7M/E, Cm7M, Cm(7M), C7M(#11) = maj7 forms); 7+ is also the major seventh (C7+ = Cmaj7, Cm7+ = Cm(maj7)), by Brazilian convention.",
-      "2026-12-16: aliases folded into the grammar: sus = sus4, 7sus = 7sus4, 69 = 6add9, maj alone = major, - = minor, ø alone = m7b5. C2 (sus2 or add9?) and Co stay unsupported."
+      "2026-12-16: aliases folded into the grammar: sus = sus4, 7sus = 7sus4, 69 = 6add9, maj alone = major, - = minor, ø alone = m7b5. C2 (sus2 or add9?) and Co stay unsupported.",
+      "2026-12-18: display layer. canonicalSymbol stays the internal key (Cmaj7, Bdim, Cm(maj7)); everything the app shows or generates uses the Brazilian name from brazilianChordName (C7M, Bº, Cm7M). Text typed by the user is never rewritten. Vectors in displayNames."
     ],
     "tones": "notes are the complete theoretical root-ordered chord tones, not a playable voicing. 9/11/13 include lower odd extensions and seventh; add9 does not imply seventh. Explicit 7#11 does not imply 9. Enharmonic spelling is diatonic, even when it requires a double accidental; do not sort by pitch class or deduplicate by letter.",
     "bass": "Slash note is separate from notes. bassRole chordTone requires exact diatonic spelling present in notes; inversion is its zero-based index in this root-ordered theoretical tone set. This denotes a symbolic bass relation, not a measured voicing. Non-chord bass gives nonChordTone/inversion=null; absent bass is unspecified/null. Numeric /9 is extension syntax, not bass.",
@@ -10391,6 +10392,68 @@
       "text": "C##",
       "semitones": 0,
       "expected": false
+    }
+  ],
+  "displayNames": [
+    {
+      "id": "major-seventh",
+      "canonical": "Cmaj7",
+      "display": "C7M"
+    },
+    {
+      "id": "major-seventh-flat-root",
+      "canonical": "Bbmaj7",
+      "display": "Bb7M"
+    },
+    {
+      "id": "major-seventh-with-extension",
+      "canonical": "Cmaj7#11",
+      "display": "C7M#11"
+    },
+    {
+      "id": "slash-chord-keeps-the-bass",
+      "canonical": "Cmaj7/E",
+      "display": "C7M/E"
+    },
+    {
+      "id": "minor-with-major-seventh",
+      "canonical": "Cm(maj7)",
+      "display": "Cm7M"
+    },
+    {
+      "id": "minor-major-seventh-with-add9",
+      "canonical": "Cm(maj7)add9",
+      "display": "Cm7Madd9"
+    },
+    {
+      "id": "diminished-triad",
+      "canonical": "Bdim",
+      "display": "Bº"
+    },
+    {
+      "id": "diminished-sharp-root",
+      "canonical": "F#dim",
+      "display": "F#º"
+    },
+    {
+      "id": "diminished-seventh",
+      "canonical": "Bdim7",
+      "display": "Bº7"
+    },
+    {
+      "id": "half-diminished-is-left-alone",
+      "canonical": "Bm7b5",
+      "display": "Bm7b5"
+    },
+    {
+      "id": "plain-chords-are-left-alone",
+      "canonical": "Am7",
+      "display": "Am7"
+    },
+    {
+      "id": "dominant-seventh-is-left-alone",
+      "canonical": "G7",
+      "display": "G7"
     }
   ]
 }

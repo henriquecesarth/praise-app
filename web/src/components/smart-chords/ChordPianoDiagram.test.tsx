@@ -151,11 +151,18 @@ describe('ChordPianoDiagram & ChordPianoDiagramPanel (T3 Piano Diagram)', () => 
     expect(screen.getByTestId('chord-tones-list')).toHaveTextContent('E');
   });
 
-  it('renders major 7th chord "C7M" showing canonical "Cmaj7" and quality "Maior"', () => {
+  it('shows the Brazilian canonical name for a chord typed as Cmaj7 or Bdim', () => {
+    const { rerender } = render(<ChordPianoDiagramPanel chordSymbol="Cmaj7" onClose={vi.fn()} />);
+    expect(screen.getByTestId('chord-canonical-symbol')).toHaveTextContent('Canônico: C7M');
+    rerender(<ChordPianoDiagramPanel chordSymbol="Bdim" onClose={vi.fn()} />);
+    expect(screen.getByTestId('chord-canonical-symbol')).toHaveTextContent('Canônico: Bº');
+  });
+
+  it('renders major 7th chord "C7M" as is (no canonical row: the Brazilian name is the same) and quality "Maior"', () => {
     render(<ChordPianoDiagramPanel chordSymbol="C7M" onClose={vi.fn()} />);
 
     expect(screen.getByText('C7M')).toBeInTheDocument();
-    expect(screen.getByTestId('chord-canonical-symbol')).toHaveTextContent('Canônico: Cmaj7');
+    expect(screen.queryByTestId('chord-canonical-symbol')).toBeNull();
     expect(screen.getByTestId('chord-quality-pill')).toHaveTextContent('Qualidade: Maior');
     expect(screen.getByTestId('chord-seventh-pill')).toHaveTextContent('Sétima: 7ª Maior');
   });
@@ -427,7 +434,7 @@ describe('T4 Guitar Diagram integration in ChordPianoDiagramPanel', () => {
 
     // C7M
     rerender(<ChordPianoDiagramPanel chordSymbol="C7M" onClose={vi.fn()} initialInstrument="guitar" />);
-    expect(screen.getByTestId('chord-canonical-symbol')).toHaveTextContent('Canônico: Cmaj7');
+    expect(screen.queryByTestId('chord-canonical-symbol')).toBeNull();
     expect(screen.getByTestId('chord-guitar-svg').querySelector('[data-string-number="2"]')).toHaveAttribute(
       'data-string-note',
       'B3',

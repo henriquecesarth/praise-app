@@ -14,6 +14,8 @@ EditableLine? _runOp(String raw, String op, Map<String, dynamic> a) {
       return addChord(line, a['offset'] as int, a['chord'] as String);
     case 'replaceMark':
       return replaceMark(line, a['index'] as int, a['value'] as String);
+    case 'addAnnotation':
+      return addAnnotation(line, a['offset'] as int, a['text'] as String);
     case 'removeMark':
       return removeMark(line, a['index'] as int);
     case 'moveMark':

@@ -963,3 +963,12 @@ export function analyzeHarmony(chordText: string, keyInput?: KeyContextInput | n
     readings: found.map((reading, index) => ({ ...reading, rank: index + 1 })), reason: null,
   };
 }
+
+/**
+ * Brazilian name of a canonical symbol, for everything the app shows or generates: 7M for the major seventh (m7M for the
+ * minor chord that has it) and º for diminished. The canonical symbol stays the internal key; text typed by the user is
+ * never rewritten with this.
+ */
+export function brazilianChordName(symbol: string): string {
+  return symbol.replace('(maj7)', '7M').replace('maj7', '7M').replace('dim', 'º');
+}

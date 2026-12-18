@@ -160,29 +160,29 @@ void main() {
   group('SmartChordParser - Harmonic Field & Suggestions', () {
     test('getHarmonicFieldChords returns 7 degrees for major key', () {
       final fieldC = SmartChordParser.getHarmonicFieldChords('C');
-      expect(fieldC, ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim']);
+      expect(fieldC, ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº']);
 
       final fieldG = SmartChordParser.getHarmonicFieldChords('G');
-      expect(fieldG, ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim']);
+      expect(fieldG, ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#º']);
     });
 
     test('getHarmonicFieldChords returns relative degrees for minor key', () {
       final fieldAm = SmartChordParser.getHarmonicFieldChords('Am');
-      expect(fieldAm, ['F#m', 'G#dim', 'A', 'Bm', 'C#m', 'D', 'E']);
+      expect(fieldAm, ['F#m', 'G#º', 'A', 'Bm', 'C#m', 'D', 'E']);
     });
 
     test('getSuggestions returns harmonic field when query is empty', () {
       final suggestions = SmartChordParser.getSuggestions('', 'C');
-      expect(suggestions, ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim']);
+      expect(suggestions, ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº']);
     });
 
     test('getSuggestions returns chord extensions when root note matches', () {
       final suggestions = SmartChordParser.getSuggestions('c', 'C');
       expect(suggestions, contains('Cm'));
       expect(suggestions, contains('C7'));
-      expect(suggestions, contains('Cmaj7'));
+      expect(suggestions, contains('C7M'));
       expect(suggestions, contains('Csus4'));
-      expect(suggestions, contains('Cdim'));
+      expect(suggestions, contains('Cº'));
     });
   });
 

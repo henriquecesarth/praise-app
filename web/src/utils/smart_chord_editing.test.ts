@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import corpus from '../../../shared/fixtures/chord-editing-v1.json';
 import { isMusicalChord } from './smart_chord';
 import {
+  addAnnotation,
   addChord, commitHistory, createHistory, chordLeadPads, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
   setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, snapToSyllable, syllableStarts, undoHistory,
@@ -16,6 +17,7 @@ function runOp(raw: string, op: string, a: Json): EditableLine | null {
   switch (op) {
     case 'addChord': return addChord(line, a.offset, a.chord);
     case 'replaceMark': return replaceMark(line, a.index, a.value);
+    case 'addAnnotation': return addAnnotation(line, a.offset, a.text);
     case 'removeMark': return removeMark(line, a.index);
     case 'moveMark': return moveMark(line, a.index, a.offset);
     case 'shiftMarkBySyllable': return shiftMarkBySyllable(line, a.index, a.direction);

@@ -176,6 +176,22 @@ EditableLine? addChord(EditableLine line, int offset, String chord) {
   ));
 }
 
+/// Adds an inline annotation `{{text}}` at [offset] (before any chord already
+/// there). Null when the text is not savable or the offset is outside the text.
+EditableLine? addAnnotation(EditableLine line, int offset, String text) {
+  final value = normalizeAnnotationInput(text);
+  if (value == null ||
+      !_validOffset(line, offset) ||
+      _isTablature(line.text)) {
+    return null;
+  }
+  return _checked(EditableLine(
+    line.text,
+    _insertMark(line.marks, LineMark(offset, MarkKind.annotation, value),
+        atGroupStart: true),
+  ));
+}
+
 /// Replaces the value of mark [index]; chords are validated, annotations must
 /// be savable.
 EditableLine? replaceMark(EditableLine line, int index, String input) {
@@ -427,13 +443,13 @@ const _sharpNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#',
 const _flatNames = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const _naturalPc = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
 const _majorField = [
-  (0, 'I', '', 'maj7'), (2, 'ii', 'm', 'm7'), (4, 'iii', 'm', 'm7'),
-  (5, 'IV', '', 'maj7'), (7, 'V', '', '7'), (9, 'vi', 'm', 'm7'),
-  (11, 'vii°', 'dim', 'm7(b5)'),
+  (0, 'I', '', '7M'), (2, 'ii', 'm', 'm7'), (4, 'iii', 'm', 'm7'),
+  (5, 'IV', '', '7M'), (7, 'V', '', '7'), (9, 'vi', 'm', 'm7'),
+  (11, 'vii°', 'º', 'm7(b5)'),
 ];
 const _minorField = [
-  (0, 'i', 'm', 'm7'), (2, 'ii°', 'dim', 'm7(b5)'), (3, 'III', '', 'maj7'),
-  (5, 'iv', 'm', 'm7'), (7, 'v', 'm', 'm7'), (8, 'VI', '', 'maj7'),
+  (0, 'i', 'm', 'm7'), (2, 'ii°', 'º', 'm7(b5)'), (3, 'III', '', '7M'),
+  (5, 'iv', 'm', 'm7'), (7, 'v', 'm', 'm7'), (8, 'VI', '', '7M'),
   (10, 'VII', '', '7'),
 ];
 final RegExp _fieldKey =
