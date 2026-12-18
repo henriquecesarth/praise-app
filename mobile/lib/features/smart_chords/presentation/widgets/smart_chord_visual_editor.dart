@@ -944,7 +944,12 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       button: true,
       excludeSemantics: true,
       label: semantics,
-      child: InkWell(
+      // Registered like cells and chords: a long note overhangs its cell, and
+      // the part outside the cell is reached through _tapNearest.
+      child: _target(
+        'note-chip:$key',
+        onTap,
+        InkWell(
         key: key,
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
@@ -965,6 +970,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
