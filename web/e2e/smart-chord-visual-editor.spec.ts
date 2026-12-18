@@ -44,9 +44,10 @@ test('visual editor places, moves and removes chords and saves the same bracket 
     await page.keyboard.press('Escape');
   }
 
-  // Touch targets are at least 44px.
-  const syllable = await visual.getByRole('button', { name: 'Sílaba Se' }).boundingBox();
-  expect(syllable!.height).toBeGreaterThanOrEqual(44);
+  // Compact on screen, but at least 44px to the finger: an invisible layer extends each target vertically.
+  const touchHeight = await visual.getByRole('button', { name: 'Sílaba Se' })
+    .evaluate(element => parseFloat(getComputedStyle(element, '::after').height));
+  expect(touchHeight).toBeGreaterThanOrEqual(44);
 
   await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
   await expect.poll(() => saved).toBe('[Refrão]\nSan[C]to Senhor\n{{2x}}[G]Deus de poder');

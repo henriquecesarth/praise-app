@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import corpus from '../../../shared/fixtures/chord-editing-v1.json';
 import { isMusicalChord } from './smart_chord';
 import {
-  addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
+  addChord, commitHistory, createHistory, chordLeadPads, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
   setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, snapToSyllable, syllableStarts, undoHistory,
   type EditableLine,
@@ -62,6 +62,12 @@ describe('chord editing contract (shared fixture)', () => {
   }
   for (const c of corpus.labelLine) {
     it(`label line: ${c.id}`, () => expect(isLabelLine(c.text)).toBe(c.expected));
+  }
+  for (const c of corpus.chordSpacing) {
+    it(`chord spacing: ${c.id}`, () => {
+      const slots = (c.cells as Array<[number, number | null]>).map(([width, tier]) => ({ width, tier }));
+      expect(chordLeadPads(slots, c.gap)).toEqual(c.expected);
+    });
   }
 
   for (const c of corpus.harmonicField) {

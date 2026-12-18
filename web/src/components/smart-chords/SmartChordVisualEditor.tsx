@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
-  ANNOTATION_SUGGESTIONS, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
+  ANNOTATION_SUGGESTIONS, addChord, chordLeadPads, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeAnnotationInput, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
   setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, syllableStarts, undoHistory,
   type EditableLine, type EditHistory, type LineMark,
@@ -206,6 +206,27 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
   const [dropAt, setDropAt] = useState<string | null>(null);
   const dragRef = useRef<{ line: number; markIndex: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Chords are drawn over their syllable and never widen it. After each render the natural widths are measured and
+  // space is opened before a cell only where two chords would touch (same rule as the Android editor).
+  const [pads, setPads] = useState<Record<string, number>>({});
+  useLayoutEffect(() => {
+    const next: Record<string, number> = {};
+    rootRef.current?.querySelectorAll<HTMLElement>('.sc-ve-line').forEach(lineEl => {
+      const cells = [...lineEl.querySelectorAll<HTMLElement>('.sc-ve-cell')];
+      const slots = cells.map(cellEl => {
+        const marks = cellEl.querySelector<HTMLElement>('.sc-ve-marks');
+        return { width: cellEl.querySelector<HTMLElement>('.sc-ve-syl')?.offsetWidth ?? 0, tier: marks ? marks.offsetWidth : null };
+      });
+      chordLeadPads(slots, 2).forEach((pad, index) => {
+        const key = cells[index].dataset.scKey;
+        if (pad > 0 && key) next[key] = Math.ceil(pad * 2) / 2;
+      });
+    });
+    setPads(previous => {
+      const keys = Object.keys(next);
+      return keys.length === Object.keys(previous).length && keys.every(key => previous[key] === next[key]) ? previous : next;
+    });
+  });
 
   // When the picker goes away, focus goes back to the cell it came from (keyboard and screen-reader users keep their place).
   const focusAfter = useRef<{ line: number; offset: number } | 'root' | null>(null);
@@ -430,15 +451,18 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     const cell = (start: number, label: string, text: string, extraClass = '') => {
       const here = line.marks.findIndex(mark => mark.kind === 'chord' && mark.offset === start);
       const key = `${lineIndex}:${start}`;
+      const marks = renderMarks(lineIndex, line, start);
       return (
         <span
           key={key}
-          className={`sc-ve-cell${dropAt === key ? ' is-drop' : ''}${selectedHere?.offset === start ? ' is-active' : ''}`}
+          data-sc-key={key}
+          className={`sc-ve-cell${marks.length > 0 ? ' has-marks' : ''}${dropAt === key ? ' is-drop' : ''}${selectedHere?.offset === start ? ' is-active' : ''}`}
+          style={pads[key] ? { marginLeft: pads[key] } : undefined}
           onDragOver={event => { if (dragRef.current?.line === lineIndex) { event.preventDefault(); setDropAt(key); } }}
           onDragLeave={() => setDropAt(current => (current === key ? null : current))}
           onDrop={event => onDrop(event, lineIndex, start)}
         >
-          <span className="sc-ve-marks">{renderMarks(lineIndex, line, start)}</span>
+          {marks.length > 0 && <span className="sc-ve-marks">{marks}</span>}
           <button
             type="button"
             data-sc-cell=""
@@ -479,16 +503,23 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
         word.push(cell(segment.start, labelLine ? `Rótulo ${text.trim()}` : `Sílaba ${text}`, text));
       }
     }
+    // The end-of-line cell sticks to the last word, so it never wraps alone onto a row of its own.
+    const endCell = cell(line.text.length, 'Fim da linha', '＋', 'is-end');
+    const endInWord = word.length > 0;
+    if (endInWord) word.push(endCell);
     flushWord();
-    items.push(cell(line.text.length, 'Fim da linha', '＋', 'is-end'));
+    if (!endInWord) items.push(endCell);
 
     return (
       <div key={lineIndex} className="sc-ve-block">
-        <div className="sc-ve-line" data-sc-line={lineIndex}>
-          {items}
-          {lineNote === null && (
-            <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}><NoteIcon /></button>
-          )}
+        <div className="sc-ve-linerow">
+          {/* Fixed column in the margin, outside the flow of the lyric: it never wraps and stays next to the label. */}
+          <span className={`sc-ve-gutter${line.marks.length > 0 ? ' has-marks' : ''}`}>
+            {lineNote === null && (
+              <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}><NoteIcon /></button>
+            )}
+          </span>
+          <div className="sc-ve-line" data-sc-line={lineIndex}>{items}</div>
         </div>
         {renderAnnotPicker('line', lineIndex, lineNote)}
         {selectedHere && (

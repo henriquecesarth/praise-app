@@ -92,6 +92,40 @@ void main() {
     expect(find.text('Vos'), findsOneWidget);
   });
 
+  testWidgets('a chord wider than its syllable overhangs without widening the word', (tester) async {
+    await pumpHost(tester, '[Am7]casa');
+    final ca = tester.getRect(find.text('ca'));
+    final sa = tester.getRect(find.text('sa'));
+    final chordBox = tester.getRect(
+      find.ancestor(of: chip('Am7'), matching: find.byType(Container)).first,
+    );
+    expect(chordBox.width, greaterThan(ca.width), reason: 'the chord is wider than "ca"');
+    expect(chordBox.left, closeTo(ca.left, 0.5));
+    expect((sa.left - ca.right).abs(), lessThan(0.5), reason: 'the word is not widened');
+  });
+
+  testWidgets('space is opened only when two chords would touch, and only what is needed', (tester) async {
+    await pumpHost(tester, '[Am7]a [C]sa');
+    final first = tester.getRect(
+      find.ancestor(of: chip('Am7'), matching: find.byType(Container)).first,
+    );
+    final second = tester.getRect(
+      find.ancestor(of: chip('C'), matching: find.byType(Container)).first,
+    );
+    expect(second.left - first.right, closeTo(2, 0.5));
+    // The syllable under the first chord keeps its own width.
+    expect(tester.getRect(find.text('a')).width, lessThan(first.width));
+  });
+
+  testWidgets('the note icon is in a fixed column of the margin, before the lyric', (tester) async {
+    await pumpHost(tester, 'Santo\n[C]Senhor');
+    final first = tester.getRect(find.byKey(const ValueKey('annot_add_line_0')));
+    final second = tester.getRect(find.byKey(const ValueKey('annot_add_line_1')));
+    expect(first.left, closeTo(second.left, 0.5));
+    expect(first.right, lessThanOrEqualTo(tester.getRect(find.text('San')).left + 0.5));
+    expect(second.right, lessThanOrEqualTo(tester.getRect(find.text('Se')).left + 0.5));
+  });
+
   testWidgets('a known part name with accent and hyphen is one label piece', (tester) async {
     await pumpHost(tester, 'Pré-refrão: [| C |]');
     expect(find.textContaining('Pré-refrão:'), findsOneWidget);

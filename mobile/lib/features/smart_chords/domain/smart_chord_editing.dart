@@ -218,6 +218,33 @@ final RegExp _nonSpaceRun = RegExp(r'\S+');
 final RegExp _hasLetter = RegExp(r'[A-Za-zÀ-ÿ]');
 final RegExp _whitespace = RegExp(r'\s');
 
+/// One cell of a lyric line for [chordLeadPads]: the width of its lyric text and
+/// the width of what is drawn above it (null when nothing is).
+typedef ChordSlot = ({double width, double? tier});
+
+/// Chords are drawn over their syllable without widening it. Space is opened
+/// before a cell only when its chord would touch the previous chord, and only by
+/// what is needed to keep [gap] between them. Returns that extra space per cell.
+/// Same rule as web `chordLeadPads`, tied by the shared fixture.
+List<double> chordLeadPads(List<ChordSlot> slots, double gap) {
+  final pads = <double>[];
+  var x = 0.0;
+  var right = double.negativeInfinity;
+  for (final slot in slots) {
+    var pad = 0.0;
+    final tier = slot.tier;
+    if (tier != null) {
+      pad = right + gap - x;
+      if (pad < 0) pad = 0;
+      x += pad;
+      right = x + tier;
+    }
+    pads.add(pad);
+    x += slot.width;
+  }
+  return pads;
+}
+
 const Map<String, String> _unaccent = {
   'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', //
   'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //

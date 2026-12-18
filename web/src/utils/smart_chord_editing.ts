@@ -139,6 +139,34 @@ export function moveMark(line: EditableLine, index: number, offset: number): Edi
   return checked({ text: line.text, marks: insertMark(rest, { ...mark, offset }) });
 }
 
+export interface ChordSlot {
+  /** Width of the cell's lyric text. */
+  width: number;
+  /** Width of the chord (and notes) drawn above the cell, or null when it has none. */
+  tier: number | null;
+}
+
+/**
+ * Chords are drawn over their syllable without widening it. Space is opened before a cell only when its chord would
+ * touch the previous chord, and only by what is needed to keep `gap` between them. Returns that extra space per cell.
+ */
+export function chordLeadPads(slots: ChordSlot[], gap: number): number[] {
+  const pads: number[] = [];
+  let x = 0;
+  let right = Number.NEGATIVE_INFINITY;
+  for (const slot of slots) {
+    let pad = 0;
+    if (slot.tier !== null) {
+      pad = Math.max(0, right + gap - x);
+      x += pad;
+      right = x + slot.tier;
+    }
+    pads.push(pad);
+    x += slot.width;
+  }
+  return pads;
+}
+
 const PART_NAME = /^\s*(?:intro|verso|pre[- ]?refrao|refrao|ponte|solo|interludio|inter|final|coda|tag|outro)(?:\s*\d{1,2})?\s*:\s*$/;
 const BRACKET_LINE = /^\s*\[[^[\]]{1,40}\]\s*$/;
 

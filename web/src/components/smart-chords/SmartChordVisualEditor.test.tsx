@@ -47,6 +47,26 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('button', { name: 'Sílaba In' })).toBeNull();
   });
 
+  it('keeps the note icon in a fixed margin column, outside the flow of the lyric', () => {
+    const { container } = render(<Harness initial={'[C]Santo Senhor\nDeus'} />);
+    const gutters = container.querySelectorAll('.sc-ve-linerow > .sc-ve-gutter');
+    expect(gutters).toHaveLength(2);
+    gutters.forEach(gutter => {
+      expect(gutter.querySelector('button.sc-ve-note-add')).not.toBeNull();
+      expect(gutter.nextElementSibling).toHaveClass('sc-ve-line');
+    });
+    expect(container.querySelector('.sc-ve-line .sc-ve-note-add')).toBeNull();
+  });
+
+  it('draws the chords in a layer over their own cell and sticks the end-of-line cell to the last word', () => {
+    const { container } = render(<Harness initial={'[C]Santo Senhor'} />);
+    const cell = screen.getByRole('button', { name: 'Sílaba San' }).closest('.sc-ve-cell');
+    expect(cell).toHaveClass('has-marks');
+    expect(cell!.querySelector(':scope > .sc-ve-marks')).not.toBeNull();
+    const words = container.querySelectorAll('.sc-ve-word');
+    expect(words[words.length - 1].querySelector('button[aria-label="Fim da linha"]')).not.toBeNull();
+  });
+
   it('treats only known part names and bracketed lines as labels, never a short lyric ending in a colon', () => {
     const { unmount } = render(<Harness initial="Pré-refrão: [| C |]" />);
     expect(screen.getByRole('button', { name: 'Rótulo Pré-refrão:' })).toBeInTheDocument();

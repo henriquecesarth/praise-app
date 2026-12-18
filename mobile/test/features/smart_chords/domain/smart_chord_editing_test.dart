@@ -104,6 +104,21 @@ void main() {
         expect(isLabelLine(c['text'] as String), c['expected'] as bool);
       });
     }
+    for (final c in _cases(corpus, 'chordSpacing')) {
+      test('chord spacing: ${c['id']}', () {
+        final cells = [
+          for (final cell in c['cells'] as List)
+            (
+              width: ((cell as List)[0] as num).toDouble(),
+              tier: cell[1] == null ? null : (cell[1] as num).toDouble(),
+            ),
+        ];
+        final expected = [
+          for (final value in c['expected'] as List) (value as num).toDouble(),
+        ];
+        expect(chordLeadPads(cells, (c['gap'] as num).toDouble()), expected);
+      });
+    }
 
     final degrees = corpus['harmonicFieldDegrees'] as Map<String, dynamic>;
     for (final c in _cases(corpus, 'harmonicField')) {

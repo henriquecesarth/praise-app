@@ -16,7 +16,12 @@
   padding: 14px 16px; overflow-x: auto; line-height: 1.4;
 }
 .sc-ve-block { margin: 0; }
-.sc-ve-line { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 24px; margin-bottom: 24px; }
+.sc-ve { --ve-tier: calc(1.05rem * 1.3 + 10px); }
+.sc-ve-linerow { display: flex; align-items: flex-start; margin-bottom: 24px; }
+/* The note icon lives in a fixed column of the margin, outside the flow of the lyric. */
+.sc-ve-gutter { flex: 0 0 32px; display: flex; justify-content: center; align-items: flex-start; }
+.sc-ve-gutter.has-marks { padding-top: var(--ve-tier); }
+.sc-ve-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 24px; }
 /* A word stays whole: its syllables sit side by side and are only separate touch targets. */
 .sc-ve-word { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .sc-ve-blank { height: 14px; }
@@ -25,10 +30,12 @@
   color: var(--text-muted);
 }
 .sc-ve-tab { margin: 6px 0; font-size: 0.85rem; overflow-x: auto; color: var(--text-primary); }
-.sc-ve-cell { display: inline-flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius-sm); }
+.sc-ve-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius-sm); }
+/* The chord is drawn over its own syllable and never widens it: the cell only reserves the height of the chord row. */
+.sc-ve-cell.has-marks { padding-top: var(--ve-tier); }
 .sc-ve-cell.is-drop { background: var(--ve-drop-bg); outline: 2px dashed var(--ve-drop-line); }
 .sc-ve-cell.is-active .sc-ve-syl { background: var(--surface-variant); }
-.sc-ve-marks { display: flex; gap: 4px; align-items: flex-end; }
+.sc-ve-marks { position: absolute; left: 0; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; }
 .sc-ve-chord {
   position: relative; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--radius-sm);
   background: transparent; color: var(--ve-chord); font: inherit; font-size: 1.05rem; line-height: 1.3; font-weight: 700; cursor: grab;
@@ -41,7 +48,7 @@
 .sc-ve-note-btn { position: relative; border: 1px solid transparent; color: var(--ve-chord); font: inherit; font-size: 0.8rem; font-style: normal; font-weight: 600; cursor: pointer; }
 .sc-ve-note-btn:hover { border-color: var(--ve-selected-line); }
 .sc-ve-note-add {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: flex-end;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
   padding: 6px; border: 0; border-radius: var(--radius-sm); background: transparent;
   color: var(--text-muted); cursor: pointer;
 }
@@ -58,6 +65,8 @@
  * below), extends each target vertically. Neighbouring lines are 24px apart, so layers never cover a real target
  * (inside a cell the chord, raised with z-index, stays on top of the syllable's layer below it).
  */
+/* The global `button { min-height: 44px }` would undo the compact size: these targets get their reach from the layer below. */
+.sc-ve-syl, .sc-ve-chord, .sc-ve-note-add, .sc-ve-note-btn { min-height: 0; min-width: 0; }
 .sc-ve-syl::after, .sc-ve-chord::after, .sc-ve-note-add::after, .sc-ve-note-btn::after {
   content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 48px); transform: translateY(-50%);
 }

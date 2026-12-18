@@ -64,6 +64,9 @@ const double _kTarget = 48;
 /// Space between lyric lines.
 const double _kLineGap = 24;
 
+/// Width of the fixed margin column that holds the note icon of each line.
+const double _kGutter = 28;
+
 /// How far above or below a syllable, chord or note icon a tap still reaches
 /// it. The compact cells are about 25-37 dp tall; with this margin on both
 /// sides every one of them is at least 48 dp tall to the finger. It is half the
@@ -126,6 +129,24 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     _targets[id] = (key: key, onTap: onTap);
     return KeyedSubtree(key: key, child: child);
   }
+
+  double _textWidth(String text, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  /// Height of the chord row: the chord chip is its text (line height 1.3) plus
+  /// 7 dp of padding and a 1 dp border on each side.
+  double _chordTierHeight(TextStyle? chordStyle) =>
+      MediaQuery.textScalerOf(context).scale(chordStyle?.fontSize ?? 16) *
+          1.3 +
+      16;
 
   /// Pickers sit right under the last row of cells. Taps on their empty parts
   /// must not fall through to _tapNearest and re-select a cell above.
@@ -553,67 +574,156 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         : null;
     final picked = selectedHere;
 
-    Widget cell(int start, String label, String text, {bool isEnd = false}) {
+    // Chords are drawn over their syllable and never widen it. The natural
+    // widths are measured, and space is opened before a cell only where two
+    // chords would touch (chordLeadPads, shared with the web editor).
+    final baseStyle = theme.textTheme.bodyLarge;
+    final chordStyle = baseStyle?.copyWith(
+      fontWeight: FontWeight.w700,
+      height: 1.3,
+    );
+    final defaultStyle = DefaultTextStyle.of(context).style;
+    final noteChipStyle = defaultStyle.merge(
+      const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    );
+    final pillStyle = defaultStyle.merge(
+      const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+    );
+    final tierHeight = _chordTierHeight(chordStyle);
+
+    double markWidth(int index) {
+      final mark = line.marks[index];
+      if (mark.kind == MarkKind.chord) {
+        return _textWidth(mark.value, chordStyle) + 14;
+      }
+      final shown = mark.value.startsWith('^')
+          ? mark.value.substring(1)
+          : mark.value;
+      return index == lineNoteIndex
+          ? _textWidth(shown, noteChipStyle) + 26
+          : _textWidth(shown, pillStyle) + 20;
+    }
+
+    // Every cell of the line, in order: syllables, spaces and the end of the line.
+    final isLabel = isLabelLine(line.text);
+    final specs = <({int start, String label, String text, bool isEnd})>[
+      for (final (start, end) in segments)
+        (
+          start: start,
+          label: line.text.substring(start, end).trim().isEmpty
+              ? 'Espaço, posição $start'
+              : (isLabel
+                    ? 'Rótulo ${line.text.substring(start, end).trim()}'
+                    : 'Sílaba ${line.text.substring(start, end)}'),
+          text: line.text.substring(start, end),
+          isEnd: false,
+        ),
+      (start: line.text.length, label: 'Fim da linha', text: '＋', isEnd: true),
+    ];
+    final slots = <ChordSlot>[
+      for (final spec in specs)
+        (
+          width:
+              _textWidth(spec.text.replaceAll(' ', '\u00A0'), baseStyle) +
+              (spec.isEnd ? 12 : 0),
+          tier: () {
+            var width = 0.0;
+            var any = false;
+            for (var m = 0; m < line.marks.length; m++) {
+              if (line.marks[m].offset == spec.start) {
+                any = true;
+                width += markWidth(m);
+              }
+            }
+            return any ? width : null;
+          }(),
+        ),
+    ];
+    final pads = chordLeadPads(slots, 2);
+
+    Widget cell(int index) {
+      final spec = specs[index];
+      final start = spec.start;
+      final isEnd = spec.isEnd;
       final here = line.marks.indexWhere(
         (m) => m.kind == MarkKind.chord && m.offset == start,
       );
       void selectCell() =>
           _select(_Selection(lineIndex, start, here >= 0 ? here : null));
-      return DragTarget<_MarkDrag>(
-        onWillAcceptWithDetails: (details) => details.data.line == lineIndex,
-        onAcceptWithDetails: (details) => _drop(details.data, lineIndex, start),
-        builder: (context, candidates, _) => Container(
-          decoration: BoxDecoration(
-            color: candidates.isNotEmpty
-                ? tones.successContainer
-                : (selectedHere?.offset == start ? tones.surface2 : null),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+      final markWidgets = <Widget>[
+        for (var m = 0; m < line.marks.length; m++)
+          if (line.marks[m].offset == start)
+            _buildMark(
+              tones,
+              lineIndex,
+              line.marks[m],
+              m,
+              selectedHere,
+              isLineNote: m == lineNoteIndex,
+            ),
+      ];
+      return Padding(
+        padding: EdgeInsets.only(left: pads[index]),
+        child: DragTarget<_MarkDrag>(
+          onWillAcceptWithDetails: (details) => details.data.line == lineIndex,
+          onAcceptWithDetails: (details) =>
+              _drop(details.data, lineIndex, start),
+          // The highlight is drawn behind the syllable only: a neighbouring
+          // cell must never paint over a chord that overhangs it.
+          builder: (context, candidates, _) => Stack(
+            clipBehavior: Clip.none,
             children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.end,
-                children: [
-                  for (var m = 0; m < line.marks.length; m++)
-                    if (line.marks[m].offset == start)
-                      _buildMark(
-                        tones,
-                        lineIndex,
-                        line.marks[m],
-                        m,
-                        selectedHere,
-                        isLineNote: m == lineNoteIndex,
-                      ),
-                ],
-              ),
-              Semantics(
-                button: true,
-                excludeSemantics: true,
-                label: label,
-                child: _target(
-                  'cell:$lineIndex:$start',
-                  selectCell,
-                  InkWell(
+              Padding(
+                padding: EdgeInsets.only(
+                  top: markWidgets.isEmpty ? 0 : tierHeight,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: candidates.isNotEmpty
+                        ? tones.successContainer
+                        : (selectedHere?.offset == start
+                              ? tones.surface2
+                              : null),
                     borderRadius: BorderRadius.circular(4),
-                    onTap: selectCell,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isEnd ? 6 : 0,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        text.replaceAll(' ', '\u00A0'),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: isEnd ? tones.muted : null,
-                          height: 1.3,
+                  ),
+                  child: Semantics(
+                    button: true,
+                    excludeSemantics: true,
+                    label: spec.label,
+                    child: _target(
+                      'cell:$lineIndex:$start',
+                      selectCell,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: selectCell,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isEnd ? 6 : 0,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            spec.text.replaceAll(' ', '\u00A0'),
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: isEnd ? tones.muted : null,
+                              height: 1.3,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
+              if (markWidgets.isNotEmpty)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: markWidgets,
+                  ),
+                ),
             ],
           ),
         ),
@@ -622,7 +732,6 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
 
     // Words stay whole: the syllables of a word sit side by side, and are only
     // separate touch targets. Spaces and the end of the line are cells too.
-    final isLabel = isLabelLine(line.text);
     final items = <Widget>[];
     final word = <Widget>[];
     void flushWord() {
@@ -637,42 +746,54 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       word.clear();
     }
 
-    for (final (start, end) in segments) {
-      final piece = line.text.substring(start, end);
-      if (piece.trim().isEmpty) {
+    for (var i = 0; i < specs.length; i++) {
+      // The end-of-line cell sticks to the last word, so it never wraps alone
+      // onto a row of its own.
+      if (specs[i].isEnd && word.isNotEmpty) {
+        word.add(cell(i));
+      } else if (specs[i].isEnd || specs[i].text.trim().isEmpty) {
         flushWord();
-        items.add(cell(start, 'Espaço, posição $start', piece));
+        items.add(cell(i));
       } else {
-        word.add(
-          cell(
-            start,
-            isLabel ? 'Rótulo ${piece.trim()}' : 'Sílaba $piece',
-            piece,
-          ),
-        );
+        word.add(cell(i));
       }
     }
     flushWord();
-    items.add(cell(line.text.length, 'Fim da linha', '＋', isEnd: true));
-    if (lineNote == null) {
-      items.add(
-        _noteIconButton(
-          key: ValueKey('annot_add_line_$lineIndex'),
-          semantics: 'Adicionar anotação à linha ${lineIndex + 1}',
-          onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
-        ),
-      );
-    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: _kLineGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            runSpacing: _kLineGap,
-            children: items,
+          // The note icon lives in a fixed column of the margin, outside the
+          // flow of the lyric: it never wraps and stays next to the label.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: _kGutter,
+                child: lineNote == null
+                    ? Padding(
+                        padding: EdgeInsets.only(
+                          top: line.marks.isEmpty ? 0 : tierHeight,
+                        ),
+                        child: _noteIconButton(
+                          key: ValueKey('annot_add_line_$lineIndex'),
+                          semantics:
+                              'Adicionar anotação à linha ${lineIndex + 1}',
+                          onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
+                        ),
+                      )
+                    : null,
+              ),
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  runSpacing: _kLineGap,
+                  children: items,
+                ),
+              ),
+            ],
           ),
           _buildAnnotPicker(tones, false, lineIndex, lineNote),
           if (picked != null)
