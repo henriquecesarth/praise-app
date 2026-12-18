@@ -653,9 +653,28 @@ class SmartChordPdfBuilder {
       double fragmentWidth(SmartChordSegment frag) =>
           (padOf[frag] ?? 0) + lyricWidth(frag);
 
+      // The chord hangs over its syllable and can end past the word's last
+      // letter: the room a word needs on the row is whichever reaches farther.
+      double wordExtent(List<SmartChordSegment> w) {
+        var offset = 0.0;
+        var reach = 0.0;
+        for (final f in w) {
+          final tier = tierWidth(f);
+          if (tier != null) {
+            reach = math.max(reach, offset + (padOf[f] ?? 0) + tier);
+          }
+          offset += fragmentWidth(f);
+        }
+        return math.max(offset, reach);
+      }
+
       for (final w in words) {
         final wWidth = w.fold<double>(0.0, (acc, f) => acc + fragmentWidth(f));
-        if (rowWords.isNotEmpty && rowWidth + wWidth > printableWidth) {
+        final wExtent = wordExtent(w);
+        // Only the last word of a row can leave its chord hanging past the
+        // text; the next word starts after the text, so it needs the extent
+        // only when it would be the row's last.
+        if (rowWords.isNotEmpty && rowWidth + wExtent > printableWidth) {
           rows.add(rowWords);
           rowWords = [w];
           rowWidth = wWidth;

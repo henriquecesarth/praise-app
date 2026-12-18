@@ -27,6 +27,29 @@ void main() {
     );
   }
 
+  test('a chord that hangs past the last syllable of a row never crosses the right margin', () {
+    // Many one-letter words, each ending in a wide chord over a one-letter syllable.
+    final content = List.generate(40, (i) => '[Am7/G#13]a').join(' ');
+    final text = latin1.decode(SmartChordPdfBuilder.build(
+      SmartChordPdfDocumentOptions(
+        chord: buildSampleChord(content: content),
+        semitones: 0,
+        currentKey: 'C',
+      ),
+    ));
+    final entries = RegExp(r'([0-9.]+) Tf\n[^\n]*\n1 0 0 1 ([0-9.]+) [0-9.]+ Tm\n\((Am7/G#13)\) Tj')
+        .allMatches(text)
+        .toList();
+    expect(entries, isNotEmpty);
+    const right = SmartChordPdfBuilder.pageWidth - SmartChordPdfBuilder.marginX;
+    for (final entry in entries) {
+      final size = double.parse(entry.group(1)!);
+      final x = double.parse(entry.group(2)!);
+      // 0.5 em per character is a floor for any of the fonts used.
+      expect(x + 'Am7/G#13'.length * size * 0.5, lessThanOrEqualTo(right + 0.5));
+    }
+  });
+
   test('writes the transposed chords with flats when asked, and with sharps otherwise', () {
     final chord = buildSampleChord(
       content: '[G]Santo é o [D/F#]Senhor\n[ ||: G | D | Em7 :|| ]',
