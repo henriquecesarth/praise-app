@@ -50,6 +50,92 @@ void main() {
     }
   });
 
+  // Positions and sizes of the text drawn with [text], read from the page streams.
+  List<({double x, double y, double size, String color})> drawsOf(String pdf, String text) {
+    final escaped = RegExp.escape(text);
+    return [
+      for (final m in RegExp(
+              '([0-9.]+) Tf\\n([^\\n]*) rg\\n1 0 0 1 ([0-9.]+) ([0-9.]+) Tm\\n\\($escaped\\) Tj')
+          .allMatches(pdf))
+        (
+          x: double.parse(m.group(3)!),
+          y: double.parse(m.group(4)!),
+          size: double.parse(m.group(1)!),
+          color: m.group(2)!,
+        ),
+    ];
+  }
+
+  String pdfOf(String content, {String font = 'monospace', int semitones = 0, bool markerEnabled = false, String marker = ''}) =>
+      latin1.decode(SmartChordPdfBuilder.build(SmartChordPdfDocumentOptions(
+        chord: buildSampleChord(title: 'Sample', content: content),
+        semitones: semitones,
+        currentKey: 'C',
+        chordFont: font,
+        lineSpacingPx: 0,
+        markerEnabled: markerEnabled,
+        markerText: marker,
+      )));
+
+  test('uses the web page box and colours: 10 mm margins, black text, grey header labels', () {
+    final pdf = pdfOf('[C]Aba [G]Pai');
+    const margin = 28.346;
+    final titles = drawsOf(pdf, 'Sample');
+    expect(titles, isNotEmpty);
+    expect(titles.first.x, closeTo(margin, 0.01));
+    expect(titles.first.size, closeTo(12.0, 0.01)); // 16 px
+    expect(titles.first.color, '0.000 0.000 0.000');
+    final artist = drawsOf(pdf, 'Artista:');
+    expect(artist.single.size, closeTo(9.75, 0.01)); // 13 px
+    expect(artist.single.color, '0.333 0.333 0.333'); // #555
+    expect(pdf, isNot(contains('0.620 0.267 0.153'))); // no terracotta chords
+    expect(pdf, isNot(contains('Página')));
+  });
+
+  test('draws the chord over its syllable with real font metrics', () {
+    // Arial maps to Helvetica: "Aba " is 667+556+556+278 = 2057 units at 9.75 pt.
+    final pdf = pdfOf('[C]Aba [G]Pai', font: 'Arial');
+    final aba = drawsOf(pdf, 'Aba ').single;
+    final pai = drawsOf(pdf, 'Pai').single;
+    final c = drawsOf(pdf, 'C').firstWhere((d) => d.size < 9.75);
+    final g = drawsOf(pdf, 'G').firstWhere((d) => d.size < 9.75);
+    expect(pai.x - aba.x, closeTo(2057 * 9.75 / 1000, 0.05), reason: 'no space is opened');
+    expect(c.x, closeTo(aba.x + 0.75, 0.01)); // 1 px of chord padding
+    expect(g.x, closeTo(pai.x + 0.75, 0.01));
+    expect(c.y, greaterThan(aba.y), reason: 'the chord sits above the lyric');
+  });
+
+  test('opens space only where two chords would touch, and the lyric is split there', () {
+    final pdf = pdfOf('[Am7/G#13]a[Bm7/F#11]b', font: 'monospace');
+    expect(drawsOf(pdf, 'ab'), isEmpty, reason: 'the second syllable moved right');
+    final a = drawsOf(pdf, 'a').single;
+    final b = drawsOf(pdf, 'b').single;
+    final chord1 = drawsOf(pdf, 'Am7/G#13').single;
+    final chord2 = drawsOf(pdf, 'Bm7/F#11').single;
+    expect(chord2.x - (chord1.x + 'Am7/G#13'.length * 0.6 * chord1.size + 0.75), greaterThanOrEqualTo(4.0));
+    expect(b.x, greaterThan(a.x + 0.6 * 9.75));
+  });
+
+  test('annotations: a line of only annotations is plain black text, ^ goes above the next chord', () {
+    final pdf = pdfOf('{{Só violão}}\n{{^Entrada: baixo}}\n[C]Aba');
+    final line = drawsOf(pdf, 'S\\363 viol\\343o');
+    expect(line, hasLength(1));
+    expect(line.single.size, closeTo(9.75, 0.01));
+    expect(line.single.color, '0.000 0.000 0.000');
+    final note = drawsOf(pdf, 'baixo').single;
+    final chord = drawsOf(pdf, 'C').firstWhere((d) => d.size < 9.75);
+    expect(note.y, greaterThan(chord.y));
+    expect(note.size, lessThan(9.75));
+    expect(pdf, isNot(contains('Entrada')));
+  });
+
+  test('a marker is drawn bold on the right of the header, in grey', () {
+    final pdf = pdfOf('[C]Aba', markerEnabled: true, marker: 'Culto');
+    final marker = drawsOf(pdf, 'Culto').single;
+    expect(marker.color, '0.200 0.200 0.200'); // #333
+    expect(marker.x, greaterThan(300));
+  });
+
   test('writes the transposed chords with flats when asked, and with sharps otherwise', () {
     final chord = buildSampleChord(
       content: '[G]Santo é o [D/F#]Senhor\n[ ||: G | D | Em7 :|| ]',
@@ -118,11 +204,11 @@ void main() {
     expect(pdfText, contains('%%EOF'));
     expect(pdfText, contains('xref'));
     expect(pdfText, contains('/MediaBox [0 0 595.28 841.89]'));
-    // Multiple pages with Page / Total footer (3 pages for 45+ lines)
-    expect(pdfText, contains('/Count 3'));
-    expect(pdfText, contains('1 / 3'));
-    expect(pdfText, contains('2 / 3'));
-    expect(pdfText, contains('3 / 3'));
+    // Multiple pages, and no footer or page numbering (the web export has none).
+    final pageCount = int.parse(RegExp(r'/Count (\d+)').firstMatch(pdfText)!.group(1)!);
+    expect(pageCount, greaterThanOrEqualTo(2));
+    expect(pdfText, isNot(contains('Página')));
+    expect(pdfText, isNot(contains('Cifras Inteligentes')));
     // Cross-reference table byte offsets point to real objects
     final startXrefMatch = RegExp(r'startxref\n(\d+)\n%%EOF').firstMatch(pdfText);
     expect(startXrefMatch, isNotNull);
@@ -142,8 +228,10 @@ void main() {
     expect(pdfText, contains('(:||) Tj'));
     // Custom top marker rendered on page 1
     expect(pdfText, contains('(Culto de Domingo) Tj'));
-    expect(pdfText, contains('(Capo: 2\\252 casa) Tj'));
-    expect(pdfText, contains('(Tom: A) Tj'));
+    // The header is the web one: title, then "Artista:" and "Tom:" labels; no capo line.
+    expect(pdfText, contains('(Tom:) Tj'));
+    expect(pdfText, contains('(Artista:) Tj'));
+    expect(pdfText, isNot(contains('Capo')));
   });
 
   test('supports monospace Courier and Helvetica (Arial) font mappings', () {

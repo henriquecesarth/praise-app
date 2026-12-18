@@ -1436,7 +1436,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         preferFlats: preferFlats,
         currentKey: currentKey,
         chordFont: chordFont,
-        fontSizePt: (_fontSize * 0.78).clamp(9.0, 18.0),
+        fontSizePt: (_fontSize * 0.65).clamp(7.0, 16.0),
         lineSpacing: lineSpacing,
         rawLines: rawLines,
         pages: pages,

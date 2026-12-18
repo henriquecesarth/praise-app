@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import '../domain/smart_chord.dart';
-import '../domain/smart_chord_editing.dart' show chordLeadPads, readerChordGap;
+import '../domain/smart_chord_editing.dart'
+    show ChordSlot, chordLeadPads, readerChordGap;
 import '../domain/smart_chord_parser.dart';
 
 /// Configuration describing how a SmartChord sheet is rendered to an A4 PDF.
@@ -25,7 +26,7 @@ class SmartChordPdfDocumentOptions {
     this.preferFlats = false,
     required this.currentKey,
     this.chordFont = 'monospace',
-    this.fontSizePt = 11.5,
+    this.fontSizePt = 9.75,
     this.lineSpacingPx = 8,
     this.markerEnabled = false,
     this.markerText = '',
@@ -60,25 +61,50 @@ class _RgbColor {
       '${r.toStringAsFixed(3)} ${g.toStringAsFixed(3)} ${b.toStringAsFixed(3)} RG';
 }
 
+/// A piece of text placed on a row: [x] from the row's left edge, [dy] the baseline
+/// distance below the row top (negative above it).
+class _PdfRun {
+  final String text;
+  final _PdfFontKey font;
+  final double size;
+  final _RgbColor color;
+  final double x;
+  final double dy;
+  const _PdfRun(this.text, this.font, this.size, this.color, this.x, [this.dy = 0]);
+
+  _PdfRun shifted(double dx) => _PdfRun(text, font, size, color, x + dx, dy);
+}
+
+/// Something that moves to the next row as a whole when it does not fit.
+class _PdfFlowItem {
+  final double width;
+  final List<_PdfRun> runs;
+
+  /// How far a chord hanging over this item reaches; it must stay inside the row too.
+  final double reach;
+  const _PdfFlowItem(this.width, this.runs, [this.reach = 0]);
+}
+
 /// Pure-Dart multi-page A4 (%PDF-1.4) generator that preserves LouvAIO typography,
 /// transposed chords aligned over syllables, tablatures, progressions, annotations,
 /// section markers, and page headers/footers without external runtime dependencies.
 class SmartChordPdfBuilder {
   static const double pageWidth = 595.28; // A4 portrait width in points
   static const double pageHeight = 841.89; // A4 portrait height in points
-  static const double marginX = 42.0;
-  static const double marginTop = 44.0;
-  static const double marginBottom = 46.0;
+  // Same page box the web export uses: html2pdf with 10 mm margins on A4.
+  static const double marginX = 28.346;
+  static const double marginTop = 28.346;
+  static const double marginBottom = 28.346;
   static const double printableWidth = pageWidth - (marginX * 2);
 
-  static const _RgbColor _inkPrimary = _RgbColor(0.094, 0.133, 0.114); // #18221D
-  static const _RgbColor _inkGreen = _RgbColor(0.059, 0.165, 0.122); // #0F2A1F
-  static const _RgbColor _inkMuted = _RgbColor(0.275, 0.329, 0.306); // #46544E
-  static const _RgbColor _chordTerracotta =
-      _RgbColor(0.620, 0.267, 0.153); // #9E4427
-  static const _RgbColor _badgeBg = _RgbColor(0.910, 0.941, 0.918); // #E8EFEA
-  static const _RgbColor _dividerGray =
-      _RgbColor(0.840, 0.805, 0.755); // #DCD3C6
+  /// One CSS pixel in PDF points: the web sheet is 190 mm (718 px) wide.
+  static const double _px = 0.75;
+
+  static const _RgbColor _black = _RgbColor(0, 0, 0);
+  static const _RgbColor _grey555 = _RgbColor(0.333, 0.333, 0.333);
+  static const _RgbColor _grey444 = _RgbColor(0.267, 0.267, 0.267);
+  static const _RgbColor _grey333 = _RgbColor(0.2, 0.2, 0.2);
+  static const _RgbColor _ruleGray = _RgbColor(0.867, 0.867, 0.867);
 
   static const Map<int, int> _winAnsiOverrides = {
     0x20AC: 0x80, // €
@@ -172,57 +198,80 @@ class SmartChordPdfBuilder {
     }
   }
 
-  /// Estimates glyph advance width in PDF points for layout alignment and wrapping.
+  // Standard AFM advance widths (1/1000 em) of the base-14 fonts for U+0020..U+007E.
+  static const List<int> _helveticaWidths = [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+  ];
+  static const List<int> _helveticaBoldWidths = [
+    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+    975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+    333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+    611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+  ];
+  static const List<int> _timesWidths = [
+    250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278,
+    500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444,
+    921, 722, 667, 667, 722, 611, 556, 722, 722, 333, 389, 722, 611, 889, 722, 722,
+    556, 722, 667, 556, 611, 722, 722, 944, 722, 722, 611, 333, 278, 333, 469, 500,
+    333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500, 278, 778, 500, 500,
+    500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541,
+  ];
+  static const List<int> _timesBoldWidths = [
+    250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 333, 250, 278,
+    500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500,
+    930, 722, 667, 722, 722, 667, 611, 778, 778, 389, 500, 778, 667, 944, 722, 778,
+    611, 778, 722, 556, 667, 722, 722, 1000, 722, 722, 667, 333, 278, 333, 581, 500,
+    333, 500, 556, 444, 556, 444, 333, 500, 556, 278, 333, 556, 278, 833, 556, 500,
+    556, 556, 444, 389, 333, 556, 500, 722, 500, 500, 444, 394, 220, 394, 520,
+  ];
+  static const String _accentedLetters =
+      'ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕÖòóôõöÙÚÛÜùúûüÇçÑñ';
+  static const String _plainLetters =
+      'AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn';
+
+  static double _glyphWidth(int rune, _PdfFontKey font) {
+    final accent = _accentedLetters.indexOf(String.fromCharCode(rune));
+    final code = accent >= 0 ? _plainLetters.codeUnitAt(accent) : rune;
+    final List<int> table;
+    final int fallback;
+    switch (font) {
+      case _PdfFontKey.helveticaBold:
+        table = _helveticaBoldWidths;
+        fallback = 556;
+        break;
+      case _PdfFontKey.times:
+        table = _timesWidths;
+        fallback = 500;
+        break;
+      case _PdfFontKey.timesBold:
+        table = _timesBoldWidths;
+        fallback = 500;
+        break;
+      default:
+        table = _helveticaWidths;
+        fallback = 556;
+    }
+    return (code >= 32 && code <= 126 ? table[code - 32] : fallback).toDouble();
+  }
+
+  /// Advance width of [text] in PDF points, from the real metrics of the base-14 font.
   static double _measureWidth(String text, _PdfFontKey font, double sizePt) {
     if (text.isEmpty) return 0.0;
     if (font.isMonospace) {
       return text.runes.length * (0.600 * sizePt);
     }
-    var units = 0;
-    final boldScale = (font == _PdfFontKey.helveticaBold ||
-            font == _PdfFontKey.timesBold)
-        ? 1.05
-        : 1.0;
-    final familyScale = (font == _PdfFontKey.times ||
-            font == _PdfFontKey.timesBold)
-        ? 0.94
-        : 1.0;
-
+    var units = 0.0;
     for (final rune in text.runes) {
-      if (rune == 0x20) {
-        units += 278;
-      } else if (rune == 0x69 ||
-          rune == 0x6C ||
-          rune == 0x6A ||
-          rune == 0x49 ||
-          rune == 0x2E ||
-          rune == 0x2C ||
-          rune == 0x3A ||
-          rune == 0x3B ||
-          rune == 0x21 ||
-          rune == 0x27 ||
-          rune == 0x7C ||
-          rune == 0x66 ||
-          rune == 0x74 ||
-          rune == 0x72) {
-        units += 290;
-      } else if (rune == 0x6D ||
-          rune == 0x77 ||
-          rune == 0x4D ||
-          rune == 0x57 ||
-          rune == 0x25) {
-        units += 780;
-      } else if (rune >= 0x41 && rune <= 0x5A) {
-        units += 675;
-      } else if (rune >= 0xC0 && rune <= 0xDD) {
-        units += 675;
-      } else if (rune >= 0x30 && rune <= 0x39) {
-        units += 556;
-      } else {
-        units += 530;
-      }
+      units += _glyphWidth(rune, font);
     }
-    return (units / 1000.0) * sizePt * boldScale * familyScale;
+    return (units / 1000.0) * sizePt;
   }
 
   /// Wraps plain text strings to stay safely inside [maxWidth].
@@ -275,8 +324,8 @@ class SmartChordPdfBuilder {
     required double x1,
     required double x2,
     required double y,
-    _RgbColor color = _dividerGray,
-    double width = 0.8,
+    _RgbColor color = _ruleGray,
+    double width = 0.75,
   }) {
     stream.writeln('q');
     stream.writeln('${width.toStringAsFixed(2)} w');
@@ -287,499 +336,442 @@ class SmartChordPdfBuilder {
     stream.writeln('Q');
   }
 
-  static void _drawFilledBox(
-    StringBuffer stream, {
-    required double x,
-    required double y,
-    required double width,
-    required double height,
-    required _RgbColor fill,
-    _RgbColor? stroke,
-  }) {
-    stream.writeln('q');
-    stream.writeln(fill.fillOp);
-    if (stroke != null) {
-      stream.writeln('0.6 w');
-      stream.writeln(stroke.strokeOp);
+  static final RegExp _annotationOnly = RegExp(r'^\s*(?:\{\{[^}]*\}\}\s*)+$');
+  static final RegExp _cellToken = RegExp(r'\{\{.*?\}\}|\[(.*?)\]');
+  static final RegExp _whitespace = RegExp(r'\s');
+
+  /// The sheet line as the web export reads it: bracket marks that are chords become
+  /// chords over the next character, every other bracket stays in the text, and
+  /// `{{...}}` annotations are taken out of the text.
+  static ({String text, Map<int, String> chords}) _visualOf(String raw) {
+    final text = StringBuffer();
+    final chords = <int, String>{};
+    var last = 0;
+    var position = 0;
+    for (final match in _cellToken.allMatches(raw)) {
+      final token = match.group(0)!;
+      final isAnnotation = token.startsWith('{{');
+      final inner = isAnnotation ? '' : (match.group(1) ?? '').trim();
+      if (!isAnnotation && !SmartChordParser.isMusicalChord(inner)) continue;
+      if (match.start > last) {
+        final piece = raw.substring(last, match.start);
+        text.write(piece);
+        position += piece.length;
+      }
+      if (!isAnnotation) chords[position] = inner;
+      last = match.end;
     }
-    stream.writeln(
-        '${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)} ${width.toStringAsFixed(2)} ${height.toStringAsFixed(2)} re');
-    stream.writeln(stroke != null ? 'B' : 'f');
-    stream.writeln('Q');
+    if (last < raw.length) text.write(raw.substring(last));
+    return (text: text.toString(), chords: chords);
   }
 
-  /// Generates a valid multi-page A4 PDF document for [options].
+  /// Items laid out left to right in rows of at most [maxWidth], like a wrapping flex row.
+  static List<List<_PdfRun>> _flow(List<_PdfFlowItem> items, double maxWidth) {
+    final rows = <List<_PdfRun>>[<_PdfRun>[]];
+    var x = 0.0;
+    for (final item in items) {
+      if (x > 0 && x + math.max(item.width, item.reach) > maxWidth + 0.01) {
+        rows.add(<_PdfRun>[]);
+        x = 0.0;
+      }
+      for (final run in item.runs) {
+        rows.last.add(run.shifted(x));
+      }
+      x += item.width;
+    }
+    return rows;
+  }
+
+  /// Generates a valid multi-page A4 PDF document for [options]. The layout follows
+  /// the web export (`#printable-sheet-pdf`): 10 mm margins, a one-row header, black
+  /// text, chords drawn over their syllable (chordLeadPads), no footer.
   static Uint8List build(SmartChordPdfDocumentOptions options) {
     final chord = options.chord;
-    final bodySize = options.fontSizePt.clamp(9.0, 18.0);
-    final lineGap = (options.lineSpacingPx * 0.45).clamp(2.5, 12.0);
-    final chordSize = math.max(8.5, bodySize * 0.96);
-    final commentSize = math.max(7.5, bodySize * 0.82);
+    final bodyPt = options.fontSizePt.clamp(6.0, 24.0).toDouble();
+    final bodyPx = bodyPt / _px;
+    final chordPt = (bodyPx * 0.9).roundToDouble() * _px;
+    final lineBox = 1.4 * bodyPt;
+    final rowGap = (bodyPx + 7) * _px;
+    final plainPad = (bodyPx + 4) * _px;
+    final anchoredPad = (bodyPx * 1.95).roundToDouble() * _px;
+    final lineGapPt = options.lineSpacingPx * _px;
     final fontPair = _resolvePdfFonts(options.chordFont);
-    final headerFont = fontPair.isMonospace
-        ? _PdfFontKey.helveticaBold
-        : fontPair.bold;
-    final headerRegularFont = fontPair.isMonospace
-        ? _PdfFontKey.helvetica
-        : fontPair.regular;
 
     final pageStreams = <StringBuffer>[];
-    var currentStream = StringBuffer();
-    pageStreams.add(currentStream);
-    var cursorY = pageHeight - marginTop;
+    var stream = StringBuffer();
+    pageStreams.add(stream);
+    const contentTop = pageHeight - marginTop;
+    var cursorY = contentTop;
 
     void startNewPage() {
-      currentStream = StringBuffer();
-      pageStreams.add(currentStream);
-      cursorY = pageHeight - marginTop;
+      stream = StringBuffer();
+      pageStreams.add(stream);
+      cursorY = contentTop;
     }
 
-    void ensureSpace(double requiredHeight) {
-      if (cursorY - requiredHeight < marginBottom + 16.0) {
+    // A block is never split: it moves to the next page when it does not fit.
+    void ensureSpace(double height) {
+      if (cursorY < contentTop - 0.5 && cursorY - height < marginBottom) {
         startNewPage();
       }
     }
 
-    // Page 1 Header (Marker badge, Title, Artist, Key, Capo)
+    // Header: title, artist and key on one row (wrapping), marker on the right.
+    const titlePt = 16 * _px;
+    const metaPt = 13 * _px;
+    const headerGap = 16 * _px;
+    const headerWidth = printableWidth - 12 * _px;
+    final headerBold = fontPair.bold;
+    final headerRegular = fontPair.regular;
+    final title = chord.title.trim().isEmpty ? 'Sem Título' : chord.title.trim();
+    final artist = (chord.artistName?.trim() ?? '').isEmpty
+        ? 'Desconhecido'
+        : chord.artistName!.trim();
+    final titleLines = _wrapText(title, headerBold, titlePt, headerWidth);
+    final headerRows = <List<_PdfRun>>[];
+    for (var i = 0; i < titleLines.length - 1; i++) {
+      headerRows.add([_PdfRun(titleLines[i], headerBold, titlePt, _black, 0)]);
+    }
+    var headerRow = <_PdfRun>[
+      _PdfRun(titleLines.last, headerBold, titlePt, _black, 0),
+    ];
+    var headerX = _measureWidth(titleLines.last, headerBold, titlePt);
+    void addMeta(String label, String value) {
+      final labelWidth = _measureWidth('$label ', headerBold, metaPt);
+      final width = labelWidth + _measureWidth(value, headerRegular, metaPt);
+      var x = headerX + headerGap;
+      if (x + width > headerWidth && headerRow.isNotEmpty) {
+        headerRows.add(headerRow);
+        headerRow = <_PdfRun>[];
+        x = 0;
+      }
+      headerRow.add(_PdfRun(label, headerBold, metaPt, _grey555, x));
+      headerRow.add(_PdfRun(value, headerRegular, metaPt, _grey555, x + labelWidth));
+      headerX = x + width;
+    }
+
+    addMeta('Artista:', artist);
+    addMeta('Tom:', options.currentKey);
+    headerRows.add(headerRow);
     final markerText = options.markerText.trim();
     if (options.markerEnabled && markerText.isNotEmpty) {
-      const badgeFontSize = 9.0;
-      final badgeTextW =
-          _measureWidth(markerText, _PdfFontKey.helveticaBold, badgeFontSize);
-      final badgeW = math.min(printableWidth * 0.65, badgeTextW + 16.0);
-      const badgeH = 18.0;
-      final badgeX = pageWidth - marginX - badgeW;
-      final badgeY = cursorY - 12.0;
-      _drawFilledBox(
-        currentStream,
-        x: badgeX,
-        y: badgeY,
-        width: badgeW,
-        height: badgeH,
-        fill: _badgeBg,
-        stroke: _dividerGray,
-      );
-      _drawText(
-        currentStream,
-        text: markerText,
-        x: badgeX + 8.0,
-        y: badgeY + 5.5,
-        font: _PdfFontKey.helveticaBold,
-        sizePt: badgeFontSize,
-        color: _inkGreen,
-      );
-      cursorY -= 24.0;
-    }
-
-    const titleSize = 17.0;
-    final titleLines =
-        _wrapText(chord.title, headerFont, titleSize, printableWidth);
-    for (final line in titleLines) {
-      _drawText(
-        currentStream,
-        text: line,
-        x: marginX,
-        y: cursorY,
-        font: headerFont,
-        sizePt: titleSize,
-        color: _inkGreen,
-      );
-      cursorY -= 20.0;
-    }
-
-    final artist = chord.artistName?.trim() ?? '';
-    if (artist.isNotEmpty) {
-      cursorY += 2.0;
-      for (final line in _wrapText(artist, headerRegularFont, 11.0, printableWidth)) {
-        _drawText(
-          currentStream,
-          text: line,
-          x: marginX,
-          y: cursorY,
-          font: headerRegularFont,
-          sizePt: 11.0,
-          color: _inkMuted,
-        );
-        cursorY -= 14.0;
+      final markerWidth = _measureWidth(markerText, headerBold, metaPt);
+      final markerX = math.max(0.0, headerWidth - markerWidth);
+      var firstRowEnd = 0.0;
+      for (final run in headerRows.first) {
+        firstRowEnd = math.max(
+            firstRowEnd, run.x + _measureWidth(run.text, run.font, run.size));
+      }
+      final marker = _PdfRun(markerText, headerBold, metaPt, _grey333, markerX);
+      if (firstRowEnd + headerGap <= markerX) {
+        headerRows.first.add(marker);
+      } else {
+        headerRows.add([marker]);
       }
     }
-
-    cursorY -= 2.0;
-    final keyLabel = 'Tom: ${options.currentKey}';
-    _drawText(
-      currentStream,
-      text: keyLabel,
-      x: marginX,
-      y: cursorY,
-      font: _PdfFontKey.helveticaBold,
-      sizePt: 10.5,
-      color: _chordTerracotta,
-    );
-    var metaX = marginX +
-        _measureWidth(keyLabel, _PdfFontKey.helveticaBold, 10.5) +
-        14.0;
-    if (options.semitones != 0) {
-      final delta = options.semitones > 0
-          ? '(${'+${options.semitones}'})'
-          : '(${options.semitones})';
-      _drawText(
-        currentStream,
-        text: delta,
-        x: metaX,
-        y: cursorY,
-        font: _PdfFontKey.helvetica,
-        sizePt: 9.5,
-        color: _inkMuted,
-      );
-      metaX += _measureWidth(delta, _PdfFontKey.helvetica, 9.5) + 14.0;
+    for (final row in headerRows) {
+      var rowSize = 0.0;
+      for (final run in row) {
+        rowSize = math.max(rowSize, run.size);
+      }
+      final baseline = cursorY - rowSize * 0.9;
+      for (final run in row) {
+        _drawText(
+          stream,
+          text: run.text,
+          x: marginX + run.x,
+          y: baseline,
+          font: run.font,
+          sizePt: run.size,
+          color: run.color,
+        );
+      }
+      cursorY -= rowSize * 1.2;
     }
-    if (chord.capo != null && chord.capo! > 0) {
-      final capoLabel = 'Capo: ${chord.capo}ª casa';
-      _drawText(
-        currentStream,
-        text: capoLabel,
-        x: metaX,
-        y: cursorY,
-        font: _PdfFontKey.helvetica,
-        sizePt: 10.0,
-        color: _inkMuted,
-      );
-    }
-
-    cursorY -= 10.0;
+    cursorY -= 8 * _px;
     _drawHorizontalRule(
-      currentStream,
+      stream,
       x1: marginX,
       x2: pageWidth - marginX,
       y: cursorY,
     );
-    cursorY -= 18.0;
+    cursorY -= 0.75 + 12 * _px;
 
-    // Render content lines faithfully
     final rawLines = chord.content
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')
+        .trimRight()
         .split('\n');
 
-    for (var i = 0; i < rawLines.length; i++) {
-      final line = rawLines[i];
-      if (line.trim().isEmpty) {
-        cursorY -= (bodySize * 0.72 + lineGap * 0.4);
-        if (cursorY < marginBottom + 20.0) {
-          startNewPage();
-        }
-        continue;
-      }
+    // Annotations: `{{^...}}` sits above a chord, a line of only annotations is
+    // a text row, and the rest follows the line it is on.
+    bool lineHasChord(String line) {
+      if (_visualOf(line).chords.isNotEmpty) return true;
+      final tokens = SmartChordParser.progressionTokens(line);
+      return tokens != null && tokens.any((token) => token.isChord);
+    }
 
-      // 1) Tablatures: always render strictly in Courier monospace
-      if (SmartChordParser.isTablatureLine(line)) {
-        var tabSize = math.min(bodySize, 10.5);
-        final rawWidth =
-            _measureWidth(line, _PdfFontKey.courier, tabSize);
-        if (rawWidth > printableWidth) {
-          tabSize = math.max(6.8, tabSize * (printableWidth / rawWidth));
-        }
-        final tabHeight = tabSize * 1.3 + 2.0;
-        ensureSpace(tabHeight);
-        _drawText(
-          currentStream,
-          text: line,
-          x: marginX,
-          y: cursorY,
-          font: _PdfFontKey.courier,
-          sizePt: tabSize,
-          color: _inkPrimary,
-        );
-        cursorY -= tabHeight + lineGap * 0.35;
-        continue;
-      }
-
-      // 2) Musical progression lines: ||: G | D/F# | % :|| + optional aligned lyric
-      final progTokens = SmartChordParser.progressionTokens(line, options.semitones, options.preferFlats);
-      if (progTokens != null) {
-        final hasPairedAlignedLyric = i + 1 < rawLines.length &&
-            rawLines[i + 1].trim().isNotEmpty &&
-            SmartChordParser.progressionTokens(rawLines[i + 1]) == null &&
-            !SmartChordParser.parse(rawLines[i + 1])
-                .first
-                .segments
-                .any((s) => s.hasChord);
-
-        final progHeight = bodySize * 1.4 + (hasPairedAlignedLyric ? bodySize * 1.45 : 0);
-        ensureSpace(progHeight);
-
-        var progSize = bodySize;
-        final fullText = progTokens.map((t) => t.text).join();
-        final naturalW = _measureWidth(fullText, _PdfFontKey.courier, progSize);
-        if (naturalW > printableWidth) {
-          progSize = math.max(7.2, progSize * (printableWidth / naturalW));
-        }
-
-        var tokenX = marginX;
-        for (final token in progTokens) {
-          final isChordOrMod = token.isChord || token.text == '%';
-          final tokenFont = (isChordOrMod || token.isDelimiter || token.isAnnotation)
-              ? _PdfFontKey.courierBold
-              : _PdfFontKey.courier;
-          final tokenSize = token.isAnnotation ? progSize * 0.85 : progSize;
-          final tokenColor = (isChordOrMod || token.isAnnotation)
-              ? _chordTerracotta
-              : token.isDelimiter
-                  ? _inkMuted
-                  : _inkPrimary;
-          _drawText(
-            currentStream,
-            text: token.text,
-            x: tokenX,
-            y: cursorY,
-            font: tokenFont,
-            sizePt: tokenSize,
-            color: tokenColor,
-          );
-          tokenX += _measureWidth(token.text, tokenFont, tokenSize);
-        }
-        cursorY -= progSize * 1.38;
-
-        if (hasPairedAlignedLyric) {
-          final lyricLine = rawLines[i + 1];
-          _drawText(
-            currentStream,
-            text: lyricLine,
-            x: marginX,
-            y: cursorY,
-            font: _PdfFontKey.courier,
-            sizePt: progSize,
-            color: _inkPrimary,
-          );
-          cursorY -= progSize * 1.38;
-          i++;
-        }
-        cursorY -= lineGap * 0.6;
-        continue;
-      }
-
-      // 3) SmartChord lines with inline bracketed chords / comments / lyrics
-      final segments = SmartChordParser.parse(line).first.segments;
-      final hasMusicalMarkup =
-          segments.any((s) => s.hasChord || s.hasComment);
-
-      if (!hasMusicalMarkup) {
-        final trimmed = line.trim();
-        final isSectionLabel = RegExp(
-                r'^(\[[^\]]+\]|(Intro|Refr[aã]o|Coro|Verso|Estrofe|Ponte|Bridge|Solo|Interl[uú]dio|Final|Outro|Pre-?Refr[aã]o|Turnaround).*?:?)$',
-                caseSensitive: false)
-            .hasMatch(trimmed);
-        final textFont = isSectionLabel ? fontPair.bold : fontPair.regular;
-        final textColor = isSectionLabel ? _inkGreen : _inkPrimary;
-        final wrapped = _wrapText(line, textFont, bodySize, printableWidth);
-        ensureSpace(wrapped.length * (bodySize * 1.35));
-        for (final wLine in wrapped) {
-          _drawText(
-            currentStream,
-            text: wLine,
-            x: marginX,
-            y: cursorY,
-            font: textFont,
-            sizePt: bodySize,
-            color: textColor,
-          );
-          cursorY -= bodySize * 1.35;
-        }
-        cursorY -= lineGap * 0.45;
-        continue;
-      }
-
-      // Group fragments into whole words matching ChordLyricLine behavior
-      final words = <List<SmartChordSegment>>[];
-      var currentWord = <SmartChordSegment>[];
-      for (final seg in segments) {
-        final pieces = RegExp(r'\S+\s*|\s+')
-            .allMatches(seg.text)
-            .map((m) => m.group(0)!)
-            .toList();
-        if (pieces.isEmpty) pieces.add('');
-        for (var p = 0; p < pieces.length; p++) {
-          currentWord.add(SmartChordSegment(
-            chord: p == 0 ? seg.chord : '',
-            comment: p == 0 ? seg.comment : '',
-            text: pieces[p],
-          ));
-          if (RegExp(r'\s$').hasMatch(pieces[p])) {
-            words.add(currentWord);
-            currentWord = <SmartChordSegment>[];
+    final lineOnly = <int, List<MusicalInstruction>>{};
+    final inline = <int, List<MusicalInstruction>>{};
+    final anchored = <int, List<MusicalInstruction>>{};
+    for (final instruction
+        in SmartChordParser.extractMusicalInstructions(rawLines.join('\n'))) {
+      final onlyAnnotations = _annotationOnly.hasMatch(rawLines[instruction.line]);
+      if (instruction.placement == AnnotationPlacement.aboveNextChord) {
+        var target = onlyAnnotations
+            ? -1
+            : (lineHasChord(rawLines[instruction.line]) ? instruction.line : -1);
+        if (onlyAnnotations) {
+          for (var j = instruction.line + 1; j < rawLines.length; j++) {
+            if (lineHasChord(rawLines[j])) {
+              target = j;
+              break;
+            }
           }
         }
-      }
-      if (currentWord.isNotEmpty) words.add(currentWord);
-
-      // Lay out wrapped rows of word fragments inside printableWidth
-      final rows = <List<List<SmartChordSegment>>>[];
-      var rowWords = <List<SmartChordSegment>>[];
-      var rowWidth = 0.0;
-
-      // Same layout rule as the editor and the readers: the chord is drawn
-      // over its syllable and never widens the lyric; space is opened before a
-      // fragment only where two chords would touch (chordLeadPads).
-      double lyricWidth(SmartChordSegment frag) =>
-          _measureWidth(frag.text, fontPair.regular, bodySize);
-      double? tierWidth(SmartChordSegment frag) {
-        var tierW = 0.0;
-        if (frag.hasChord) {
-          final tChord = SmartChordParser.transposeChord(frag.chord, options.semitones,
-              preferFlats: options.preferFlats);
-          tierW += _measureWidth(tChord, fontPair.bold, chordSize);
-        }
-        if (frag.hasChord && frag.hasComment) {
-          tierW += _measureWidth(' ', fontPair.regular, chordSize);
-        }
-        if (frag.hasComment) {
-          tierW += _measureWidth(frag.comment, fontPair.bold, commentSize);
-        }
-        return tierW > 0 ? tierW : null;
-      }
-
-      final padOf = Map<SmartChordSegment, double>.identity();
-      {
-        final flat = [for (final w in words) ...w];
-        final pads = chordLeadPads(
-          [for (final f in flat) (width: lyricWidth(f), tier: tierWidth(f))],
-          readerChordGap(bodySize),
-        );
-        for (var i = 0; i < flat.length; i++) {
-          padOf[flat[i]] = pads[i];
+        if (target >= 0) {
+          anchored.putIfAbsent(target, () => <MusicalInstruction>[]).add(instruction);
+          continue;
         }
       }
+      (onlyAnnotations ? lineOnly : inline)
+          .putIfAbsent(instruction.line, () => <MusicalInstruction>[])
+          .add(instruction);
+    }
+    double annotationSize(MusicalInstruction instruction) =>
+        (bodyPx * instruction.fontScale).roundToDouble() * _px;
 
-      double fragmentWidth(SmartChordSegment frag) =>
-          (padOf[frag] ?? 0) + lyricWidth(frag);
-
-      // The chord hangs over its syllable and can end past the word's last
-      // letter: the room a word needs on the row is whichever reaches farther.
-      double wordExtent(List<SmartChordSegment> w) {
-        var offset = 0.0;
-        var reach = 0.0;
-        for (final f in w) {
-          final tier = tierWidth(f);
-          if (tier != null) {
-            reach = math.max(reach, offset + (padOf[f] ?? 0) + tier);
-          }
-          offset += fragmentWidth(f);
-        }
-        return math.max(offset, reach);
+    // Tablatures share one size, reduced until the widest one fits the page.
+    var tabScale = 1.0;
+    var widestTab = 0.0;
+    for (final line in rawLines) {
+      if (SmartChordParser.isTablatureLine(line) &&
+          !SmartChordParser.hasBarProgression(line)) {
+        widestTab = math.max(
+            widestTab, _measureWidth(line, _PdfFontKey.courier, bodyPt));
       }
+    }
+    if (widestTab > 0) {
+      tabScale = math.min(1.0, (printableWidth - _px) / widestTab);
+    }
 
-      for (final w in words) {
-        final wWidth = w.fold<double>(0.0, (acc, f) => acc + fragmentWidth(f));
-        final wExtent = wordExtent(w);
-        // Only the last word of a row can leave its chord hanging past the
-        // text; the next word starts after the text, so it needs the extent
-        // only when it would be the row's last.
-        if (rowWords.isNotEmpty && rowWidth + wExtent > printableWidth) {
-          rows.add(rowWords);
-          rowWords = [w];
-          rowWidth = wWidth;
-        } else {
-          rowWords.add(w);
-          rowWidth += wWidth;
+    void paintRows(List<List<_PdfRun>> rows, double blockTop, double pad) {
+      for (var r = 0; r < rows.length; r++) {
+        final rowTop = blockTop - pad - r * (lineBox + rowGap);
+        for (final run in rows[r]) {
+          _drawText(
+            stream,
+            text: run.text,
+            x: marginX + run.x,
+            y: rowTop - run.dy,
+            font: run.font,
+            sizePt: run.size,
+            color: run.color,
+          );
         }
-      }
-      if (rowWords.isNotEmpty) rows.add(rowWords);
-
-      final tierGap = chordSize * 1.18;
-      final singleRowHeight = tierGap + bodySize * 1.28 + lineGap * 0.55;
-      ensureSpace(rows.length * singleRowHeight);
-
-      for (final rWords in rows) {
-        ensureSpace(singleRowHeight);
-        var fx = marginX;
-        final chordY = cursorY;
-        final lyricY = cursorY - tierGap;
-
-        for (final w in rWords) {
-          for (final frag in w) {
-            final fWidth = lyricWidth(frag);
-            fx += padOf[frag] ?? 0;
-            var cx = fx;
-            if (frag.hasChord) {
-              final tChord = SmartChordParser.transposeChord(
-                  frag.chord, options.semitones, preferFlats: options.preferFlats);
-              _drawText(
-                currentStream,
-                text: tChord,
-                x: cx,
-                y: chordY,
-                font: fontPair.bold,
-                sizePt: chordSize,
-                color: _chordTerracotta,
-              );
-              cx += _measureWidth(tChord, fontPair.bold, chordSize);
-            }
-            if (frag.hasComment) {
-              if (frag.hasChord) {
-                cx += _measureWidth(' ', fontPair.regular, chordSize);
-              }
-              _drawText(
-                currentStream,
-                text: frag.comment,
-                x: cx,
-                y: chordY,
-                font: fontPair.bold,
-                sizePt: commentSize,
-                color: _chordTerracotta,
-              );
-            }
-            if (frag.text.isNotEmpty) {
-              _drawText(
-                currentStream,
-                text: frag.text,
-                x: fx,
-                y: lyricY,
-                font: fontPair.regular,
-                sizePt: bodySize,
-                color: _inkPrimary,
-              );
-            }
-            fx += fWidth;
-          }
-        }
-        cursorY -= singleRowHeight;
       }
     }
 
-    // Add consistent page footers ("Página X / Y") across all pages
-    final totalPages = pageStreams.length;
-    for (var p = 0; p < totalPages; p++) {
-      final stream = pageStreams[p];
-      const footerRuleY = marginBottom - 10.0;
-      const footerTextY = marginBottom - 22.0;
-      _drawHorizontalRule(
-        stream,
-        x1: marginX,
-        x2: pageWidth - marginX,
-        y: footerRuleY,
-        width: 0.5,
-      );
-      _drawText(
-        stream,
-        text: 'LouvAIO • Cifras Inteligentes',
-        x: marginX,
-        y: footerTextY,
-        font: _PdfFontKey.helvetica,
-        sizePt: 8.5,
-        color: _inkMuted,
-      );
-      final pageNumText = 'Página ${p + 1} / $totalPages';
-      final pageNumW =
-          _measureWidth(pageNumText, _PdfFontKey.helvetica, 8.5);
-      _drawText(
-        stream,
-        text: pageNumText,
-        x: pageWidth - marginX - pageNumW,
-        y: footerTextY,
-        font: _PdfFontKey.helvetica,
-        sizePt: 8.5,
-        color: _inkMuted,
-      );
+    // Rows of a chord or progression line: padding for the chord tier, then the
+    // wrapped rows separated by the row gap.
+    void paintLine(List<_PdfFlowItem> items, bool hasAnchored) {
+      final rows = _flow(items, printableWidth);
+      final pad = hasAnchored ? anchoredPad : plainPad;
+      final height = pad + rows.length * lineBox + (rows.length - 1) * rowGap;
+      ensureSpace(height);
+      paintRows(rows, cursorY, pad);
+      cursorY -= height + lineGapPt;
+    }
+
+    for (var l = 0; l < rawLines.length; l++) {
+      final line = rawLines[l];
+      final hasAnchored = (anchored[l] ?? const <MusicalInstruction>[]).isNotEmpty;
+
+      // 1) Lines that hold only annotations.
+      if (_annotationOnly.hasMatch(line)) {
+        final items = lineOnly[l];
+        if (items == null || items.isEmpty) continue;
+        final text = items.map((item) => item.displayText).join();
+        final wrapped =
+            _wrapText(text, fontPair.regular, bodyPt, printableWidth);
+        final height = wrapped.length * 1.2 * bodyPt;
+        ensureSpace(height);
+        var y = cursorY;
+        for (final piece in wrapped) {
+          _drawText(
+            stream,
+            text: piece,
+            x: marginX,
+            y: y - 0.9 * bodyPt,
+            font: fontPair.regular,
+            sizePt: bodyPt,
+            color: _black,
+          );
+          y -= 1.2 * bodyPt;
+        }
+        cursorY -= height + lineGapPt;
+        continue;
+      }
+
+      final progression = SmartChordParser.progressionTokens(
+          line, options.semitones, options.preferFlats);
+
+      // 2) Tablatures: monospace, as typed.
+      if (progression == null && SmartChordParser.isTablatureLine(line)) {
+        final size = bodyPt * tabScale;
+        final height = 1.4 * size;
+        ensureSpace(height);
+        _drawText(
+          stream,
+          text: line,
+          x: marginX,
+          y: cursorY - size,
+          font: _PdfFontKey.courier,
+          sizePt: size,
+          color: _black,
+        );
+        cursorY -= height + lineGapPt;
+        continue;
+      }
+
+      // 3) Bar progressions: ||: G | D/F# | % :||
+      if (progression != null) {
+        final items = <_PdfFlowItem>[];
+        var firstChord = true;
+        for (final token in progression) {
+          if (token.isAnnotation) continue;
+          // Annotations next to a bracketed progression arrive as plain text:
+          // they are drawn as annotations below, not here.
+          final tokenText = token.text.replaceAll(RegExp(r'\{\{.*?\}\}'), '');
+          if (tokenText.isEmpty) continue;
+          final bold = token.isChord || token.isDelimiter || token.text == '%';
+          final font = bold ? fontPair.bold : fontPair.regular;
+          final color = token.isChord || token.text == '%' || !token.isDelimiter
+              ? _black
+              : _grey444;
+          final width = _measureWidth(tokenText, font, bodyPt);
+          final padding = token.isChord ? 2 * _px : 0.0;
+          final runs = <_PdfRun>[
+            _PdfRun(tokenText, font, bodyPt, color, padding / 2, bodyPt),
+          ];
+          if (token.isChord && firstChord) {
+            firstChord = false;
+            for (final note in anchored[l] ?? const <MusicalInstruction>[]) {
+              final size = annotationSize(note);
+              runs.add(_PdfRun(note.displayText, fontPair.regular, size, _black,
+                  padding / 2, -(1.1 * bodyPt + 0.25 * size)));
+            }
+          }
+          items.add(_PdfFlowItem(width + padding, runs));
+        }
+        for (final note in inline[l] ?? const <MusicalInstruction>[]) {
+          final size = annotationSize(note);
+          items.add(_PdfFlowItem(
+            8 * _px + _measureWidth(note.displayText, fontPair.regular, size),
+            [_PdfRun(note.displayText, fontPair.regular, size, _black, 8 * _px, size)],
+          ));
+        }
+        paintLine(items, hasAnchored);
+        continue;
+      }
+
+      // 4) Empty line: 1.2 em of the page's 16 px base text.
+      final visual = _visualOf(line);
+      if (visual.text.isEmpty && visual.chords.isEmpty) {
+        const height = 1.2 * 16 * _px;
+        ensureSpace(height);
+        cursorY -= height + lineGapPt;
+        continue;
+      }
+
+      // 5) Lyrics with chords over their syllable.
+      // UTF-16 units, like the offsets of the chords (and like the web).
+      final cells = [for (var i = 0; i < visual.text.length; i++) visual.text[i]];
+      final chordAt = <int, String>{
+        for (final entry in visual.chords.entries)
+          entry.key: SmartChordParser.transposeChord(entry.value, options.semitones,
+              preferFlats: options.preferFlats),
+      };
+      final hasEndChord = chordAt.containsKey(cells.length);
+      final slots = <ChordSlot>[];
+      final widths = <double>[];
+      for (var i = 0; i <= cells.length; i++) {
+        if (i == cells.length && !hasEndChord) break;
+        final width = i < cells.length
+            ? _measureWidth(cells[i], fontPair.regular, bodyPt)
+            : 0.0;
+        final chordText = chordAt[i];
+        final tier = chordText == null
+            ? null
+            : _measureWidth(chordText, fontPair.bold, chordPt) + 2 * _px;
+        widths.add(width);
+        slots.add((width: width, tier: tier));
+      }
+      final pads = chordLeadPads(slots, readerChordGap(bodyPx) * _px);
+
+      final items = <_PdfFlowItem>[];
+      var runs = <_PdfRun>[];
+      var x = 0.0;
+      var textX = 0.0;
+      final textBuffer = StringBuffer();
+      var anchoredDone = false;
+      var reach = 0.0;
+      void flushText() {
+        if (textBuffer.isEmpty) return;
+        runs.add(_PdfRun(
+            textBuffer.toString(), fontPair.regular, bodyPt, _black, textX, bodyPt));
+        textBuffer.clear();
+      }
+
+      void addChord(String text, double left) {
+        runs.add(_PdfRun(text, fontPair.bold, chordPt, _black, left + _px, -0.25 * chordPt));
+        reach = math.max(
+            reach, left + 2 * _px + _measureWidth(text, fontPair.bold, chordPt));
+        if (anchoredDone) return;
+        anchoredDone = true;
+        for (final note in anchored[l] ?? const <MusicalInstruction>[]) {
+          final size = annotationSize(note);
+          runs.add(_PdfRun(note.displayText, fontPair.regular, size, _black,
+              left + _px, -(1.1 * chordPt + 0.25 * size)));
+        }
+      }
+
+      for (var i = 0; i < cells.length; i++) {
+        if (pads[i] > 0) {
+          flushText();
+          x += pads[i];
+        }
+        if (textBuffer.isEmpty) textX = x;
+        final chordText = chordAt[i];
+        if (chordText != null) addChord(chordText, x);
+        textBuffer.write(cells[i]);
+        x += widths[i];
+        if (_whitespace.hasMatch(cells[i])) {
+          flushText();
+          items.add(_PdfFlowItem(x, runs, reach));
+          runs = <_PdfRun>[];
+          x = 0.0;
+          reach = 0.0;
+        }
+      }
+      flushText();
+      if (runs.isNotEmpty) items.add(_PdfFlowItem(x, runs, reach));
+      reach = 0.0;
+
+      for (final note in inline[l] ?? const <MusicalInstruction>[]) {
+        final size = annotationSize(note);
+        items.add(_PdfFlowItem(
+          8 * _px + _measureWidth(note.displayText, fontPair.regular, size),
+          [_PdfRun(note.displayText, fontPair.regular, size, _black, 8 * _px, size)],
+        ));
+      }
+      if (hasEndChord) {
+        final lead = 4 * _px + pads[cells.length];
+        runs = <_PdfRun>[];
+        addChord(chordAt[cells.length]!, lead);
+        items.add(_PdfFlowItem(lead, runs, reach));
+      }
+      paintLine(items, hasAnchored);
     }
 
     return _assemblePdfDocument(pageStreams);

@@ -129,6 +129,8 @@ jobs:
           fi
 
       - name: Run Flutter test suite
+        env:
+          PDF_COMPARE_OUT: ${{ github.workspace }}/pdf-compare
         run: |
           set +e
           set -o pipefail
@@ -264,6 +266,15 @@ jobs:
             done
             exit "$rc"
           fi
+
+      - name: Upload PDF comparison files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: louvaio-pdf-compare
+          path: pdf-compare/*.pdf
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Upload staging APK artifact
         uses: actions/upload-artifact@v4
