@@ -231,6 +231,21 @@ void main() {
       );
     });
 
+    testWidgets('Profile displays the Política de Privacidade link',
+        (tester) async {
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ministério'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Política de Privacidade'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Política de Privacidade'), findsOneWidget);
+    });
+
     testWidgets('Profile displays Excluir minha conta action', (tester) async {
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();

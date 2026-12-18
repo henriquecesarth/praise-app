@@ -63,7 +63,7 @@ describe('PrepEventsSection', () => {
     renderSection(true, true);
     fireEvent.click(screen.getByRole('button', { name: 'Editar eventos' }));
     expect(screen.getByLabelText('Data: Ensaio')).toBeTruthy();
-    expect(screen.queryByLabelText('Data: Repasse')).toBeNull();
+    expect(screen.queryByLabelText('Data: Repasse / Passagem de som')).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Ensaio' }));
     expect(screen.queryByLabelText('Data: Ensaio')).toBeNull();
   });

@@ -28,7 +28,7 @@ class ReportRate {
 enum ReportType {
   schedule('schedule', 'Escala'),
   rehearsal('rehearsal', 'Ensaio'),
-  runThrough('run_through', 'Repasse'),
+  runThrough('run_through', 'Repasse/Som'),
   alignment('alignment', 'Reunião');
 
   const ReportType(this.wire, this.label);

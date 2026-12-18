@@ -22,6 +22,7 @@ import '../../features/teams/presentation/views/teams_screen.dart';
 import '../../features/schedules/presentation/widgets/sereno_widgets.dart';
 import '../../features/vocal/presentation/vocal_player_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/constants/legal_links.dart';
 import '../providers.dart';
 import '../theme/app_theme.dart';
 
@@ -838,6 +839,14 @@ class _ProfileView extends ConsumerWidget {
           ),
           ListTile(
             contentPadding: _tilePadding,
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Política de Privacidade'),
+            subtitle: const Text('Como o LouvAIO trata os seus dados'),
+            trailing: const Icon(Icons.open_in_new, size: 20),
+            onTap: () => _openPrivacyPolicy(context),
+          ),
+          ListTile(
+            contentPadding: _tilePadding,
             leading: const Icon(Icons.description_outlined),
             title: const Text('Licenças de terceiros'),
             subtitle: const Text('Avisos de copyright do software usado no app'),
@@ -987,6 +996,25 @@ class _ProfileView extends ConsumerWidget {
     return '$first$last'.toUpperCase();
   }
 
+  Future<void> _openPrivacyPolicy(BuildContext context) async {
+    var launched = false;
+    try {
+      launched = await launchUrl(
+        Uri.parse(LegalLinks.privacyPolicy),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível abrir a Política de Privacidade.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _showAccountDeletionDialog(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1013,8 +1041,7 @@ class _ProfileView extends ConsumerWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      const urlString = 'https://praise-app-m7tn.vercel.app/exclusao-conta';
-      final uri = Uri.parse(urlString);
+      final uri = Uri.parse(LegalLinks.accountDeletion);
       try {
         final launched = await launchUrl(
           uri,

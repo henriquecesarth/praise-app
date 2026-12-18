@@ -9,7 +9,7 @@ type Participant = ScheduleItem['participants'][number];
 
 export const PREP_EVENT_LABELS: Record<PrepEventType, string> = {
   rehearsal: 'Ensaio',
-  run_through: 'Repasse',
+  run_through: 'Repasse / Passagem de som',
   alignment: 'Reunião de alinhamento',
 };
 

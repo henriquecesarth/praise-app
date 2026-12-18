@@ -5,7 +5,7 @@ import 'schedule_participant.dart';
 /// Preparation event kinds. [wire] is the value the API uses as type and id.
 enum PrepEventType {
   rehearsal('rehearsal', 'Ensaio'),
-  runThrough('run_through', 'Repasse'),
+  runThrough('run_through', 'Repasse / Passagem de som'),
   alignment('alignment', 'Reunião de alinhamento');
 
   final String wire;

@@ -387,7 +387,7 @@ void main() {
     expect(find.text('Confirmação nas escalas'), findsOneWidget);
     expect(find.text('Escala: ✓ Confirmou'), findsOneWidget);
     expect(find.text('Ensaio: ✕ Recusou'), findsOneWidget);
-    expect(find.text('Repasse: —'), findsOneWidget);
+    expect(find.text('Repasse/Som: —'), findsOneWidget);
     // On a phone the songs come after the history.
     expect(
       tester.getTopLeft(find.text('Músicas que tocou')).dy,

@@ -8,7 +8,7 @@ export const percent = (part: number, total: number) => (total === 0 ? null : Ma
 export const TYPES = [
   ['schedule', 'Escala'],
   ['rehearsal', 'Ensaio'],
-  ['run_through', 'Repasse'],
+  ['run_through', 'Repasse/Som'],
   ['alignment', 'Reunião'],
 ] as const;
 

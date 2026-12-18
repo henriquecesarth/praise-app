@@ -612,7 +612,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('prep_events_section')), findsOneWidget);
       expect(find.text('Ensaio'), findsOneWidget);
-      expect(find.text('Repasse'), findsOneWidget);
+      expect(find.text('Repasse / Passagem de som'), findsOneWidget);
       expect(find.text('Sex, 02/10 · 19:00 · Sala 2'), findsNWidgets(2));
       expect(find.byKey(const ValueKey('prep_going_rehearsal')), findsOneWidget);
 
