@@ -139,6 +139,13 @@ export function moveMark(line: EditableLine, index: number, offset: number): Edi
   return checked({ text: line.text, marks: insertMark(rest, { ...mark, offset }) });
 }
 
+const LABEL_LINE = /^\s*[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ]{0,23}:\s*$/;
+
+/** A short label such as "Intro:" or "Ponte 2:". It is shown as one piece and never split into syllables. */
+export function isLabelLine(text: string): boolean {
+  return LABEL_LINE.test(text) && text.trim().slice(0, -1).trim().split(/\s+/).length <= 3;
+}
+
 /** Offsets where each syllable of each word begins. Tokens without letters are skipped. */
 export function syllableStarts(text: string): number[] {
   const starts: number[] = [];

@@ -48,6 +48,15 @@ Atualizado em 2026-12-16. Atualize ao fim de cada marco.
 - `.vercel/` só via `vercel link` em worktree limpa de deploy, como antes; `.env.local` baixado é apagado antes de qualquer `vercel deploy`.
 - Provas deste computador: `npm ci` (backend e web), `npm run build` e teste do backend, utils da web (453 testes): PASS em 2026-12-17.
 
+## Editor visual compacto e separador de sílabas, 2026-12-18 (mudança em revisão)
+
+- **Diagnóstico do "Con t en tes"**: o separador já dividia certo (`con-ten-tes`, `ren-dei`). As partes extras vinham das posições de acorde gravadas no meio da sílaba (`Cont[A4]entes`), que o editor somava às fronteiras. Agora o Visual (web e Android) mostra a palavra inteira, com as sílabas e as posições de acorde só como alvos de toque.
+- **Separador (backend, web e Dart, mesmo fixture `shared/fixtures/chord-editing-v1.json`)**: corrigidos `aleluia` (a-le-lu-ia), `cuia`, `céu`/`céus` (monossílabos), `expiou` (ex-pi-ou) e `obséquio` (ob-sé-quio); o `u` de `que/qui/gue/gui` é mudo. Casos novos no fixture: nt, nd, mp, ns, rr, ss, lh, nh, ch, ditongos, hiato e u mudo.
+- **Rótulos** como `Intro:` e `Ponte 2:` não são segmentados (`isLabelLine`, também com casos no fixture).
+- **Compactação**: acorde no estilo do leitor (negrito, mesma fonte da letra); `＋ nota` virou ícone discreto no fim da linha. No Android, a área de toque de 48 dp é invisível (margem de 12 dp acima e abaixo, metade do vão de 24 dp entre linhas, tratada por `_tapNearest`); na web, por `::after` vertical em `visual-editor.css`. **Limite**: a garantia de 48 é vertical; na horizontal o alvo tem a largura da sílaba ou do acorde, porque alvos vizinhos não cabem em 48 sem se sobrepor.
+- Backlog novo: GAP-030 (sugerir converter instruções entre parênteses em anotações na colagem).
+- Validação local: backend `npm test` (3257 testes) e `npm run build` PASS; web `tsc --noEmit` e os testes de cifras PASS (a suíte completa teve estouros de tempo de áudio/vocal sob carga, que passaram isolados); `npm run build` da web NOT_EXECUTED (exige ambiente de publicação). Flutter (analyze, testes, APK) e tablet: pendentes do CI.
+
 ## Revisão das cifras inteligentes, 2026-12-16 (plano em `docs/exec-plans/active/2026-11-27-v3-violao-harmonia.md`)
 
 - Itens A, B, C, D, F, H e J commitados na branch (6 commits, incluindo os testes da preferência de grafia); revisados pelo `feature-reviewer` (0 BLOCKER, 0 HIGH; o ReDoS do regex de extensão foi corrigido). G, E e I ficam para depois do piloto.

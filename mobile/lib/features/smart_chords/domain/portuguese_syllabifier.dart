@@ -34,12 +34,26 @@ const Set<String> _inseparable = {
 };
 const Set<String> _diphthongs = {
   'ai', 'ei', 'oi', 'ui', 'au', 'eu', 'iu', 'ou', //
-  'ão', 'ãe', 'õe', 'ia', 'ie', 'io', 'ua', 'ue', 'uo',
+  'ão', 'ãe', 'õe', 'ia', 'ie', 'io', 'ua', 'ue', 'uo', //
+  'éu', 'éi', 'ói', 'ái',
 };
+const Set<String> _risingBeforeU = {'ia', 'ie', 'io'};
 const Set<String> _triphthongs = {'uai', 'uei', 'uiu', 'uou', 'uão'};
 final RegExp _letter = RegExp(r'[a-zA-ZáéíóúâêôãõàüÁÉÍÓÚÂÊÔÃÕÀÜ]');
 
 bool _isVowel(String c) => _vowels.contains(c.toLowerCase());
+
+final RegExp _vowelStart = RegExp(r'^[mzaeiouáéíóúâêôãõàü]');
+
+/// The u of que, qui, gue and gui is silent: it belongs to the consonant
+/// cluster, not to a vowel nucleus.
+bool _isSilentU(String core, int i) {
+  if (core[i].toLowerCase() != 'u' || i == 0) return false;
+  final prev = core[i - 1].toLowerCase();
+  final next = i + 1 < core.length ? core[i + 1].toLowerCase() : '';
+  if (prev == 'q') return next.isNotEmpty && _isVowel(next);
+  return prev == 'g' && const ['e', 'i', 'é', 'ê', 'í'].contains(next);
+}
 
 List<SyllableToken> syllabifyPortugueseWord(String word) {
   List<SyllableToken> whole() => [SyllableToken(word, 0, word.length)];
@@ -60,7 +74,9 @@ List<SyllableToken> syllabifyPortugueseWord(String word) {
   final nuclei = <(int, int)>[];
   var i = 0;
   while (i < core.length) {
-    if (_isVowel(core[i])) {
+    if (_isSilentU(core, i)) {
+      i++;
+    } else if (_isVowel(core[i])) {
       final start = i;
       var end = i + 1;
 
@@ -73,7 +89,8 @@ List<SyllableToken> syllabifyPortugueseWord(String word) {
         final isHiatus = _accentedHiatus.contains(c1) ||
             _accentedHiatus.contains(c2) ||
             c1 == c2 ||
-            (pair == 'ui' && (after.startsWith('m') || after.startsWith('z')));
+            (pair == 'ui' && _vowelStart.hasMatch(after)) ||
+            (_risingBeforeU.contains(pair) && after.startsWith('u'));
         final isDiphthong = !isHiatus && _diphthongs.contains(pair);
 
         if (isDiphthong) {

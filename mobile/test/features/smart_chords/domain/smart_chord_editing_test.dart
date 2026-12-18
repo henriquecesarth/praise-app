@@ -99,6 +99,11 @@ void main() {
         expect(syllableStarts(c['text'] as String), (c['starts'] as List).cast<int>());
       });
     }
+    for (final c in _cases(corpus, 'labelLine')) {
+      test('label line: ${c['id']}', () {
+        expect(isLabelLine(c['text'] as String), c['expected'] as bool);
+      });
+    }
 
     final degrees = corpus['harmonicFieldDegrees'] as Map<String, dynamic>;
     for (final c in _cases(corpus, 'harmonicField')) {

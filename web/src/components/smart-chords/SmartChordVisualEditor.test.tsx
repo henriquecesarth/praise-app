@@ -24,6 +24,36 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.getByRole('button', { name: 'Sílaba to' })).toBeInTheDocument();
   });
 
+  it('shows whole words: the syllables of a word share one word box', () => {
+    render(<Harness initial="Contentes Vos" />);
+    const word = screen.getByRole('button', { name: 'Sílaba Con' }).closest('.sc-ve-word') as HTMLElement;
+    expect(word).not.toBeNull();
+    expect(within(word).getByRole('button', { name: 'Sílaba ten' })).toBeInTheDocument();
+    expect(within(word).getByRole('button', { name: 'Sílaba tes' })).toBeInTheDocument();
+    expect(within(word).queryByRole('button', { name: 'Sílaba Vos' })).toBeNull();
+  });
+
+  it('keeps a chord that sits inside a syllable in the same word box', () => {
+    render(<Harness initial="Cont[A4]entes" />);
+    const word = screen.getByRole('button', { name: 'Sílaba Con' }).closest('.sc-ve-word') as HTMLElement;
+    expect(within(word).getByRole('button', { name: 'Acorde A4' })).toBeInTheDocument();
+    // The chord offset adds a boundary inside "ten", but the pieces stay in one word box.
+    for (const piece of ['Con', 't', 'en', 'tes']) expect(within(word).getByRole('button', { name: `Sílaba ${piece}` })).toBeInTheDocument();
+  });
+
+  it('does not split a label such as "Intro:" into syllables', () => {
+    render(<Harness initial={'Intro: [| C |]'} />);
+    expect(screen.getByRole('button', { name: 'Rótulo Intro:' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sílaba In' })).toBeNull();
+  });
+
+  it('offers the line note as a discreet icon button, not a text button', () => {
+    render(<Harness initial="Santo Senhor" />);
+    const button = screen.getByRole('button', { name: 'Adicionar anotação à linha 1' });
+    expect(button).toHaveTextContent('');
+    expect(button.querySelector('svg')).not.toBeNull();
+  });
+
   it('places a chord picked from the harmonic field of the key on the tapped syllable', () => {
     render(<Harness initial="Santo Senhor" originalKey="G" />);
     fireEvent.click(screen.getByRole('button', { name: 'Sílaba Se' }));

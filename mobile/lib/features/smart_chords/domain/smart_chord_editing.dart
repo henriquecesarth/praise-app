@@ -218,6 +218,16 @@ final RegExp _nonSpaceRun = RegExp(r'\S+');
 final RegExp _hasLetter = RegExp(r'[A-Za-zÀ-ÿ]');
 final RegExp _whitespace = RegExp(r'\s');
 
+final RegExp _labelLine = RegExp(r'^\s*[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ]{0,23}:\s*$');
+
+/// A short label such as "Intro:" or "Ponte 2:". It is shown as one piece and
+/// never split into syllables.
+bool isLabelLine(String text) {
+  if (!_labelLine.hasMatch(text)) return false;
+  final label = text.trim();
+  return label.substring(0, label.length - 1).trim().split(RegExp(r'\s+')).length <= 3;
+}
+
 /// Offsets where each syllable of each word begins. Tokens without letters are
 /// skipped.
 List<int> syllableStarts(String text) {

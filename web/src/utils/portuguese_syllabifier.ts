@@ -6,6 +6,18 @@ const INSEPARABLE = new Set([
   'br', 'cr', 'dr', 'fr', 'gr', 'pr', 'tr', 'vr'
 ]);
 
+const RISING_BEFORE_U = new Set(['ia', 'ie', 'io']);
+
+// The u of que, qui, gue and gui is silent: it belongs to the consonant cluster, not to a vowel nucleus.
+function isSilentU(core: string, i: number) {
+  const c = core[i].toLowerCase();
+  if (c !== 'u' || i === 0) return false;
+  const prev = core[i - 1].toLowerCase();
+  const next = i + 1 < core.length ? core[i + 1].toLowerCase() : '';
+  if (prev === 'q') return next !== '' && isVowel(next);
+  return prev === 'g' && ['e', 'i', 'é', 'ê', 'í'].includes(next);
+}
+
 function isVowel(c: string) {
   return VOWELS.has(c.toLowerCase());
 }
@@ -40,7 +52,9 @@ export function syllabifyPortugueseWord(word: string): SyllableToken[] {
   const nuclei: { start: number; end: number }[] = [];
   let i = 0;
   while (i < core.length) {
-    if (isVowel(core[i])) {
+    if (isSilentU(core, i)) {
+      i++;
+    } else if (isVowel(core[i])) {
       const start = i;
       let end = i + 1;
 
@@ -51,10 +65,12 @@ export function syllabifyPortugueseWord(word: string): SyllableToken[] {
         const pair = c1 + c2;
 
         const isHiatus = ACCENTED_HIATUS.has(c1) || ACCENTED_HIATUS.has(c2) || c1 === c2 ||
-          (pair === 'ui' && (core.slice(end + 1).toLowerCase().startsWith('m') || core.slice(end + 1).toLowerCase().startsWith('z')));
+          (pair === 'ui' && /^[mzaeiouáéíóúâêôãõàü]/.test(core.slice(end + 1).toLowerCase())) ||
+          (RISING_BEFORE_U.has(pair) && core.slice(end + 1).toLowerCase().startsWith('u'));
         const isDiphthong = !isHiatus && [
           'ai', 'ei', 'oi', 'ui', 'au', 'eu', 'iu', 'ou',
-          'ão', 'ãe', 'õe', 'ia', 'ie', 'io', 'ua', 'ue', 'uo'
+          'ão', 'ãe', 'õe', 'ia', 'ie', 'io', 'ua', 'ue', 'uo',
+          'éu', 'éi', 'ói', 'ái'
         ].includes(pair);
 
         if (isDiphthong) {

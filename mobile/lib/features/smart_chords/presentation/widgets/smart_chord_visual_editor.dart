@@ -61,6 +61,15 @@ class _MarkDrag {
 
 const double _kTarget = 48;
 
+/// Space between lyric lines.
+const double _kLineGap = 24;
+
+/// How far above or below a syllable, chord or note icon a tap still reaches
+/// it. The compact cells are about 25-37 dp tall; with this margin on both
+/// sides every one of them is at least 48 dp tall to the finger. It is half the
+/// line gap, so the margins of neighbouring lines never meet a real target.
+const double kVisualEditorTouchReach = _kLineGap / 2;
+
 // The "\r" of a CRLF line stays out of the line that is edited and is put back
 // when saving.
 List<_SourceLine> _splitContent(String content) => [
@@ -74,17 +83,21 @@ String _joinContent(List<_SourceLine> lines) =>
     lines.map((line) => line.body + line.eol).join('\n');
 
 /// Cells of a lyric line: every syllable, every whitespace run and every place
-/// that already holds a mark.
+/// that already holds a mark. A label such as "Intro:" is one cell, never split
+/// into syllables.
 List<(int, int)> _segmentsOf(EditableLine line) {
   final text = line.text;
-  final bounds = <int>{0, ...syllableStarts(text)};
+  final bounds = <int>{0};
+  if (!isLabelLine(text)) {
+    bounds.addAll(syllableStarts(text));
+    for (final run in RegExp(r'\s+').allMatches(text)) {
+      bounds
+        ..add(run.start)
+        ..add(run.end);
+    }
+  }
   for (final mark in line.marks) {
     bounds.add(mark.offset);
-  }
-  for (final run in RegExp(r'\s+').allMatches(text)) {
-    bounds
-      ..add(run.start)
-      ..add(run.end);
   }
   final sorted = bounds.where((b) => b >= 0 && b < text.length).toList()
     ..sort();
@@ -101,6 +114,46 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
   _AnnotTarget? _annot;
   String? _notice;
   List<String> _bodies = const [];
+
+  // Compact cells keep a small layout box; taps that miss every cell by a few
+  // dp (inside kVisualEditorTouchReach) are given to the nearest one by
+  // _tapNearest. Real hits never get here: the InkWell of the cell wins them.
+  final Map<String, ({GlobalKey key, VoidCallback onTap})> _targets = {};
+  final Map<String, GlobalKey> _targetKeys = {};
+
+  Widget _target(String id, VoidCallback onTap, Widget child) {
+    final key = _targetKeys.putIfAbsent(id, () => GlobalKey(debugLabel: id));
+    _targets[id] = (key: key, onTap: onTap);
+    return KeyedSubtree(key: key, child: child);
+  }
+
+  /// Pickers sit right under the last row of cells. Taps on their empty parts
+  /// must not fall through to _tapNearest and re-select a cell above.
+  Widget _absorbTaps(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {},
+    child: child,
+  );
+
+  void _tapNearest(Offset global) {
+    VoidCallback? best;
+    var bestDistance = double.infinity;
+    for (final target in _targets.values) {
+      final box = target.key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      if (global.dx < rect.left || global.dx >= rect.right) continue;
+      final distance = global.dy < rect.top
+          ? rect.top - global.dy
+          : (global.dy >= rect.bottom ? global.dy - rect.bottom : 0.0);
+      if (distance > kVisualEditorTouchReach || distance >= bestDistance) {
+        continue;
+      }
+      bestDistance = distance;
+      best = target.onTap;
+    }
+    best?.call();
+  }
 
   @override
   void initState() {
@@ -295,6 +348,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     final tones = SerenoTones.of(context);
     final theme = Theme.of(context);
     final lines = _lines;
+    _targets.clear();
     _bodies = [for (final line in lines) line.body];
     return IgnorePointer(
       ignoring: !widget.enabled,
@@ -378,20 +432,24 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                 ),
               )
             else
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: tones.card,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: tones.surface2),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < lines.length; i++)
-                      _buildLine(context, tones, lines[i], i),
-                  ],
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => _tapNearest(details.globalPosition),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: tones.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: tones.surface2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < lines.length; i++)
+                        _buildLine(context, tones, lines[i], i),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -416,24 +474,30 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                body.trim().replaceAll(RegExp(r'^\[|\]$'), '').toUpperCase(),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: tones.muted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
+            Row(
+              children: [
+                Flexible(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      body.trim().replaceAll(RegExp(r'^\[|\]$'), '').toUpperCase(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: tones.muted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                if (partNote == null)
+                  _noteIconButton(
+                    key: ValueKey('annot_add_part_$lineIndex'),
+                    semantics: 'Adicionar anotação à parte',
+                    padding: 16,
+                    onTap: () => _openAnnot(_AnnotTarget.part(lineIndex)),
+                  ),
+              ],
             ),
-            if (partNote == null)
-              _noteAddButton(
-                key: ValueKey('annot_add_part_$lineIndex'),
-                label: '＋ nota da parte',
-                semantics: 'Adicionar anotação à parte',
-                onTap: () => _openAnnot(_AnnotTarget.part(lineIndex)),
-              ),
             if (partNote == null)
               _buildAnnotPicker(tones, true, lineIndex, null),
           ],
@@ -493,6 +557,8 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       final here = line.marks.indexWhere(
         (m) => m.kind == MarkKind.chord && m.offset == start,
       );
+      void selectCell() =>
+          _select(_Selection(lineIndex, start, here >= 0 ? here : null));
       return DragTarget<_MarkDrag>(
         onWillAcceptWithDetails: (details) => details.data.line == lineIndex,
         onAcceptWithDetails: (details) => _drop(details.data, lineIndex, start),
@@ -501,7 +567,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
             color: candidates.isNotEmpty
                 ? tones.successContainer
                 : (selectedHere?.offset == start ? tones.surface2 : null),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -526,22 +592,22 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                 button: true,
                 excludeSemantics: true,
                 label: label,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => _select(
-                    _Selection(lineIndex, start, here >= 0 ? here : null),
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: _kTarget,
-                      minWidth: isEnd ? _kTarget : 28,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
+                child: _target(
+                  'cell:$lineIndex:$start',
+                  selectCell,
+                  InkWell(
+                    borderRadius: BorderRadius.circular(4),
+                    onTap: selectCell,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isEnd ? 6 : 0,
+                        vertical: 2,
+                      ),
                       child: Text(
-                        text.replaceAll(' ', ' '),
+                        text.replaceAll(' ', '\u00A0'),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: isEnd ? tones.muted : null,
+                          height: 1.3,
                         ),
                       ),
                     ),
@@ -554,46 +620,76 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       );
     }
 
+    // Words stay whole: the syllables of a word sit side by side, and are only
+    // separate touch targets. Spaces and the end of the line are cells too.
+    final isLabel = isLabelLine(line.text);
+    final items = <Widget>[];
+    final word = <Widget>[];
+    void flushWord() {
+      if (word.isEmpty) return;
+      items.add(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: List<Widget>.of(word),
+        ),
+      );
+      word.clear();
+    }
+
+    for (final (start, end) in segments) {
+      final piece = line.text.substring(start, end);
+      if (piece.trim().isEmpty) {
+        flushWord();
+        items.add(cell(start, 'Espaço, posição $start', piece));
+      } else {
+        word.add(
+          cell(
+            start,
+            isLabel ? 'Rótulo ${piece.trim()}' : 'Sílaba $piece',
+            piece,
+          ),
+        );
+      }
+    }
+    flushWord();
+    items.add(cell(line.text.length, 'Fim da linha', '＋', isEnd: true));
+    if (lineNote == null) {
+      items.add(
+        _noteIconButton(
+          key: ValueKey('annot_add_line_$lineIndex'),
+          semantics: 'Adicionar anotação à linha ${lineIndex + 1}',
+          onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
+        ),
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: _kLineGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (lineNote == null)
-            _noteAddButton(
-              key: ValueKey('annot_add_line_$lineIndex'),
-              label: '＋ nota',
-              semantics: 'Adicionar anotação à linha ${lineIndex + 1}',
-              onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
-            ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              for (final (start, end) in segments)
-                cell(
-                  start,
-                  line.text.substring(start, end).trim().isEmpty
-                      ? 'Espaço, posição $start'
-                      : 'Sílaba ${line.text.substring(start, end)}',
-                  line.text.substring(start, end),
-                ),
-              cell(line.text.length, 'Fim da linha', '＋', isEnd: true),
-            ],
+            runSpacing: _kLineGap,
+            children: items,
           ),
           _buildAnnotPicker(tones, false, lineIndex, lineNote),
           if (picked != null)
-            _buildPicker(
-              context,
-              tones,
-              picked,
-              selectedMark,
-              line.text.substring(
-                picked.offset,
-                segments
-                        .where((s) => s.$1 == picked.offset)
-                        .map((s) => s.$2)
-                        .firstOrNull ??
-                    picked.offset,
+            _absorbTaps(
+              _buildPicker(
+                context,
+                tones,
+                picked,
+                selectedMark,
+                line.text.substring(
+                  picked.offset,
+                  segments
+                          .where((s) => s.$1 == picked.offset)
+                          .map((s) => s.$2)
+                          .firstOrNull ??
+                      picked.offset,
+                ),
               ),
             ),
         ],
@@ -640,33 +736,29 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       );
     }
     final isSelected = selectedHere?.markIndex == markIndex;
+    // Never use `Container.alignment` here: its Align fills the whole line and
+    // breaks the chord/syllable cell. The chip is as big as the chord, in the
+    // reader's chord style; the touch area is larger (see _tapNearest).
     final chip = Container(
-      constraints: const BoxConstraints(
-        minHeight: _kTarget,
-        minWidth: _kTarget,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
       decoration: BoxDecoration(
         color: isSelected ? tones.pendingContainer : null,
         border: Border.all(
           color: isSelected ? tones.accent : Colors.transparent,
         ),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(6),
       ),
-      // `Container.alignment` would wrap the text in an Align that fills the
-      // whole line and breaks the chord/syllable cell; widthFactor keeps the
-      // chip as wide as the chord.
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          mark.value,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: tones.accentText,
-          ),
+      child: Text(
+        mark.value,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: tones.accentText,
+          height: 1.3,
         ),
       ),
     );
+    void selectMark() =>
+        _select(_Selection(lineIndex, mark.offset, markIndex));
     return Semantics(
       button: true,
       excludeSemantics: true,
@@ -676,41 +768,43 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         data: _MarkDrag(lineIndex, markIndex, mark.value),
         feedback: Material(color: Colors.transparent, child: chip),
         childWhenDragging: Opacity(opacity: 0.35, child: chip),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => _select(_Selection(lineIndex, mark.offset, markIndex)),
-          child: chip,
+        child: _target(
+          'mark:$lineIndex:$markIndex',
+          selectMark,
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: selectMark,
+            child: chip,
+          ),
         ),
       ),
     );
   }
 
-  Widget _noteAddButton({
+  Widget _noteIconButton({
     required Key key,
-    required String label,
     required String semantics,
     required VoidCallback onTap,
+    double padding = 6,
   }) {
     final tones = SerenoTones.of(context);
     return Semantics(
       button: true,
       excludeSemantics: true,
       label: semantics,
-      child: InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _kTarget),
+      child: _target(
+        'note-icon:$key',
+        onTap,
+        InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: Text(
-                label,
-                style: TextStyle(fontSize: 12, color: tones.muted),
-              ),
+            padding: EdgeInsets.all(padding),
+            child: Icon(
+              Icons.sticky_note_2_outlined,
+              size: 16,
+              color: tones.muted,
             ),
           ),
         ),
@@ -733,30 +827,20 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         key: key,
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _kTarget),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 4, left: 2),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: tones.surface2,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: tones.accentText,
-                  ),
-                ),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 4, left: 2, top: 2, bottom: 2),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            decoration: BoxDecoration(
+              color: tones.surface2,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: tones.accentText,
               ),
             ),
           ),
@@ -775,7 +859,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     if (annot == null || annot.isPart != isPart || annot.line != line) {
       return const SizedBox.shrink();
     }
-    return _AnnotationPicker(
+    return _absorbTaps(_AnnotationPicker(
       key: ValueKey('annot-picker-${isPart ? 'part' : 'line'}-$line'),
       tones: tones,
       title: isPart ? 'Anotação da parte' : 'Anotação da linha',
@@ -784,7 +868,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       onApply: (text) => _applyAnnotation(annot, text),
       onRemove: () => _applyAnnotation(annot, ''),
       onClose: _closeAnnot,
-    );
+    ));
   }
 
   Widget _buildPicker(

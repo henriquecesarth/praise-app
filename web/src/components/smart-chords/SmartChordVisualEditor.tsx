@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
-  ANNOTATION_SUGGESTIONS, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField,
+  ANNOTATION_SUGGESTIONS, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeAnnotationInput, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
   setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, syllableStarts, undoHistory,
   type EditableLine, type EditHistory, type LineMark,
@@ -26,19 +26,33 @@ function joinContent(lines: SourceLine[]): string {
   return lines.map(line => line.body + line.eol).join('\n');
 }
 
-/** Cells of a lyric line: every syllable, every whitespace run, and every place that already holds a mark. */
+/**
+ * Cells of a lyric line: every syllable, every whitespace run, and every place that already holds a mark.
+ * A label such as "Intro:" is one cell, never split into syllables.
+ */
 function segmentsOf(line: EditableLine): Segment[] {
   const text = line.text;
   const bounds = new Set<number>([0]);
-  for (const start of syllableStarts(text)) bounds.add(start);
-  for (const mark of line.marks) bounds.add(mark.offset);
-  for (const run of text.matchAll(/\s+/g)) {
-    bounds.add(run.index!);
-    bounds.add(run.index! + run[0].length);
+  if (!isLabelLine(text)) {
+    for (const start of syllableStarts(text)) bounds.add(start);
+    for (const run of text.matchAll(/\s+/g)) {
+      bounds.add(run.index!);
+      bounds.add(run.index! + run[0].length);
+    }
   }
+  for (const mark of line.marks) bounds.add(mark.offset);
   bounds.delete(text.length);
   const sorted = [...bounds].filter(b => b >= 0 && b < text.length).sort((a, b) => a - b);
   return sorted.map((start, i) => ({ start, end: sorted[i + 1] ?? text.length }));
+}
+
+function NoteIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16v10l-6 6H4z" />
+      <path d="M14 20v-6h6" />
+    </svg>
+  );
 }
 
 function ChordPicker({ syllable, mark, field, error, onApply, onShift, onRemove, onClose }: {
@@ -386,10 +400,12 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
       const partNote = getPartAnnotation(bodies, lineIndex);
       return (
         <div key={lineIndex} className="sc-ve-block">
-          <div className="sc-ve-section" role="heading" aria-level={3}>{header}</div>
-          {partNote === null && (
-            <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à parte ${header}`} onClick={() => openAnnot('part', lineIndex)}>＋ nota da parte</button>
-          )}
+          <div className="sc-ve-section-row">
+            <div className="sc-ve-section" role="heading" aria-level={3}>{header}</div>
+            {partNote === null && (
+              <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à parte ${header}`} onClick={() => openAnnot('part', lineIndex)}><NoteIcon /></button>
+            )}
+          </div>
           {partNote === null && renderAnnotPicker('part', lineIndex, null)}
         </div>
       );
@@ -445,18 +461,34 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
       );
     };
 
+    // Words stay whole: the syllables of a word sit side by side and are only separate touch targets.
+    const items: ReactElement[] = [];
+    let word: ReactElement[] = [];
+    const flushWord = () => {
+      if (word.length === 0) return;
+      items.push(<span key={`w${word[0].key}`} className="sc-ve-word">{word}</span>);
+      word = [];
+    };
+    const labelLine = isLabelLine(line.text);
+    for (const segment of segments) {
+      const text = line.text.slice(segment.start, segment.end);
+      if (text.trim() === '') {
+        flushWord();
+        items.push(cell(segment.start, `Espaço, posição ${segment.start}`, text, 'is-space'));
+      } else {
+        word.push(cell(segment.start, labelLine ? `Rótulo ${text.trim()}` : `Sílaba ${text}`, text));
+      }
+    }
+    flushWord();
+    items.push(cell(line.text.length, 'Fim da linha', '＋', 'is-end'));
+
     return (
       <div key={lineIndex} className="sc-ve-block">
-        {lineNote === null && (
-          <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}>＋ nota</button>
-        )}
         <div className="sc-ve-line" data-sc-line={lineIndex}>
-          {segments.map(segment => {
-            const text = line.text.slice(segment.start, segment.end);
-            const isSpace = text.trim() === '';
-            return cell(segment.start, isSpace ? `Espaço, posição ${segment.start}` : `Sílaba ${text}`, text, isSpace ? 'is-space' : '');
-          })}
-          {cell(line.text.length, 'Fim da linha', '＋', 'is-end')}
+          {items}
+          {lineNote === null && (
+            <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}><NoteIcon /></button>
+          )}
         </div>
         {renderAnnotPicker('line', lineIndex, lineNote)}
         {selectedHere && (

@@ -81,6 +81,54 @@ void main() {
     expect((tester.getRect(find.text('San')).center.dy - tester.getRect(find.text('to')).center.dy).abs(), lessThan(4));
   });
 
+  testWidgets('shows whole words: the syllables of a word touch each other', (tester) async {
+    await pumpHost(tester, 'Contentes Vos');
+    final con = tester.getRect(find.text('Con'));
+    final ten = tester.getRect(find.text('ten'));
+    final tes = tester.getRect(find.text('tes'));
+    expect((ten.left - con.right).abs(), lessThan(0.5));
+    expect((tes.left - ten.right).abs(), lessThan(0.5));
+    // The word is a single piece for the eye, separated from the next word by a space only.
+    expect(find.text('Vos'), findsOneWidget);
+  });
+
+  testWidgets('a label such as "Intro:" is one piece, not split into syllables', (tester) async {
+    await pumpHost(tester, 'Intro: [| C |]');
+    expect(find.textContaining('Intro:'), findsOneWidget);
+    expect(find.text('In'), findsNothing);
+    expect(find.text('tro:'), findsNothing);
+    expect(find.text('| C |'), findsOneWidget);
+  });
+
+  testWidgets('a tap in the gap between two lines goes to the nearest syllable', (tester) async {
+    await pumpHost(tester, 'Santo\nSenhor');
+    final first = tester.getRect(find.text('San'));
+    // Each cell has 2 dp of padding around its text; the gap between lines is 24 dp.
+    // 6 dp below the first line, and 6 dp above the second, are inside the invisible touch margins.
+    await tester.tapAt(Offset(first.center.dx, first.bottom + 2 + 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('field_C')));
+    await tester.pumpAndSettle();
+    expect(log.last, '[C]Santo\nSenhor');
+
+    // The chord added a row above the first line, so the second one moved down: measure it again.
+    final second = tester.getRect(find.text('Se'));
+    await tester.tapAt(Offset(second.center.dx, second.top - 2 - 6));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('field_G')));
+    await tester.pumpAndSettle();
+    expect(log.last, '[C]Santo\n[G]Senhor');
+  });
+
+  testWidgets('a tap just above the first line reaches its syllable', (tester) async {
+    await pumpHost(tester, 'Santo Senhor');
+    final syllable = tester.getRect(find.text('San'));
+    // The card has 12 dp of padding above the first line; 8 dp above the cell is inside the touch margin.
+    await tester.tapAt(Offset(syllable.center.dx, syllable.top - 2 - 8));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chord_picker')), findsOneWidget);
+  });
+
   testWidgets('places a chord picked from the harmonic field of the key', (tester) async {
     await pumpHost(tester, 'Santo Senhor', key: 'G');
     await tester.tap(find.text('Se'));
@@ -205,8 +253,11 @@ void main() {
     await tester.tap(chip('C'));
     await tester.pumpAndSettle();
     final editor = find.byKey(const ValueKey('smart_chord_visual_editor'));
+    // Syllables, chords and note icons are compact on purpose: their own height plus the invisible
+    // touch margin above and below (kVisualEditorTouchReach) is what has to reach 48 dp.
     for (final target in find.descendant(of: editor, matching: find.byType(InkWell)).evaluate()) {
-      expect(tester.getSize(find.byWidget(target.widget)).height, greaterThanOrEqualTo(48));
+      final height = tester.getSize(find.byWidget(target.widget)).height;
+      expect(height + 2 * kVisualEditorTouchReach, greaterThanOrEqualTo(48));
     }
     for (final key in ['chord_shift_left', 'chord_shift_right', 'chord_remove', 'chord_close', 'chord_apply', 'field_C', 'visual_undo']) {
       final size = tester.getSize(find.byKey(ValueKey(key)));

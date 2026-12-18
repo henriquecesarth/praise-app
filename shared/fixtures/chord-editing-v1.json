@@ -101,7 +101,28 @@
     { "id": "empty", "text": "", "starts": [] },
     { "id": "two-words", "text": "Santo Senhor", "starts": [0, 3, 6, 8] },
     { "id": "accents", "text": "Amanhã será", "starts": [0, 1, 3, 7, 9] },
-    { "id": "punctuation-only-token-skipped", "text": "Santo - Senhor", "starts": [0, 3, 8, 10] }
+    { "id": "punctuation-only-token-skipped", "text": "Santo - Senhor", "starts": [0, 3, 8, 10] },
+    { "id": "nt-nd-ending-ei", "text": "Contentes Vos rendei", "starts": [0, 3, 6, 10, 14, 17] },
+    { "id": "mp", "text": "campo tempo sempre", "starts": [0, 3, 6, 9, 12, 15] },
+    { "id": "ns-and-consonant-groups", "text": "ensinar instante construir transformar", "starts": [0, 2, 4, 8, 11, 14, 17, 21, 27, 32, 35] },
+    { "id": "nd", "text": "mundo dentro", "starts": [0, 3, 6, 9] },
+    { "id": "rr-ss", "text": "carro terra ressurreição passo nossa", "starts": [0, 3, 6, 9, 12, 15, 18, 21, 25, 28, 31, 34] },
+    { "id": "lh-nh-ch", "text": "filho olhar manhã ninho chuva achar", "starts": [0, 2, 6, 7, 12, 14, 18, 20, 24, 27, 30, 31] },
+    { "id": "silent-u-after-q-and-g", "text": "que quem sangue pinguim obséquio", "starts": [0, 4, 9, 12, 16, 19, 24, 26, 28] },
+    { "id": "diphthongs", "text": "Aleluia cuia muito ruim céu céus expiou louvai saudade", "starts": [0, 1, 3, 5, 8, 10, 13, 16, 19, 21, 24, 28, 33, 35, 37, 40, 43, 47, 50, 52] },
+    { "id": "hiatus", "text": "saída coração poeta", "starts": [0, 2, 3, 6, 8, 10, 14, 16, 17] }
+  ],
+  "labelLine": [
+    { "id": "intro", "text": "Intro:", "expected": true },
+    { "id": "trailing-space-before-chord", "text": "Inter: ", "expected": true },
+    { "id": "outro", "text": "Outro:", "expected": true },
+    { "id": "accented-label", "text": "Refrão:", "expected": true },
+    { "id": "label-with-number", "text": "Ponte 2:", "expected": true },
+    { "id": "empty", "text": "", "expected": false },
+    { "id": "lone-colon", "text": ":", "expected": false },
+    { "id": "lyric", "text": "Cantai que o salvador", "expected": false },
+    { "id": "lyric-ending-in-colon-with-comma", "text": "Ó terra, mar e céus, cantai:", "expected": false },
+    { "id": "long-lyric-ending-in-colon", "text": "Cristo governa com amor:", "expected": false }
   ],
   "harmonicField": [
     { "id": "c-major", "key": "C", "triads": ["C", "Dm", "Em", "F", "G", "Am", "Bdim"], "sevenths": ["Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7(b5)"] },
