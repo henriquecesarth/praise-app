@@ -613,7 +613,7 @@ void main() {
           ),
         ),
       ));
-      expect(find.text('Canônico: Cmaj7'), findsOneWidget);
+      expect(find.textContaining('Canônico:'), findsNothing);
       expect(find.text('B3'), findsWidgets);
       expect(tester.takeException(), isNull);
 
