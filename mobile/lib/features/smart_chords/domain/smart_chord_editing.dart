@@ -218,14 +218,31 @@ final RegExp _nonSpaceRun = RegExp(r'\S+');
 final RegExp _hasLetter = RegExp(r'[A-Za-zÀ-ÿ]');
 final RegExp _whitespace = RegExp(r'\s');
 
-final RegExp _labelLine = RegExp(r'^\s*[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ]{0,23}:\s*$');
+const Map<String, String> _unaccent = {
+  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', //
+  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
+  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', //
+  'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
+  'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c',
+};
 
-/// A short label such as "Intro:" or "Ponte 2:". It is shown as one piece and
-/// never split into syllables.
+final RegExp _partName = RegExp(
+  r'^\s*(?:intro|verso|pre[- ]?refrao|refrao|ponte|solo|interludio|inter|final|coda|tag|outro)(?:\s*\d{1,2})?\s*:\s*$',
+);
+final RegExp _bracketLine = RegExp(r'^\s*\[[^\[\]]{1,40}\]\s*$');
+
+/// A known part name ("Intro:", "Refrão 2:", "Pré-refrão:", accents optional)
+/// or a line that is only a [bracketed label]. It is shown as one piece and
+/// never split into syllables. A short lyric that merely ends in a colon
+/// ("Deus é fiel:") is not a label.
 bool isLabelLine(String text) {
-  if (!_labelLine.hasMatch(text)) return false;
-  final label = text.trim();
-  return label.substring(0, label.length - 1).trim().split(RegExp(r'\s+')).length <= 3;
+  if (_bracketLine.hasMatch(text)) return true;
+  final plain = text
+      .toLowerCase()
+      .split('')
+      .map((c) => _unaccent[c] ?? c)
+      .join();
+  return _partName.hasMatch(plain);
 }
 
 /// Offsets where each syllable of each word begins. Tokens without letters are

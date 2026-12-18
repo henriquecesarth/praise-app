@@ -92,6 +92,23 @@ void main() {
     expect(find.text('Vos'), findsOneWidget);
   });
 
+  testWidgets('a known part name with accent and hyphen is one label piece', (tester) async {
+    await pumpHost(tester, 'Pré-refrão: [| C |]');
+    expect(find.textContaining('Pré-refrão:'), findsOneWidget);
+  });
+
+  testWidgets('a line that is only a bracketed label is one piece', (tester) async {
+    await pumpHost(tester, '{{2x}}[Refrão]');
+    expect(find.text('[Refrão]'), findsOneWidget);
+  });
+
+  testWidgets('a short lyric ending in a colon is not a label', (tester) async {
+    await pumpHost(tester, 'Deus é fiel:');
+    expect(find.text('Deus'), findsOneWidget);
+    expect(find.text('fiel:'), findsOneWidget);
+    expect(find.textContaining('Deus é fiel:'), findsNothing);
+  });
+
   testWidgets('a label such as "Intro:" is one piece, not split into syllables', (tester) async {
     await pumpHost(tester, 'Intro: [| C |]');
     expect(find.textContaining('Intro:'), findsOneWidget);
@@ -236,7 +253,7 @@ void main() {
 
   testWidgets('tells the user when an edit cannot be applied and leaves the text alone', (tester) async {
     // "[Refrão]" is not a section header here (an annotation shares the line), so a chord inside it would be lost on reload.
-    await pumpHost(tester, '{{2x}}[Refrão]');
+    await pumpHost(tester, '{{2x}}[Refrão] [Salvador]');
     await tester.tap(find.text('frão]'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('field_C')));

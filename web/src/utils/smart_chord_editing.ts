@@ -139,11 +139,17 @@ export function moveMark(line: EditableLine, index: number, offset: number): Edi
   return checked({ text: line.text, marks: insertMark(rest, { ...mark, offset }) });
 }
 
-const LABEL_LINE = /^\s*[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 ]{0,23}:\s*$/;
+const PART_NAME = /^\s*(?:intro|verso|pre[- ]?refrao|refrao|ponte|solo|interludio|inter|final|coda|tag|outro)(?:\s*\d{1,2})?\s*:\s*$/;
+const BRACKET_LINE = /^\s*\[[^[\]]{1,40}\]\s*$/;
 
-/** A short label such as "Intro:" or "Ponte 2:". It is shown as one piece and never split into syllables. */
+/**
+ * A known part name ("Intro:", "Refrão 2:", "Pré-refrão:", accents optional) or a line that is only a [bracketed label].
+ * It is shown as one piece and never split into syllables. A short lyric that merely ends in a colon
+ * ("Deus é fiel:") is not a label.
+ */
 export function isLabelLine(text: string): boolean {
-  return LABEL_LINE.test(text) && text.trim().slice(0, -1).trim().split(/\s+/).length <= 3;
+  if (BRACKET_LINE.test(text)) return true;
+  return PART_NAME.test(text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
 }
 
 /** Offsets where each syllable of each word begins. Tokens without letters are skipped. */

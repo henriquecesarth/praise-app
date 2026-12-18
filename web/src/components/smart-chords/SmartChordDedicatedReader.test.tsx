@@ -59,6 +59,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     vi.useRealTimers();
   });
 
+  // Heavy: it renders the whole workspace (~2.6 s alone), so it timed out at the default 5 s on a busy machine.
   it('opens an existing chord in Dedicated Reader mode (read) and new chords in Editor mode (edit)', async () => {
     getSmartChords.mockResolvedValue([
       {
@@ -94,7 +95,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Visualizar' }));
     expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read');
     expect(screen.getAllByText('Lugar Secreto (Ao Vivo)').length).toBeGreaterThanOrEqual(1);
-  });
+  }, 20_000);
 
   it('operates auto-scroll over the rendered container, respects manual scroll, adjusts speed, and stops at bottom', () => {
     vi.useFakeTimers();

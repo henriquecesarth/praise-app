@@ -47,6 +47,18 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('button', { name: 'Sílaba In' })).toBeNull();
   });
 
+  it('treats only known part names and bracketed lines as labels, never a short lyric ending in a colon', () => {
+    const { unmount } = render(<Harness initial="Pré-refrão: [| C |]" />);
+    expect(screen.getByRole('button', { name: 'Rótulo Pré-refrão:' })).toBeInTheDocument();
+    unmount();
+    const bracket = render(<Harness initial="{{2x}}[Refrão]" />);
+    expect(screen.getByRole('button', { name: 'Rótulo [Refrão]' })).toBeInTheDocument();
+    bracket.unmount();
+    render(<Harness initial="Deus é fiel:" />);
+    expect(screen.getByRole('button', { name: 'Sílaba fiel:' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Rótulo / })).toBeNull();
+  });
+
   it('offers the line note as a discreet icon button, not a text button', () => {
     render(<Harness initial="Santo Senhor" />);
     const button = screen.getByRole('button', { name: 'Adicionar anotação à linha 1' });
@@ -159,13 +171,12 @@ describe('SmartChordVisualEditor', () => {
 
   it('tells the user when an edit cannot be applied, without changing the text, and clears the notice on the next selection', () => {
     // "[Refrão]" is not a section header here (annotation on the line), so a chord inside it would be lost on reload.
-    render(<Harness initial={'{{2x}}[Refrão]'} />);
-    const syllables = screen.getAllByRole('button', { name: /^Sílaba / });
-    fireEvent.click(syllables[syllables.length - 1]);
+    render(<Harness initial={'{{2x}}[Refrão] [Salvador]'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba frão]' }));
     fireEvent.click(screen.getByRole('button', { name: 'C (I)' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível aplicar');
-    expect(content()).toBe('{{2x}}[Refrão]');
-    fireEvent.click(syllables[0]);
+    expect(content()).toBe('{{2x}}[Refrão] [Salvador]');
+    fireEvent.click(screen.getByRole('button', { name: 'Sílaba [Re' }));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
