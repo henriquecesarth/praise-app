@@ -118,16 +118,15 @@ test('login, navigation, details, forms, history, and ministry remain usable', a
   await page.getByRole('button', { name: 'Fechar formulário de música' }).click();
 
   await page.goto('/cifras');
-  await expect(page.getByRole('button', { name: 'Criar Cifra' })).toBeVisible();
-  await page.getByRole('button', { name: 'Criar Cifra' }).click();
+  await expect(page.getByRole('button', { name: 'Nova cifra', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Nova cifra', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Criar cifra' }).click();
   const chordWorkspace = page.locator('.smart-chords-workspace');
   await expect(chordWorkspace).toHaveAttribute('data-workspace-mode', 'edit');
   await expect(chordWorkspace).toHaveAttribute('data-has-selection', 'true');
-  await expect(page.getByRole('button', { name: 'Visualizar' })).toBeVisible();
-  await page.getByRole('button', { name: 'Visualizar' }).click();
-  await expect(chordWorkspace).toHaveAttribute('data-workspace-mode', 'read');
-  await expect(page.locator('.printable-area-container')).toBeVisible();
-  await expect(page.locator('.smart-chords-editor')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Concluir' })).toBeVisible();
+  // A new draft stays in the editor until "Concluir" saves it; the app navigation is hidden while editing.
+  await expect(page.locator('.smart-chords-editor')).toBeVisible();
   await capture(page, testInfo, 'smart-chords');
 
   await page.goto('/escalas');

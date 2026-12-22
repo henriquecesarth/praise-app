@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { clickMoreAction } from './chord-screens';
 import { installMockApi, seedAuthenticatedSession, mockUser } from './mock-api';
 
 const directory = resolve(process.env.SMART_CHORD_GATE3_EVIDENCE_DIR || 'test-results/evidence/m20-c14-gate3');
@@ -22,8 +23,7 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of [[
     await page.goto('/cifras'); await page.getByText(chord.title, { exact: true }).click();
     await page.waitForFunction(() => typeof (window as any).html2pdf === 'function');
     await page.evaluate(() => { const engine = (window as any).html2pdf; (window as any).pdfCalls = 0; (window as any).html2pdf = (...args: unknown[]) => { (window as any).pdfCalls++; return engine(...args); }; });
-    if (theme === 'dark') await page.getByRole('button', { name: 'Visualizar', exact: true }).click();
-    await page.getByRole('button', { name: 'Exportar PDF', exact: true }).click();
+    await clickMoreAction(page, 'Exportar PDF');
     const settings = page.getByRole('dialog', { name: 'Exportar PDF', exact: true });
     await expect(settings).toBeVisible();
     await expect(settings.locator('select option')).toHaveCount(6);

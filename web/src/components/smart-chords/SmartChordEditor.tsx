@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Song, SmartChordSongLink, SmartChordSongVersionSummary } from '../../types';
 import { SmartChordVisualEditor } from './SmartChordVisualEditor';
 import { SmartChordPasteDialog } from './SmartChordPasteDialog';
@@ -28,13 +28,29 @@ interface Props {
   canManageRepertoireLinks?: boolean;
   /** Overrides the remembered mode; mainly for tests. */
   initialMode?: EditorMode;
+  /** The screen's ⋯ menu drives these; without them the editor keeps its own state (tests, standalone use). */
+  mode?: EditorMode;
+  pasteOpen?: boolean;
+  onPasteOpenChange?: (open: boolean) => void;
+  /** Title, artist, key and repertoire link live in one collapsible block. */
+  detailsOpen?: boolean;
+  onDetailsOpenChange?: (open: boolean) => void;
+  /** Open by default only for a sheet that was never saved. */
+  isNew?: boolean;
+  /** Changes when the ⋯ menu asks for the repertoire link: the block opens with the link already unfolded. */
+  linkRequest?: number;
+  historySlot?: HTMLElement | null;
 }
 
 export type EditorMode = 'visual' | 'text';
 export const EDITOR_MODE_STORAGE_KEY = 'louvaio_chord_editor_mode';
 
+export function persistEditorMode(next: EditorMode) {
+  try { window.localStorage.setItem(EDITOR_MODE_STORAGE_KEY, next); } catch { /* the choice still holds until the page closes */ }
+}
+
 /** Visual is the default; the last choice is a local, non-authoritative preference of this browser. */
-function readEditorMode(): EditorMode {
+export function readEditorMode(): EditorMode {
   try {
     return window.localStorage.getItem(EDITOR_MODE_STORAGE_KEY) === 'text' ? 'text' : 'visual';
   } catch {
@@ -64,6 +80,14 @@ export function SmartChordEditor({
   linkLoading,
   canManageRepertoireLinks = false,
   initialMode,
+  mode: modeProp,
+  pasteOpen,
+  onPasteOpenChange,
+  detailsOpen: detailsOpenProp,
+  onDetailsOpenChange,
+  isNew = false,
+  linkRequest = 0,
+  historySlot,
   handleTitleChange,
   setArtistName,
   setOriginalKey,
@@ -73,17 +97,17 @@ export function SmartChordEditor({
   setContent,
   setAutoCreateSong,
 }: Props) {
-  const [mode, setMode] = useState<EditorMode>(() => initialMode ?? readEditorMode());
-  const [pasting, setPasting] = useState(false);
-  const pasteButtonRef = useRef<HTMLButtonElement>(null);
-  const closePaste = () => {
-    setPasting(false);
-    pasteButtonRef.current?.focus();
-  };
-  const chooseMode = (next: EditorMode) => {
-    setMode(next);
-    try { window.localStorage.setItem(EDITOR_MODE_STORAGE_KEY, next); } catch { /* the choice still holds until the page closes */ }
-  };
+  const [fallbackMode] = useState<EditorMode>(() => initialMode ?? readEditorMode());
+  const mode = modeProp ?? fallbackMode;
+  const [pastingState, setPastingState] = useState(false);
+  const pasting = pasteOpen ?? pastingState;
+  const setPasting = (next: boolean) => { setPastingState(next); onPasteOpenChange?.(next); };
+  const closePaste = () => setPasting(false);
+  const [detailsState, setDetailsState] = useState(isNew);
+  const detailsOpen = detailsOpenProp ?? detailsState;
+  const setDetailsOpen = (next: boolean) => { setDetailsState(next); onDetailsOpenChange?.(next); };
+  const [linkOpen, setLinkOpen] = useState(false);
+  useEffect(() => { if (linkRequest > 0) setLinkOpen(true); }, [linkRequest]);
   const selectedSong = songId && songId !== 'new'
     ? repertoireSongs.find((song) => song.id === songId)
     : undefined;
@@ -112,6 +136,11 @@ export function SmartChordEditor({
         overflowY: 'auto',
       }}
     >
+      <details className="sc-details" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+      <summary data-testid="chord-details-summary">
+        <span>{artistName.trim() || 'Sem artista'} · Tom <strong>{originalKey}</strong></span>
+        <span className="sc-details__hint">Detalhes</span>
+      </summary>
       <div className="smart-chords-metadata">
         <div className="form-group">
           <label className="form-label" htmlFor="smart-chord-title">Título *</label>
@@ -161,6 +190,8 @@ export function SmartChordEditor({
       {canManageRepertoireLinks && (
       <details
         className="smart-chords-link"
+        open={linkOpen}
+        onToggle={(event) => setLinkOpen(event.currentTarget.open)}
         style={{
           padding: '8px 14px',
           borderRadius: 'var(--shape-control)',
@@ -278,21 +309,13 @@ export function SmartChordEditor({
         </div>
       </details>
       )}
+      </details>
 
       <div className="form-group smart-chords-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
-          <label className="form-label" style={{ margin: 0 }}>
+        <div style={{ marginBottom: '8px' }}>
+          <span className="form-label" style={{ margin: 0 }}>
             {mode === 'visual' ? 'Conteúdo da Cifra *' : 'Conteúdo da Cifra (Formato Bracket) *'}
-          </label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <button type="button" ref={pasteButtonRef} className="btn btn-secondary" style={{ minHeight: '44px' }} onClick={() => setPasting(true)}>
-              Colar cifra
-            </button>
-            <div className="sc-ve-modes" role="group" aria-label="Modo de edição">
-              <button type="button" className="sc-ve-mode" aria-pressed={mode === 'visual'} onClick={() => chooseMode('visual')}>Visual</button>
-              <button type="button" className="sc-ve-mode" aria-pressed={mode === 'text'} onClick={() => chooseMode('text')}>Texto</button>
-            </div>
-          </div>
+          </span>
         </div>
         {pasting && (
           <SmartChordPasteDialog
@@ -306,7 +329,7 @@ export function SmartChordEditor({
           />
         )}
         {mode === 'visual' ? (
-          <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} />
+          <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} historySlot={historySlot} />
         ) : (
         <textarea
           aria-label="Conteúdo bracket da cifra"

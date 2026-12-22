@@ -1,4 +1,5 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { clickMenuItem, clickNew, openAa } from './smart-chords/chord-screens.test-helpers';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -109,10 +110,10 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     });
     render(<RouterProvider router={createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: ['/cifras'] })} />);
 
-    const createBtn = await screen.findByRole('button', { name: /Criar Cifra/i });
-    fireEvent.click(createBtn);
+    await screen.findByRole('button', { name: 'Nova cifra' });
+    clickNew();
 
-    const fontSelect = await screen.findByTestId('font-family-select');
+    const fontSelect = (openAa(), await screen.findByTestId('font-family-select'));
     expect(fontSelect).toHaveValue('Georgia');
 
     // Change to Verdana
@@ -122,6 +123,9 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
       expect(api.updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Verdana' });
     });
 
+    // The app navigation is hidden while a chord is open: go back to the library first (discarding the untouched draft).
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
     // Navigate to Repertoire and click the song
     const user = userEvent.setup();
     const repButtons = screen.getAllByRole('button', { name: /Repertório/i });
@@ -169,14 +173,14 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
 
     render(<SmartChordsWorkspace ministryId="min-alpha" />);
 
-    const createBtn = await screen.findByRole('button', { name: /Criar Cifra/i });
-    fireEvent.click(createBtn);
+    await screen.findByRole('button', { name: 'Nova cifra' });
+    clickNew();
 
     await waitFor(() => {
-      expect(screen.getByTestId('font-family-select')).toBeInTheDocument();
+      expect((openAa(), screen.getByTestId('font-family-select'))).toBeInTheDocument();
     });
 
-    const fontSelect = screen.getByTestId('font-family-select');
+    const fontSelect = (openAa(), screen.getByTestId('font-family-select'));
 
     // 1. User selects Arial (in-flight)
     fireEvent.change(fontSelect, { target: { value: 'Arial' } });
@@ -201,7 +205,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     resolveVerdana({ preferences: { chordFontFamily: 'Verdana' } });
 
     await waitFor(() => {
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Verdana');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
     });
 
     expect(preferenceWriter.getLatestConfirmedFont()).toBe('Verdana');
@@ -354,15 +358,15 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
 
     render(<SmartChordsWorkspace ministryId="min-alpha" />);
 
-    const createBtn = await screen.findByRole('button', { name: /Criar Cifra/i });
-    fireEvent.click(createBtn);
+    await screen.findByRole('button', { name: 'Nova cifra' });
+    clickNew();
 
     await waitFor(() => {
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Arial');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Arial');
     });
 
     // Open print modal
-    fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+    clickMenuItem(/Exportar PDF/i);
 
     const modalSelect = screen.getByTestId('modal-font-family-select') as HTMLSelectElement;
     expect(modalSelect.value).toBe('Arial');
@@ -371,7 +375,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     fireEvent.change(modalSelect, { target: { value: 'Verdana' } });
 
     // In M20-C13, PDF settings are isolated from reading view toolbar
-    const toolbarSelect = screen.getByTestId('font-family-select') as HTMLSelectElement;
+    const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
     expect(toolbarSelect.value).toBe('Arial');
     expect(modalSelect.value).toBe('Verdana');
 

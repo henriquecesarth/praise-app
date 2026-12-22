@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { clickMoreAction, clickNew } from './chord-screens';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const directory = resolve('test-results/evidence/m20-c14-gate5');
@@ -28,8 +29,8 @@ test('SIMULATED API delayed save cannot navigate back into an abandoned editor',
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' }).fill('[D]Conteúdo com salvamento atrasado');
   const sent = page.waitForRequest(request => request.method() === 'PUT' && request.url().includes('/smart-chords/late-save'));
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click(); await sent;
-  await page.getByRole('button', { name: /Biblioteca/ }).click(); await expect(page).toHaveURL(/\/cifras$/);
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click(); await sent;
+  await page.getByRole('button', { name: /Voltar para a biblioteca/ }).click(); await expect(page).toHaveURL(/\/cifras$/);
   const response = page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes('/smart-chords/late-save'));
   release(); await response;
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -90,14 +91,14 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await expect(page.getByText('Carregando...', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: resolve(directory, 'library-loading-1366.png') });
   releaseInitialList();
-  await page.getByRole('button', { name: 'Criar Cifra', exact: true }).click();
+  await clickNew(page);
   await expect(page).toHaveURL(/\/cifras\/nova$/);
   const editor = page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' });
   await page.getByLabel('Título *', { exact: true }).fill('Gate 5 sintética');
   await page.getByLabel('Artista', { exact: true }).fill('Equipe de teste');
   await page.getByLabel('Tom Original *', { exact: true }).selectOption('D');
   await editor.fill('[D]Texto de teste [A]alinhado\ne|--0h2--3--0--|');
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect(page).toHaveURL(/\/cifras\/gate5-synthetic\/editar$/);
   await page.reload();
   await openEditor(page);
@@ -106,13 +107,13 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await expect(page.getByLabel('Título *', { exact: true })).toHaveValue('Gate 5 sintética');
   await expect(page.getByLabel('Tom Original *', { exact: true })).toHaveValue('D');
   await editor.fill('[D]Texto editado [A]preservado');
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Salvo');
   await page.reload(); await openEditor(page); await expect(editor).toHaveValue('[D]Texto editado [A]preservado');
   failSave = true;
   await editor.fill('[D]Texto mantido após falha');
   const errorDialog = page.waitForEvent('dialog', dialog => dialog.type() === 'alert' && dialog.message().includes('Synthetic save failure'));
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await errorDialog;
   await expect(editor).toHaveValue('[D]Texto mantido após falha');
   await expect(page.getByRole('status')).toContainText('Alterações');
@@ -126,12 +127,13 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     typingMs.push(performance.now() - started);
     const modeStart = performance.now();
-    await page.getByRole('button', { name: 'Visualizar', exact: true }).click();
-    await expect(page.getByTestId('reading-lines')).toBeVisible();
-    await page.getByRole('button', { name: 'Editar', exact: true }).click();
+    // Visual <-> Text round trip with unsaved changes (the reader is only reachable through "Concluir", which would save).
+    await clickMoreAction(page, 'Editar visualmente');
+    await expect(page.getByTestId('visual-editor')).toBeVisible();
+    await clickMoreAction(page, 'Editar como texto');
     await expect(editor).toBeVisible(); modeRoundTripMs.push(performance.now() - modeStart);
   }
-  await page.getByRole('button', { name: 'Exportar PDF', exact: true }).click();
+  await clickMoreAction(page, 'Exportar PDF');
   await expect(page.getByRole('dialog', { name: 'Exportar PDF', exact: true })).toContainText('mesmo sem salvar');
   const markerStart = performance.now();
   await page.getByTestId('modal-pdf-marker-input').pressSequentially('Marcador sintético de homologação', { delay: 0 });
@@ -143,7 +145,7 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   expect(stored).toMatchObject({ content: '[D]Texto editado [A]preservado' });
   await page.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Alterações');
-  await page.getByRole('button', { name: /Biblioteca/ }).click();
+  await page.getByRole('button', { name: /Voltar para a biblioteca/ }).click();
   await expect(page).toHaveURL(/\/cifras$/);
   await page.goBack();
   await openEditor(page);

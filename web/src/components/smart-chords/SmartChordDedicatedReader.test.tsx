@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, act, within } from '@testing-librar
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SmartChordReader } from './SmartChordReader';
 import { SmartChordsWorkspace } from '../SmartChordsWorkspace';
+import { closeAa, openAa } from './chord-screens.test-helpers';
 
 const {
   getSmartChords,
@@ -10,6 +11,7 @@ const {
   getSmartChordRepertoireLink,
   getMe,
   updateUserPreferences,
+  updateSmartChord,
 } = vi.hoisted(() => ({
   getSmartChords: vi.fn(),
   getArtists: vi.fn(),
@@ -17,6 +19,7 @@ const {
   getSmartChordRepertoireLink: vi.fn(),
   getMe: vi.fn(),
   updateUserPreferences: vi.fn(),
+  updateSmartChord: vi.fn(),
 }));
 
 vi.mock('../../api', () => ({
@@ -27,6 +30,7 @@ vi.mock('../../api', () => ({
     getSmartChordRepertoireLink,
     getMe,
     updateUserPreferences,
+    updateSmartChord,
   },
 }));
 
@@ -82,19 +86,45 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
 
     const workspaceRoot = container.querySelector('.smart-chords-workspace');
     expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read');
-    expect(screen.getByRole('button', { name: 'Visualizar' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Editar' })).toHaveAttribute('aria-pressed', 'false');
+    // Reading: Edit is the only way in; there is no Save and no Visualizar switch.
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Visualizar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Salvar cifra/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull();
 
-    // Switch to Editar and return to Visualizar without losing edits
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'edit');
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
 
-    const titleInput = screen.getByLabelText(/Título/i);
-    fireEvent.change(titleInput, { target: { value: 'Lugar Secreto (Ao Vivo)' } });
+    // Concluir without changes goes back to the reader and writes nothing.
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read'));
+    expect(updateSmartChord).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Visualizar' }));
-    expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read');
+    // With changes it saves and then goes back to the reader.
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Lugar Secreto (Ao Vivo)' } });
+    updateSmartChord.mockResolvedValueOnce({ id: 'chord-1', title: 'Lugar Secreto (Ao Vivo)', artistName: 'Gabriela Rocha', originalKey: 'C', content: '[C]Tu és tudo o que eu [G]mais quero\n[Am]Meu fôlego, Tu és meu [F]pão', createdAt: '', updatedAt: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read'));
+    expect(updateSmartChord).toHaveBeenCalledOnce();
     expect(screen.getAllByText('Lugar Secreto (Ao Vivo)').length).toBeGreaterThanOrEqual(1);
+  }, 20_000);
+
+  it('Concluir keeps the editor open, with the typed text, when saving fails', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    getSmartChords.mockResolvedValue([{ id: 'chord-2', title: 'Falha ao salvar', artistName: 'A', originalKey: 'C', content: '[C]Letra', createdAt: '', updatedAt: '' }]);
+    updateSmartChord.mockRejectedValueOnce(new Error('Sem conexão'));
+    const { container } = render(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-1" />);
+    fireEvent.click(await screen.findByText('Falha ao salvar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Falha ao salvar 2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Sem conexão'));
+    expect(container.querySelector('.smart-chords-workspace')).toHaveAttribute('data-workspace-mode', 'edit');
+    expect(screen.getByLabelText(/Título/i)).toHaveValue('Falha ao salvar 2');
+    expect(screen.getByRole('status')).toHaveTextContent('Alterações não salvas');
+    alertSpy.mockRestore();
   }, 20_000);
 
   it('operates auto-scroll over the rendered container, respects manual scroll, adjusts speed, and stops at bottom', () => {
@@ -148,6 +178,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     expect(scrollSheet.scrollTop).toBe(posAfterFirstAdvance);
 
     // Resume and increase speed
+    openAa();
     fireEvent.click(screen.getByTestId('auto-scroll-speed-up'));
     expect(screen.getByTestId('auto-scroll-speed-value').textContent).toBe('3x');
     fireEvent.click(screen.getByTestId('auto-scroll-resume'));
@@ -267,6 +298,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         />
       );
 
+      openAa();
       expect(screen.getByTestId('reduced-motion-notice')).toBeInTheDocument();
       expect(screen.getByTestId('auto-scroll-start')).toBeDisabled();
 
@@ -313,9 +345,11 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
       />
     );
 
+    openAa();
     const toggleBtn = screen.getByTestId('reader-piano-on-tap-toggle');
     expect(toggleBtn).toBeInTheDocument();
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(toggleBtn).toHaveAttribute('aria-checked', 'false');
+    closeAa();
 
     // 1. With toggle OFF (default), clicking chord button opens inline editing
     const chordButtons = screen.getAllByRole('button', { name: /Editar acorde/i });
@@ -329,8 +363,10 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     expect(document.querySelectorAll('.chord-hit-target')).toHaveLength(0);
 
     // 2. Enable "Piano ao tocar" toggle
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
+    openAa();
+    fireEvent.click(screen.getByTestId('reader-piano-on-tap-toggle'));
+    expect(screen.getByTestId('reader-piano-on-tap-toggle')).toHaveAttribute('aria-checked', 'true');
+    closeAa();
     expect(document.querySelectorAll('.chord-hit-target')).toHaveLength(2);
 
     // aria-label updates to "Ver diagrama do acorde ..." when pianoOnTap is true
@@ -383,6 +419,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
       />
     );
 
+    openAa();
     fireEvent.click(screen.getByTestId('reader-piano-on-tap-toggle'));
     fireEvent.click(screen.getByRole('button', { name: /Ver diagrama do acorde C\/B/ }));
     fireEvent.click(screen.getByTestId('harmony-key-picker-btn'));

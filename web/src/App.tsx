@@ -1426,8 +1426,8 @@ export default function App() {
   return (
     <AvatarMinistryContext.Provider value={groupId}>
     <div className="app-shell"style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--bg-color)' }}>
-      {/* Sidebar */}
-      <AppSidebar
+      {/* Sidebar: hidden while a chord is open (reader or editor), where the screen belongs to the chord. */}
+      {!/^\/cifras\/(nova|[^/]+\/editar)$/.test(location.pathname) && <AppSidebar
         open={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
         user={currentUser}
@@ -1450,7 +1450,7 @@ export default function App() {
         onLogout={handleLogout}
         onOpenProfile={() => setShowProfileModal(true)}
         onShowLicenses={() => navigate('/licencas')}
-      />
+      />}
 
       {/* Main Container Layout */}
       <div className="app-main-column" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -2208,7 +2208,7 @@ export default function App() {
         />
       )}
 
-      {currentUser && !showProfileModal && !showCreateScheduleModal && !showCreateGroupModal&& !showInviteModal && !showJoinModal && !selectedSchedule && !selectedSong && !selectedFolder && !isTeamModalOpen && !showSongModal && (
+      {currentUser && !showProfileModal && !showCreateScheduleModal && !showCreateGroupModal&& !showInviteModal && !showJoinModal && !selectedSchedule && !selectedSong && !selectedFolder && !isTeamModalOpen && !showSongModal && !/^\/cifras\/(nova|[^/]+\/editar)$/.test(location.pathname) && (
         <BottomNav
           currentModule={mainModule}
           onSelectModule={(module) => {

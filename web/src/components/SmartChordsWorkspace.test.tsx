@@ -1,4 +1,5 @@
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { clickMenuItem, clickNew, openAa, openMoreActions } from './smart-chords/chord-screens.test-helpers';
 import { RoutedSmartChords } from './smart-chords/RoutedSmartChords';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -110,12 +111,12 @@ describe('SmartChordsWorkspace', () => {
       await screen.findByDisplayValue(chord.content);
       fireEvent.change(screen.getByDisplayValue('Artista'), { target: { value: 'Outro artista' } });
       vi.mocked(window.confirm).mockReturnValue(false);
-      fireEvent.click(screen.getByRole('button', { name: /Biblioteca/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras/route-1/editar'));
       expect(window.dispatchEvent(new Event('smart-chord-context-change', { cancelable: true }))).toBe(false);
       expect(screen.getByDisplayValue('Outro artista')).toBeInTheDocument();
       vi.mocked(window.confirm).mockReturnValue(true);
-      fireEvent.click(screen.getByRole('button', { name: /Biblioteca/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await router.navigate('/cifras/route-1/editar');
       await screen.findByDisplayValue('Artista');
@@ -136,10 +137,11 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockReturnValueOnce(pending);
       const router = mount();
       await screen.findByDisplayValue(chord.content);
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: '[D]Salvamento lento' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar cifra' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(updateSmartChord).toHaveBeenCalledOnce());
-      fireEvent.click(screen.getByRole('button', { name: /Biblioteca/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await act(async () => { finish({ ...chord, content: '[D]Salvamento lento' }); await pending; });
       expect(router.state.location.pathname).toBe('/cifras');
@@ -149,8 +151,9 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockRejectedValueOnce(new Error('Falha controlada'));
       mount();
       await screen.findByDisplayValue(chord.content);
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: '[D]Texto preservado' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar cifra' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Falha controlada'));
       expect(screen.getByDisplayValue('[D]Texto preservado')).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent('Alterações');
@@ -165,10 +168,10 @@ describe('SmartChordsWorkspace', () => {
       createSmartChord.mockImplementation(async () => { getSmartChords.mockResolvedValue([saved]); return saved; });
       const router = mount('/cifras/nova');
       await screen.findByDisplayValue('Nova Cifra');
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar cifra' })).not.toBeDisabled());
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar cifra' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Concluir' })).not.toBeDisabled());
+      fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras/created/editar'));
-      fireEvent.click(screen.getByRole('button', { name: /Biblioteca/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await router.navigate('/cifras/created/editar');
       await screen.findByDisplayValue(saved.content);
@@ -178,11 +181,12 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockImplementation(async () => { getSmartChords.mockResolvedValue([saved]); return saved; });
       const router = mount();
       await screen.findByDisplayValue(chord.content);
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: saved.content } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar cifra' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(updateSmartChord).toHaveBeenCalled());
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Salvo'));
-      fireEvent.click(screen.getByRole('button', { name: /Biblioteca/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await router.navigate('/cifras/route-1/editar');
       await screen.findByDisplayValue(saved.content);
@@ -281,8 +285,7 @@ describe('SmartChordsWorkspace', () => {
     it('opens editor with empty template when clicking Criar Cifra', async () => {
       render(<SmartChordsWorkspace ministryId="min-1" />);
 
-      const newBtn = screen.getByRole('button', { name: /Criar Cifra/i });
-      fireEvent.click(newBtn);
+      clickNew();
 
       await waitFor(() => {
         expect(screen.getByDisplayValue('Nova Cifra')).toBeInTheDocument();
@@ -310,12 +313,12 @@ describe('SmartChordsWorkspace', () => {
 
       fireEvent.click(screen.getByText('Cifra Para Excluir'));
 
-      fireEvent.click(screen.getByLabelText('Mais a\u00e7\u00f5es'));
+      openMoreActions();
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: /^Excluir$/i })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: /^Excluir cifra$/i })).toBeInTheDocument();
       });
 
-      fireEvent.click(screen.getByRole('button', { name: /^Excluir$/i }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /^Excluir cifra$/i }));
 
       await waitFor(() => {
         expect(deleteSmartChord).toHaveBeenCalledWith('sc-del-1');
@@ -671,8 +674,7 @@ describe('SmartChordsWorkspace', () => {
 
       fireEvent.click(screen.getByText('Modal Progression Track'));
 
-      const printBtn = screen.getByRole('button', { name: /Exportar PDF/i });
-      fireEvent.click(printBtn);
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       await waitFor(() => {
@@ -706,7 +708,7 @@ describe('SmartChordsWorkspace', () => {
 
       fireEvent.click(screen.getByText('Typography Track'));
 
-      const fontSelect = screen.getByTestId('font-family-select') as HTMLSelectElement;
+      const fontSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       expect(fontSelect).toBeInTheDocument();
       expect(fontSelect.value).toBe('monospace');
 
@@ -741,7 +743,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.change(modalFontSelect, { target: { value: 'Georgia' } });
 
       // Open preview modal to verify PDF sheet
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       const pdfContainer = document.querySelector('#printable-sheet-pdf') as HTMLElement;
@@ -751,7 +753,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(closeBtn);
 
       // Workspace reading view font remains unchanged
-      const toolbarSelect = screen.getByTestId('font-family-select') as HTMLSelectElement;
+      const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       expect(toolbarSelect.value).toBe('monospace');
     });
 
@@ -797,7 +799,7 @@ describe('SmartChordsWorkspace', () => {
 
       expect(await screen.findByTestId('inline-chord-input')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: /Criar Cifra/i }));
+      clickNew();
 
       await waitFor(() => {
         expect(screen.queryByTestId('inline-chord-input')).toBeNull();
@@ -830,7 +832,7 @@ describe('SmartChordsWorkspace', () => {
       });
 
       fireEvent.click(screen.getByText('Compact PDF Track'));
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       await waitFor(() => {
@@ -931,10 +933,9 @@ describe('SmartChordsWorkspace', () => {
 
   describe('User Chord Font Preferences', () => {
     const openEditor = async () => {
-      const newBtn = screen.getByRole('button', { name: /Criar Cifra/i });
-      fireEvent.click(newBtn);
+      clickNew();
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toBeInTheDocument();
+        expect((openAa(), screen.getByTestId('font-family-select'))).toBeInTheDocument();
       });
     };
 
@@ -950,7 +951,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        const select = screen.getByTestId('font-family-select') as HTMLSelectElement;
+        const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
         expect(select.value).toBe('monospace');
       });
     });
@@ -967,7 +968,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        const select = screen.getByTestId('font-family-select') as HTMLSelectElement;
+        const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
         expect(select.value).toBe('Arial');
       });
 
@@ -990,10 +991,10 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('monospace');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
       });
 
-      fireEvent.change(screen.getByTestId('font-family-select'), {
+      fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
         target: { value: 'Georgia' },
       });
 
@@ -1001,7 +1002,7 @@ describe('SmartChordsWorkspace', () => {
         expect(updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Georgia' });
       });
 
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Georgia');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
     });
 
     it('4. isolates PDF font settings from reading toolbar so configuring PDF preserves reading preference (M20-C13)', async () => {
@@ -1016,7 +1017,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('Arial');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Arial');
       });
 
       // PDF selector is in #pdf-settings-panel on main screen, initialized to preference
@@ -1026,7 +1027,7 @@ describe('SmartChordsWorkspace', () => {
       // Changing font in PDF settings panel
       fireEvent.change(modalSelect, { target: { value: 'Verdana' } });
 
-      const toolbarSelect = screen.getByTestId('font-family-select') as HTMLSelectElement;
+      const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       // Reading toolbar remains Arial
       expect(toolbarSelect.value).toBe('Arial');
       // PDF selector is Verdana
@@ -1048,11 +1049,11 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('Times New Roman');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Times New Roman');
       });
 
       // Open print modal
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       // Sheet in modal contains Times New Roman
@@ -1073,7 +1074,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('Courier New');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Courier New');
       });
 
       unmount();
@@ -1081,7 +1082,7 @@ describe('SmartChordsWorkspace', () => {
       // Second mount: immediately reads cached preference
       render(<SmartChordsWorkspace ministryId="min-1" />);
       await openEditor();
-      const select = screen.getByTestId('font-family-select') as HTMLSelectElement;
+      const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       expect(select.value).toBe('Courier New');
     });
 
@@ -1102,7 +1103,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('Georgia');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
       });
 
       // User A's storage was not polluted
@@ -1122,11 +1123,11 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       // User immediately changes font to Verdana before getMe finishes
-      fireEvent.change(screen.getByTestId('font-family-select'), {
+      fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
         target: { value: 'Verdana' },
       });
 
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Verdana');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
 
       // Now getMe resolves with stale 'Arial'
       resolveGetMe({
@@ -1139,7 +1140,7 @@ describe('SmartChordsWorkspace', () => {
       await new Promise((r) => setTimeout(r, 50));
 
       // Selection must remain Verdana, not overwritten by Arial
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Verdana');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
     });
 
     it('9. gracefully handles preference update API failure without crashing', async () => {
@@ -1155,17 +1156,17 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('monospace');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
       });
 
       // Changing font still updates UI optimistically without throwing an uncaught error
       expect(() => {
-        fireEvent.change(screen.getByTestId('font-family-select'), {
+        fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
           target: { value: 'Georgia' },
         });
       }).not.toThrow();
 
-      expect(screen.getByTestId('font-family-select')).toHaveValue('Georgia');
+      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
     });
 
     it('10. falls back to monospace when backend or stored font is unsupported', async () => {
@@ -1180,7 +1181,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect(screen.getByTestId('font-family-select')).toHaveValue('monospace');
+        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
       });
     });
   });
@@ -1239,12 +1240,12 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('C11 Fidelity Track'));
 
       // Adjust spacing in workspace to 16px
-      const slider = screen.getByTestId('reading-line-spacing');
+      const slider = (openAa(), screen.getByTestId('reading-line-spacing'));
       fireEvent.change(slider, { target: { value: '16' } });
       expect(screen.getByTestId('reading-lines')).toHaveStyle({ gap: '16px' });
 
       // Open PDF preview modal
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       const pdfContainer = document.getElementById('printable-sheet-pdf') as HTMLElement;
@@ -1333,7 +1334,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('Canção C12'));
 
       // 1. Open export modal
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       const pdfHeader = document.querySelector('#printable-sheet-pdf .pdf-header') as HTMLElement;
@@ -1381,7 +1382,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Transpor um semitom acima' }));
 
       // Reopen modal: PDF header reflects transposed effective key "Tom: A"
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
       const updatedHeader = document.querySelector('#printable-sheet-pdf .pdf-header') as HTMLElement;
       expect(updatedHeader.textContent).toContain('Tom: A');
@@ -1393,8 +1394,8 @@ describe('SmartChordsWorkspace', () => {
 
       rerender(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-beta" />);
       await waitFor(() => expect(getSmartChords).toHaveBeenCalled());
-      fireEvent.click(screen.getByRole('button', { name: /Criar Cifra/i }));
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickNew();
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       const betaInput = screen.getByTestId('modal-pdf-marker-input') as HTMLInputElement;
@@ -1443,7 +1444,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText(longTitle));
 
       // Open PDF export modal
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       const pdfHeader = document.querySelector('#printable-sheet-pdf .pdf-header') as HTMLElement;
@@ -1487,7 +1488,7 @@ describe('SmartChordsWorkspace', () => {
     }
     async function openDemand() {
       fireEvent.click(await screen.findByText('Sob demanda'));
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+      clickMenuItem('Exportar PDF');
     }
     async function generateDemand() {
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
@@ -1559,8 +1560,7 @@ describe('SmartChordsWorkspace', () => {
       render(<SmartChordsWorkspace ministryId="min-1" />);
       await openDemand();
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Visualizar' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+      clickMenuItem('Exportar PDF');
       expect(screen.getByRole('dialog', { name: 'Exportar PDF' })).toBeInTheDocument();
       expect(engine).not.toHaveBeenCalled();
     });
@@ -1570,12 +1570,12 @@ describe('SmartChordsWorkspace', () => {
       await openDemand(); await generateDemand();
       fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
       fireEvent.change(screen.getByDisplayValue('[C]Linha de teste'), { target: { value: '[D]Texto novo' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+      clickMenuItem('Exportar PDF');
       await generateDemand();
       expect(engine).toHaveBeenCalledTimes(2);
       fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
       fireEvent.click(screen.getByRole('button', { name: 'Transpor um semitom acima' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+      clickMenuItem('Exportar PDF');
       await generateDemand();
       expect(engine).toHaveBeenCalledTimes(3);
       rerender(<SmartChordsWorkspace ministryId="min-2" currentUserId="u2" />);
@@ -1595,6 +1595,7 @@ describe('SmartChordsWorkspace', () => {
       render(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-c13" />);
       fireEvent.click(await screen.findByText('Painel C13'));
 
+      openMoreActions();
       fireEvent.click(screen.getByTestId('toggle-pdf-settings'));
       // Panel opens on explicit request
       const panel = screen.getByTestId('pdf-settings-panel');
@@ -1607,11 +1608,11 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.getByTestId('modal-pdf-marker-input')).toBeInTheDocument();
 
       // Toggle button collapses and expands panel
-      const toggleBtn = screen.getByTestId('toggle-pdf-settings');
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
       expect(screen.getByTestId('pdf-settings-panel')).not.toBeVisible();
 
-      fireEvent.click(toggleBtn);
+      openMoreActions();
+      fireEvent.click(screen.getByTestId('toggle-pdf-settings'));
       expect(screen.getByTestId('pdf-settings-panel')).toBeInTheDocument();
     });
 
@@ -1673,7 +1674,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('Modal Limpo'));
 
       // Open modal
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
 
       await waitFor(() => {
@@ -1717,7 +1718,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('Cache Test'));
 
       // 1. First modal open -> generates PDF
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
       await waitFor(() => {
         expect(screen.getByTestId('pdf-page-count')).toHaveTextContent('PDF • 1 página');
@@ -1729,7 +1730,7 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.queryByTestId('pdf-preview-title')).toBeNull();
 
       // 3. Reopen modal without changing anything -> reuses cache with 0 extra calls
-      fireEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+      clickMenuItem(/Exportar PDF/i);
       fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));
       expect(screen.getByTestId('pdf-page-count')).toHaveTextContent('PDF • 1 página');
       expect(mockHtml2pdf).toHaveBeenCalledTimes(1);
@@ -1756,7 +1757,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('Isolamento'));
 
       // Initial reading font & font size
-      const readingFontSelect = screen.getByTestId('font-family-select') as HTMLSelectElement;
+      const readingFontSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       expect(readingFontSelect.value).toBe('monospace');
 
       // Adjust PDF font and PDF size in the PDF settings panel
@@ -1847,12 +1848,13 @@ describe('SmartChordsWorkspace', () => {
     render(<SmartChordsWorkspace ministryId="min-1" currentUserId="u1" userRole="admin" />);
     fireEvent.click(await screen.findByText('Cifra Legada Ambígua'));
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     expect(await screen.findByTestId('smart-chord-version-classification-alert')).toBeInTheDocument();
     const versionSelect = screen.getByTestId('smart-chord-version-select') as HTMLSelectElement;
     expect(versionSelect.value).toBe('');
 
     fireEvent.change(versionSelect, { target: { value: 'ver-2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Salvar Cifra/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
 
     await waitFor(() => {
       expect(setSmartChordRepertoireLink).toHaveBeenCalledWith('min-1', 'c-pending', 'song-multi', 'ver-2');
@@ -1875,6 +1877,7 @@ describe('SmartChordsWorkspace', () => {
 
     render(<SmartChordsWorkspace ministryId="min-1" currentUserId="m1" userRole="member" />);
     fireEvent.click(await screen.findByText('Estudo Vocal'));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Estudo Vocal')).toBeInTheDocument();
@@ -1887,7 +1890,7 @@ describe('SmartChordsWorkspace', () => {
     fireEvent.change(screen.getByDisplayValue('Estudo Vocal'), {
       target: { value: 'Estudo Vocal Editado' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /Salvar Cifra/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
 
     await waitFor(() => {
       expect(updateSmartChord).toHaveBeenCalledTimes(1);
@@ -1913,14 +1916,14 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Editar acorde Eb na linha/ })).toBeInTheDocument();
 
-      fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'sharps' } });
+      fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'sharps' } });
       expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
       expect(localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
       // The transposed key shown in the reader follows the same spelling.
       expect(screen.getAllByText('A#').length).toBeGreaterThan(0);
 
-      fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'auto' } });
+      fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'auto' } });
       expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
     });
   });

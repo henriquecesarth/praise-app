@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
 import { ChordPianoDiagramPanel } from './ChordPianoDiagram';
+import { Popover } from './Popover';
 import { lineNeighbours } from './lineNeighbours';
 import type { HarmonyNeighbours } from '../../music/theory';
 import {
@@ -310,7 +312,7 @@ export function SmartChordReader({
       data-testid="dedicated-chord-reader"
       data-reader-fullscreen={isFullscreen ? 'true' : 'false'}
       data-autoscroll-state={autoScrollState}
-      className="glass-panel printable-area-container"
+      className="glass-panel printable-area-container sc-reader"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           if (autoScrollState !== 'stopped') {
@@ -333,328 +335,77 @@ export function SmartChordReader({
         backgroundColor: isFullscreen ? 'var(--bg-app)' : 'transparent',
       }}
     >
-      {/* Dedicated Reader Control Bar (Transposition, Auto-Scroll, Typography, Spacing, Fullscreen) */}
-      <div
-        className="no-print smart-chords-reading-tools"
-        aria-label="Ferramentas de leitura"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '12px',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '12px 16px',
-          borderRadius: 'var(--shape-list)',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
-        {/* Group 1: Key & Transposition (-1 / Reset / +1) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>Tom Original:</span>
-            <strong
-              style={{
-                color: 'var(--chord-text)',
-                fontSize: '0.9rem',
-                fontFamily: 'var(--font-mono, monospace)',
-                backgroundColor: 'var(--chord-badge-bg)',
-                border: '1px solid var(--chord-badge-border)',
-                padding: '2px 7px',
-                borderRadius: 'var(--shape-control)',
-              }}
-            >
-              {originalKey}
-            </strong>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginLeft: '6px' }}>Tom Atual:</span>
-            <strong
-              style={{
-                color: 'var(--structural-accent)',
-                fontSize: '0.9rem',
-                fontFamily: 'var(--font-mono, monospace)',
-                backgroundColor: 'var(--structural-subtle)',
-                padding: '2px 7px',
-                borderRadius: 'var(--shape-control)',
-              }}
-            >
-              {currentKeyTransposed}
-            </strong>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              type="button"
-              aria-label="Transpor um semitom abaixo"
-              className="btn btn-secondary smart-chords-touch-btn"
-              style={{
-                width: '44px',
-                height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
-                padding: 0,
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                fontSize: '1.1rem',
-                fontWeight: 700,
-                borderRadius: 'var(--shape-control)',
-              }}
-              onClick={() => setSemitones((prev) => prev - 1)}
-            >
-              -
-            </button>
-            <span style={{ fontSize: '0.9rem', minWidth: '30px', textAlign: 'center', fontWeight: 700, fontFamily: 'var(--font-mono, monospace)' }}>
-              {semitones > 0 ? `+${semitones}` : semitones}
-            </span>
-            <button
-              type="button"
-              aria-label="Transpor um semitom acima"
-              className="btn btn-secondary smart-chords-touch-btn"
-              style={{
-                width: '44px',
-                height: '44px',
-                minWidth: '44px',
-                minHeight: '44px',
-                padding: 0,
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                fontSize: '1.1rem',
-                fontWeight: 700,
-                borderRadius: 'var(--shape-control)',
-              }}
-              onClick={() => setSemitones((prev) => prev + 1)}
-            >
-              +
-            </button>
-            {semitones !== 0 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '44px', fontSize: '0.8rem', padding: '0 10px' }}
-                onClick={() => setSemitones(0)}
-              >
-                Reset
-              </button>
-            )}
-            <ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} />
-            {allInstructions.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '44px', fontSize: '0.8rem', padding: '0 10px' }}
-                aria-pressed={showAnnotations}
-                onClick={() => setShowAnnotations(!showAnnotations)}
-              >
-                {showAnnotations ? 'Ocultar anotações' : 'Mostrar anotações'}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Group 2: Auto-Scroll Controls (Iniciar, Pausar, Retomar, Parar + Velocidade) */}
-        <div
-          role="group"
-          aria-label="Rolagem automática"
-          data-testid="auto-scroll-controls"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            flexWrap: 'wrap',
-            padding: '4px 10px',
-            borderRadius: 'var(--shape-control)',
-            backgroundColor: 'var(--bg-surface-subtle)',
-            border: '1px solid var(--border-subtle)',
-          }}
+      {/* Floating reading bar: key, scroll, "Aa" (everything else), full screen. */}
+      <div className="no-print sc-float" role="toolbar" aria-label="Ferramentas de leitura" data-testid="reader-floating-bar">
+        <button type="button" className="sc-float__btn" aria-label="Transpor um semitom abaixo" onClick={() => setSemitones((prev) => prev - 1)}>−</button>
+        <span className="sc-float__value" data-testid="reader-semitones" title="Transposição em semitons">{semitones > 0 ? `+${semitones}` : semitones}</span>
+        <button type="button" className="sc-float__btn" aria-label="Transpor um semitom acima" onClick={() => setSemitones((prev) => prev + 1)}>+</button>
+        <span className="sc-float__sep" aria-hidden="true" />
+        {autoScrollState === 'stopped' && (
+          <button type="button" className="sc-float__btn sc-float__play" data-testid="auto-scroll-start" aria-label="Iniciar rolagem" disabled={reducedMotionBlocked} onClick={handleStartScroll}>
+            <Play size={22} aria-hidden="true" />
+          </button>
+        )}
+        {autoScrollState === 'playing' && (
+          <button type="button" className="sc-float__btn sc-float__play" data-testid="auto-scroll-pause" aria-label="Pausar rolagem" onClick={handlePauseScroll}>
+            <Pause size={22} aria-hidden="true" />
+          </button>
+        )}
+        {autoScrollState === 'paused' && (
+          <button type="button" className="sc-float__btn sc-float__play" data-testid="auto-scroll-resume" aria-label="Retomar rolagem" disabled={reducedMotionBlocked} onClick={handleResumeScroll}>
+            <Play size={22} aria-hidden="true" />
+          </button>
+        )}
+        <span className="sc-float__sep" aria-hidden="true" />
+        <Popover
+          label="Aparência e leitura"
+          variant="sheet"
+          align="center"
+          className="sc-pop--up"
+          triggerClassName="sc-float__btn"
+          triggerTestId="reader-aa"
+          trigger={<span style={{ fontFamily: 'var(--font-display)' }}>Aa</span>}
         >
-          <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Rolagem:</span>
-
-          {autoScrollState === 'stopped' && (
-            <button
-              type="button"
-              data-testid="auto-scroll-start"
-              aria-label="Iniciar rolagem"
-              className="btn btn-primary"
-              disabled={reducedMotionBlocked}
-              onClick={handleStartScroll}
-              style={{ minHeight: '44px', padding: '6px 12px', fontSize: '0.82rem' }}
-            >
-              Iniciar
-            </button>
-          )}
-
-          {autoScrollState === 'playing' && (
-            <button
-              type="button"
-              data-testid="auto-scroll-pause"
-              aria-label="Pausar rolagem"
-              className="btn btn-secondary"
-              onClick={handlePauseScroll}
-              style={{ minHeight: '44px', padding: '6px 12px', fontSize: '0.82rem', borderColor: 'var(--action-primary-bg)' }}
-            >
-              Pausar
-            </button>
-          )}
-
-          {autoScrollState === 'paused' && (
-            <button
-              type="button"
-              data-testid="auto-scroll-resume"
-              aria-label="Retomar rolagem"
-              className="btn btn-primary"
-              disabled={reducedMotionBlocked}
-              onClick={handleResumeScroll}
-              style={{ minHeight: '44px', padding: '6px 12px', fontSize: '0.82rem' }}
-            >
-              Retomar
-            </button>
-          )}
-
-          <button
-            type="button"
-            data-testid="auto-scroll-stop"
-            aria-label="Parar rolagem"
-            className="btn btn-secondary"
-            disabled={autoScrollState === 'stopped'}
-            onClick={handleStopScroll}
-            style={{ minHeight: '44px', padding: '6px 12px', fontSize: '0.82rem' }}
-          >
-            Parar
-          </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <button
-              type="button"
-              data-testid="auto-scroll-speed-down"
-              aria-label="Diminuir velocidade de rolagem"
-              className="btn btn-secondary smart-chords-touch-btn"
-              disabled={scrollSpeedLevel <= 1}
-              onClick={() => setScrollSpeedLevel((prev) => Math.max(1, prev - 1))}
-              style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0 }}
-            >
-              −
-            </button>
-            <input
-              type="range"
-              data-testid="auto-scroll-speed-range"
-              aria-label="Velocidade da rolagem"
-              min="1"
-              max="5"
-              step="1"
-              value={scrollSpeedLevel}
-              onChange={(e) => setScrollSpeedLevel(Number(e.target.value))}
-              style={{ width: '68px', accentColor: 'var(--action-primary-bg)' }}
-            />
-            <span
-              data-testid="auto-scroll-speed-value"
-              style={{ fontSize: '0.82rem', fontWeight: 700, minWidth: '28px', textAlign: 'center', fontFamily: 'var(--font-mono, monospace)' }}
-            >
-              {scrollSpeedLevel}x
-            </span>
-            <button
-              type="button"
-              data-testid="auto-scroll-speed-up"
-              aria-label="Aumentar velocidade de rolagem"
-              className="btn btn-secondary smart-chords-touch-btn"
-              disabled={scrollSpeedLevel >= 5}
-              onClick={() => setScrollSpeedLevel((prev) => Math.min(5, prev + 1))}
-              style={{ width: '44px', height: '44px', minWidth: '44px', minHeight: '44px', padding: 0 }}
-            >
-              +
-            </button>
-          </div>
-
-          {prefersReducedMotion && (
-            <div data-testid="reduced-motion-notice" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--status-warning-text)', fontWeight: 600 }}>
-                Movimento reduzido ativo
-              </span>
-              <button
-                type="button"
-                data-testid="reduced-motion-toggle"
-                className="btn btn-secondary"
-                style={{ minHeight: '36px', padding: '4px 8px', fontSize: '0.75rem' }}
-                onClick={() => {
-                  if (allowReducedMotionScroll) {
-                    setAllowReducedMotionScroll(false);
-                    setAutoScrollState('stopped');
-                  } else {
-                    setAllowReducedMotionScroll(true);
-                  }
-                }}
-              >
-                {allowReducedMotionScroll ? 'Desativar rolagem' : 'Permitir rolagem'}
-              </button>
+          <div className="sc-aa" data-testid="reader-aa-panel">
+            <p className="sc-aa__title">Leitura</p>
+            <div className="sc-row"><ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} /></div>
+            {allInstructions.length > 0 && (
+              <div className="sc-row">
+                <span id="sc-annotations-label">Mostrar anotações</span>
+                <button type="button" role="switch" className="sc-switch" aria-checked={showAnnotations} aria-labelledby="sc-annotations-label" data-testid="reader-annotations-toggle" onClick={() => setShowAnnotations(!showAnnotations)} />
+              </div>
+            )}
+            <div className="sc-row">
+              <span id="sc-piano-label">Piano ao tocar</span>
+              <button type="button" role="switch" className="sc-switch" data-testid="reader-piano-on-tap-toggle" aria-checked={pianoOnTap} aria-labelledby="sc-piano-label" onClick={() => setPianoOnTap((prev) => !prev)} />
             </div>
-          )}
-        </div>
-
-        {/* Group 3: Fullscreen & Typography/Spacing Options */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginLeft: 'auto' }}>
-          <button
-            type="button"
-            data-testid="reader-piano-on-tap-toggle"
-            aria-label="Piano ao tocar"
-            aria-pressed={pianoOnTap}
-            className="btn btn-secondary"
-            onClick={() => setPianoOnTap((prev) => !prev)}
-            style={{
-              minHeight: '44px',
-              padding: '8px 12px',
-              fontSize: '0.82rem',
-              backgroundColor: pianoOnTap ? 'var(--action-primary-subtle)' : undefined,
-              borderColor: pianoOnTap ? 'var(--action-primary-bg)' : undefined,
-              color: pianoOnTap ? 'var(--chord-text)' : undefined,
-              fontWeight: pianoOnTap ? 700 : 500,
-            }}
-          >
-            Piano ao tocar
-          </button>
-
-          <button
-            type="button"
-            data-testid="reader-fullscreen-toggle"
-            aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-            aria-pressed={isFullscreen}
-            className="btn btn-secondary"
-            onClick={() => void handleToggleFullscreen()}
-            style={{ minHeight: '44px', padding: '8px 12px', fontSize: '0.82rem' }}
-          >
-            {isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          </button>
-
-          <details className="smart-chords-reading-options">
-            <summary className="btn btn-secondary" style={{ minHeight: '44px', fontSize: '0.82rem' }}>
-              Aparência da leitura
-            </summary>
-            <div className="smart-chords-reading-options-body">
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(140px, 1fr) auto auto',
-                  alignItems: 'center',
-                  gap: '8px',
-                  flex: '1 1 240px',
-                  minWidth: 0,
-                }}
+            <div className="sc-row">
+              <label htmlFor="reading-font-family">Fonte</label>
+              <select
+                id="reading-font-family"
+                aria-label="Selecionar fonte da cifra"
+                data-testid="font-family-select"
+                className="form-control"
+                value={sheetFontFamily}
+                onChange={(e) => handleFontFamilyChange(e.target.value)}
               >
-                <label htmlFor="reading-line-spacing" style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  Espaçamento entre linhas
-                </label>
-                <button
-                  type="button"
-                  aria-label="Diminuir espaçamento entre linhas"
-                  className="btn btn-secondary smart-chords-touch-btn"
-                  disabled={chordLineSpacingPx <= 0}
-                  style={{ width: '44px', height: '44px', minWidth: '44px', padding: 0 }}
-                  onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx - 2)}
-                >
-                  −
-                </button>
-                <strong data-testid="reading-line-spacing-value" style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.85rem' }}>
-                  {chordLineSpacingPx}px
-                </strong>
+                {CHORD_FONT_FAMILIES.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="sc-row">
+              <span>Tamanho</span>
+              <span className="sc-stepper">
+                <button type="button" aria-label="Diminuir tamanho da fonte" className="btn btn-secondary sc-icon-btn" onClick={() => setPrintFontSize((prev) => Math.max(10, prev - 1))}>−</button>
+                <span className="sc-stepper__value">{printFontSize}px</span>
+                <button type="button" aria-label="Aumentar tamanho da fonte" className="btn btn-secondary sc-icon-btn" onClick={() => setPrintFontSize((prev) => Math.min(24, prev + 1))}>+</button>
+              </span>
+            </div>
+            <div className="sc-row">
+              <label htmlFor="reading-line-spacing">Espaçamento</label>
+              <span className="sc-stepper">
+                <button type="button" aria-label="Diminuir espaçamento entre linhas" className="btn btn-secondary sc-icon-btn" disabled={chordLineSpacingPx <= 0} onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx - 2)}>−</button>
                 <input
                   id="reading-line-spacing"
                   data-testid="reading-line-spacing"
@@ -665,108 +416,65 @@ export function SmartChordReader({
                   step="2"
                   value={chordLineSpacingPx}
                   onChange={(event) => void handleChordLineSpacingChange(Number(event.target.value))}
-                  style={{ gridColumn: '1 / 2', width: '100%', accentColor: 'var(--action-primary-bg)' }}
                 />
-                <button
-                  type="button"
-                  aria-label="Aumentar espaçamento entre linhas"
-                  className="btn btn-secondary smart-chords-touch-btn"
-                  disabled={chordLineSpacingPx >= 24}
-                  style={{ width: '44px', height: '44px', minWidth: '44px', padding: 0 }}
-                  onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx + 2)}
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-label="Restaurar espaçamento padrão"
-                  onClick={() => void handleChordLineSpacingChange(0)}
-                  disabled={chordLineSpacingPx === 0}
-                  style={{ minHeight: '44px', padding: '0 10px', fontSize: '0.8rem' }}
-                >
-                  Padrão
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Fonte:</span>
-                <select
-                  aria-label="Selecionar fonte da cifra"
-                  data-testid="font-family-select"
-                  className="form-control"
-                  value={sheetFontFamily}
-                  onChange={(e) => handleFontFamilyChange(e.target.value)}
-                  style={{
-                    minHeight: '44px',
-                    padding: '6px 12px',
-                    fontSize: '0.85rem',
-                    backgroundColor: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 'var(--shape-control)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {CHORD_FONT_FAMILIES.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Tamanho da Fonte:</span>
-                <button
-                  type="button"
-                  aria-label="Diminuir tamanho da fonte"
-                  className="btn btn-secondary smart-chords-touch-btn"
-                  style={{
-                    width: '44px',
-                    height: '44px',
-                    minWidth: '44px',
-                    minHeight: '44px',
-                    padding: 0,
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    fontSize: '1.1rem',
-                    fontWeight: 700,
-                    borderRadius: 'var(--shape-control)',
-                  }}
-                  onClick={() => setPrintFontSize((prev) => Math.max(10, prev - 1))}
-                >
-                  -
-                </button>
-                <span style={{ fontSize: '0.875rem', minWidth: '40px', textAlign: 'center', fontWeight: 700, fontFamily: 'var(--font-mono, monospace)' }}>
-                  {printFontSize}px
-                </span>
-                <button
-                  type="button"
-                  aria-label="Aumentar tamanho da fonte"
-                  className="btn btn-secondary smart-chords-touch-btn"
-                  style={{
-                    width: '44px',
-                    height: '44px',
-                    minWidth: '44px',
-                    minHeight: '44px',
-                    padding: 0,
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    fontSize: '1.1rem',
-                    fontWeight: 700,
-                    borderRadius: 'var(--shape-control)',
-                  }}
-                  onClick={() => setPrintFontSize((prev) => Math.min(24, prev + 1))}
-                >
-                  +
-                </button>
-              </div>
+                <strong className="sc-stepper__value" data-testid="reading-line-spacing-value">{chordLineSpacingPx}px</strong>
+                <button type="button" aria-label="Aumentar espaçamento entre linhas" className="btn btn-secondary sc-icon-btn" disabled={chordLineSpacingPx >= 24} onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx + 2)}>+</button>
+              </span>
             </div>
-          </details>
-        </div>
+            {chordLineSpacingPx !== 0 && (
+              <div className="sc-row">
+                <span>Espaçamento padrão</span>
+                <button type="button" className="btn btn-secondary" aria-label="Restaurar espaçamento padrão" onClick={() => void handleChordLineSpacingChange(0)}>Padrão</button>
+              </div>
+            )}
+            <div className="sc-row" data-testid="auto-scroll-controls">
+              <span>Velocidade da rolagem</span>
+              <span className="sc-stepper">
+                <button type="button" data-testid="auto-scroll-speed-down" aria-label="Diminuir velocidade de rolagem" className="btn btn-secondary sc-icon-btn" disabled={scrollSpeedLevel <= 1} onClick={() => setScrollSpeedLevel((prev) => Math.max(1, prev - 1))}>−</button>
+                <input type="range" data-testid="auto-scroll-speed-range" aria-label="Velocidade da rolagem" min="1" max="5" step="1" value={scrollSpeedLevel} onChange={(e) => setScrollSpeedLevel(Number(e.target.value))} />
+                <span className="sc-stepper__value" data-testid="auto-scroll-speed-value">{scrollSpeedLevel}x</span>
+                <button type="button" data-testid="auto-scroll-speed-up" aria-label="Aumentar velocidade de rolagem" className="btn btn-secondary sc-icon-btn" disabled={scrollSpeedLevel >= 5} onClick={() => setScrollSpeedLevel((prev) => Math.min(5, prev + 1))}>+</button>
+              </span>
+            </div>
+            {autoScrollState !== 'stopped' && (
+              <div className="sc-row">
+                <span>Rolagem automática</span>
+                <button type="button" data-testid="auto-scroll-stop" className="btn btn-secondary" aria-label="Parar rolagem" onClick={handleStopScroll}>Parar</button>
+              </div>
+            )}
+            {prefersReducedMotion && (
+              <div className="sc-row" data-testid="reduced-motion-notice">
+                <span style={{ color: 'var(--status-warning-text)', fontWeight: 600 }}>Movimento reduzido ativo</span>
+                <button
+                  type="button"
+                  data-testid="reduced-motion-toggle"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    if (allowReducedMotionScroll) {
+                      setAllowReducedMotionScroll(false);
+                      setAutoScrollState('stopped');
+                    } else {
+                      setAllowReducedMotionScroll(true);
+                    }
+                  }}
+                >
+                  {allowReducedMotionScroll ? 'Desativar rolagem' : 'Permitir rolagem'}
+                </button>
+              </div>
+            )}
+          </div>
+        </Popover>
+        <button
+          type="button"
+          className="sc-float__btn"
+          data-testid="reader-fullscreen-toggle"
+          aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          aria-pressed={isFullscreen}
+          onClick={() => void handleToggleFullscreen()}
+        >
+          {isFullscreen ? <Minimize2 size={20} aria-hidden="true" /> : <Maximize2 size={20} aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Rendered sheet box (scrollable reading surface + printable sheet) */}
@@ -776,7 +484,7 @@ export function SmartChordReader({
         onScroll={syncManualScrollPosition}
         onWheel={syncManualScrollPosition}
         onTouchMove={syncManualScrollPosition}
-        className="print-sheet-box smart-chords-reading-sheet"
+        className="print-sheet-box smart-chords-reading-sheet sc-reader-sheet-pad"
         style={{
           flex: 1,
           padding: 'clamp(16px, 3vw, 28px)',
@@ -785,7 +493,7 @@ export function SmartChordReader({
           border: '1px solid var(--border-subtle)',
           overflowX: 'auto',
           overflowY: 'auto',
-          maxHeight: isFullscreen ? 'calc(100dvh - 110px)' : 'calc(100dvh - 220px)',
+          maxHeight: isFullscreen ? 'calc(100dvh - 32px)' : 'calc(100dvh - 150px)',
           minHeight: '340px',
           fontFamily: activeFontFamilyCss,
         }}
@@ -811,9 +519,6 @@ export function SmartChordReader({
               <span>
                 <strong>Artista:</strong> {selectedArtistName}
               </span>
-              <span>
-                <strong>Tom:</strong> <strong style={{ color: 'var(--chord-text)' }}>{currentKeyTransposed}</strong>
-              </span>
               {capo != null && capo > 0 && (
                 <span data-testid="reader-capo">
                   <strong>Capo:</strong> {capo}ª casa
@@ -821,9 +526,6 @@ export function SmartChordReader({
               )}
             </div>
           </div>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Toque na sílaba ou acorde para ajuste rápido
-          </span>
         </div>
 
         {/* Sheet segments */}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SmartChordVisualEditor } from './SmartChordVisualEditor';
-import { SmartChordEditor, EDITOR_MODE_STORAGE_KEY } from './SmartChordEditor';
+import { SmartChordEditor, EDITOR_MODE_STORAGE_KEY, persistEditorMode, readEditorMode } from './SmartChordEditor';
 
 function Harness({ initial, originalKey = 'C', onChange }: { initial: string; originalKey?: string; onChange?: (value: string) => void }) {
   const [content, setContent] = useState(initial);
@@ -14,6 +14,9 @@ function Harness({ initial, originalKey = 'C', onChange }: { initial: string; or
   );
 }
 const content = () => screen.getByTestId('content').textContent;
+
+/** Tapping a syllable selects its line; only then does the line show its note icon. */
+const selectLine = (syllable: string) => fireEvent.click(screen.getByRole('button', { name: `Sílaba ${syllable}` }));
 
 describe('SmartChordVisualEditor', () => {
   it('shows chords above their syllables and keeps section headers', () => {
@@ -47,14 +50,17 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('button', { name: 'Sílaba In' })).toBeNull();
   });
 
-  it('keeps the note icon in a fixed margin column, outside the flow of the lyric', () => {
+  it('keeps a gutter column per line, outside the flow of the lyric, and shows the note icon only on the selected line', () => {
     const { container } = render(<Harness initial={'[C]Santo Senhor\nDeus'} />);
     const gutters = container.querySelectorAll('.sc-ve-linerow > .sc-ve-gutter');
     expect(gutters).toHaveLength(2);
-    gutters.forEach(gutter => {
-      expect(gutter.querySelector('button.sc-ve-note-add')).not.toBeNull();
-      expect(gutter.nextElementSibling).toHaveClass('sc-ve-line');
-    });
+    gutters.forEach(gutter => expect(gutter.nextElementSibling).toHaveClass('sc-ve-line'));
+    // Nothing selected: no note icon anywhere (nothing repeated per line).
+    expect(container.querySelectorAll('button.sc-ve-note-add')).toHaveLength(0);
+    selectLine('San');
+    expect(container.querySelectorAll('button.sc-ve-note-add')).toHaveLength(1);
+    expect(gutters[0].querySelector('button.sc-ve-note-add')).not.toBeNull();
+    expect(gutters[1].querySelector('button.sc-ve-note-add')).toBeNull();
     expect(container.querySelector('.sc-ve-line .sc-ve-note-add')).toBeNull();
   });
 
@@ -81,6 +87,8 @@ describe('SmartChordVisualEditor', () => {
 
   it('offers the line note as a discreet icon button, not a text button', () => {
     render(<Harness initial="Santo Senhor" />);
+    expect(screen.queryByRole('button', { name: 'Adicionar anotação à linha 1' })).toBeNull();
+    selectLine('San');
     const button = screen.getByRole('button', { name: 'Adicionar anotação à linha 1' });
     expect(button).toHaveTextContent('');
     expect(button.querySelector('svg')).not.toBeNull();
@@ -253,15 +261,27 @@ describe('SmartChordEditor modes', () => {
     repertoireSongs: [], relationsLoading: false, linkLoading: false,
   };
 
-  it('opens in Visual mode by default and switches to Text, remembering the choice', () => {
+  it('opens in Visual mode by default; the mode is controlled from outside (⋯ menu) and remembered', () => {
     window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
-    render(<SmartChordEditor {...props} />);
+    expect(readEditorMode()).toBe('visual');
+    const { rerender } = render(<SmartChordEditor {...props} />);
     expect(screen.getByTestId('visual-editor')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toBeNull();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Modo de edição' })).getByRole('button', { name: 'Texto' }));
+    expect(screen.queryByRole('group', { name: 'Modo de edição' })).toBeNull();
+    rerender(<SmartChordEditor {...props} mode="text" />);
     expect(screen.getByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toHaveValue('[C]Santo');
+    persistEditorMode('text');
     expect(window.localStorage.getItem(EDITOR_MODE_STORAGE_KEY)).toBe('text');
+    expect(readEditorMode()).toBe('text');
     window.localStorage.removeItem(EDITOR_MODE_STORAGE_KEY);
+  });
+
+  it('collapses title, artist and key into a "Detalhes" row, open only when asked (new chord)', () => {
+    const { rerender } = render(<SmartChordEditor {...props} detailsOpen={false} onDetailsOpenChange={() => undefined} />);
+    expect(screen.getByTestId('chord-details-summary')).toHaveTextContent('Sem artista · Tom C');
+    expect(screen.getByTestId('chord-details-summary').closest('details')).not.toHaveAttribute('open');
+    rerender(<SmartChordEditor {...props} detailsOpen onDetailsOpenChange={() => undefined} />);
+    expect(screen.getByTestId('chord-details-summary').closest('details')).toHaveAttribute('open');
   });
 
   it('honours a remembered Text mode', () => {
@@ -275,6 +295,7 @@ describe('SmartChordEditor modes', () => {
 describe('annotations', () => {
   it('adds a line annotation from a suggestion, saved as {{...}} at the start of the line', () => {
     render(<Harness initial={'Santo Senhor'} />);
+    selectLine('San');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
     const picker = screen.getByRole('group', { name: 'Anotação da linha' });
     fireEvent.click(within(picker).getByRole('button', { name: 'Só voz' }));
@@ -297,6 +318,7 @@ describe('annotations', () => {
 
   it('puts the annotation of a part on its own line below the header, which stays a plain header', () => {
     render(<Harness initial={'[Refrão]\nSanto Senhor'} />);
+    selectLine('San');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: '2x' }));
     expect(screen.getByTestId('content').textContent).toBe('[Refrão]\n{{2x}}\nSanto Senhor');
@@ -308,6 +330,7 @@ describe('annotations', () => {
 
   it('annotates a part whose header is the last line and keeps CRLF', () => {
     render(<Harness initial={'Santo\r\n[Final]'} />);
+    selectLine('San');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Final' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: 'Pausa' }));
     expect(screen.getByTestId('content').textContent).toBe('Santo\r\n[Final]\r\n{{Pausa}}');
@@ -315,6 +338,7 @@ describe('annotations', () => {
 
   it('refuses text that cannot be saved as an annotation and offers every suggestion', () => {
     render(<Harness initial={'Santo Senhor'} />);
+    selectLine('San');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
     const picker = screen.getByRole('group', { name: 'Anotação da linha' });
     for (const name of ['2x', 'Só voz', 'Instrumental', 'Pausa', 'Ritardando', 'Sobe ½ tom']) {
@@ -327,6 +351,7 @@ describe('annotations', () => {
 
   it('does not take a lyric line with annotations around it for the annotation of the part', () => {
     render(<Harness initial={'[Refrão]\n{{Só voz}} Aleluia {{2x}}'} />);
+    selectLine('A');
     expect(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à parte Refrão' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da parte' })).getByRole('button', { name: 'Pausa' }));
@@ -334,6 +359,7 @@ describe('annotations', () => {
   });
   it('undo takes back an annotation', () => {
     render(<Harness initial={'Santo Senhor'} />);
+    selectLine('San');
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar anotação à linha 1' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Anotação da linha' })).getByRole('button', { name: 'Pausa' }));
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
@@ -400,5 +426,38 @@ describe('annotation from the syllable picker (tabs Acorde | Anotação)', () =>
     expect(content()).toBe('Santo {{2x}}Se[G]nhor');
     expect(screen.getByRole('button', { name: 'Acorde G' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Anotação: 2x. Editar' })).toBeInTheDocument();
+  });
+});
+
+describe('chord picker as a sheet', () => {
+  it('puts typing on top, shows the 7 triads of the key and reveals sevenths only under "Mais acordes"', () => {
+    render(<Harness initial="Santo Senhor" originalKey="G" />);
+    selectLine('San');
+    const input = screen.getByLabelText('Digitar acorde');
+    const triads = screen.getByText('Tríades do tom').parentElement as HTMLElement;
+    // typing field comes before the harmonic field in document order
+    expect(input.compareDocumentPosition(triads) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(triads).getAllByRole('button')).toHaveLength(7);
+    expect(screen.queryByText('Com sétima')).toBeNull();
+    const more = screen.getByRole('button', { name: /Mais acordes/ });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(screen.getByRole('button', { name: /Menos acordes/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Com sétima')).toBeInTheDocument();
+  });
+});
+
+describe('undo / redo', () => {
+  it('render as icon buttons with tooltip and accessible name when the toolbar slot is provided', () => {
+    const slot = document.createElement('span');
+    document.body.appendChild(slot);
+    render(<SmartChordVisualEditor content="Santo" originalKey="C" onChange={() => undefined} historySlot={slot} />);
+    const undo = within(slot).getByRole('button', { name: 'Desfazer' });
+    const redo = within(slot).getByRole('button', { name: 'Refazer' });
+    expect(undo).toHaveAttribute('title', 'Desfazer');
+    expect(redo).toHaveAttribute('title', 'Refazer');
+    expect(undo).not.toHaveTextContent(/Desfazer/);
+    expect(undo).toBeDisabled();
+    slot.remove();
   });
 });

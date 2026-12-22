@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { openAa } from './chord-screens.test-helpers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SmartChordReader } from './SmartChordReader';
 
@@ -45,17 +46,17 @@ describe('SmartChordReader chord spelling', () => {
 
   it('follows the user choice and keeps it for the next visit', () => {
     const { unmount } = renderReader('A', '[A]Luz [D]sobre', 1);
-    fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'sharps' } });
+    fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'sharps' } });
     expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
     expect(window.localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
     unmount();
 
     renderReader('A', '[A]Luz [D]sobre', 1);
-    expect(screen.getByTestId('chord-spelling-select')).toHaveValue('sharps');
+    expect((openAa(), screen.getByTestId('chord-spelling-select'))).toHaveValue('sharps');
     expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByTestId('chord-spelling-select'), { target: { value: 'flats' } });
+    fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'flats' } });
     expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
   });
 

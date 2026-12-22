@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { clickMoreAction } from './chord-screens';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const directory = resolve(process.env.MARKER_R8_EVIDENCE_DIR || 'test-results/evidence/m20-c14-r8');
@@ -20,8 +21,10 @@ for (const sample of cases) test(`R8 actual marker ${sample.id}`, async ({ page 
   const chord = { id: 'r8-synthetic', title: sample.title, artist_name: 'Equipe sintética', original_key: 'C', content: '[Intro]\n[| C | G | Am | F |]\ne|--0h2--3--0--|\n' + Array.from({ length: sample.id === 'mono' ? 64 : 4 }, () => '[C]Letra sintética [G]alinhada\n[Am]Mais uma [F]linha').join('\n'), created_at: '2026-11-04', updated_at: '2026-11-04' };
   await page.route(/\/api\/v1\/smart-chords(?:\?|\/|$)/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [chord] }) }));
   await page.goto('/cifras/r8-synthetic/editar');
-  await page.getByRole('button', { name: 'Visualizar', exact: true }).click();
-  await page.getByRole('button', { name: 'Transpor um semitom acima' }).click();
+  await expect(page.getByTestId('reading-lines')).toBeVisible();
+  await page.getByTestId('reader-key-chip').click();
+  await page.getByTestId('reader-key-panel').getByRole('button', { name: 'Transpor um semitom acima' }).click();
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => typeof (window as any).html2pdf === 'function');
   await page.evaluate(() => {
     const original = (window as any).html2pdf;
@@ -36,7 +39,7 @@ for (const sample of cases) test(`R8 actual marker ${sample.id}`, async ({ page 
       return create(blob);
     };
   });
-  await page.getByRole('button', { name: 'Exportar PDF', exact: true }).click();
+  await clickMoreAction(page, 'Exportar PDF');
   await page.getByTestId('modal-font-family-select').selectOption(sample.font);
   const delta = sample.size - 13;
   for (let n = 0; n < Math.abs(delta); n++) await page.getByTestId(delta > 0 ? 'modal-font-size-increase' : 'modal-font-size-decrease').click();
@@ -49,7 +52,7 @@ for (const sample of cases) test(`R8 actual marker ${sample.id}`, async ({ page 
     const marker = root.querySelector<HTMLElement>('[data-testid="pdf-header-custom-marker"]');
     const r = root.getBoundingClientRect(), h = header.getBoundingClientRect();
     const m = marker?.getBoundingClientRect();
-    return { sourceWidth: r.width, headerWidth: h.width, sourceOverflow: root.scrollWidth > root.clientWidth + 1, paddingRight: getComputedStyle(header).paddingRight, markerText: marker?.textContent?.trim() || '', markerRightClearance: m ? r.right - m.right : null, markerOverflow: marker ? marker.scrollWidth > marker.clientWidth + 1 : false, effectiveKey: header.textContent?.includes('Tom: C#'), lineSpacing: getComputedStyle(root.querySelector('[data-testid="pdf-sheet-lines"]')!).gap };
+    return { sourceWidth: r.width, headerWidth: h.width, sourceOverflow: root.scrollWidth > root.clientWidth + 1, paddingRight: getComputedStyle(header).paddingRight, markerText: marker?.textContent?.trim() || '', markerRightClearance: m ? r.right - m.right : null, markerOverflow: marker ? marker.scrollWidth > marker.clientWidth + 1 : false, effectiveKey: header.textContent?.includes('Tom: Db'), lineSpacing: getComputedStyle(root.querySelector('[data-testid="pdf-sheet-lines"]')!).gap };
   });
   const preview = page.getByTestId('pdf-preview-pages');
   const image = preview.locator('img').first();

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { openAa } from './chord-screens.test-helpers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SmartChordReader } from './SmartChordReader';
 
@@ -46,7 +47,8 @@ describe('SmartChordReader annotations', () => {
 
   it('hides and shows them with a button, and keeps the choice for the next visit', () => {
     const first = renderReader();
-    fireEvent.click(screen.getByRole('button', { name: 'Ocultar anotações' }));
+    openAa();
+    fireEvent.click(screen.getByRole('switch', { name: 'Mostrar anotações' }));
     expect(annotationTexts(first.container)).toEqual([]);
     expect(window.localStorage.getItem('louvaio_chord_show_annotations')).toBe('hidden');
     // The sheet itself is untouched: chords and lyric stay.
@@ -55,7 +57,8 @@ describe('SmartChordReader annotations', () => {
 
     const second = renderReader();
     expect(annotationTexts(second.container)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Mostrar anotações' }));
+    openAa();
+    fireEvent.click(screen.getByRole('switch', { name: 'Mostrar anotações' }));
     expect(annotationTexts(second.container)).toEqual(expect.arrayContaining(['2x', 'Só voz']));
     expect(window.localStorage.getItem('louvaio_chord_show_annotations')).toBeNull();
   });

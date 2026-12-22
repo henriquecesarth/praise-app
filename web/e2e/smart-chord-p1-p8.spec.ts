@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { clickMoreAction } from './chord-screens';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const source = '{{Só violão}}\n{{^Entrada: baixo}}\n[C(add9)/E]Luz  [G]vem\n| C7(b9) (Am) | % N.C. 2x |\n| 4/4 [1. B♭ F♯ | 𝄐 𝄽 :||\ne|--0h2--3--0--|\n  Texto   com espaços\n' + Array.from({ length: 45 }, (_, i) => `[C]Linha ${i + 1} de paginação [G]A4`).join('\n') + '\n';
@@ -24,7 +25,7 @@ test('inline bar edits preserve annotations and every untouched source character
   await input.press('Enter');
   const editedFirst = 'Antes\r\n| D{{nota}}7 | Am |\r\nDepois  \r\n';
   await expect(page.getByRole('button', { name: /^Editar acorde D$/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect.poll(() => stored.content).toBe(editedFirst);
 
   await page.getByRole('button', { name: /Editar acorde Am/ }).click();
@@ -32,7 +33,7 @@ test('inline bar edits preserve annotations and every untouched source character
   await input.fill('Bm');
   await input.press('Enter');
   const editedSecond = 'Antes\r\n| D{{nota}}7 | Bm |\r\nDepois  \r\n';
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect.poll(() => stored.content).toBe(editedSecond);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
@@ -61,20 +62,23 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
   const edited = source + '[D]Final\n{{^Entrada: baixo final}}\n[C]\n';
   await editor.fill(edited);
   const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/smart-chords/notation-local'));
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await saved;
   expect(stored.content).toBe(edited);
   await page.reload();
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
   await expect(editor).toHaveValue(stored.content);
-  await page.getByRole('button', { name: 'Visualizar', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect(editor).not.toBeVisible();
   const reader = page.getByTestId('reading-sheet-scroll');
   await expect(reader).toContainText('Só violão');
   await expect(reader).not.toContainText('{{');
   await expect(reader).toContainText('C7(b9)');
-  await page.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
-  await page.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
+  await page.getByTestId('reader-key-chip').click();
+  const keyPanel = page.getByTestId('reader-key-panel');
+  await keyPanel.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
+  await keyPanel.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(reader).toContainText('D7(b9)');
   await expect(reader).toContainText('D(add9)/F#');
   const chordBoxes = await reader.locator('.print-chord-span').evaluateAll(nodes => nodes.slice(0, 2).map(node => {
@@ -89,7 +93,7 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
   expect(placement.anchorBottom).toBeLessThanOrEqual(placement.chordTop + 1);
   expect(stored.content).toBe(edited);
   await reader.screenshot({ path: info.outputPath('reader.png') });
-  await page.getByRole('button', { name: 'Exportar PDF', exact: true }).click();
+  await clickMoreAction(page, 'Exportar PDF');
   await page.getByRole('button', { name: 'Gerar e visualizar PDF' }).click();
   const pdfBoxes = await page.locator('#printable-sheet-pdf .print-chord-span').evaluateAll(nodes => nodes.slice(0, 2).map(node => {
     const box = node.getBoundingClientRect(); return { left: box.left, right: box.right };
@@ -120,9 +124,10 @@ test('metadata save preserves CRLF, tabs and trailing source bytes', async ({ pa
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByTestId('chord-details-summary').click();
   await page.getByLabel('Título *', { exact: true }).fill('Fonte exata revisada');
   const response = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/smart-chords/'));
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await response;
   expect(stored.content).toBe(original);
   await page.reload();

@@ -142,3 +142,28 @@
 .dark .sc-paste-error { color: var(--dusk-pending-text); }
 .sc-paste-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .sc-paste-actions .btn { min-height: 44px; }
+/* Chord picker: bottom sheet on a phone, popover under the syllable on a wide screen. */
+.sc-ve-picker--inline { margin: 6px 0 10px; }
+.sc-ve-picker .sc-pop__grab { margin-bottom: 4px; }
+.sc-ve-more { align-self: stretch; min-height: 48px; font-weight: 600; }
+.sc-ve-field-btn { min-width: 48px; min-height: 48px; }
+.sc-ve-field-label { width: auto; flex: 1 0 100%; }
+.sc-ve-typed { flex-wrap: nowrap; }
+.sc-ve-syl.is-end { color: transparent; padding: 2px 10px; }
+.sc-ve-syl.is-space { color: transparent; }
+@media (max-width: 767px) {
+  .sc-ve-picker:not(.sc-ve-picker--inline) {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1100; margin: 0; max-height: 75dvh; overflow: auto;
+    border: 0; border-radius: 28px 28px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
+  }
+  .sc-ve-picker:not(.sc-ve-picker--inline) .sc-pop__grab { display: block; }
+  .sc-ve.has-picker { padding-bottom: 62dvh; }
+}
+@media (min-width: 768px) {
+  .sc-ve-block { position: relative; }
+  .sc-ve-picker:not(.sc-ve-picker--inline) {
+    position: absolute; top: 100%; left: var(--sc-pop-left, 0); z-index: 40; width: 420px; max-width: 100%; margin: 4px 0 0;
+    box-shadow: var(--shadow-elevated, 0 10px 30px rgb(0 0 0 / 22%));
+  }
+  .sc-ve-picker-scrim { display: none; }
+}

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
   ANNOTATION_SUGGESTIONS, addAnnotation, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
@@ -13,6 +14,8 @@ interface Props {
   content: string;
   originalKey: string;
   onChange: (content: string) => void;
+  /** When given, undo/redo become icons rendered there (the bar of the screen) instead of a row of their own. */
+  historySlot?: HTMLElement | null;
 }
 
 interface SourceLine { body: string; eol: string }
@@ -59,13 +62,15 @@ function NoteIcon() {
 type AnnotScope = 'here' | 'line' | 'part';
 
 /** Tapping a syllable opens this: a chord, or an annotation placed here, on the line or on the part. */
-function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, onApply, onShift, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
+function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, anchorLeft, onApply, onShift, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
   syllable: string;
   mark: LineMark | null;
   annotMark: LineMark | null;
   partAvailable: boolean;
   field: ReturnType<typeof harmonicField>;
   error: string | null;
+  /** Wide screens: horizontal offset of the popover so it opens next to the tapped syllable. */
+  anchorLeft: number;
   onApply: (chord: string) => void;
   onShift: (direction: -1 | 1) => void;
   onRemove: () => void;
@@ -84,121 +89,124 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, o
   const invalid = typed.trim() !== '' && normalizeChordInput(typed) === null;
   const submit = () => { if (normalizeChordInput(typed) !== null) onApply(typed); };
 
+  const [moreChords, setMoreChords] = useState(false);
+  const title = annotMark ? 'Anotação' : mark ? `Acorde ${mark.value}` : 'Novo acorde';
+  const isAnnotationTab = tab === 'annotation';
+  const typedValue = isAnnotationTab ? annotTyped : typed;
+  const typedInvalid = isAnnotationTab ? annotInvalid : invalid;
+  const canSubmit = isAnnotationTab ? annotTyped.trim() !== '' && !annotInvalid : normalizeChordInput(typed) !== null;
+  const submitTyped = isAnnotationTab ? submitAnnotation : submit;
+  const fieldRow = (label: string, pick: (d: (typeof field)[number]) => string) => (
+    <div className="sc-ve-field-row" key={label}>
+      <span className="sc-ve-field-label">{label}</span>
+      {field.map(degree => (
+        <button
+          type="button"
+          key={label + degree.degree}
+          className="sc-ve-btn sc-ve-field-btn"
+          aria-label={`${pick(degree)} (${degree.degree})`}
+          onClick={() => onApply(pick(degree))}
+        >
+          {pick(degree)}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      role="group"
-      aria-label={annotMark ? `Editar anotação ${annotMark.value}` : mark ? `Editar acorde ${mark.value}` : 'Escolher acorde'}
-      className="sc-ve-picker"
-      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
-    >
-      <div className="sc-ve-picker-head">
-        <strong>{annotMark ? 'Anotação' : mark ? `Acorde ${mark.value}` : 'Novo acorde'}</strong>
-        <span className="sc-ve-picker-where">{syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
-      </div>
-      <div className="sc-ve-tabs" role="tablist" aria-label="O que colocar aqui">
-        {([['chord', 'Acorde'], ['annotation', 'Anotação']] as const).map(([id, label]) => (
-          <button type="button" role="tab" key={id} aria-selected={tab === id} className={`sc-ve-tab-btn${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </div>
-      {tab === 'annotation' ? (
-        <>
-          {!annotMark && (
-            <div className="sc-ve-scope" role="radiogroup" aria-label="Onde vale a anotação">
-              {([['here', 'Aqui'], ['line', 'Linha'], ['part', 'Parte']] as const).map(([id, label]) => (
-                <button
-                  type="button" role="radio" key={id} aria-checked={scope === id}
-                  disabled={id === 'part' && !partAvailable}
-                  className={`sc-ve-btn${scope === id ? ' is-on' : ''}`}
-                  onClick={() => setScope(id)}
-                >{label}</button>
-              ))}
-            </div>
-          )}
-          <div className="sc-ve-field" aria-label="Sugestões de anotação">
-            <div className="sc-ve-field-row">
-              {ANNOTATION_SUGGESTIONS.map(suggestion => (
-                <button type="button" key={suggestion} className="sc-ve-btn" onClick={() => onApplyAnnotation(suggestion, scope)}>{suggestion}</button>
-              ))}
-            </div>
-          </div>
-          <div className="sc-ve-typed">
-            <input
-              className="form-control sc-ve-input"
-              aria-label="Digitar anotação"
-              aria-invalid={annotInvalid}
-              placeholder="Ex: Entra a bateria"
-              value={annotTyped}
-              autoComplete="off"
-              onChange={event => setAnnotTyped(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submitAnnotation(); } }}
-            />
-            <button type="button" className="sc-ve-btn sc-ve-primary" disabled={annotTyped.trim() === '' || annotInvalid} onClick={submitAnnotation}>
-              {annotMark ? 'Trocar' : 'Adicionar'}
-            </button>
-          </div>
-          {annotInvalid && <p className="sc-ve-hint" role="status">Esse texto não pode ser salvo como anotação.</p>}
-          {error && <p className="sc-ve-hint" role="alert">{error}</p>}
-          <div className="sc-ve-actions">
-            {annotMark && <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemoveAnnotation}>Remover</button>}
-            <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
-          </div>
-        </>
-      ) : (
-      <>
-      {field.length > 0 && (
-        <div className="sc-ve-field" aria-label="Campo harmônico do tom">
-          {[{ label: 'Tríades', pick: (d: (typeof field)[number]) => d.triad }, { label: 'Com sétima', pick: (d: (typeof field)[number]) => d.seventh }].map(row => (
-            <div className="sc-ve-field-row" key={row.label}>
-              <span className="sc-ve-field-label">{row.label}</span>
-              {field.map(degree => (
-                <button
-                  type="button"
-                  key={row.label + degree.degree}
-                  className="sc-ve-btn sc-ve-field-btn"
-                  aria-label={`${row.pick(degree)} (${degree.degree})`}
-                  onClick={() => onApply(row.pick(degree))}
-                >
-                  {row.pick(degree)}
-                </button>
-              ))}
-            </div>
+    <>
+      <div className="sc-pop__scrim sc-ve-picker-scrim" data-testid="picker-scrim" onClick={onClose} />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="group"
+        aria-label={annotMark ? `Editar anotação ${annotMark.value}` : mark ? `Editar acorde ${mark.value}` : 'Escolher acorde'}
+        className="sc-ve-picker"
+        style={{ ['--sc-pop-left' as string]: `${anchorLeft}px` }}
+        onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
+      >
+        <div className="sc-pop__grab" aria-hidden="true" />
+        <div className="sc-ve-picker-head">
+          <strong>{title}</strong>
+          <span className="sc-ve-picker-where">{syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
+        </div>
+        <div className="sc-ve-typed">
+          <input
+            className="form-control sc-ve-input"
+            aria-label={isAnnotationTab ? 'Digitar anotação' : 'Digitar acorde'}
+            aria-invalid={typedInvalid}
+            placeholder={isAnnotationTab ? 'Ex: Entra a bateria' : 'Digitar acorde (ex.: Am7/G)'}
+            value={typedValue}
+            autoCapitalize="off"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={event => (isAnnotationTab ? setAnnotTyped(event.target.value) : setTyped(event.target.value))}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submitTyped(); } }}
+          />
+          <button type="button" className="sc-ve-btn sc-ve-primary" disabled={!canSubmit} onClick={submitTyped}>
+            {annotMark || (mark && !isAnnotationTab) ? 'Trocar' : 'Adicionar'}
+          </button>
+        </div>
+        <div className="sc-ve-tabs" role="tablist" aria-label="O que colocar aqui">
+          {([['chord', 'Acorde'], ['annotation', 'Anotação']] as const).map(([id, label]) => (
+            <button type="button" role="tab" key={id} aria-selected={tab === id} className={`sc-ve-tab-btn${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-      )}
-      <div className="sc-ve-typed">
-        <input
-          className="form-control sc-ve-input"
-          aria-label="Digitar acorde"
-          aria-invalid={invalid}
-          placeholder="Ex: Am7/G"
-          value={typed}
-          autoCapitalize="off"
-          autoComplete="off"
-          spellCheck={false}
-          onChange={event => setTyped(event.target.value)}
-          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }}
-        />
-        <button type="button" className="sc-ve-btn sc-ve-primary" disabled={normalizeChordInput(typed) === null} onClick={submit}>
-          {mark ? 'Trocar' : 'Adicionar'}
-        </button>
-      </div>
-      {invalid && <p className="sc-ve-hint" role="status">Acorde não reconhecido.</p>}
-      {error && <p className="sc-ve-hint" role="alert">{error}</p>}
-      <div className="sc-ve-actions">
-        {mark && (
+        {isAnnotationTab ? (
           <>
-            <button type="button" className="sc-ve-btn" onClick={() => onShift(-1)}>← sílaba</button>
-            <button type="button" className="sc-ve-btn" onClick={() => onShift(1)}>sílaba →</button>
-            <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemove}>Remover</button>
+            {!annotMark && (
+              <div className="sc-ve-scope" role="radiogroup" aria-label="Onde vale a anotação">
+                {([['here', 'Aqui'], ['line', 'Linha'], ['part', 'Parte']] as const).map(([id, label]) => (
+                  <button
+                    type="button" role="radio" key={id} aria-checked={scope === id}
+                    disabled={id === 'part' && !partAvailable}
+                    className={`sc-ve-btn${scope === id ? ' is-on' : ''}`}
+                    onClick={() => setScope(id)}
+                  >{label}</button>
+                ))}
+              </div>
+            )}
+            <div className="sc-ve-field" aria-label="Sugestões de anotação">
+              <div className="sc-ve-field-row">
+                {ANNOTATION_SUGGESTIONS.map(suggestion => (
+                  <button type="button" key={suggestion} className="sc-ve-btn" onClick={() => onApplyAnnotation(suggestion, scope)}>{suggestion}</button>
+                ))}
+              </div>
+            </div>
+            {annotInvalid && <p className="sc-ve-hint" role="status">Esse texto não pode ser salvo como anotação.</p>}
+            {error && <p className="sc-ve-hint" role="alert">{error}</p>}
+            <div className="sc-ve-actions">
+              {annotMark && <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemoveAnnotation}>Remover</button>}
+              <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
+            </div>
+          </>
+        ) : (
+          <>
+            {field.length > 0 && (
+              <div className="sc-ve-field" aria-label="Campo harmônico do tom">
+                {fieldRow('Tríades do tom', d => d.triad)}
+                <button type="button" className="sc-ve-btn sc-ve-more" aria-expanded={moreChords} onClick={() => setMoreChords(value => !value)}>
+                  {moreChords ? 'Menos acordes ▴' : 'Mais acordes ▾'}
+                </button>
+                {moreChords && fieldRow('Com sétima', d => d.seventh)}
+              </div>
+            )}
+            {invalid && <p className="sc-ve-hint" role="status">Acorde não reconhecido.</p>}
+            {error && <p className="sc-ve-hint" role="alert">{error}</p>}
+            <div className="sc-ve-actions">
+              {mark && (
+                <>
+                  <button type="button" className="sc-ve-btn" onClick={() => onShift(-1)}>← sílaba</button>
+                  <button type="button" className="sc-ve-btn" onClick={() => onShift(1)}>sílaba →</button>
+                  <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemove}>Remover</button>
+                </>
+              )}
+              <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
+            </div>
           </>
         )}
-        <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
       </div>
-      </>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -222,7 +230,7 @@ function AnnotationPicker({ title, value, error, onApply, onRemove, onClose }: {
       tabIndex={-1}
       role="group"
       aria-label={title}
-      className="sc-ve-picker"
+      className="sc-ve-picker sc-ve-picker--inline"
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
     >
       <div className="sc-ve-picker-head">
@@ -262,7 +270,7 @@ function AnnotationPicker({ title, value, error, onApply, onRemove, onClose }: {
 }
 
 /** Chords above the syllable they sit on. Edits the same bracket text the Text mode edits. */
-export function SmartChordVisualEditor({ content, originalKey, onChange }: Props) {
+export function SmartChordVisualEditor({ content, originalKey, onChange, historySlot }: Props) {
   const lines = useMemo(() => splitContent(content), [content]);
   const field = useMemo(() => harmonicField(originalKey), [originalKey]);
   const [history, setHistory] = useState<EditHistory<string>>(() => createHistory(content));
@@ -299,6 +307,17 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     setSelected(null);
     setNotice(null);
   };
+
+  // Wide screens open the picker as a popover; this puts it under the tapped syllable (a phone shows a bottom sheet).
+  const [anchorLeft, setAnchorLeft] = useState(0);
+  useLayoutEffect(() => {
+    if (!selected) return;
+    const cell = rootRef.current?.querySelector<HTMLElement>(`[data-sc-key="${selected.line}:${selected.offset}"]`);
+    const block = cell?.closest<HTMLElement>('.sc-ve-block');
+    if (!cell || !block) return;
+    const room = block.getBoundingClientRect().width - 440;
+    setAnchorLeft(Math.max(0, Math.min(cell.getBoundingClientRect().left - block.getBoundingClientRect().left, room)));
+  }, [selected]);
 
   // Content changed from outside (another chord loaded, Text mode edit): start a fresh history.
   const presentRef = useRef(content);
@@ -509,6 +528,18 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
     ) : null;
 
   const bodies = lines.map(line => line.body);
+  // The note icon of a part shows only while one of its lines is being edited.
+  let selectedPartHeader = -1;
+  if (selected) for (let i = selected.line - 1; i >= 0 && selectedPartHeader < 0; i--) if (getSectionLabel(bodies[i])) selectedPartHeader = i;
+
+  // A part with no line under it can never be "selected through a line": keep its note icon reachable.
+  const isEmptyPart = (headerIndex: number) => {
+    for (let i = headerIndex + 1; i < bodies.length; i++) {
+      if (bodies[i].trim() === '') continue;
+      return Boolean(getSectionLabel(bodies[i]));
+    }
+    return true;
+  };
 
   const renderLine = (source: SourceLine, lineIndex: number) => {
     const body = source.body;
@@ -520,7 +551,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
         <div key={lineIndex} className="sc-ve-block">
           <div className="sc-ve-section-row">
             <div className="sc-ve-section" role="heading" aria-level={3}>{header}</div>
-            {partNote === null && (
+            {partNote === null && (selectedPartHeader === lineIndex || isEmptyPart(lineIndex) || (annot?.kind === 'part' && annot.line === lineIndex)) && (
               <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à parte ${header}`} onClick={() => openAnnot('part', lineIndex)}><NoteIcon /></button>
             )}
           </div>
@@ -615,7 +646,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
         <div className="sc-ve-linerow">
           {/* Fixed column in the margin, outside the flow of the lyric: it never wraps and stays next to the label. */}
           <span className={`sc-ve-gutter${line.marks.length > 0 ? ' has-marks' : ''}`}>
-            {lineNote === null && (
+            {lineNote === null && (selectedHere || (annot?.kind === 'line' && annot.line === lineIndex)) && (
               <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}><NoteIcon /></button>
             )}
           </span>
@@ -631,6 +662,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
             partAvailable={bodies.slice(0, lineIndex).some(item => getSectionLabel(item))}
             field={field}
             error={notice}
+            anchorLeft={anchorLeft}
             onApply={chord => applyChord(selectedHere, chord)}
             onShift={direction => shiftSelected(selectedHere, direction)}
             onRemove={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}
@@ -644,12 +676,19 @@ export function SmartChordVisualEditor({ content, originalKey, onChange }: Props
   };
 
   return (
-    <div className="sc-ve" ref={rootRef} tabIndex={-1} onKeyDown={onContainerKeyDown} data-testid="visual-editor">
-      <div className="sc-ve-toolbar">
-        <button type="button" className="sc-ve-btn" onClick={undo} disabled={history.past.length === 0} aria-label="Desfazer">Desfazer</button>
-        <button type="button" className="sc-ve-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer">Refazer</button>
-        <span className="sc-ve-tip">Toque numa sílaba para pôr um acorde ou uma anotação; toque num acorde ou anotação para trocar, mover ou remover.</span>
-      </div>
+    <div className={`sc-ve${selected || annot ? ' has-picker' : ''}`} ref={rootRef} tabIndex={-1} onKeyDown={onContainerKeyDown} data-testid="visual-editor">
+      {historySlot ? createPortal(
+        <>
+          <button type="button" className="btn btn-secondary sc-icon-btn" onClick={undo} disabled={history.past.length === 0} aria-label="Desfazer" title="Desfazer">↩</button>
+          <button type="button" className="btn btn-secondary sc-icon-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer" title="Refazer">↪</button>
+        </>,
+        historySlot,
+      ) : (
+        <div className="sc-ve-toolbar">
+          <button type="button" className="sc-ve-btn" onClick={undo} disabled={history.past.length === 0} aria-label="Desfazer">Desfazer</button>
+          <button type="button" className="sc-ve-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer">Refazer</button>
+        </div>
+      )}
       {notice && !selected && !annot && <p className="sc-ve-hint" role="alert">{notice}</p>}
       {content.trim() === '' ? (
         <p className="sc-ve-empty">Ainda não há letra. Escreva ou cole a cifra no modo Texto e volte ao modo Visual para posicionar os acordes.</p>

@@ -1,5 +1,6 @@
 import { useContext, type ChangeEventHandler } from 'react';
 import { Search } from 'lucide-react';
+import { Popover } from './Popover';
 import { MinistryAccountActions } from '../MinistrySubHeader';
 import type { SmartChord } from '../../api';
 import type { Artist } from '../../types';
@@ -40,29 +41,31 @@ export function SmartChordsLibrary({
     <div className="lv-page lv-page--narrow smart-chords-sidebar no-print">
       <header className="lv-head">
         <div className="lv-head__titles">
-          <h1 className="lv-title">Minhas Cifras</h1>
+          <h1 className="lv-title">Cifras</h1>
           <p className="lv-muted">{smartChords.length === 1 ? '1 cifra' : `${smartChords.length} cifras`}</p>
-        </div>
-        <div className="lv-head__actions">
-          <button type="button" className="lv-btn" onClick={onImport} title="Importar cifra de PDF ou texto">
-            Importar
-          </button>
-          <button type="button" className="lv-btn lv-btn--accent" onClick={handleCreateNew}>
-            Criar Cifra
-          </button>
         </div>
         <div className="lv-head__account">{accountActions}</div>
       </header>
 
-      <div className="ministry-search">
-        <Search size={18} aria-hidden="true" />
-        <input
-          type="text"
-          aria-label="Buscar cifra"
-          placeholder="Buscar cifra por título ou artista..."
-          value={search}
-          onChange={handleSearchChange}
-        />
+      <div className="sc-lib-tools">
+        <div className="ministry-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Buscar cifra"
+            placeholder="Buscar cifra por título ou artista..."
+            value={search}
+            onChange={handleSearchChange}
+          />
+        </div>
+        <Popover label="Nova cifra" variant="menu" triggerClassName="btn btn-primary sc-new-btn" trigger="+ Nova">
+          {(close) => (
+            <>
+              <button type="button" role="menuitem" className="sc-pop__item" onClick={() => { close(); handleCreateNew(); }}>Criar cifra</button>
+              <button type="button" role="menuitem" className="sc-pop__item" onClick={() => { close(); onImport(); }}>Importar cifra</button>
+            </>
+          )}
+        </Popover>
       </div>
 
       {relationsError && (

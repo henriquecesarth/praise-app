@@ -1,5 +1,5 @@
 import { SmartChordReader, type SmartChordEditTarget } from './smart-chords/SmartChordReader';
-import { SmartChordEditor } from './smart-chords/SmartChordEditor';
+import { SmartChordEditor, persistEditorMode, readEditorMode, type EditorMode } from './smart-chords/SmartChordEditor';
 import { SmartChordsLibrary } from './smart-chords/SmartChordsLibrary';
 import { SmartChordPdfSettings } from './smart-chords/SmartChordPdfSettings';
 import './smart-chords/workspace.css';
@@ -143,6 +143,12 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
   const canManageRepertoireLinks = userRole === 'admin';
   const [smartChords, setSmartChords] = useState<SmartChord[]>([]);
   const [workspaceMode, setWorkspaceMode] = useState<'edit' | 'read'>('edit');
+  const [editorMode, setEditorModeState] = useState<EditorMode>(() => readEditorMode());
+  const setEditorMode = (next: EditorMode) => { setEditorModeState(next); persistEditorMode(next); };
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [linkRequest, setLinkRequest] = useState(0);
+  const [historySlot, setHistorySlot] = useState<HTMLElement | null>(null);
   const [selectedChord, setSelectedChord] = useState<SmartChord | null>(null);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -629,6 +635,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     setLinkLoading(true);
     setBaseline(JSON.stringify([chord.title, chord.artistId || '', chord.artistName || chord.artist?.name || '', chord.originalKey, chord.content, chord.songId || '', chord.title, true, chord.versionId || '']));
     setWorkspaceMode('read');
+    setDetailsOpen(false);
     setEditingCell(null);
     setSelectedChord(chord);
     setTitle(chord.title);
@@ -758,6 +765,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     setLinkLoading(false);
     setBaseline(JSON.stringify(['Nova Cifra', '', '', 'C', '[C]Insira a letra e [G]acordes aqui.', '', 'Nova Cifra', true, '']));
     setWorkspaceMode('edit');
+    setDetailsOpen(true);
     setEditingCell(null);
     linkRequestContextRef.current = {
       ministryId: ministryId || '',
@@ -853,24 +861,27 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     setPendingLinkInfo((prev) => (prev && prev.songId === nextSongId ? prev : null));
   };
 
-  const handleSave = async () => {
-    if (isLoading || saveLock.current || editorOwner.current !== ownerKey) return;
+  const saveChord = async (quiet: boolean): Promise<boolean> => {
+    if (isLoading || saveLock.current || editorOwner.current !== ownerKey) return false;
     const saveContext = contextRef.current;
     const saveGeneration = editorGeneration.current;
     const isCurrent = () => mounted.current && editorGeneration.current === saveGeneration && contextRef.current.ministryId === saveContext.ministryId && contextRef.current.currentUserId === saveContext.currentUserId;
     if (!title.trim()) {
+      setDetailsOpen(true);
       alert('O título é obrigatório.');
-      return;
+      return false;
     }
     if (!originalKey) {
+      setDetailsOpen(true);
       alert('O tom original é obrigatório.');
-      return;
+      return false;
     }
     if (!content.trim()) {
       alert('O conteúdo da cifra é obrigatório.');
-      return;
+      return false;
     }
 
+    let saved = false;
     try {
       saveLock.current = true;
       setIsLoading(true);
@@ -885,14 +896,14 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
         if (!newSongTitle.trim()) {
           alert('Por favor, informe o título da nova música.');
           setIsLoading(false);
-          return;
+          return false;
         }
         const createdSong = await api.createSong({
           title: newSongTitle.trim(),
           artistId: artistId || undefined,
           originalKey: originalKey,
         }, ministryId);
-        if (!isCurrent()) return;
+        if (!isCurrent()) return false;
         finalSongId = createdSong.id;
         resolvedVersions = getEffectiveSongVersions(finalSongId, createdSong);
         finalVersionId = resolvedVersions[0]?.id || `${finalSongId}_v1`;
@@ -907,7 +918,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
         }
         if (resolvedVersions.length > 1 && !finalVersionId) {
           alert('Esta música possui múltiplas versões. Selecione a versão antes de salvar o vínculo.');
-          return;
+          return false;
         }
       } else {
         finalVersionId = '';
@@ -935,7 +946,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
         // Create
         activeChord = await api.createSmartChord(payload);
       }
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       setSelectedChord(activeChord);
 
       // Sincroniza vínculo canônico com o repertório do ministério ativo (somente administradores)
@@ -956,7 +967,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
         }
       }
 
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       setSelectedChord(activeChord);
       setPendingLinkInfo(null);
       if (finalSongId && finalSongId !== 'new') {
@@ -972,13 +983,17 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
       setBaseline(JSON.stringify(savedFields));
       try { sessionStorage.removeItem(draftKey(saveContext.chordId || 'new')); } catch { /* Ignore unavailable storage. */ }
       onNavigate?.(`/cifras/${encodeURIComponent(activeChord.id)}/editar`, true);
-      alert(selectedChord?.id ? 'Cifra salva com sucesso!' : 'Cifra criada com sucesso!');
+      saved = true;
+      if (!quiet) alert(selectedChord?.id ? 'Cifra salva com sucesso!' : 'Cifra criada com sucesso!');
 
       // Reload list and songs dropdown list to include any newly created song
       loadChordsList(search);
-      const songResult = await api.getSongs(ministryId);
-      if (!isCurrent()) return;
-      setRepertoireSongs(songResult.songs || []);
+      // The chord is already persisted: a failed songs refresh must not be reported as a failed save.
+      try {
+        const songResult = await api.getSongs(ministryId);
+        if (!isCurrent()) return false;
+        setRepertoireSongs(songResult.songs || []);
+      } catch { /* keep the previous list */ }
 
       // Update form state with the newly created or selected song ID
       if (songId === 'new' && autoCreateSong) {
@@ -990,6 +1005,13 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
       saveLock.current = false;
       if (isCurrent()) setIsLoading(false);
     }
+    return saved;
+  };
+
+  const handleDone = async () => {
+    if (!dirty && selectedChord?.id) { setWorkspaceMode('read'); return; }
+    // Keeps the editor open when saving fails; the route change after a first save lands on the reader as well.
+    if (await saveChord(true)) setWorkspaceMode('read');
   };
 
   const handleDelete = async () => {
@@ -1463,7 +1485,17 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
 
       {/* ─── Web Workspace Panel ─── */}
       <div className="smart-chords-stage" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        {selectedChord && <SmartChordToolbar title={title} dirty={dirty} saving={isLoading} mode={workspaceMode} onModeChange={setWorkspaceMode} onBack={() => { if (onNavigate) onNavigate('/cifras'); else if (confirmLeave()) leaveEditor(); }} onSave={handleSave} onExport={handlePrint} onPdfSettings={handleTogglePdfSettings} pdfSettingsOpen={isPdfSettingsOpen} onDelete={selectedChord.id ? handleDelete : undefined} />}
+        {selectedChord && <SmartChordToolbar
+          title={title} dirty={dirty} saving={isLoading} mode={workspaceMode}
+          onEdit={() => setWorkspaceMode('edit')} onDone={() => void handleDone()}
+          onBack={() => { if (onNavigate) onNavigate('/cifras'); else if (confirmLeave()) leaveEditor(); }}
+          originalKey={originalKey} currentKey={currentKeyTransposed} semitones={semitones} onSemitonesChange={setSemitones}
+          onExport={handlePrint} onPdfSettings={handleTogglePdfSettings} pdfSettingsOpen={isPdfSettingsOpen}
+          onDelete={selectedChord.id ? handleDelete : undefined}
+          onLink={canManageRepertoireLinks ? () => { setWorkspaceMode('edit'); setDetailsOpen(true); setLinkRequest(value => value + 1); } : undefined}
+          editorMode={editorMode} onEditorModeChange={setEditorMode} onImport={() => setPasteOpen(true)}
+          historySlotRef={setHistorySlot}
+        />}
 
 
         {selectedChord && <SmartChordPdfSettings open={isPdfSettingsOpen} dirty={dirty} onClose={() => setIsPdfSettingsOpen(false)} onGenerate={startPdfPreview} pdfFontFamily={pdfFontFamily} handlePdfFontFamilyChange={handlePdfFontFamilyChange} pdfFontSize={pdfFontSize} setPdfFontSize={setPdfFontSize} chordLineSpacingPx={chordLineSpacingPx} handleChordLineSpacingChange={handleChordLineSpacingChange} pdfCustomMarker={pdfCustomMarker} handlePdfCustomMarkerChange={handlePdfCustomMarkerChange} />}
@@ -1481,6 +1513,8 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
           <div style={{ display: 'flex', gap: '20px', flex: 1, minHeight: 0, flexWrap: 'wrap' }}>
             {/* Editor form (left workspace column) */}
             <SmartChordEditor
+              mode={editorMode} pasteOpen={pasteOpen} onPasteOpenChange={setPasteOpen}
+              detailsOpen={detailsOpen} onDetailsOpenChange={setDetailsOpen} linkRequest={linkRequest} historySlot={historySlot}
               title={title} artistName={artistName} originalKey={originalKey} songId={songId}
               songVersionId={songVersionId}
               canManageRepertoireLinks={canManageRepertoireLinks}

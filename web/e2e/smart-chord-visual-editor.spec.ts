@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
+import { clickMoreAction } from './chord-screens';
 
 // Synthetic data and a mocked API: nothing is written anywhere.
 const chord = {
@@ -33,10 +34,12 @@ test('visual editor places, moves and removes chords and saves the same bracket 
   // Move the C one syllable to the right with the button.
   await visual.getByRole('button', { name: 'Acorde C' }).click();
   await page.getByRole('button', { name: 'sílaba →' }).click();
+  // The picker is a sheet over the screen: close it before reaching the undo/redo icons.
+  await page.keyboard.press('Escape');
   // Undo that move, then redo it by keyboard.
-  await visual.getByRole('button', { name: 'Desfazer' }).click();
+  await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(visual.getByRole('button', { name: 'Acorde C' })).toBeVisible();
-  await visual.getByRole('button', { name: 'Refazer' }).click();
+  await page.getByRole('button', { name: 'Refazer' }).click();
 
   if (process.env.SMART_CHORD_EVIDENCE_DIR) {
     await visual.getByRole('button', { name: 'Acorde C' }).click();
@@ -49,11 +52,14 @@ test('visual editor places, moves and removes chords and saves the same bracket 
     .evaluate(element => parseFloat(getComputedStyle(element, '::after').height));
   expect(touchHeight).toBeGreaterThanOrEqual(44);
 
-  await page.getByRole('button', { name: 'Salvar cifra', exact: true }).click();
+  // "Concluir" saves and goes back to the reader.
+  await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect.poll(() => saved).toBe('[Refrão]\nSan[C]to Senhor\n{{2x}}[G]Deus de poder');
 
   // Text mode shows exactly the saved format.
-  await page.getByRole('group', { name: 'Modo de edição' }).getByRole('button', { name: 'Texto' }).click();
+  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await clickMoreAction(page, 'Editar como texto');
   await expect(page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toHaveValue('[Refrão]\nSan[C]to Senhor\n{{2x}}[G]Deus de poder');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

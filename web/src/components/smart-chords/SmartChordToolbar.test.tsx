@@ -1,42 +1,108 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { SmartChordToolbar } from './SmartChordToolbar';
 
+const base = {
+  title: 'Ensaio', dirty: false, saving: false, onEdit: vi.fn(), onDone: vi.fn(), onBack: vi.fn(),
+  originalKey: 'G', currentKey: 'G', semitones: 0, onSemitonesChange: vi.fn(),
+};
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+
 describe('SmartChordToolbar', () => {
-  it('provides one save action and contextual export and delete actions', () => {
-    const onExport = vi.fn();
-    const onPdfSettings = vi.fn();
-    render(<SmartChordToolbar title="Ensaio" dirty={false} saving={false} mode="read" onBack={vi.fn()} onSave={vi.fn()} onModeChange={vi.fn()} onExport={onExport} onPdfSettings={onPdfSettings} onDelete={vi.fn()} pdfSettingsOpen={false} />);
-    expect(screen.getAllByRole('button', { name: 'Salvar cifra' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Visualizar' })).toHaveAttribute('aria-pressed', 'true');
+  it('reader: back, title, key, Edit and one ⋯ menu; no save button and no account controls', () => {
+    const onEdit = vi.fn();
+    render(<SmartChordToolbar {...base} mode="read" onEdit={onEdit} onExport={vi.fn()} onPdfSettings={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Voltar para a biblioteca' })).toBeInTheDocument();
+    expect(screen.getByText('Ensaio')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Salvar cifra/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Visualizar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Notificações|modo escuro|perfil/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(onEdit).toHaveBeenCalledOnce();
+  });
+
+  it('reader: a pending inline change adds Salvar next to Editar (the way to persist it without opening the editor)', () => {
+    const onDone = vi.fn();
+    render(<SmartChordToolbar {...base} mode="read" dirty onDone={onDone} />);
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('⋯ carries export, PDF settings, repertoire link and delete, and closes after acting', () => {
+    const onExport = vi.fn(); const onPdfSettings = vi.fn(); const onDelete = vi.fn(); const onLink = vi.fn();
+    render(<SmartChordToolbar {...base} mode="read" onExport={onExport} onPdfSettings={onPdfSettings} onDelete={onDelete} onLink={onLink} pdfSettingsOpen={false} />);
+    expect(screen.queryByRole('menu')).toBeNull();
+    openMenu();
     expect(screen.getByTestId('toggle-pdf-settings')).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Exportar PDF' }));
     expect(onExport).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByTestId('toggle-pdf-settings'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    openMenu(); fireEvent.click(screen.getByTestId('toggle-pdf-settings'));
     expect(onPdfSettings).toHaveBeenCalledOnce();
+    openMenu(); fireEvent.click(screen.getByRole('menuitem', { name: 'Vínculo com o repertório' }));
+    expect(onLink).toHaveBeenCalledOnce();
+    openMenu(); fireEvent.click(screen.getByRole('menuitem', { name: 'Excluir cifra' }));
+    expect(onDelete).toHaveBeenCalledOnce();
   });
-  it('opens the more-actions panel to the right when it would fall under the side menu', () => {
-    render(<main><SmartChordToolbar title="Ensaio" dirty={false} saving={false} mode="read" onBack={vi.fn()} onSave={vi.fn()} onModeChange={vi.fn()} onPdfSettings={vi.fn()} /></main>);
-    const details = screen.getByLabelText('Mais ações').closest('details') as HTMLDetailsElement;
-    const summary = details.querySelector('summary') as HTMLElement;
-    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
-    vi.spyOn(details.closest('main') as HTMLElement, 'getBoundingClientRect').mockReturnValue(rect(260, 768));
-    vi.spyOn(summary, 'getBoundingClientRect').mockReturnValue(rect(286, 337));
-    details.open = true;
-    fireEvent(details, new Event('toggle'));
-    expect(details.dataset.align).toBe('start');
-    vi.spyOn(summary, 'getBoundingClientRect').mockReturnValue(rect(1200, 1251));
-    fireEvent(details, new Event('toggle'));
-    expect(details.dataset.align).toBe('end');
+
+  it('hides the repertoire link entry when the person cannot manage links, and delete when there is nothing to delete', () => {
+    render(<SmartChordToolbar {...base} mode="read" onExport={vi.fn()} />);
+    openMenu();
+    expect(screen.queryByRole('menuitem', { name: /Vínculo/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Excluir/ })).toBeNull();
   });
-  it('keeps saving accessible and switches views without owning document state', () => {
-    const onSave = vi.fn();
-    const onModeChange = vi.fn();
-    render(<SmartChordToolbar title="Hosana" dirty saving={false} mode="edit" onBack={vi.fn()} onSave={onSave} onModeChange={onModeChange} />);
+
+  it('Escape and an outside tap close the menu', () => {
+    render(<SmartChordToolbar {...base} mode="read" onExport={vi.fn()} />);
+    openMenu();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    openMenu();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('the key chip shows the original key, or original → current when transposed, and opens the transposition', () => {
+    const onSemitonesChange = vi.fn();
+    const { rerender } = render(<SmartChordToolbar {...base} mode="read" onSemitonesChange={onSemitonesChange} />);
+    const chip = screen.getByTestId('reader-key-chip');
+    expect(chip).toHaveTextContent('G');
+    expect(chip).not.toHaveTextContent('→');
+    rerender(<SmartChordToolbar {...base} mode="read" semitones={2} currentKey="A" onSemitonesChange={onSemitonesChange} />);
+    expect(screen.getByTestId('reader-key-chip')).toHaveTextContent('G→A');
+    fireEvent.click(screen.getByTestId('reader-key-chip'));
+    const panel = screen.getByTestId('reader-key-panel');
+    expect(within(panel).getByTestId('key-panel-semitones')).toHaveTextContent('+2');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Transpor um semitom acima' }));
+    expect(onSemitonesChange).toHaveBeenLastCalledWith(3);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Transpor um semitom abaixo' }));
+    expect(onSemitonesChange).toHaveBeenLastCalledWith(1);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Voltar ao tom original' }));
+    expect(onSemitonesChange).toHaveBeenLastCalledWith(0);
+  });
+
+  it('editor: Concluir (and no Salvar), undo/redo slot, text mode and import in ⋯; no key chip or Edit', () => {
+    const onDone = vi.fn(); const onEditorModeChange = vi.fn(); const onImport = vi.fn();
+    render(<SmartChordToolbar {...base} title="Hosana" dirty mode="edit" onDone={onDone} editorMode="visual" onEditorModeChange={onEditorModeChange} onImport={onImport} onExport={vi.fn()} historySlotRef={vi.fn()} />);
     expect(screen.getByRole('status').textContent).toBe('Alterações não salvas');
-    fireEvent.click(screen.getByRole('button', { name: 'Visualizar' }));
-    expect(onModeChange).toHaveBeenCalledWith('read');
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar cifra' }));
-    expect(onSave).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /Salvar cifra/ })).toBeNull();
+    expect(screen.queryByTestId('reader-key-chip')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    expect(onDone).toHaveBeenCalledOnce();
+    openMenu(); fireEvent.click(screen.getByRole('menuitem', { name: 'Editar como texto' }));
+    expect(onEditorModeChange).toHaveBeenCalledWith('text');
+    openMenu(); fireEvent.click(screen.getByRole('menuitem', { name: 'Importar cifra' }));
+    expect(onImport).toHaveBeenCalledOnce();
+  });
+
+  it('editor in text mode offers the way back to the visual editor; Concluir is blocked while saving', () => {
+    const onEditorModeChange = vi.fn();
+    render(<SmartChordToolbar {...base} saving mode="edit" editorMode="text" onEditorModeChange={onEditorModeChange} />);
+    expect(screen.getByRole('button', { name: 'Salvando…' })).toBeDisabled();
+    openMenu(); fireEvent.click(screen.getByRole('menuitem', { name: 'Editar visualmente' }));
+    expect(onEditorModeChange).toHaveBeenCalledWith('visual');
   });
 });
