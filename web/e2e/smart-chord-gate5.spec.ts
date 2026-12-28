@@ -64,6 +64,7 @@ test('real Preview browser boundary without credentials or writes', async ({ pag
 });
 
 test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI timings', async ({ page }) => {
+  test.setTimeout(90000); // the flow takes ~25 s alone; keep headroom for a loaded machine
   await page.setViewportSize({ width: 1366, height: 768 });
   await seedAuthenticatedSession(page, 'light'); await installMockApi(page);
   mkdirSync(directory, { recursive: true });

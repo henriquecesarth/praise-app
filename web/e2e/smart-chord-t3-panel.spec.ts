@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
+import { openAa } from './chord-screens';
 import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 // T3: tappable chords open the diagram panel with a 44px target that takes no layout space.
@@ -111,7 +112,9 @@ test('Cifrador reader with "piano ao tocar" has 44px targets and no new vertical
   await openSong(page);
   await page.goto('/cifras');
   await page.getByText(chord.title).first().click();
+  await openAa(page);
   await page.getByTestId('reader-piano-on-tap-toggle').click();
+  await page.keyboard.press('Escape');
 
   const barLine = page.getByRole('group', { name: /^\|/ }).first();
   await expect(barLine).toBeVisible();
