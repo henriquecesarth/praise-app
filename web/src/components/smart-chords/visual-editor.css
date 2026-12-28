@@ -10,7 +10,6 @@
   --ve-drop-bg: var(--dusk-success-bg); --ve-drop-line: var(--dusk-success-text); --ve-on-accent: var(--dusk-on-accent);
 }.sc-ve { display: flex; flex-direction: column; gap: 12px; min-height: 280px; }
 .sc-ve-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sc-ve-tip { font-size: 0.82rem; color: var(--text-muted); flex: 1 1 220px; }
 .sc-ve-sheet {
   background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--radius-default);
   padding: 14px 16px; overflow-x: auto; line-height: 1.4;
@@ -113,10 +112,6 @@
 .sc-ve-danger { color: var(--ve-warn); }
 .sc-ve-hint { margin: 0; font-size: 0.85rem; color: var(--ve-warn); }
 .sc-ve-empty { margin: 0; padding: 16px; color: var(--text-muted); }
-.sc-ve-modes { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--radius-default); background: var(--surface-variant); }
-.sc-ve-mode { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
-.sc-ve-mode[aria-pressed="true"] { background: var(--surface-color); color: var(--text-primary); }
-.sc-ve-mode:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .sc-ve:focus { outline: none; }
 /* Paste dialog: convert a "chords above the lyric" sheet, preview, then apply. */
 .sc-paste-backdrop {
