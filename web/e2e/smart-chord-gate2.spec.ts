@@ -65,19 +65,13 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     if (width === 1366 && theme === 'light') {
       await page.getByRole('button', { name: 'Concluir', exact: true }).click();
       // C +1 lands on Db, a flat key, so the reader spells the chord with a flat.
-      await page.getByRole('button', { name: 'Editar acorde Db', exact: true }).focus();
+      await page.getByRole('button', { name: /^Ver diagrama do acorde Db/ }).first().focus();
       await page.keyboard.press('Enter');
-      const inlineEditor = page.locator('.smart-chords-reading-sheet input');
-      await expect(inlineEditor).toBeVisible();
-      await inlineEditor.fill('D');
-      await inlineEditor.press('Enter');
-      await expect(inlineEditor).toHaveCount(0);
-      // The pending inline change is offered as "Salvar" (in place of "Editar") while it is not persisted.
-      await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-      await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
-      await expect(editor).toContainText('');
-      expect(await editor.inputValue()).toContain('D');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.locator('.smart-chords-reading-sheet input')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      // The reader does not edit: nothing is pending to save.
+      await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toHaveCount(0);
     }
   });
 }

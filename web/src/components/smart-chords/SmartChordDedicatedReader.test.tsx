@@ -142,14 +142,11 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         printFontSize={14}
         pdfFontSize={12}
         chordLineSpacingPx={0}
-        editingCell={null}
-        setEditingCell={vi.fn()}
-        setEditingChordValue={vi.fn()}
+
         setSemitones={vi.fn()}
         setPrintFontSize={vi.fn()}
         handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
         handleFontFamilyChange={vi.fn()}
-        renderInlineEditor={() => null}
         isActive={true}
       />
     );
@@ -217,14 +214,11 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         printFontSize={14}
         pdfFontSize={12}
         chordLineSpacingPx={0}
-        editingCell={null}
-        setEditingCell={vi.fn()}
-        setEditingChordValue={vi.fn()}
+
         setSemitones={vi.fn()}
         setPrintFontSize={vi.fn()}
         handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
         handleFontFamilyChange={vi.fn()}
-        renderInlineEditor={() => null}
         isActive={true}
       />
     );
@@ -249,14 +243,11 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         printFontSize={14}
         pdfFontSize={12}
         chordLineSpacingPx={0}
-        editingCell={null}
-        setEditingCell={vi.fn()}
-        setEditingChordValue={vi.fn()}
+
         setSemitones={vi.fn()}
         setPrintFontSize={vi.fn()}
         handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
         handleFontFamilyChange={vi.fn()}
-        renderInlineEditor={() => null}
         isActive={false}
       />
     );
@@ -288,14 +279,11 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
           printFontSize={14}
           pdfFontSize={12}
           chordLineSpacingPx={0}
-          editingCell={null}
-          setEditingCell={vi.fn()}
-          setEditingChordValue={vi.fn()}
+
           setSemitones={vi.fn()}
           setPrintFontSize={vi.fn()}
           handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
           handleFontFamilyChange={vi.fn()}
-          renderInlineEditor={() => null}
           isActive={true}
         />
       );
@@ -304,7 +292,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
       expect(screen.getByTestId('reduced-motion-notice')).toBeInTheDocument();
       expect(screen.getByTestId('auto-scroll-start')).toBeDisabled();
 
-      // Explicit user opt-in enables start, and opt-out immediately stops it
+      // Explicit user opt-in enables start, and opt-out immediately stops i
       fireEvent.click(screen.getByTestId('reduced-motion-toggle'));
       expect(screen.getByTestId('auto-scroll-start')).not.toBeDisabled();
 
@@ -319,10 +307,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     }
   });
 
-  it('supports "Piano ao tocar" mode toggle to directly open ChordPianoDiagram without opening inline editor, pauses autoscroll and returns focus', () => {
-    const setEditingCell = vi.fn();
-    const setEditingChordValue = vi.fn();
-
+  it('a chord opens the ChordPianoDiagram directly (the reader does not edit), pauses autoscroll and returns focus', () => {
     render(
       <SmartChordReader
         title="Hosana"
@@ -335,40 +320,20 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         printFontSize={14}
         pdfFontSize={12}
         chordLineSpacingPx={0}
-        editingCell={null}
-        setEditingCell={setEditingCell}
-        setEditingChordValue={setEditingChordValue}
+
         setSemitones={vi.fn()}
         setPrintFontSize={vi.fn()}
         handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
         handleFontFamilyChange={vi.fn()}
-        renderInlineEditor={() => null}
         isActive={true}
       />
     );
 
+    // The reader never edits: a chord opens its piano, the lyric is plain text, and there is no switch for it.
     openAa();
-    const toggleBtn = screen.getByTestId('reader-piano-on-tap-toggle');
-    expect(toggleBtn).toBeInTheDocument();
-    expect(toggleBtn).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByTestId('reader-piano-on-tap-toggle')).toBeNull();
     closeAa();
-
-    // 1. With toggle OFF (default), clicking chord button opens inline editing
-    const chordButtons = screen.getAllByRole('button', { name: /Editar acorde/i });
-    fireEvent.click(chordButtons[0]);
-    expect(setEditingCell).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    setEditingCell.mockClear();
-
-    // Edit mode keeps natural targets, so neighbouring characters stay tappable
-    expect(document.querySelectorAll('.chord-hit-target')).toHaveLength(0);
-
-    // 2. Enable "Piano ao tocar" toggle
-    openAa();
-    fireEvent.click(screen.getByTestId('reader-piano-on-tap-toggle'));
-    expect(screen.getByTestId('reader-piano-on-tap-toggle')).toHaveAttribute('aria-checked', 'true');
-    closeAa();
+    expect(screen.queryByRole('button', { name: /Editar acorde|Inserir acorde/i })).toBeNull();
     expect(document.querySelectorAll('.chord-hit-target')).toHaveLength(2);
 
     // aria-label updates to "Ver diagrama do acorde ..." when pianoOnTap is true
@@ -378,7 +343,6 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     // Clicking chord button now opens ChordPianoDiagram directly (no inline editing)
     pianoChordButtons[0].focus();
     fireEvent.click(pianoChordButtons[0]);
-    expect(setEditingCell).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
@@ -409,25 +373,35 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
         printFontSize={14}
         pdfFontSize={12}
         chordLineSpacingPx={0}
-        editingCell={null}
-        setEditingCell={vi.fn()}
-        setEditingChordValue={vi.fn()}
+
         setSemitones={vi.fn()}
         setPrintFontSize={vi.fn()}
         handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
         handleFontFamilyChange={vi.fn()}
-        renderInlineEditor={() => null}
         isActive={true}
       />
     );
 
-    openAa();
-    fireEvent.click(screen.getByTestId('reader-piano-on-tap-toggle'));
     fireEvent.click(screen.getByRole('button', { name: /Ver diagrama do acorde C\/B/ }));
     fireEvent.click(screen.getByTestId('harmony-key-picker-btn'));
     fireEvent.click(screen.getByTestId('harmony-key-option-C'));
 
     expect(screen.getByTestId('harmony-readings')).toHaveTextContent('I com baixo de passagem');
+  });
+
+  it('collapses blank lines in a row into one gap and leaves the lyric as plain text', () => {
+    const { container } = render(
+      <SmartChordReader
+        title="Hosana" selectedArtistName="Gabriela Rocha" originalKey="G" currentKeyTransposed="G"
+        content={'\n\n[G]Glória\n\n\n\n[C]alturas\n'} semitones={0} sheetFontFamily="monospace" printFontSize={14} pdfFontSize={12}
+        chordLineSpacingPx={0} setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
+        handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()} isActive
+      />,
+    );
+    // Leading blanks vanish, the run between the two lines is one gap, the trailing blank adds one more.
+    expect(container.querySelectorAll('.cs-blank')).toHaveLength(2);
+    // Only chords are touchable: no button for the lyric letters.
+    expect(container.querySelectorAll('button.smart-chord-char-btn')).toHaveLength(2);
   });
 
   it('preserves offline reading for previously cached chords when navigator.onLine is false', async () => {

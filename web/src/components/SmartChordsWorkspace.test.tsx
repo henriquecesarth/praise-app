@@ -462,134 +462,6 @@ describe('SmartChordsWorkspace', () => {
       });
     });
 
-    it('safely edits only the third chord D9 -> E9 preserving all delimiters, spaces and other chords', async () => {
-      getSmartChords.mockResolvedValue([
-        {
-          id: 'sc-bars-edit',
-          title: 'Instrumental Edit Track',
-          originalKey: 'A',
-          content: '[||: A9 | A7M/9 | D9 | % :||]',
-        },
-      ]);
-
-      render(<SmartChordsWorkspace ministryId="min-1" />);
-
-      await waitFor(() => {
-        expect(screen.getByText('Instrumental Edit Track')).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByText('Instrumental Edit Track'));
-
-      // Wait for sheet to display the chords
-      const d9Span = await screen.findByText('D9');
-      expect(d9Span).toBeInTheDocument();
-
-      // Click D9 (chordIndex 2)
-      fireEvent.click(d9Span);
-
-      // Input appears with prefilled value D9
-      const input = await screen.findByDisplayValue('D9');
-      expect(input).toBeInTheDocument();
-
-      // Edit D9 -> E9 and press Enter
-      fireEvent.change(input, { target: { value: 'E9' } });
-      fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
-
-      // Verify sheet and textarea content
-      await waitFor(() => {
-        expect(screen.getByText('E9')).toBeInTheDocument();
-        expect(screen.queryByText('D9')).toBeNull();
-        expect(screen.getByText('A9')).toBeInTheDocument();
-        expect(screen.getByText('A7M/9')).toBeInTheDocument();
-        expect(screen.getByText('||:')).toBeInTheDocument();
-        expect(screen.getByText(':||')).toBeInTheDocument();
-        expect(screen.getByText('%')).toBeInTheDocument();
-      });
-
-      const textarea = screen.getByDisplayValue('[||: A9 | A7M/9 | E9 | % :||]');
-      expect(textarea).toBeInTheDocument();
-    });
-
-    it('cancels inline editing on Escape key without mutating progression', async () => {
-      getSmartChords.mockResolvedValue([
-        {
-          id: 'sc-bars-esc',
-          title: 'Escape Track',
-          originalKey: 'A',
-          content: '[||: A9 | A7M/9 | D9 | % :||]',
-        },
-      ]);
-
-      render(<SmartChordsWorkspace ministryId="min-1" />);
-
-      await waitFor(() => {
-        expect(screen.getByText('Escape Track')).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByText('Escape Track'));
-
-      const a9Span = await screen.findByText('A9');
-      fireEvent.click(a9Span);
-
-      const input = await screen.findByTestId('inline-chord-input');
-      expect(input).toHaveValue('A9');
-      fireEvent.change(input, { target: { value: 'B9' } });
-      fireEvent.keyDown(input, { key: 'Escape', code: 'Escape' });
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('inline-chord-input')).toBeNull();
-        expect(screen.getByText('A9')).toBeInTheDocument();
-      });
-
-      const textarea = screen.getByDisplayValue('[||: A9 | A7M/9 | D9 | % :||]');
-      expect(textarea).toBeInTheDocument();
-    });
-
-    it('edits repeated chord instances independently in [| A | F#m | A | E |]', async () => {
-      getSmartChords.mockResolvedValue([
-        {
-          id: 'sc-bars-repeat',
-          title: 'Repeat Chords Track',
-          originalKey: 'A',
-          content: '[| A | F#m | A | E |]',
-        },
-      ]);
-
-      render(<SmartChordsWorkspace ministryId="min-1" />);
-
-      await waitFor(() => {
-        expect(screen.getByText('Repeat Chords Track')).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByText('Repeat Chords Track'));
-
-      // Find chord tokens with data-bar-chord-idx="2" (second A)
-      const secondA = await waitFor(() => {
-        const el = document.querySelector('[data-bar-chord-idx="2"]');
-        expect(el).not.toBeNull();
-        expect(el?.textContent).toBe('A');
-        return el!;
-      });
-
-      fireEvent.click(secondA);
-
-      const input = await screen.findByTestId('inline-chord-input');
-      expect(input).toHaveValue('A');
-      fireEvent.change(input, { target: { value: 'D' } });
-      fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
-
-      await waitFor(() => {
-        const textarea = screen.getByDisplayValue('[| A | F#m | D | E |]');
-        expect(textarea).toBeInTheDocument();
-      });
-
-      // Assert first A is still present at chordIndex 0
-      const firstA = document.querySelector('[data-bar-chord-idx="0"]');
-      expect(firstA?.textContent).toBe('A');
-      const editedD = document.querySelector('[data-bar-chord-idx="2"]');
-      expect(editedD?.textContent).toBe('D');
-    });
-
     it('renders empty measures [| | | | | |] and section barlines [||] without fake chords', async () => {
       getSmartChords.mockResolvedValue([
         {
@@ -755,55 +627,6 @@ describe('SmartChordsWorkspace', () => {
 
       // Workspace reading view font remains unchanged
       expect(readingFont()).toBe('monospace');
-    });
-
-    it('resets inline editing cell state when switching chords or creating a new chord (Finding LOW-01)', async () => {
-      getSmartChords.mockResolvedValue([
-        {
-          id: 'sc-low-1',
-          title: 'Chord Track One',
-          originalKey: 'A',
-          content: '[||: A9 | D9 :||]',
-        },
-        {
-          id: 'sc-low-2',
-          title: 'Chord Track Two',
-          originalKey: 'C',
-          content: '[C]Santo',
-        },
-      ]);
-
-      render(<SmartChordsWorkspace ministryId="min-1" />);
-
-      await waitFor(() => {
-        expect(screen.getByText('Chord Track One')).toBeInTheDocument();
-        expect(screen.getByText('Chord Track Two')).toBeInTheDocument();
-      });
-
-      fireEvent.click(screen.getByText('Chord Track One'));
-      const a9Span = await screen.findByText('A9');
-      fireEvent.click(a9Span);
-
-      const input = await screen.findByTestId('inline-chord-input');
-      expect(input).toBeInTheDocument();
-
-      fireEvent.click(screen.getByText('Chord Track Two'));
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('inline-chord-input')).toBeNull();
-      });
-
-      fireEvent.click(screen.getByText('Chord Track One'));
-      const a9SpanAgain = await screen.findByText('A9');
-      fireEvent.click(a9SpanAgain);
-
-      expect(await screen.findByTestId('inline-chord-input')).toBeInTheDocument();
-
-      clickNew();
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('inline-chord-input')).toBeNull();
-      });
     });
 
     it('ensures printable-sheet-pdf avoids forced 297mm minHeight and configures pagebreak safety (Hotfix R1.3.1)', async () => {
@@ -1182,7 +1005,7 @@ describe('SmartChordsWorkspace', () => {
     fireEvent.click(await screen.findByText('Canonical Saved'));
     const row = await screen.findByRole('group', { name: content });
     expect(row.textContent).toBe(content.replace(/[\[\]]/g, ''));
-    expect(row).toHaveStyle({ flexWrap: 'nowrap', whiteSpace: 'pre', overflowX: 'auto' });
+    expect(row).toHaveStyle({ flexWrap: 'wrap', whiteSpace: 'pre' });
     expect(row.querySelectorAll('[data-bar-chord-idx]')).toHaveLength(3);
   });
 
@@ -1903,70 +1726,42 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Transpor um semitom acima' }));
 
       // A +1 is Bb major: by the key, flats.
-      expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Editar acorde Eb na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Ver diagrama do acorde Bb na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Ver diagrama do acorde Eb na linha/ })).toBeInTheDocument();
 
       fireEvent.click((openAa(), screen.getByRole('radio', { name: /Sustenidos/ })));
-      expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Ver diagrama do acorde A# na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Ver diagrama do acorde D# na linha/ })).toBeInTheDocument();
       expect(localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
       // The transposed key shown in the reader follows the same spelling.
       expect(screen.getAllByText('A#').length).toBeGreaterThan(0);
 
       fireEvent.click((openAa(), screen.getByRole('radio', { name: /Pelo tom/ })));
-      expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Ver diagrama do acorde Bb na linha/ })).toBeInTheDocument();
     });
   });
 
-  describe('T3 — Diagrama de piano e ação complementar no popover inline', () => {
-    it('primary click opens inline-chord-input, and "Ver piano" button opens ChordPianoDiagramPanel with transposed chord without altering chord content', async () => {
+  describe('T3 — Diagrama de piano ao tocar no acorde do leitor', () => {
+    it('a chord of the reader opens the ChordPianoDiagramPanel with the transposed chord, never an editor, and focus returns to it', async () => {
       getSmartChords.mockResolvedValueOnce([
-        {
-          id: 'sc-piano-test',
-          title: 'Cifra Piano Test',
-          originalKey: 'C',
-          content: '[C]Graça [G]sublime',
-          createdAt: '',
-          updatedAt: '',
-        },
+        { id: 'sc-piano-test', title: 'Cifra Piano Test', originalKey: 'C', content: '[C]Graça [G]sublime', createdAt: '', updatedAt: '' },
       ]);
-
       render(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-piano-1" />);
       fireEvent.click(await screen.findByText('Cifra Piano Test'));
 
-      // 1. Primary click on chord button MUST open inline-chord-input (preserves critical existing behavior)
-      const chordButtons = screen.getAllByRole('button', { name: /Editar acorde/i });
+      const chordButtons = screen.getAllByRole('button', { name: /Ver diagrama do acorde/i });
       expect(chordButtons.length).toBeGreaterThan(0);
       fireEvent.click(chordButtons[0]);
-
-      const inlineInput = screen.getByTestId('inline-chord-input');
-      expect(inlineInput).toBeInTheDocument();
-      expect(inlineInput).toHaveValue('C');
-
-      // "Ver piano" button is present in the inline popover
-      const viewPianoBtn = screen.getByTestId('inline-chord-view-piano');
-      expect(viewPianoBtn).toBeInTheDocument();
-      expect(viewPianoBtn).toHaveStyle({ minHeight: '44px', minWidth: '44px' });
-
-      // Clicking "Ver piano" closes inline input without mutating content and opens ChordPianoDiagramPanel
-      fireEvent.mouseDown(viewPianoBtn);
-      fireEvent.click(viewPianoBtn);
-
       expect(screen.queryByTestId('inline-chord-input')).not.toBeInTheDocument();
 
       const dialog = screen.getByRole('dialog');
-      expect(dialog).toBeInTheDocument();
       expect(within(dialog).getByRole('heading', { name: 'C' })).toBeInTheDocument();
       expect(within(dialog).getByTestId('chord-quality-pill')).toHaveTextContent('Qualidade: Maior');
 
-      // Close dialog and verify focus is restored to the sheet chord cell button
       fireEvent.click(within(dialog).getByTestId('chord-piano-close-btn'));
+      await waitFor(() => { expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); });
       await waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      });
-      await waitFor(() => {
-        const restoredCellBtn = screen.getAllByRole('button', { name: /Editar acorde/i })[0];
-        expect(document.activeElement).toBe(restoredCellBtn);
+        expect(document.activeElement).toBe(screen.getAllByRole('button', { name: /Ver diagrama do acorde/i })[0]);
       });
     });
   });

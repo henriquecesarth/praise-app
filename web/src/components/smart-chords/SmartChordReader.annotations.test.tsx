@@ -19,14 +19,11 @@ function renderReader(content = CONTENT, capo?: number | null) {
       printFontSize={14}
       pdfFontSize={11}
       chordLineSpacingPx={4}
-      editingCell={null}
-      setEditingCell={vi.fn()}
-      setEditingChordValue={vi.fn()}
+
       setSemitones={vi.fn()}
       setPrintFontSize={vi.fn()}
       handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)}
       handleFontFamilyChange={vi.fn()}
-      renderInlineEditor={() => null}
     />,
   );
 }
@@ -52,7 +49,7 @@ describe('SmartChordReader annotations', () => {
     expect(annotationTexts(first.container)).toEqual([]);
     expect(window.localStorage.getItem('louvaio_chord_show_annotations')).toBe('hidden');
     // The sheet itself is untouched: chords and lyric stay.
-    expect(screen.getByRole('button', { name: /^Editar acorde C na linha/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ver diagrama do acorde C na linha/ })).toBeInTheDocument();
     first.unmount();
 
     const second = renderReader();

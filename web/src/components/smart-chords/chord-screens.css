@@ -180,3 +180,17 @@
   .sc-aa { width: 340px; }
   .sc-chip { font-size: 13px; padding: 0 4px; }
 }
+
+/* Read mode: back on the left, pencil and ⋯ on the right. The quiet status keeps its place in the row (spacer), only its text is not drawn. */
+.sc-bar__status.is-quiet { clip-path: inset(50%); }
+/* Several blank lines in a row read as one gap. */
+.cs-blank { height: 12px; }
+
+/* The bar is a row: back on the left, the actions at the end. */
+.smart-chords-workspace .sc-bar { display: flex; }
+/* On a phone the app frame already gives 12px: together with these the lyric sits 24px from each edge, as in the editor. */
+@media (max-width: 767px) {
+  .smart-chords-reading-sheet.sc-reader-sheet-pad { padding-left: 0 !important; padding-right: 0 !important; }
+  .cs-head { padding-left: 12px; padding-right: 12px; }
+  .sc-reader .cs-lines { padding-left: 12px; padding-right: 12px; }
+}

@@ -50,6 +50,17 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('button', { name: 'Sílaba In' })).toBeNull();
   });
 
+  it('draws a bar progression inline, after its label, instead of as a chord over the label', () => {
+    const { container } = render(<Harness initial={'Intro: [| G7M (D) | D |]'} />);
+    const group = screen.getByRole('group', { name: 'Progressão | G7M (D) | D |' });
+    expect(group).toHaveClass('sc-ve-bars');
+    expect(group.textContent).toContain('G7M');
+    expect(container.querySelector('.sc-ve-marks')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Acorde / })).toBeNull();
+    // Label and progression are siblings in the flow of the same line.
+    expect(group.parentElement).toBe(screen.getByRole('button', { name: 'Rótulo Intro:' }).closest('.sc-ve-line'));
+  });
+
   it('keeps a gutter column per line, outside the flow of the lyric, and shows the note icon only on the selected line', () => {
     const { container } = render(<Harness initial={'[C]Santo Senhor\nDeus'} />);
     const gutters = container.querySelectorAll('.sc-ve-linerow > .sc-ve-gutter');

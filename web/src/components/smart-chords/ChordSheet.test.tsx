@@ -9,9 +9,9 @@ describe('the chord sheet is drawn by the same pieces in the reader and in the e
   const reader = () => render(
     <SmartChordReader
       title="Cifra" selectedArtistName="Artista" originalKey="G" currentKeyTransposed="G" content={content} semitones={0}
-      sheetFontFamily="monospace" printFontSize={13} pdfFontSize={11} chordLineSpacingPx={0} editingCell={null}
-      setEditingCell={vi.fn()} setEditingChordValue={vi.fn()} setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
-      handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()} renderInlineEditor={() => null}
+      sheetFontFamily="monospace" printFontSize={13} pdfFontSize={11} chordLineSpacingPx={0}
+      setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
+      handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()}
     />,
   );
   const editor = () => render(<SmartChordVisualEditor content={content} originalKey="G" onChange={vi.fn()} />);
@@ -44,9 +44,9 @@ describe('reader controls of the design', () => {
   const mount = (over: Record<string, unknown> = {}) => render(
     <SmartChordReader
       title="Cifra" selectedArtistName="Artista" originalKey="G" currentKeyTransposed="G" content="[G]Luz" semitones={0}
-      sheetFontFamily="monospace" printFontSize={13} pdfFontSize={11} chordLineSpacingPx={0} editingCell={null}
-      setEditingCell={vi.fn()} setEditingChordValue={vi.fn()} setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
-      handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()} renderInlineEditor={() => null}
+      sheetFontFamily="monospace" printFontSize={13} pdfFontSize={11} chordLineSpacingPx={0}
+      setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
+      handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()}
       {...over}
     />,
   );

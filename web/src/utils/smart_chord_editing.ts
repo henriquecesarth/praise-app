@@ -151,6 +151,32 @@ export interface ChordSlot {
   width: number;
   /** Width of the chord (and notes) drawn above the cell, or null when it has none. */
   tier: number | null;
+  /** The cell continues a word: opening space before it would split the word. */
+  inWord?: boolean;
+}
+
+/**
+ * Like `chordLeadPads`, but a word is never split: where a chord inside a word would touch the previous chord, the
+ * chord alone moves to the right (`shifts`), the lyric stays put. Between words the space is still opened before the cell.
+ */
+export function chordPlacement(slots: ChordSlot[], gap: number): { pads: number[]; shifts: number[] } {
+  const pads: number[] = [];
+  const shifts: number[] = [];
+  let x = 0;
+  let right = Number.NEGATIVE_INFINITY;
+  for (const slot of slots) {
+    let pad = 0;
+    let shift = 0;
+    if (slot.tier !== null) {
+      const need = Math.max(0, right + gap - x);
+      if (slot.inWord) shift = need; else { pad = need; x += pad; }
+      right = x + shift + slot.tier;
+    }
+    pads.push(pad);
+    shifts.push(shift);
+    x += slot.width;
+  }
+  return { pads, shifts };
 }
 
 /**

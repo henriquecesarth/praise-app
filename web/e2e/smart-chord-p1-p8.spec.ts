@@ -4,13 +4,14 @@ import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const source = '{{Só violão}}\n{{^Entrada: baixo}}\n[C(add9)/E]Luz  [G]vem\n| C7(b9) (Am) | % N.C. 2x |\n| 4/4 [1. B♭ F♯ | 𝄐 𝄽 :||\ne|--0h2--3--0--|\n  Texto   com espaços\n' + Array.from({ length: 45 }, (_, i) => `[C]Linha ${i + 1} de paginação [G]A4`).join('\n') + '\n';
 
-test('inline bar edits preserve annotations and every untouched source character across save and reopen', async ({ page }) => {
+test('the reader never edits: a bar chord opens its piano, the source stays byte for byte, and the text editor saves it untouched', async ({ page }) => {
   await seedAuthenticatedSession(page, 'light');
   await installMockApi(page);
   const original = 'Antes\r\n| C{{nota}}7 | Am |\r\nDepois  \r\n';
   let stored = { id: 'inline-preserve-local', title: 'Compassos preservados', original_key: 'C', content: original };
+  let writes = 0;
   await page.route(/\/api\/v1\/smart-chords(?:\?|\/|$)/, async route => {
-    if (route.request().method() === 'PUT') stored = { ...stored, ...route.request().postDataJSON() };
+    if (route.request().method() === 'PUT') { writes += 1; stored = { ...stored, ...route.request().postDataJSON() }; }
     const detail = new URL(route.request().url()).pathname.endsWith('/inline-preserve-local');
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(detail ? stored : { data: [stored] }) });
   });
@@ -18,29 +19,18 @@ test('inline bar edits preserve annotations and every untouched source character
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
 
-  const input = page.getByTestId('inline-chord-input');
-  await page.getByRole('button', { name: /^Editar acorde C$/ }).click();
-  await expect(input).toHaveValue('C');
-  await input.fill('D');
-  await input.press('Enter');
-  const editedFirst = 'Antes\r\n| D{{nota}}7 | Am |\r\nDepois  \r\n';
-  await expect(page.getByRole('button', { name: /^Editar acorde D$/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect.poll(() => stored.content).toBe(editedFirst);
+  // Tapping a chord shows its piano; no field, no keyboard, nothing to save.
+  await page.getByRole('button', { name: /^Ver diagrama do acorde C$/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toHaveCount(0);
+  expect(writes).toBe(0);
 
-  await page.getByRole('button', { name: /Editar acorde Am/ }).click();
-  await expect(input).toHaveValue('Am');
-  await input.fill('Bm');
-  await input.press('Enter');
-  const editedSecond = 'Antes\r\n| D{{nota}}7 | Bm |\r\nDepois  \r\n';
-  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect.poll(() => stored.content).toBe(editedSecond);
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Editar cifra', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   const editor = page.locator('textarea').first();
-  await expect(editor).toHaveValue(editedSecond.replace(/\r\n/g, '\n'));
-  expect(stored.content).toBe(editedSecond);
+  await expect(editor).toHaveValue(original.replace(/\r\n/g, '\n'));
+  expect(stored.content).toBe(original);
 });
 
 test('isolated save/reopen preserves source and real PDF renders advanced notation', async ({ page }, info) => {

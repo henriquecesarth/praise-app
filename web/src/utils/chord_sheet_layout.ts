@@ -11,7 +11,7 @@
  */
 import { flushSync } from 'react-dom';
 import { createElement, useLayoutEffect, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { chordLeadPads } from './smart_chord_editing';
+import { chordPlacement } from './smart_chord_editing';
 
 /** Space kept between two chords in the reader, in CSS px: half the lyric font size. */
 export function readerChordGap(fontSizePx: number): number {
@@ -34,7 +34,10 @@ function within(cell: HTMLElement, selector: string): HTMLElement | null {
   return cell.matches(selector) ? cell : cell.querySelector<HTMLElement>(selector);
 }
 
-/** Measures every `[data-chord-line]` under `root` and returns the pad (px) per `data-chord-key` that needs one. */
+/**
+ * Measures every `[data-chord-line]` under `root` and returns, per `data-chord-key` that needs it, the space (px) opened
+ * before the cell (positive) or, inside a word, the distance (negative, `-px`) the chord alone moves to the right.
+ */
 export function measureChordPads(root: HTMLElement, gap: number): Record<string, number> {
   const next: Record<string, number> = {};
   root.querySelectorAll<HTMLElement>('[data-chord-line]').forEach(lineEl => {
@@ -43,11 +46,15 @@ export function measureChordPads(root: HTMLElement, gap: number): Record<string,
     const cells = [...lineEl.querySelectorAll<HTMLElement>('[data-chord-cell]')];
     const slots = cells.map(cell => {
       const tier = within(cell, '[data-chord-tier]');
-      return { width: within(cell, '[data-chord-text]')?.offsetWidth ?? 0, tier: tier ? tier.offsetWidth : null };
+      const inWord = cell.previousElementSibling?.hasAttribute('data-chord-cell') === true && cell.parentElement?.hasAttribute('data-chord-word') === true;
+      return { width: within(cell, '[data-chord-text]')?.offsetWidth ?? 0, tier: tier ? tier.offsetWidth : null, inWord };
     });
-    chordLeadPads(slots, gap).forEach((pad, index) => {
-      const key = cells[index].dataset.chordKey;
-      if (pad > 0 && key) next[key] = Math.ceil(pad * 2) / 2;
+    const { pads, shifts } = chordPlacement(slots, gap);
+    cells.forEach((cell, index) => {
+      const key = cell.dataset.chordKey;
+      if (!key) return;
+      if (pads[index] > 0) next[key] = Math.ceil(pads[index] * 2) / 2;
+      else if (shifts[index] > 0) next[key] = -Math.ceil(shifts[index] * 2) / 2;
     });
   });
   return next;

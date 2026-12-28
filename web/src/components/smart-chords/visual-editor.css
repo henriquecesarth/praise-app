@@ -19,14 +19,16 @@
 .sc-ve-linerow { display: flex; align-items: flex-start; margin-bottom: 12px; padding: 4px 0; }
 .sc-ve-linerow.is-selected { background: var(--surface-variant); border-radius: 0 12px 12px 0; }
 /* The note icon lives in a fixed column of the margin, outside the flow of the lyric. */
-.sc-ve-gutter { flex: 0 0 40px; display: flex; justify-content: center; align-items: flex-start; }
-.sc-ve-gutter.has-marks { padding-top: var(--ve-tier); }
+.sc-ve-gutter { flex: 0 0 0; width: 0; position: relative; display: flex; align-items: flex-start; }
+/* The icon hangs in the 24px margin, so the lyric starts at the same left edge as the title and the reader. */
+.sc-ve-gutter .sc-ve-note-add { position: absolute; right: 2px; top: 0; padding: 3px; }
+.sc-ve-gutter.has-marks .sc-ve-note-add { top: var(--ve-tier); }
 .sc-ve-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 0; }
 /* A word stays whole: its syllables sit side by side and are only separate touch targets. */
 .sc-ve-word { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .sc-ve-blank { height: 14px; }
 .sc-ve .cs-sec {
-  margin: 16px 0 6px; padding-left: 40px;
+  margin: 16px 0 6px; padding-left: 0;
 }
 .sc-ve-tab { margin: 6px 0; font-size: 0.85rem; overflow-x: auto; color: var(--text-primary); }
 .sc-ve-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius-sm); }
@@ -188,9 +190,14 @@
 .sc-ve-picker .sc-pop__grab, .sc-pop--sheet .sc-pop__grab { box-sizing: content-box; padding: 12px 40px; margin: -12px auto -4px; background-clip: content-box; }
 
 /* Dragging a chord (Pointer Events): the chord keeps the gesture instead of the page scrolling; no text selection or callout on a long press. */
-.sc-ve-chord { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.sc-ve-chord { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .sc-ve-ghost { transform: translateX(-50%); z-index: 1200; }
 
 /* Screen-reader actions: out of sight until one of them has the focus (then visible, so keyboard users see where they are). */
 .sc-ve-sr-move:not(:focus-within), .sc-ve-sr-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sc-ve-sr-move { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* A bar progression is a stretch of the line: label, bars and chords flow together and wrap, never over a word. */
+.sc-ve-bars { flex: 1 1 140px; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: var(--cs-lyric, 17px); line-height: 24px; padding: 2px 0; }
+.sc-ve-bars__bar { color: var(--text-muted); font-weight: 600; }
+.sc-ve-bars__chord { color: var(--ve-chord); font-size: var(--cs-chord, 15px); font-weight: 700; }

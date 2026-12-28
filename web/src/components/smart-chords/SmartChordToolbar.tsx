@@ -61,7 +61,7 @@ export function SmartChordToolbar({
       <button type="button" className="sc-ib" aria-label="Voltar para a biblioteca" title="Voltar" onClick={onBack}>
         <ChevronLeft size={22} aria-hidden="true" />
       </button>
-      <span className={`sc-bar__status${!editing && !dirty && !saving ? ' sr-only' : ''}`} role="status">{status}</span>
+      <span className={`sc-bar__status${!editing && !dirty && !saving ? ' is-quiet' : ''}`} role="status">{status}</span>
 
       {editing ? (
         <>

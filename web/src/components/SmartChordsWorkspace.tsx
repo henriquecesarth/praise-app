@@ -1,4 +1,4 @@
-import { SmartChordReader, type SmartChordEditTarget } from './smart-chords/SmartChordReader';
+import { SmartChordReader } from './smart-chords/SmartChordReader';
 import { SmartChordEditor, persistEditorMode, readEditorMode, type EditorMode } from './smart-chords/SmartChordEditor';
 import { SmartChordsLibrary } from './smart-chords/SmartChordsLibrary';
 import { SmartChordPdfSettings } from './smart-chords/SmartChordPdfSettings';
@@ -38,19 +38,13 @@ const getEffectiveSongVersions = (
 import {
   transposeChord,
   rawToVisual,
-  visualToRaw,
   hasBarProgression,
   parseBarProgressionLine,
-  updateBarProgressionChord,
-  isMusicalChord,
   isTablatureLine,
   CHORD_FONT_FAMILIES,
   getFontFamilyCss,
 } from '../utils/smart_chord';
 import { SmartChordImportModal } from './SmartChordImportModal';
-import { ChordPianoDiagramPanel } from './smart-chords/ChordPianoDiagram';
-import { lineNeighbours } from './smart-chords/lineNeighbours';
-import type { HarmonyNeighbours } from '../music/theory';
 import { preferenceWriter } from '../utils/preferenceWriter';
 import { transposeNotationChord } from '../utils/smart_chord_notation';
 import { chordWords, readerChordGap, useChordLeadPads } from '../utils/chord_sheet_layout';
@@ -59,63 +53,6 @@ import { extractMusicalInstructions } from '../utils/smart_chord_annotation_sema
 import { useShowAnnotations } from '../utils/annotation_visibility';
 import { resolvePreferFlats, useChordSpelling } from '../utils/chord_spelling';
 import { parseNotation as parseSmartNotation } from '../utils/smart_chord_notation';
-
-function getHarmonicFieldChords(originalKey: string): string[] {
-  let key = originalKey;
-  const isMinor = key.endsWith('m');
-  if (isMinor) {
-    key = key.substring(0, key.length - 1);
-  }
-
-  const majorFields: Record<string, string[]> = {
-    'C': ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº'],
-    'C#': ['C#', 'D#m', 'E#m', 'F#', 'G#', 'A#m', 'B#º'],
-    'Db': ['Db', 'Ebm', 'Fm', 'Gb', 'Ab', 'Bbm', 'Cº'],
-    'D': ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#º'],
-    'Eb': ['Eb', 'Fm', 'Gm', 'Ab', 'Bb', 'Cm', 'Dº'],
-    'E': ['E', 'F#m', 'G#m', 'A', 'B', 'C#m', 'D#º'],
-    'F': ['F', 'Gm', 'Am', 'Bb', 'C', 'Dm', 'Eº'],
-    'F#': ['F#', 'G#m', 'A#m', 'B', 'C#', 'D#m', 'E#º'],
-    'Gb': ['Gb', 'Abm', 'Bbm', 'Cb', 'Db', 'Ebm', 'Fº'],
-    'G': ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#º'],
-    'Ab': ['Ab', 'Bbm', 'Cm', 'Db', 'Eb', 'Fm', 'Gº'],
-    'A': ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#º'],
-    'Bb': ['Bb', 'Cm', 'Dm', 'Eb', 'F', 'Gm', 'Aº'],
-    'B': ['B', 'C#m', 'D#m', 'E', 'F#', 'G#m', 'A#º'],
-  };
-
-  const field = majorFields[key] || ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bº'];
-
-  if (isMinor) {
-    return [
-      field[5], // VIm
-      field[6], // VIIdim
-      field[0], // I
-      field[1], // IIm
-      field[2], // IIIm
-      field[3], // IV
-      field[4], // V
-    ];
-  }
-  return field;
-}
-
-const getSuggestions = (query: string, originalKey: string): string[] => {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return getHarmonicFieldChords(originalKey);
-  }
-
-  const match = /^([A-G][#b]?)(.*)$/i.exec(trimmed);
-  if (!match) return [];
-
-  const root = match[1].toUpperCase();
-  const extensions = ['', 'm', '7', 'm7', '7M', '9', 'sus4', 'º', 'm7(b5)'];
-
-  return extensions
-    .map(ext => root + ext)
-    .filter(s => s.toLowerCase().startsWith(trimmed.toLowerCase()) && s !== trimmed);
-};
 
 export interface SmartChordsWorkspaceProps {
   routePath?: string;
@@ -152,10 +89,6 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
   const [selectedChord, setSelectedChord] = useState<SmartChord | null>(null);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [workspacePianoChord, setWorkspacePianoChord] = useState<string | null>(null);
-  const [workspacePianoNeighbours, setWorkspacePianoNeighbours] = useState<HarmonyNeighbours>({});
-  const workspacePianoTriggerRef = useRef<HTMLElement | null>(null);
-  const workspacePianoAnchorRef = useRef<{ lineIdx: number; charIdx?: number; barChordIdx?: number } | null>(null);
 
   // Repertoire Relations
   const [artists, setArtists] = useState<Artist[]>([]);
@@ -636,7 +569,6 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     setBaseline(JSON.stringify([chord.title, chord.artistId || '', chord.artistName || chord.artist?.name || '', chord.originalKey, chord.content, chord.songId || '', chord.title, true, chord.versionId || '']));
     setWorkspaceMode('read');
     setDetailsOpen(false);
-    setEditingCell(null);
     setSelectedChord(chord);
     setTitle(chord.title);
     setArtistId(chord.artistId || '');
@@ -766,7 +698,6 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     setBaseline(JSON.stringify(['Nova Cifra', '', '', 'C', '[C]Insira a letra e [G]acordes aqui.', '', 'Nova Cifra', true, '']));
     setWorkspaceMode('edit');
     setDetailsOpen(true);
-    setEditingCell(null);
     linkRequestContextRef.current = {
       ministryId: ministryId || '',
       chordId: '',
@@ -1288,188 +1219,6 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     } finally { exportingPdfRef.current = false; }
   };
 
-  const [editingCell, setEditingCell] = useState<SmartChordEditTarget | null>(null);
-  const [editingChordValue, setEditingChordValue] = useState('');
-
-  const updateSourceLine = (source: string, lineIdx: number, update: (line: string) => string) => {
-    const parts = source.split(/(\r\n|\n|\r)/);
-    const partIndex = lineIdx * 2;
-    if (partIndex >= parts.length) return source;
-    parts[partIndex] = update(parts[partIndex] ?? '');
-    return parts.join('');
-  };
-
-  const saveInlineChord = (lineIdx: number, charIdx: number, value: string) => {
-    const trimmed = value.trim();
-    setContent(updateSourceLine(content, lineIdx, lineText => {
-      const visual = rawToVisual(lineText);
-      if (trimmed) visual.chords[charIdx] = trimmed;
-      else delete visual.chords[charIdx];
-      return visualToRaw(visual);
-    }));
-    setEditingCell(null);
-  };
-
-  const saveBarChord = (lineIdx: number, barChordIdx: number, value: string) => {
-    const trimmed = value.trim();
-
-    if (trimmed && isMusicalChord(trimmed)) {
-      setContent(updateSourceLine(content, lineIdx, lineText => updateBarProgressionChord(lineText, barChordIdx, trimmed)));
-    }
-    setEditingCell(null);
-  };
-
-  const neighboursOnLine = (lineIdx: number, charIdx?: number, barChordIdx?: number): HarmonyNeighbours => {
-    const lineText = content.split(/\r\n|\n|\r/)[lineIdx] ?? '';
-    const display = (chordText: string) => transposeNotationChord(chordText, semitones, preferFlats) || chordText;
-    if (barChordIdx !== undefined) {
-      const bars = parseBarProgressionLine(lineText).filter(token => token.type === 'chord');
-      return lineNeighbours(bars.map(token => token.value), bars.findIndex(token => token.chordIndex === barChordIdx), display);
-    }
-    const visual = rawToVisual(lineText);
-    const indexes = Object.keys(visual.chords).map(Number);
-    return lineNeighbours(indexes.map(index => visual.chords[index]), indexes.indexOf(charIdx ?? -1), display);
-  };
-
-  const renderInlineEditor = (lineIdx: number, charIdx?: number, barChordIdx?: number) => {
-    const suggestions = getSuggestions(editingChordValue, originalKey);
-
-    const commitEdit = (val: string) => {
-      if (barChordIdx !== undefined) {
-        saveBarChord(lineIdx, barChordIdx, val);
-      } else if (charIdx !== undefined) {
-        saveInlineChord(lineIdx, charIdx, val);
-      }
-    };
-
-    return (
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '100%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          zIndex: 100
-        }}
-      >
-        {/* Suggestion list */}
-        {suggestions.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: '4px',
-              backgroundColor: 'var(--surface-elevated)',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--shape-control)',
-              padding: '4px',
-              marginBottom: '6px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-              maxWidth: '260px',
-              overflowX: 'auto',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            {suggestions.map((chordSug) => (
-              <button
-                key={chordSug}
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  commitEdit(chordSug);
-                }}
-                style={{
-                  padding: '2px 6px',
-                  fontSize: '11px',
-                  backgroundColor: 'var(--surface-color)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: '4px',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                {chordSug}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <input
-          type="text"
-          data-testid="inline-chord-input"
-          name={`chord-input-${Math.random()}`}
-          value={editingChordValue}
-          autoFocus
-          autoComplete="off"
-          data-autocomplete="off"
-          spellCheck={false}
-          onChange={(e) => setEditingChordValue(e.target.value)}
-          onBlur={() => commitEdit(editingChordValue)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              commitEdit(editingChordValue);
-            } else if (e.key === 'Escape') {
-              setEditingCell(null);
-            }
-          }}
-          onClick={(e) => e.stopPropagation()} // Prevent bubble
-          style={{
-            width: '50px',
-            height: '20px',
-            fontSize: '11px',
-            textAlign: 'center',
-            backgroundColor: 'var(--surface-variant)',
-            border: '1px solid var(--primary-light)',
-            borderRadius: '4px',
-            color: 'var(--text-primary)',
-            outline: 'none',
-            fontFamily: 'monospace'
-          }}
-        />
-
-        <button
-          type="button"
-          data-testid="inline-chord-view-piano"
-          aria-label="Ver piano"
-          onMouseDown={(e) => {
-            e.preventDefault();
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            workspacePianoAnchorRef.current = { lineIdx, charIdx, barChordIdx };
-            workspacePianoTriggerRef.current = null;
-            const currentChordVal = editingChordValue.trim();
-            const chordToView = currentChordVal ? (transposeNotationChord(currentChordVal, semitones, preferFlats) || currentChordVal) : '';
-            setEditingCell(null);
-            if (chordToView) {
-              setWorkspacePianoNeighbours(neighboursOnLine(lineIdx, charIdx, barChordIdx));
-              setWorkspacePianoChord(chordToView);
-            }
-          }}
-          style={{
-            marginTop: '4px',
-            minHeight: '44px',
-            minWidth: '44px',
-            padding: '4px 10px',
-            fontSize: '11px',
-            fontWeight: 600,
-            backgroundColor: 'var(--action-primary-subtle)',
-            color: 'var(--chord-text)',
-            border: '1px solid var(--action-primary-bg)',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Ver piano
-        </button>
-      </div>
-    );
-  };
-
   // Parsing & pitch shifting preview
   const printLines = (content || '').trimEnd().split(/\r\n|\n|\r/);
   // The reading preference to hide annotations also applies to the PDF.
@@ -1532,10 +1281,8 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
               title={title} selectedArtistName={selectedArtistName} capo={selectedChord?.capo} originalKey={originalKey}
               currentKeyTransposed={currentKeyTransposed} content={content} semitones={semitones}
               sheetFontFamily={sheetFontFamily} printFontSize={printFontSize} pdfFontSize={pdfFontSize} chordLineSpacingPx={chordLineSpacingPx}
-              editingCell={editingCell} setEditingCell={setEditingCell} setEditingChordValue={setEditingChordValue}
               setSemitones={setSemitones} setPrintFontSize={setPrintFontSize}
               handleChordLineSpacingChange={handleChordLineSpacingChange} handleFontFamilyChange={handleFontFamilyChange}
-              renderInlineEditor={renderInlineEditor}
               isActive={workspaceMode === 'read' && !isPrintModalOpen && !isPdfSettingsOpen && !isImportModalOpen}
             />
           </div>
@@ -2061,32 +1808,6 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
           }}
         />
       )}
-
-      <ChordPianoDiagramPanel
-        chordSymbol={workspacePianoChord}
-        keyContext={currentKeyTransposed}
-        neighbours={workspacePianoNeighbours}
-        onClose={() => {
-          setWorkspacePianoChord(null);
-          const anchor = workspacePianoAnchorRef.current;
-          workspacePianoAnchorRef.current = null;
-          if (anchor) {
-            const selector = anchor.barChordIdx !== undefined
-              ? `[data-chord-cell-line="${anchor.lineIdx}"][data-chord-cell-bar="${anchor.barChordIdx}"]`
-              : `[data-chord-cell-line="${anchor.lineIdx}"][data-chord-cell-char="${anchor.charIdx}"]`;
-            const target = document.querySelector<HTMLElement>(selector);
-            if (target) {
-              workspacePianoTriggerRef.current = target;
-              requestAnimationFrame(() => {
-                if (typeof target.focus === 'function') {
-                  target.focus();
-                }
-              });
-            }
-          }
-        }}
-        triggerRef={workspacePianoTriggerRef}
-      />
     </div>
   );
 };

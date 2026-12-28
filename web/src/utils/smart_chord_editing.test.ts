@@ -3,7 +3,7 @@ import corpus from '../../../shared/fixtures/chord-editing-v1.json';
 import { isMusicalChord } from './smart_chord';
 import {
   addAnnotation,
-  addChord, commitHistory, createHistory, chordLeadPads, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
+  addChord, commitHistory, createHistory, chordLeadPads, chordPlacement, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
   setLineAnnotation, setPartAnnotation, shiftMarkBySyllable, snapToSyllable, syllableStarts, undoHistory,
   type EditableLine,
@@ -147,5 +147,22 @@ describe('chord editing (web specifics)', () => {
     for (let i = 1; i <= 10; i++) h = commitHistory(h, i, 3);
     expect(h.past).toEqual([7, 8, 9]);
     expect(h.present).toBe(10);
+  });
+});
+
+
+describe('chordPlacement', () => {
+  const slots = (inWord: boolean) => [{ width: 20, tier: 30 }, { width: 20, tier: 30, inWord }];
+  it('opens space before a cell between words, as chordLeadPads does', () => {
+    expect(chordPlacement(slots(false), 8)).toEqual({ pads: [0, 18], shifts: [0, 0] });
+    expect(chordPlacement(slots(false), 8).pads).toEqual(chordLeadPads(slots(false), 8));
+  });
+  it('never splits a word: inside it the chord alone moves right and the lyric stays', () => {
+    expect(chordPlacement(slots(true), 8)).toEqual({ pads: [0, 0], shifts: [0, 18] });
+  });
+  it('counts the moved chord when placing the next one', () => {
+    const three = [{ width: 20, tier: 30 }, { width: 20, tier: 30, inWord: true }, { width: 20, tier: 30 }];
+    // second chord ends at 20+18+30=68; the third starts at 40, so it needs 68+8-40=36 before it.
+    expect(chordPlacement(three, 8)).toEqual({ pads: [0, 0, 36], shifts: [0, 18, 0] });
   });
 });

@@ -108,13 +108,10 @@ test('tapping just outside the chord text opens that chord, and the panel fits t
   await expect(buttons).toHaveCount(6);
 });
 
-test('Cifrador reader with "piano ao tocar" has 44px targets and no new vertical scroll', async ({ page }) => {
+test('Cifrador reader chords have 44px targets and no new vertical scroll', async ({ page }) => {
   await openSong(page);
   await page.goto('/cifras');
   await page.getByText(chord.title).first().click();
-  await openAa(page);
-  await page.getByTestId('reader-piano-on-tap-toggle').click();
-  await page.keyboard.press('Escape');
 
   const barLine = page.getByRole('group', { name: /^\|/ }).first();
   await expect(barLine).toBeVisible();

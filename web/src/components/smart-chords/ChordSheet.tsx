@@ -35,7 +35,7 @@ export function SheetWord({ className, children }: { className?: string; childre
 interface CellProps extends HTMLAttributes<HTMLElement> {
   as?: ElementType;
   cellKey: string;
-  /** Space opened before the cell where two chords would touch (from `useChordLeadPads`). */
+  /** From `useChordLeadPads`: positive = space opened before the cell; negative = inside a word, the chord alone moves right by `-pad`. */
   pad?: number;
   /** The chord(s) and notes over the lyric; rendered in the tier, which never widens the lyric. */
   tier?: ReactNode;
@@ -51,17 +51,17 @@ export function SheetCell({ as: Tag = 'span', cellKey, pad, tier, tierClassName,
       data-chord-cell=""
       data-chord-key={cellKey}
       className={`cs-cell${tier ? ' has-tier' : ''}${className ? ` ${className}` : ''}`}
-      style={pad ? { marginLeft: pad, ...style } : style}
+      style={pad && pad > 0 ? { marginLeft: pad, ...style } : style}
     >
-      {tier ? <SheetTier className={tierClassName}>{tier}</SheetTier> : null}
+      {tier ? <SheetTier className={tierClassName} shift={pad && pad < 0 ? -pad : undefined}>{tier}</SheetTier> : null}
       {children}
     </Tag>
   );
 }
 
 /** The row of chords above a syllable. */
-export function SheetTier({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={`cs-tier${className ? ` ${className}` : ''}`} data-chord-tier="">{children}</span>;
+export function SheetTier({ className, shift, children }: { className?: string; shift?: number; children: ReactNode }) {
+  return <span className={`cs-tier${className ? ` ${className}` : ''}`} data-chord-tier="" style={shift ? { marginLeft: shift } : undefined}>{children}</span>;
 }
 
 /** The lyric of a cell. */

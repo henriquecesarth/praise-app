@@ -1960,7 +1960,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                             data-chord-cell=""
                             data-chord-key={padKey}
                             style={{
-                              marginLeft: songPads[padKey] ? `${songPads[padKey]}px` : undefined,
+                              marginLeft: songPads[padKey] > 0 ? `${songPads[padKey]}px` : undefined,
                               display: 'flex',
                               flexDirection: 'column',
                               position: 'relative',
@@ -1991,6 +1991,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                   pianoTriggerRef.current = e.currentTarget;
                                 }}
                                 style={{
+                                  marginLeft: songPads[padKey] < 0 ? `${-songPads[padKey]}px` : undefined,
                                   background: 'none',
                                   border: 'none',
                                   font: 'inherit',
@@ -2045,7 +2046,7 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                               display: 'flex',
                               flexDirection: 'column',
                               position: 'relative',
-                              marginLeft: `${4 + (songPads[`${lineIdx}:${text.length}`] ?? 0)}px`,
+                              marginLeft: `${4 + Math.max(0, songPads[`${lineIdx}:${text.length}`] ?? 0)}px`,
                             }}
                           >
                             <button

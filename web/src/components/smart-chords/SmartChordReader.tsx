@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Maximize2, Minimize2, Pause, Play } from 'lucide-react';
 import { ChordPianoDiagramPanel } from './ChordPianoDiagram';
 import { Popover } from './Popover';
@@ -23,11 +23,6 @@ import { Sheet, SheetCell, SheetLine, SheetLyric, SheetWord, sheetSizeStyle } fr
 import './chord-sheet.css';
 import { useShowAnnotations } from '../../utils/annotation_visibility';
 
-export interface SmartChordEditTarget {
-  lineIdx: number;
-  charIdx?: number;
-  barChordIdx?: number;
-}
 
 export type AutoScrollState = 'stopped' | 'playing' | 'paused';
 
@@ -53,14 +48,10 @@ interface Props {
   /** Existing tablature sizing contract; kept separate from reading zoom. */
   pdfFontSize: number;
   chordLineSpacingPx: number;
-  editingCell: SmartChordEditTarget | null;
-  setEditingCell: (cell: SmartChordEditTarget | null) => void;
-  setEditingChordValue: (value: string) => void;
   setSemitones: Dispatch<SetStateAction<number>>;
   setPrintFontSize: Dispatch<SetStateAction<number>>;
   handleChordLineSpacingChange: (value: number) => Promise<void>;
   handleFontFamilyChange: (value: string) => void;
-  renderInlineEditor: (lineIdx: number, charIdx?: number, barChordIdx?: number) => ReactNode;
   isActive?: boolean;
 }
 
@@ -76,13 +67,9 @@ export function SmartChordReader({
   sheetFontFamily,
   printFontSize,
   chordLineSpacingPx,
-  editingCell,
-  setEditingCell,
-  setEditingChordValue,
   setSemitones,
   setPrintFontSize,
   handleFontFamilyChange,
-  renderInlineEditor,
   isActive = true,
 }: Props) {
   const [chordSpelling, setChordSpelling] = useChordSpelling();
@@ -114,7 +101,6 @@ export function SmartChordReader({
   const [activePianoChord, setActivePianoChord] = useState<string | null>(null);
   const [pianoNeighbours, setPianoNeighbours] = useState<HarmonyNeighbours>({});
   const pianoTriggerRef = useRef<HTMLElement | null>(null);
-  const [pianoOnTap, setPianoOnTap] = useState<boolean>(false);
   const savedScrollPosRef = useRef<{ containerTop: number; windowY: number }>({ containerTop: 0, windowY: 0 });
 
   const scrollAccumulatorRef = useRef<number>(0);
@@ -415,10 +401,6 @@ export function SmartChordReader({
                 <button type="button" role="switch" className="sc-switch" aria-checked={showAnnotations} aria-labelledby="sc-annotations-label" data-testid="reader-annotations-toggle" onClick={() => setShowAnnotations(!showAnnotations)} />
               </div>
             )}
-            <div className="sc-row">
-              <span id="sc-piano-label">Piano ao tocar no acorde</span>
-              <button type="button" role="switch" className="sc-switch" data-testid="reader-piano-on-tap-toggle" aria-checked={pianoOnTap} aria-labelledby="sc-piano-label" onClick={() => setPianoOnTap((prev) => !prev)} />
-            </div>
             <div className="sc-field" data-testid="auto-scroll-controls">
               <p className="sc-field__label" id="sc-speed-label">Velocidade da rolagem</p>
               <div className="sc-chips" role="group" aria-labelledby="sc-speed-label">
@@ -547,9 +529,8 @@ export function SmartChordReader({
                   aria-label={lineText || 'Linha de compassos'}
                   style={{
                     display: 'flex',
-                    flexWrap: 'nowrap',
+                    flexWrap: 'wrap',
                     whiteSpace: 'pre',
-                    overflowX: 'auto',
                     alignItems: 'baseline',
                     rowGap: `${printFontSize + 7}px`,
                     fontFamily: activeFontFamilyCss,
@@ -561,7 +542,6 @@ export function SmartChordReader({
                   {tokens.map((token, tokenIdx) => {
                     if (token.type === 'chord') {
                       const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
-                      const isEditing = editingCell && editingCell.lineIdx === lineIdx && editingCell.barChordIdx === token.chordIndex;
                       const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
                       const barStyle = {
                         position: 'relative' as const,
@@ -583,43 +563,30 @@ export function SmartChordReader({
                           {item.displayText}
                         </span>
                       ));
-                      if (isEditing) {
-                        return (
-                          <div key={tokenIdx} style={barStyle}>
-                            {annotationsNodes}
-                            {renderInlineEditor(lineIdx, undefined, token.chordIndex)}
-                          </div>
-                        );
-                      }
                       return (
                         <button
                           key={tokenIdx}
                           type="button"
-                          className={pianoOnTap ? 'smart-chord-inline-btn chord-hit-target' : 'smart-chord-inline-btn'}
+                          className="smart-chord-inline-btn chord-hit-target"
                           data-chord-cell-line={lineIdx}
                           data-chord-cell-bar={token.chordIndex}
-                          aria-label={`${pianoOnTap ? 'Ver diagrama do acorde' : 'Editar acorde'} ${transposedChord}${targetAnnotations.length ? `; ${targetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
+                          aria-label={`Ver diagrama do acorde ${transposedChord}${targetAnnotations.length ? `; ${targetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
                           onClick={(e) => {
-                            if (pianoOnTap) {
-                              if (autoScrollState === 'playing') {
-                                handlePauseScroll();
-                              }
-                              savedScrollPosRef.current = {
-                                containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                                windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                              };
-                              setActivePianoChord(transposedChord);
-                              const barChords = tokens.filter(item => item.type === 'chord');
-                              setPianoNeighbours(lineNeighbours(
-                                barChords.map(item => item.value),
-                                barChords.indexOf(token),
-                                chordText => transposeNotationChord(chordText, semitones, preferFlats),
-                              ));
-                              pianoTriggerRef.current = e.currentTarget;
-                            } else if (token.chordIndex !== undefined) {
-                              setEditingCell({ lineIdx, barChordIdx: token.chordIndex });
-                              setEditingChordValue(token.value);
+                            if (autoScrollState === 'playing') {
+                              handlePauseScroll();
                             }
+                            savedScrollPosRef.current = {
+                              containerTop: sheetScrollRef.current?.scrollTop ?? 0,
+                              windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                            };
+                            setActivePianoChord(transposedChord);
+                            const barChords = tokens.filter(item => item.type === 'chord');
+                            setPianoNeighbours(lineNeighbours(
+                              barChords.map(item => item.value),
+                              barChords.indexOf(token),
+                              chordText => transposeNotationChord(chordText, semitones, preferFlats),
+                            ));
+                            pianoTriggerRef.current = e.currentTarget;
                           }}
                           style={barStyle}
                         >
@@ -684,59 +651,20 @@ export function SmartChordReader({
             const visualChordIndexes = Object.keys(visual.chords).map(Number);
 
             if (!text && Object.keys(visual.chords).length === 0) {
-              const isEditingEmpty = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === 0;
-              const emptyStyle = {
-                height: '36px',
-                margin: '4px 0',
-                borderRadius: 'var(--shape-control)',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px dashed var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                fontSize: '0.75rem',
-                opacity: 0.65,
-                position: 'relative' as const,
-              };
-              if (isEditingEmpty) {
-                return (
-                  <div key={lineIdx} className="smart-chords-empty-line" style={emptyStyle}>
-                    {renderInlineEditor(lineIdx, 0)}
-                  </div>
-                );
-              }
-              return (
-                <button
-                  key={lineIdx}
-                  type="button"
-                  className="smart-chords-empty-line"
-                  aria-label={`Inserir acorde na linha vazia ${lineIdx + 1}`}
-                  onClick={() => {
-                    setEditingCell({ lineIdx, charIdx: 0 });
-                    setEditingChordValue('');
-                  }}
-                  style={emptyStyle}
-                >
-                  <span className="smart-chords-insert-hint">Linha vazia — toque para inserir acorde</span>
-                </button>
-              );
+              // Blank lines separate the parts; several in a row are shown as one.
+              if (rawLines.slice(0, lineIdx).every(item => item.trim() === '') || rawLines[lineIdx - 1].trim() === '') return null;
+              return <div key={lineIdx} className="cs-blank" aria-hidden="true" />;
             }
 
             const segments: Array<{ kind: 'cell'; charIdx: number; char: string } | { kind: 'run'; startIdx: number; text: string }> = [];
             let cursor = 0;
             while (cursor < text.length) {
-              const isEditedPos = Boolean(editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === cursor);
-              if (visual.chords[cursor] !== undefined || isEditedPos) {
+              if (visual.chords[cursor] !== undefined) {
                 segments.push({ kind: 'cell', charIdx: cursor, char: text[cursor] });
                 cursor += 1;
               } else {
                 const start = cursor;
-                while (
-                  cursor < text.length
-                  && visual.chords[cursor] === undefined
-                  && !(editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === cursor)
-                ) {
+                while (cursor < text.length && visual.chords[cursor] === undefined) {
                   cursor += 1;
                 }
                 const chunkText = text.slice(start, cursor);
@@ -758,34 +686,8 @@ export function SmartChordReader({
                         cellKey={`${lineIdx}:${segment.startIdx}`}
                         className="smart-chord-lyric-run cs-lyric"
                         data-chord-text=""
-                        onClick={(event) => {
-                          if (window.getSelection()?.toString()) return;
-                          const doc = document as Document & {
-                            caretPositionFromPoint?: (x: number, y: number) => { offset: number; offsetNode: Node } | null;
-                            caretRangeFromPoint?: (x: number, y: number) => Range | null;
-                          };
-                          let localOffset: number | null = null;
-                          const caretPos = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
-                          if (caretPos && event.currentTarget.contains(caretPos.offsetNode)) {
-                            localOffset = caretPos.offset;
-                          } else {
-                            const caretRange = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
-                            if (caretRange && event.currentTarget.contains(caretRange.startContainer)) {
-                              localOffset = caretRange.startOffset;
-                            }
-                          }
-                          if (localOffset === null) {
-                            const rect = event.currentTarget.getBoundingClientRect();
-                            const ratio = rect.width > 0 ? Math.max(0, Math.min(0.9999, (event.clientX - rect.left) / rect.width)) : 0;
-                            localOffset = Math.floor(ratio * segment.text.length);
-                          }
-                          const charIdx = segment.startIdx + Math.max(0, Math.min(segment.text.length - 1, localOffset));
-                          setEditingCell({ lineIdx, charIdx });
-                          setEditingChordValue(visual.chords[charIdx] || '');
-                        }}
                         style={{
                           whiteSpace: 'pre-wrap',
-                          cursor: 'text',
                           userSelect: 'text',
                         }}
                       >
@@ -795,10 +697,8 @@ export function SmartChordReader({
                   }
 
                   const { charIdx, char } = segment;
-                  const isEditing = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === charIdx;
                   const hasChord = visual.chords[charIdx] !== undefined;
-                  const chord = visual.chords[charIdx] || '';
-                  const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
+                                    const transposedChord = transposeNotationChord(visual.chords[charIdx] ?? '', semitones, preferFlats);
                   const chordOrdinal = visualChordIndexes.indexOf(charIdx);
                   const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
                   const padKey = `${lineIdx}:${charIdx}`;
@@ -812,13 +712,9 @@ export function SmartChordReader({
                     </SheetLyric>
                   );
 
-                  if (isEditing) {
-                    return (
-                      <SheetCell key={charIdx} cellKey={padKey} pad={pads[padKey]} style={cellStyle}>
-                        {renderInlineEditor(lineIdx, charIdx)}
-                        {charNode}
-                      </SheetCell>
-                    );
+                  // Only a chord can be touched (it opens the piano); the lyric is plain text.
+                  if (!hasChord) {
+                    return <SheetCell key={charIdx} cellKey={padKey} pad={pads[padKey]}>{charNode}</SheetCell>;
                   }
 
                   return (
@@ -830,38 +726,29 @@ export function SmartChordReader({
                       cellKey={padKey}
                       pad={pads[padKey]}
                       tier={hasChord ? (
-                        <span aria-hidden="true" className={`cs-chord cs-chord--abs ${pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}`} data-chord-display>
+                        <span aria-hidden="true" className="cs-chord cs-chord--abs print-chord-span chord-hit-target" data-chord-display>
                           {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(chordPx * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
                           <span className="chord-hit-label">{transposedChord}</span>
                         </span>
                       ) : undefined}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={charIdx}
-                      aria-label={pianoOnTap && hasChord
-                        ? `Ver diagrama do acorde ${transposedChord} na linha ${lineIdx + 1}, posição ${charIdx + 1}${targetAnnotations.length ? `; ${targetAnnotations.map(item => item.displayText).join(', ')}` : ''}`
-                        : `Editar acorde ${transposedChord} na linha ${lineIdx + 1}, posição ${charIdx + 1}${targetAnnotations.length ? `; ${targetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
+                      aria-label={`Ver diagrama do acorde ${transposedChord} na linha ${lineIdx + 1}, posição ${charIdx + 1}${targetAnnotations.length ? `; ${targetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
                       onClick={(e) => {
-                        if (pianoOnTap) {
-                          if (hasChord) {
-                            if (autoScrollState === 'playing') {
-                              handlePauseScroll();
-                            }
-                            savedScrollPosRef.current = {
-                              containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                              windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                            };
-                            setActivePianoChord(transposedChord);
-                            setPianoNeighbours(lineNeighbours(
-                              visualChordIndexes.map(index => visual.chords[index]),
-                              visualChordIndexes.indexOf(charIdx),
-                              chordText => transposeNotationChord(chordText, semitones, preferFlats),
-                            ));
-                            pianoTriggerRef.current = e.currentTarget;
-                          }
-                        } else {
-                          setEditingCell({ lineIdx, charIdx });
-                          setEditingChordValue(chord);
+                        if (autoScrollState === 'playing') {
+                          handlePauseScroll();
                         }
+                        savedScrollPosRef.current = {
+                          containerTop: sheetScrollRef.current?.scrollTop ?? 0,
+                          windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                        };
+                        setActivePianoChord(transposedChord);
+                        setPianoNeighbours(lineNeighbours(
+                          visualChordIndexes.map(index => visual.chords[index]),
+                          visualChordIndexes.indexOf(charIdx),
+                          chordText => transposeNotationChord(chordText, semitones, preferFlats),
+                        ));
+                        pianoTriggerRef.current = e.currentTarget;
                       }}
                       style={cellStyle}
                     >
@@ -869,82 +756,47 @@ export function SmartChordReader({
                     </SheetCell>
                   );
                 });
+            // The end of the line only exists when a chord sits there (it can be touched to open the piano).
             const endNode = (() => {
-                  const isEditingExtra = editingCell && editingCell.lineIdx === lineIdx && editingCell.charIdx === text.length;
                   const hasExtraChord = visual.chords[text.length] !== undefined;
-                  const extraChord = visual.chords[text.length] || '';
-                  const transposedExtra = hasExtraChord ? transposeNotationChord(extraChord, semitones, preferFlats) : '';
+                  if (!hasExtraChord) return null;
+                  const transposedExtra = transposeNotationChord(visual.chords[text.length], semitones, preferFlats);
                   const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
                   const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
-                  const extraStyle = {
-                    cursor: 'pointer' as const,
-                    userSelect: 'none' as const,
-                  };
-                  const plusNode = (
-                    <span
-                      data-chord-text=""
-                      className="smart-chords-insert-hint"
-                      aria-hidden="true"
-                      style={{ fontSize: `${Math.round(lyricPx * 0.8)}px`, color: 'var(--text-muted)', opacity: 0.6 }}
-                    >
-                      ➕
-                    </span>
-                  );
-
-                  if (isEditingExtra) {
-                    return (
-                      <SheetCell cellKey={`${lineIdx}:${text.length}`} pad={4 + (pads[`${lineIdx}:${text.length}`] ?? 0)} style={extraStyle}>
-                        {renderInlineEditor(lineIdx, text.length)}
-                        {plusNode}
-                      </SheetCell>
-                    );
-                  }
-
                   return (
                     <SheetCell
                       as="button"
                       type="button"
                       className="smart-chord-end-btn"
                       cellKey={`${lineIdx}:${text.length}`}
-                      pad={4 + (pads[`${lineIdx}:${text.length}`] ?? 0)}
-                      tier={hasExtraChord ? (
-                        <span aria-hidden="true" className={`cs-chord cs-chord--abs ${pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}`} data-chord-display>
+                      pad={pads[`${lineIdx}:${text.length}`]}
+                      tier={(
+                        <span aria-hidden="true" className="cs-chord cs-chord--abs print-chord-span chord-hit-target" data-chord-display>
                           {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(chordPx * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
-                          <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones, preferFlats)}</span>
+                          <span className="chord-hit-label">{transposedExtra}</span>
                         </span>
-                      ) : undefined}
+                      )}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={text.length}
-                      aria-label={pianoOnTap && hasExtraChord
-                        ? `Ver diagrama do acorde ${transposedExtra} ao final da linha ${lineIdx + 1}${extraTargetAnnotations.length ? `; ${extraTargetAnnotations.map(item => item.displayText).join(', ')}` : ''}`
-                        : `Inserir acorde ao final da linha ${lineIdx + 1}${extraTargetAnnotations.length ? `; ${extraTargetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
+                      aria-label={`Ver diagrama do acorde ${transposedExtra} ao final da linha ${lineIdx + 1}${extraTargetAnnotations.length ? `; ${extraTargetAnnotations.map(item => item.displayText).join(', ')}` : ''}`}
                       onClick={(e) => {
-                        if (pianoOnTap) {
-                          if (hasExtraChord) {
-                            if (autoScrollState === 'playing') {
-                              handlePauseScroll();
-                            }
-                            savedScrollPosRef.current = {
-                              containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                              windowY: typeof window !== 'undefined' ? window.scrollY : 0,
-                            };
-                            setActivePianoChord(transposedExtra);
-                            setPianoNeighbours(lineNeighbours(
-                              visualChordIndexes.map(index => visual.chords[index]),
-                              extraChordOrdinal,
-                              chordText => transposeNotationChord(chordText, semitones, preferFlats),
-                            ));
-                            pianoTriggerRef.current = e.currentTarget;
-                          }
-                        } else {
-                          setEditingCell({ lineIdx, charIdx: text.length });
-                          setEditingChordValue(extraChord);
+                        if (autoScrollState === 'playing') {
+                          handlePauseScroll();
                         }
+                        savedScrollPosRef.current = {
+                          containerTop: sheetScrollRef.current?.scrollTop ?? 0,
+                          windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                        };
+                        setActivePianoChord(transposedExtra);
+                        setPianoNeighbours(lineNeighbours(
+                          visualChordIndexes.map(index => visual.chords[index]),
+                          extraChordOrdinal,
+                          chordText => transposeNotationChord(chordText, semitones, preferFlats),
+                        ));
+                        pianoTriggerRef.current = e.currentTarget;
                       }}
-                      style={extraStyle}
-                    >
-                      {plusNode}
-                    </SheetCell>
+                      style={{ cursor: 'pointer', userSelect: 'none', minWidth: 4 }}
+                    />
                   );
                 })();
 

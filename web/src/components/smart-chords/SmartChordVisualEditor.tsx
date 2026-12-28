@@ -4,7 +4,7 @@ import { SheetSection } from './SheetSection';
 import { useDragToClose } from './useDragToClose';
 import { Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
+import { getSectionLabel, isTablatureLine, parseBarProgressionLine } from '../../utils/smart_chord';
 import {
   ANNOTATION_SUGGESTIONS, addAnnotation, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeAnnotationInput, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
@@ -53,6 +53,9 @@ function segmentsOf(line: EditableLine): Segment[] {
   const sorted = [...bounds].filter(b => b >= 0 && b < text.length).sort((a, b) => a - b);
   return sorted.map((start, i) => ({ start, end: sorted[i + 1] ?? text.length }));
 }
+
+/** A bracketed bar progression ("[| G7M | D |]"): a stretch of the line, not a chord over a syllable. */
+const isBarMark = (mark: LineMark) => mark.kind === 'chord' && /[|%]/.test(mark.value);
 
 function NoteIcon() {
   return (
@@ -481,7 +484,8 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   // a finger holds the chord for 300ms to pick it up (a quicker move is a scroll), a mouse picks it up as soon as it moves.
   type Gesture = { id: number; line: number; markIndex: number; value: string; x: number; y: number; touch: boolean; active: boolean; timer: number | null; ghost: HTMLElement | null; target: string | null; origin: string | null };
   const gesture = useRef<Gesture | null>(null);
-  const suppressClick = useRef(false);
+  // Android retargets the click that follows a long press (touch adjustment), so a click is dropped for a moment after a drag, wherever it lands.
+  const suppressUntil = useRef(0);
   const endGesture = () => {
     const g = gesture.current;
     if (g?.timer) window.clearTimeout(g.timer);
@@ -490,15 +494,6 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     setDropAt(null);
   };
   useEffect(() => endGesture, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // `touch-action: pan-y` lets the page scroll with a finger that starts on a chord; once the chord is picked up the
-  // page must stay still, which only a non-passive touchmove can ask for.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return undefined;
-    const hold = (event: TouchEvent) => { if (gesture.current?.active && event.cancelable) event.preventDefault(); };
-    root.addEventListener('touchmove', hold, { passive: false });
-    return () => root.removeEventListener('touchmove', hold);
-  }, []);
   const cellUnder = (g: Gesture, x: number, y: number) => {
     const key = document.elementFromPoint(x, y)?.closest('[data-sc-key]')?.getAttribute('data-sc-key') ?? null;
     return key && key.startsWith(`${g.line}:`) ? key : null;
@@ -519,7 +514,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   const onChordPointerDown = (event: ReactPointerEvent<HTMLElement>, line: number, markIndex: number, value: string) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     endGesture();
-    suppressClick.current = false;
+    suppressUntil.current = 0;
     const g: Gesture = { id: event.pointerId, line, markIndex, value, x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse', active: false, timer: null, ghost: null, target: null, origin: event.currentTarget.closest('[data-sc-key]')?.getAttribute('data-sc-key') ?? null };
     gesture.current = g;
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* synthetic event without an active pointer */ }
@@ -550,14 +545,13 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       const key = cellUnder(g, event.clientX, event.clientY);
       const offset = key ? Number(key.split(':')[1]) : null;
       endGesture();
-      // Released where it was picked up (a slow tap): it is a plain tap, so the click that follows selects the chord.
-      if (key === null || key === g.origin) return;
-      // The click that follows a real drag must not select the chord.
-      suppressClick.current = true;
-      window.setTimeout(() => { suppressClick.current = false; }, 400);
-      if (offset !== null && Number.isFinite(offset)) {
+      suppressUntil.current = Date.now() + 500;
+      if (key !== null && key !== g.origin && offset !== null && Number.isFinite(offset)) {
         applyToLine(g.line, line => moveMark(line, g.markIndex, offset));
         setSelected(null);
+      } else {
+        // Released where it was picked up (a slow tap): the chord is selected here, not through the click.
+        select({ line: g.line, offset: Number(g.origin?.split(':')[1] ?? 0), markIndex: g.markIndex });
       }
       return;
     }
@@ -570,7 +564,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   };
 
   const renderMarks = (lineIndex: number, line: EditableLine, offset: number) =>
-    line.marks.map((mark, markIndex) => ({ mark, markIndex })).filter(item => item.mark.offset === offset).map(({ mark, markIndex }) =>
+    line.marks.map((mark, markIndex) => ({ mark, markIndex })).filter(item => item.mark.offset === offset && !isBarMark(item.mark)).map(({ mark, markIndex }) =>
       mark.kind === 'chord' ? (
         <button
           type="button"
@@ -582,7 +576,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
           onPointerUp={onChordPointerUp}
           onPointerCancel={() => endGesture()}
           onContextMenu={event => event.preventDefault()}
-          onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } select({ line: lineIndex, offset: mark.offset, markIndex }); }}
+          onClick={() => select({ line: lineIndex, offset: mark.offset, markIndex })}
           onKeyDown={event => {
             if (event.key === 'Delete' || event.key === 'Backspace') {
               event.preventDefault();
@@ -689,7 +683,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     const selectedHere = selected?.line === lineIndex ? selected : null;
     const selectedMark = selectedHere && selectedHere.markIndex !== null ? line.marks[selectedHere.markIndex] ?? null : null;
     const cell = (start: number, label: string, text: string, extraClass = '') => {
-      const here = line.marks.findIndex(mark => mark.kind === 'chord' && mark.offset === start);
+      const here = line.marks.findIndex(mark => mark.kind === 'chord' && mark.offset === start && !isBarMark(mark));
       const key = `${lineIndex}:${start}`;
       const marks = renderMarks(lineIndex, line, start);
       return (
@@ -734,8 +728,23 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       word = [];
     };
     const labelLine = isLabelLine(line.text);
+    // A progression sits in the flow of the line, after the label, wrapping like text, with its bars inline.
+    const bars = (offset: number) => {
+      const found = line.marks.filter(mark => mark.offset === offset && isBarMark(mark));
+      if (found.length === 0) return;
+      flushWord();
+      found.forEach((mark, i) => items.push(
+        <span key={`bars${offset}-${i}`} className="sc-ve-bars" role="group" aria-label={`Progressão ${mark.value}`}>
+          {parseBarProgressionLine(mark.value).map((token, t) => token.type === 'chord'
+            ? <span key={t} className="sc-ve-bars__chord cs-chord">{token.value}</span>
+            : token.type === 'delimiter' ? <span key={t} className="sc-ve-bars__bar">{token.value}</span>
+            : <span key={t}>{token.value}</span>)}
+        </span>,
+      ));
+    };
     for (const segment of segments) {
       const text = line.text.slice(segment.start, segment.end);
+      bars(segment.start);
       if (text.trim() === '') {
         flushWord();
         items.push(cell(segment.start, `Espaço, posição ${segment.start}`, text, 'is-space'));
@@ -743,6 +752,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
         word.push(cell(segment.start, labelLine ? `Rótulo ${text.trim()}` : `Sílaba ${text}`, text));
       }
     }
+    bars(line.text.length);
     // The end-of-line cell sticks to the last word, so it never wraps alone onto a row of its own.
     const endCell = cell(line.text.length, 'Fim da linha', '＋', 'is-end');
     const endInWord = word.length > 0;
@@ -785,7 +795,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   };
 
   return (
-    <div className={`sc-ve${selected || annot ? ' has-picker' : ''}`} ref={rootRef} tabIndex={-1} onKeyDown={onContainerKeyDown} data-testid="visual-editor">
+    <div className={`sc-ve${selected || annot ? ' has-picker' : ''}`} ref={rootRef} tabIndex={-1} onKeyDown={onContainerKeyDown} onClickCapture={event => { if (Date.now() < suppressUntil.current && (event.target as Element).closest?.('.sc-ve-line')) { event.preventDefault(); event.stopPropagation(); } }} data-testid="visual-editor">
       {historySlot ? createPortal(
         <>
           <button type="button" className="btn btn-secondary sc-icon-btn" onClick={undo} disabled={history.past.length === 0} aria-label="Desfazer" title="Desfazer">↩</button>
