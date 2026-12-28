@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import { Sheet, SheetCell, SheetLine, SheetWord, sheetSizeStyle } from './ChordSheet';
 import { SheetSection } from './SheetSection';
 import { useDragToClose } from './useDragToClose';
@@ -66,7 +66,7 @@ function NoteIcon() {
 type AnnotScope = 'here' | 'line' | 'part';
 
 /** Tapping a syllable opens this: a chord, or an annotation placed here, on the line or on the part. */
-function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, anchorLeft, onApply, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
+function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, anchorLeft, onApply, onShift, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
   syllable: string;
   mark: LineMark | null;
   annotMark: LineMark | null;
@@ -76,6 +76,7 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
   /** Wide screens: horizontal offset of the popover so it opens next to the tapped syllable. */
   anchorLeft: number;
   onApply: (chord: string) => void;
+  onShift: (direction: -1 | 1) => void;
   onRemove: () => void;
   onApplyAnnotation: (text: string, scope: AnnotScope) => void;
   onRemoveAnnotation: () => void;
@@ -88,7 +89,7 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
   const submitAnnotation = () => { if (annotTyped.trim() !== '' && !annotInvalid) onApplyAnnotation(annotTyped, scope); };
   const [typed, setTyped] = useState(mark?.kind === 'chord' ? mark.value : '');
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true }); }, []);
   // Closes once, however it is asked: tap outside, scrim, drag down or Esc.
   const closed = useRef(false);
   const close = () => { if (closed.current) return; closed.current = true; onClose(); };
@@ -174,6 +175,13 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
             <button type="button" role="tab" key={id} aria-selected={tab === id} className={`sc-ve-tab-btn${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
+        {!isAnnotationTab && mark?.kind === 'chord' && (
+          // For screen readers on a phone, where there is neither a keyboard nor a way to drag.
+          <div className="sc-ve-sr-move" role="group" aria-label="Mover acorde">
+            <button type="button" onClick={() => onShift(-1)}>Mover acorde para a sílaba anterior</button>
+            <button type="button" onClick={() => onShift(1)}>Mover acorde para a sílaba seguinte</button>
+          </div>
+        )}
         {isAnnotationTab ? (
           <>
             {!annotMark && (
@@ -285,7 +293,6 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   const [selected, setSelected] = useState<Selection | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<string | null>(null);
-  const dragRef = useRef<{ line: number; markIndex: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // Chords are drawn over their syllable and never widen it. After each render the natural widths are measured and
   // space is opened before a cell only where two chords would touch (same rule as the Android editor).
@@ -444,13 +451,117 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     if (target !== undefined) focusAfter.current = { line: lineIndex, offset: target, chord: true };
   };
 
-  const onDrop = (event: DragEvent, lineIndex: number, offset: number) => {
-    event.preventDefault();
+  const [moveNote, setMoveNote] = useState('');
+  const focusMoveButton = useRef<number | null>(null);
+  const shiftSelected = (selection: Selection, direction: -1 | 1) => {
+    if (selection.markIndex === null) return;
+    focusMoveButton.current = direction === -1 ? 0 : 1;
+    const previous = parseLine(lines[selection.line].body).marks;
+    const result = applyToLine(selection.line, line => shiftMarkBySyllable(line, selection.markIndex!, direction));
+    if (!result) { setMoveNote(direction === -1 ? 'O acorde já está na primeira sílaba.' : 'O acorde já está na última sílaba.'); return; }
+    // The moved mark lands at the end of the marks that share its new offset: the offset whose count grew.
+    const count = (marks: readonly LineMark[], offset: number) => marks.filter(mark => mark.offset === offset).length;
+    const target = result.marks.find(mark => count(result.marks, mark.offset) > count(previous, mark.offset))?.offset;
+    let index = -1;
+    result.marks.forEach((mark, i) => { if (mark.offset === target) index = i; });
+    setSelected(index >= 0 ? { line: selection.line, offset: target!, markIndex: index } : null);
+    const starts = syllableStarts(result.text);
+    const next = starts.find(start => target !== undefined && start > target);
+    const syllable = target === undefined ? '' : result.text.slice(target, next ?? result.text.length).trim();
+    setMoveNote(`Acorde ${result.marks[index]?.value ?? ''} movido para ${syllable ? `a sílaba “${syllable}”` : 'o fim da linha'}.`);
+  };
+  useLayoutEffect(() => {
+    const which = focusMoveButton.current;
+    if (which === null) return;
+    focusMoveButton.current = null;
+    rootRef.current?.querySelector<HTMLElement>('.sc-ve-sr-move')?.querySelectorAll<HTMLElement>('button')[which]?.focus({ preventScroll: true });
+  });
+
+  // Moving a chord by dragging uses Pointer Events, so it works with a finger (Android, iOS Safari) and with a mouse:
+  // a finger holds the chord for 300ms to pick it up (a quicker move is a scroll), a mouse picks it up as soon as it moves.
+  type Gesture = { id: number; line: number; markIndex: number; value: string; x: number; y: number; touch: boolean; active: boolean; timer: number | null; ghost: HTMLElement | null; target: string | null; origin: string | null };
+  const gesture = useRef<Gesture | null>(null);
+  const suppressClick = useRef(false);
+  const endGesture = () => {
+    const g = gesture.current;
+    if (g?.timer) window.clearTimeout(g.timer);
+    g?.ghost?.remove();
+    gesture.current = null;
     setDropAt(null);
-    const drag = dragRef.current;
-    dragRef.current = null;
-    if (!drag || drag.line !== lineIndex) return;
-    applyToLine(lineIndex, line => moveMark(line, drag.markIndex, offset));
+  };
+  useEffect(() => endGesture, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // `touch-action: pan-y` lets the page scroll with a finger that starts on a chord; once the chord is picked up the
+  // page must stay still, which only a non-passive touchmove can ask for.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const hold = (event: TouchEvent) => { if (gesture.current?.active && event.cancelable) event.preventDefault(); };
+    root.addEventListener('touchmove', hold, { passive: false });
+    return () => root.removeEventListener('touchmove', hold);
+  }, []);
+  const cellUnder = (g: Gesture, x: number, y: number) => {
+    const key = document.elementFromPoint(x, y)?.closest('[data-sc-key]')?.getAttribute('data-sc-key') ?? null;
+    return key && key.startsWith(`${g.line}:`) ? key : null;
+  };
+  const pickUp = (g: Gesture, button: HTMLElement) => {
+    g.active = true;
+    try { button.setPointerCapture(g.id); } catch { /* no active pointer (synthetic events) */ }
+    const ghost = document.createElement('span');
+    ghost.className = 'sc-ve-ghost';
+    ghost.textContent = g.value;
+    ghost.style.left = `${g.x}px`;
+    ghost.style.top = `${g.y - 36}px`;
+    (rootRef.current ?? document.body).appendChild(ghost);
+    g.ghost = ghost;
+    navigator.vibrate?.(8);
+    setDropAt(cellUnder(g, g.x, g.y));
+  };
+  const onChordPointerDown = (event: ReactPointerEvent<HTMLElement>, line: number, markIndex: number, value: string) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    endGesture();
+    suppressClick.current = false;
+    const g: Gesture = { id: event.pointerId, line, markIndex, value, x: event.clientX, y: event.clientY, touch: event.pointerType !== 'mouse', active: false, timer: null, ghost: null, target: null, origin: event.currentTarget.closest('[data-sc-key]')?.getAttribute('data-sc-key') ?? null };
+    gesture.current = g;
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* synthetic event without an active pointer */ }
+    if (g.touch) {
+      const button = event.currentTarget;
+      g.timer = window.setTimeout(() => { if (gesture.current === g) pickUp(g, button); }, 300);
+    }
+  };
+  const onChordPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== event.pointerId) return;
+    if (!g.active) {
+      const moved = Math.hypot(event.clientX - g.x, event.clientY - g.y);
+      if (g.touch && moved > 10) endGesture(); // the finger moved before the hold: it is a scroll, not a pick-up
+      else if (!g.touch && moved > 6) pickUp(g, event.currentTarget);
+      if (!gesture.current?.active) return;
+    }
+    g.x = event.clientX; g.y = event.clientY;
+    if (g.ghost) { g.ghost.style.left = `${g.x}px`; g.ghost.style.top = `${g.y - 36}px`; }
+    const key = cellUnder(g, g.x, g.y);
+    g.target = key;
+    setDropAt(key);
+  };
+  const onChordPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== event.pointerId) return;
+    if (g.active) {
+      const key = cellUnder(g, event.clientX, event.clientY);
+      const offset = key ? Number(key.split(':')[1]) : null;
+      endGesture();
+      // Released where it was picked up (a slow tap): it is a plain tap, so the click that follows selects the chord.
+      if (key === null || key === g.origin) return;
+      // The click that follows a real drag must not select the chord.
+      suppressClick.current = true;
+      window.setTimeout(() => { suppressClick.current = false; }, 400);
+      if (offset !== null && Number.isFinite(offset)) {
+        applyToLine(g.line, line => moveMark(line, g.markIndex, offset));
+        setSelected(null);
+      }
+      return;
+    }
+    endGesture();
   };
 
   const focusSibling = (target: HTMLElement, step: 1 | -1) => {
@@ -465,25 +576,13 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
           type="button"
           key={`c${markIndex}`}
           className={`sc-ve-chord cs-chord${selected?.line === lineIndex && selected.markIndex === markIndex ? ' is-selected' : ''}`}
-          draggable
           aria-label={`Acorde ${mark.value}`}
-          onDragStart={event => {
-            dragRef.current = { line: lineIndex, markIndex };
-            event.dataTransfer.setData('text/plain', mark.value);
-            event.dataTransfer.effectAllowed = 'move';
-            // The chord itself follows the pointer (a clear chip instead of the browser's faded snapshot).
-            const root = rootRef.current;
-            if (root && typeof event.dataTransfer.setDragImage === 'function') {
-              const ghost = document.createElement('span');
-              ghost.className = 'sc-ve-ghost';
-              ghost.textContent = mark.value;
-              root.appendChild(ghost);
-              event.dataTransfer.setDragImage(ghost, ghost.offsetWidth / 2, ghost.offsetHeight / 2);
-              window.setTimeout(() => ghost.remove(), 0);
-            }
-          }}
-          onDragEnd={() => { dragRef.current = null; setDropAt(null); }}
-          onClick={() => select({ line: lineIndex, offset: mark.offset, markIndex })}
+          onPointerDown={event => onChordPointerDown(event, lineIndex, markIndex, mark.value)}
+          onPointerMove={onChordPointerMove}
+          onPointerUp={onChordPointerUp}
+          onPointerCancel={() => endGesture()}
+          onContextMenu={event => event.preventDefault()}
+          onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } select({ line: lineIndex, offset: mark.offset, markIndex }); }}
           onKeyDown={event => {
             if (event.key === 'Delete' || event.key === 'Backspace') {
               event.preventDefault();
@@ -602,9 +701,6 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
           tier={marks.length > 0 ? marks : undefined}
           tierClassName="sc-ve-marks"
           className={`sc-ve-cell${marks.length > 0 ? ' has-marks' : ''}${dropAt === key ? ' is-drop' : ''}${selectedHere?.offset === start ? ' is-active' : ''}`}
-          onDragOver={event => { if (dragRef.current?.line === lineIndex) { event.preventDefault(); setDropAt(key); } }}
-          onDragLeave={() => setDropAt(current => (current === key ? null : current))}
-          onDrop={event => onDrop(event, lineIndex, start)}
         >
           <button
             type="button"
@@ -677,6 +773,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
             error={notice}
             anchorLeft={anchorLeft}
             onApply={chord => applyChord(selectedHere, chord)}
+            onShift={direction => shiftSelected(selectedHere, direction)}
             onRemove={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}
             onApplyAnnotation={(text, scope) => applyInlineAnnotation(selectedHere, text, scope)}
             onRemoveAnnotation={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}
@@ -701,6 +798,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
           <button type="button" className="sc-ve-btn" onClick={redo} disabled={history.future.length === 0} aria-label="Refazer">Refazer</button>
         </div>
       )}
+      <span className="sc-ve-sr-live" aria-live="polite" aria-atomic="true" data-testid="move-note">{moveNote}</span>
       {notice && !selected && !annot && <p className="sc-ve-hint" role="alert">{notice}</p>}
       {content.trim() === '' ? (
         <p className="sc-ve-empty">Ainda não há letra. Escreva ou cole a cifra no modo Texto e volte ao modo Visual para posicionar os acordes.</p>

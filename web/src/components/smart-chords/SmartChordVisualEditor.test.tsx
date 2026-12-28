@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SmartChordVisualEditor } from './SmartChordVisualEditor';
 import { SmartChordEditor, EDITOR_MODE_STORAGE_KEY, persistEditorMode, readEditorMode } from './SmartChordEditor';
@@ -165,24 +165,97 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('group', { name: 'Editar acorde C' })).toBeNull();
   });
 
-  it('moves a chord by dragging it onto another syllable of the same line', () => {
+  // jsdom has no PointerEvent nor layout: events are MouseEvents of the pointer types and the cell under the finger is stubbed.
+  const pointer = (target: Element, type: string, x = 0, y = 0, pointerType = 'mouse') => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    fireEvent(target, event);
+  };
+  const under = (cell: Element | null) => { document.elementFromPoint = () => cell as Element; };
+
+  it('moves a chord by dragging it (mouse) onto another syllable of the same line, highlighting the target', () => {
     render(<Harness initial="[C]Santo Senhor" />);
-    const data: Record<string, string> = {};
-    const dataTransfer = { setData: (k: string, v: string) => { data[k] = v; }, effectAllowed: '' };
-    fireEvent.dragStart(screen.getByRole('button', { name: 'Acorde C' }), { dataTransfer });
+    const chord = screen.getByRole('button', { name: 'Acorde C' });
     const target = screen.getByRole('button', { name: 'Sílaba nhor' }).closest('.sc-ve-cell') as HTMLElement;
-    fireEvent.dragOver(target, { dataTransfer });
-    fireEvent.drop(target, { dataTransfer });
+    under(target);
+    pointer(chord, 'pointerdown', 10, 10);
+    pointer(chord, 'pointermove', 60, 12);
+    expect(target).toHaveClass('is-drop');
+    pointer(chord, 'pointerup', 60, 12);
     expect(content()).toBe('Santo Se[C]nhor');
+    expect(target).not.toHaveClass('is-drop');
+    // The click that follows a drag does not open the picker.
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    expect(screen.queryByRole('group', { name: /Editar acorde/ })).toBeNull();
   });
 
-  it('ignores a drop that comes from another line', () => {
+  it('a finger picks the chord up after holding it for 300ms; moving earlier is a scroll', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Harness initial="[C]Santo Senhor" />);
+      const chord = screen.getByRole('button', { name: 'Acorde C' });
+      const target = screen.getByRole('button', { name: 'Sílaba nhor' }).closest('.sc-ve-cell') as HTMLElement;
+      under(target);
+      // Moves before the hold: scroll, nothing is picked up.
+      pointer(chord, 'pointerdown', 10, 10, 'touch');
+      pointer(chord, 'pointermove', 10, 60, 'touch');
+      act(() => { vi.advanceTimersByTime(400); });
+      pointer(chord, 'pointerup', 10, 60, 'touch');
+      expect(content()).toBe('[C]Santo Senhor');
+      // Holds, then drags and releases over the target.
+      pointer(chord, 'pointerdown', 10, 10, 'touch');
+      act(() => { vi.advanceTimersByTime(300); });
+      expect(document.querySelector('.sc-ve-ghost')).not.toBeNull();
+      pointer(chord, 'pointermove', 60, 12, 'touch');
+      expect(target).toHaveClass('is-drop');
+      pointer(chord, 'pointerup', 60, 12, 'touch');
+      expect(content()).toBe('Santo Se[C]nhor');
+      expect(document.querySelector('.sc-ve-ghost')).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('ignores a drop that lands on another line, and cancel leaves the chord where it was', () => {
     render(<Harness initial={'[C]Santo\nSenhor'} />);
-    const dataTransfer = { setData: () => undefined, effectAllowed: '' };
-    fireEvent.dragStart(screen.getByRole('button', { name: 'Acorde C' }), { dataTransfer });
-    const target = screen.getByRole('button', { name: 'Sílaba Se' }).closest('.sc-ve-cell') as HTMLElement;
-    fireEvent.drop(target, { dataTransfer });
+    const chord = screen.getByRole('button', { name: 'Acorde C' });
+    under(screen.getByRole('button', { name: 'Sílaba Se' }).closest('.sc-ve-cell'));
+    pointer(chord, 'pointerdown', 10, 10);
+    pointer(chord, 'pointermove', 40, 60);
+    pointer(chord, 'pointerup', 40, 60);
     expect(content()).toBe('[C]Santo\nSenhor');
+    pointer(chord, 'pointerdown', 10, 10);
+    pointer(chord, 'pointermove', 40, 12);
+    fireEvent(chord, new MouseEvent('pointercancel', { bubbles: true }));
+    expect(document.querySelector('.sc-ve-ghost')).toBeNull();
+    expect(content()).toBe('[C]Santo\nSenhor');
+  });
+
+  it('a chord held for 300ms and released where it was is a plain tap: it opens the picker', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Harness initial="[C]Santo Senhor" />);
+      const chord = screen.getByRole('button', { name: 'Acorde C' });
+      under(chord.closest('.sc-ve-cell'));
+      pointer(chord, 'pointerdown', 10, 10, 'touch');
+      act(() => { vi.advanceTimersByTime(350); });
+      pointer(chord, 'pointerup', 10, 10, 'touch');
+      fireEvent.click(chord);
+      expect(screen.getByRole('group', { name: 'Editar acorde C' })).toBeInTheDocument();
+      expect(content()).toBe('[C]Santo Senhor');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('screen readers get "Mover acorde" actions in the picker (previous / next syllable)', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    const group = screen.getByRole('group', { name: 'Mover acorde' });
+    fireEvent.click(within(group).getByRole('button', { name: 'Mover acorde para a sílaba seguinte' }));
+    expect(content()).toBe('San[C]to Senhor');
+    expect(screen.getByRole('group', { name: 'Editar acorde C' })).toBeInTheDocument(); // the picker follows the chord
+    expect(screen.getByTestId('move-note')).toHaveTextContent(/Acorde C movido para a sílaba/);
+    expect(document.activeElement).toBe(within(screen.getByRole('group', { name: 'Mover acorde' })).getByRole('button', { name: 'Mover acorde para a sílaba seguinte' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Mover acorde' })).getByRole('button', { name: 'Mover acorde para a sílaba anterior' }));
+    expect(content()).toBe('[C]Santo Senhor');
   });
 
   it('undoes and redoes through the buttons and the keyboard', () => {

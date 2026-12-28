@@ -186,3 +186,11 @@
 .sc-pop__grab, .sc-ve-picker .sc-pop__grab { touch-action: none; cursor: grab; }
 
 .sc-ve-picker .sc-pop__grab, .sc-pop--sheet .sc-pop__grab { box-sizing: content-box; padding: 12px 40px; margin: -12px auto -4px; background-clip: content-box; }
+
+/* Dragging a chord (Pointer Events): the chord keeps the gesture instead of the page scrolling; no text selection or callout on a long press. */
+.sc-ve-chord { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.sc-ve-ghost { transform: translateX(-50%); z-index: 1200; }
+
+/* Screen-reader actions: out of sight until one of them has the focus (then visible, so keyboard users see where they are). */
+.sc-ve-sr-move:not(:focus-within), .sc-ve-sr-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sc-ve-sr-move { display: flex; gap: 8px; flex-wrap: wrap; }
