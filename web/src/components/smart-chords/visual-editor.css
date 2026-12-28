@@ -178,3 +178,11 @@
 .sc-ve-picker .sc-ve-field-btn { flex: 1; min-width: 0; height: 44px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 .sc-ve-picker .sc-ve-more { border: 0; background: transparent; color: var(--chord-text); font-size: 15px; justify-content: flex-start; padding: 0; }
 .sc-ve-field-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+
+/* Chord picker: the trash lives in the head, there is no footer. */
+.sc-ve-picker > .sc-ve-picker-head { align-items: center; }
+.sc-ve-trash { margin-left: auto; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: #F3E6E0; color: #9E4427; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.dark .sc-ve-trash { background: var(--dusk-pending-bg); color: var(--dusk-accent); }
+.sc-pop__grab, .sc-ve-picker .sc-pop__grab { touch-action: none; cursor: grab; }
+
+.sc-ve-picker .sc-pop__grab, .sc-pop--sheet .sc-pop__grab { box-sizing: content-box; padding: 12px 40px; margin: -12px auto -4px; background-clip: content-box; }

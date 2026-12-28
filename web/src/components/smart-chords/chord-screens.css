@@ -60,9 +60,9 @@
 .sc-reader { --sc-float-bg: var(--sereno-brand); --sc-float-fg: var(--sereno-on-brand); --sc-float-accent: var(--sereno-accent-on-brand); }
 .dark .sc-reader { --sc-float-bg: var(--dusk-brand); --sc-float-fg: var(--dusk-text); --sc-float-accent: var(--dusk-accent); }
 .sc-float {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
-  width: min(calc(100% - 24px), 440px); display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 8px;
-  border-radius: 32px; background: var(--sc-float-bg); color: var(--sc-float-fg); box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+  position: fixed; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50; margin: 0 auto; max-width: 460px; height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; border-radius: 20px;
+  background: var(--sc-float-bg); color: var(--sc-float-fg); box-shadow: 0 8px 24px rgb(15 42 31 / 22%);
 }
 .sc-float__btn {
   width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent;
@@ -104,14 +104,14 @@
 
 /* Details of the sheet (title, artist, key, link): one compact row that unfolds. */
 .sc-details > summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; cursor: pointer; list-style: none;
-  border-radius: var(--shape-list); background: var(--surface-variant); color: var(--text-primary);
+  display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 36px; padding: 0 0 0 8px; margin-left: -8px; cursor: pointer; list-style: none;
+  border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 14px;
 }
 .sc-details > summary::-webkit-details-marker { display: none; }
 .sc-details__hint { color: var(--text-secondary); font-size: 0.9rem; }
-.sc-details__hint::after { content: ' ▾'; }
+.sc-details__hint::after { content: '⌄'; font-size: 16px; }
 .sc-details[open] > summary { margin-bottom: 14px; }
-.sc-details[open] .sc-details__hint::after { content: ' ▴'; }
+.sc-details[open] .sc-details__hint::after { content: '⌃'; }
 .sc-details > .smart-chords-link { margin-top: 14px; }
 .sc-aa label { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; }
 .sc-aa .form-control { width: auto; min-height: 48px; }
@@ -140,10 +140,6 @@
 .sc-reader .cs-lines > .cs-sec { margin-top: 16px; }
 
 /* Floating bar */
-.sc-float {
-  width: auto; left: 16px; right: 16px; transform: none; height: 64px; padding: 0 8px; gap: 4px; border-radius: 20px;
-  justify-content: space-between; box-shadow: 0 8px 24px rgb(15 42 31 / 22%); max-width: 460px; margin: 0 auto;
-}
 .sc-float__group { display: inline-flex; align-items: center; }
 .sc-float__btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 12px; }
 .sc-float__key { min-width: 40px; height: 44px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer; }
@@ -174,13 +170,10 @@
   .sc-reader > .sc-reader-sheet-pad { width: 100%; max-width: 720px; margin: 0 auto; }
   .smart-chords-stage > .sc-bar { max-width: 720px; width: 100%; margin: 0 auto; }
   .smart-chords-workspace .smart-chords-editor { max-width: 720px !important; width: 100% !important; margin: 0 auto; padding-left: 8px !important; }
-  .sc-float { position: fixed; left: 50%; right: auto; transform: translateX(-50%); bottom: 24px; width: 440px; max-width: calc(100% - 32px); margin: 0; }
+  .sc-float { left: 50%; right: auto; transform: translateX(-50%); width: 440px; max-width: calc(100% - 32px); margin: 0; }
 }
 .smart-chords-workspace .smart-chords-editor { padding: 0 20px 24px 24px !important; }
 .cs-title--edit { font-size: 26px; line-height: 32px; margin: 4px 0 0; }
-.sc-details > summary { background: transparent; min-height: 36px; padding: 0 0 0 8px; margin-left: -8px; color: var(--text-secondary); font-size: 14px; justify-content: flex-start; gap: 6px; border-radius: 8px; }
-.sc-details__hint::after { content: '⌄'; font-size: 16px; }
-.sc-details[open] .sc-details__hint::after { content: '⌃'; }
 .sc-ve-intro { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-variant); color: var(--text-secondary); font-size: 13px; line-height: 18px; }
 .sc-aa label { font-weight: 400; }
 @media (min-width: 768px) {

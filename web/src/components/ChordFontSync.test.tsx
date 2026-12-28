@@ -1,5 +1,5 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { clickMenuItem, clickNew, openAa } from './smart-chords/chord-screens.test-helpers';
+import { chooseReadingFont, clickMenuItem, clickNew, readingFont } from './smart-chords/chord-screens.test-helpers';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -88,7 +88,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     vi.mocked(api.getSmartChordRepertoireLink).mockResolvedValue({ linked: true, songId: 'song-1' } as any);
   });
 
-  it('1. Georgia -> Verdana -> navigate to SongDetail -> Verdana (WEB-01 App state sync)', async () => {
+  it('1. Georgia -> Courier New -> navigate to SongDetail -> Courier New (WEB-01 App state sync)', async () => {
     localStorage.setItem('praise_auth_token', 'mock-token');
     vi.mocked(api.getMe).mockResolvedValue({ ...mockUserA });
     vi.mocked(api.getMyGroups).mockResolvedValue([mockMinistry]);
@@ -101,7 +101,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     vi.mocked(api.getSongs).mockResolvedValue({ songs: [mockSong as any], totalCount: 1 });
     vi.mocked(api.getSongById).mockResolvedValue(mockSong as any);
     vi.mocked(api.updateUserPreferences).mockResolvedValue({
-      preferences: { chordFontFamily: 'Verdana' },
+      preferences: { chordFontFamily: 'Courier New' },
     });
 
     const NativeRequest = globalThis.Request;
@@ -113,14 +113,13 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     await screen.findByRole('button', { name: '+ Nova cifra' });
     clickNew();
 
-    const fontSelect = (openAa(), await screen.findByTestId('font-family-select'));
-    expect(fontSelect).toHaveValue('Georgia');
+    await waitFor(() => expect(readingFont()).toBe('Georgia'));
 
-    // Change to Verdana
-    fireEvent.change(fontSelect, { target: { value: 'Verdana' } });
+    // Change to Courier New
+    chooseReadingFont('Monoespaçada');
 
     await waitFor(() => {
-      expect(api.updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Verdana' });
+      expect(api.updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Courier New' });
     });
 
     // The app navigation is hidden while a chord is open: go back to the library first (discarding the untouched draft).
@@ -134,20 +133,20 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     const songCard = await screen.findByText('Oceanos');
     await user.click(songCard);
 
-    // SongDetail must display Verdana
+    // SongDetail must display Courier New
     const chordSheet = await screen.findByTestId('song-detail-chord-sheet');
-    expect(chordSheet).toHaveStyle({ fontFamily: 'Verdana, Geneva, sans-serif' });
+    expect(chordSheet).toHaveStyle({ fontFamily: '"Courier New", Courier, monospace' });
   });
 
-  it('2. Arial -> Verdana rapidly -> serialized and persisted value ends as Verdana (WEB-02)', async () => {
+  it('2. Courier New -> monospace rapidly -> serialized and persisted value ends as monospace (WEB-02)', async () => {
     localStorage.setItem('praise_auth_token', 'mock-token');
     vi.mocked(api.getMe).mockResolvedValue({ ...mockUserA });
 
     let inFlightCount = 0;
     let maxConcurrent = 0;
     const patchCalls: string[] = [];
-    let resolveArial: any;
-    let resolveVerdana: any;
+    let resolveFirst2: any;
+    let resolveSecond2: any;
 
     vi.mocked(api.updateUserPreferences).mockImplementation(async ({ chordFontFamily }: any) => {
       inFlightCount++;
@@ -155,14 +154,14 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
       patchCalls.push(chordFontFamily);
 
       try {
-        if (chordFontFamily === 'Arial') {
+        if (chordFontFamily === 'Courier New') {
           return await new Promise((resolve) => {
-            resolveArial = resolve;
+            resolveFirst2 = resolve;
           });
         }
-        if (chordFontFamily === 'Verdana') {
+        if (chordFontFamily === 'monospace') {
           return await new Promise((resolve) => {
-            resolveVerdana = resolve;
+            resolveSecond2 = resolve;
           });
         }
         return { preferences: { chordFontFamily } };
@@ -177,38 +176,36 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     clickNew();
 
     await waitFor(() => {
-      expect((openAa(), screen.getByTestId('font-family-select'))).toBeInTheDocument();
+      expect(readingFont()).not.toBeNull();
     });
 
-    const fontSelect = (openAa(), screen.getByTestId('font-family-select'));
+    // 1. User selects Courier New (in-flight)
+    chooseReadingFont('Monoespaçada');
 
-    // 1. User selects Arial (in-flight)
-    fireEvent.change(fontSelect, { target: { value: 'Arial' } });
-
-    // 2. User rapidly selects Verdana (while Arial is in flight)
-    fireEvent.change(fontSelect, { target: { value: 'Verdana' } });
+    // 2. User rapidly selects monospace (while Courier New is in flight)
+    chooseReadingFont('Padrão');
 
     expect(maxConcurrent).toBe(1);
-    expect(patchCalls).toEqual(['Arial']);
+    expect(patchCalls).toEqual(['Courier New']);
 
-    // Complete Arial
-    resolveArial({ preferences: { chordFontFamily: 'Arial' } });
+    // Complete Courier New
+    resolveFirst2({ preferences: { chordFontFamily: 'Courier New' } });
 
-    // Queued Verdana is now dispatched
+    // Queued monospace is now dispatched
     await waitFor(() => {
-      expect(patchCalls).toEqual(['Arial', 'Verdana']);
+      expect(patchCalls).toEqual(['Courier New', 'monospace']);
     });
 
     expect(maxConcurrent).toBe(1);
 
-    // Complete Verdana
-    resolveVerdana({ preferences: { chordFontFamily: 'Verdana' } });
+    // Complete monospace
+    resolveSecond2({ preferences: { chordFontFamily: 'monospace' } });
 
     await waitFor(() => {
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
+      expect(readingFont()).toBe('monospace');
     });
 
-    expect(preferenceWriter.getLatestConfirmedFont()).toBe('Verdana');
+    expect(preferenceWriter.getLatestConfirmedFont()).toBe('monospace');
   });
 
   it('3. Reversed asynchronous completion cannot persist older selection', async () => {
@@ -362,7 +359,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     clickNew();
 
     await waitFor(() => {
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Arial');
+      expect(readingFont()).toBe('Arial');
     });
 
     // Open print modal
@@ -375,8 +372,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     fireEvent.change(modalSelect, { target: { value: 'Verdana' } });
 
     // In M20-C13, PDF settings are isolated from reading view toolbar
-    const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-    expect(toolbarSelect.value).toBe('Arial');
+    expect(readingFont()).toBe('Arial');
     expect(modalSelect.value).toBe('Verdana');
 
     fireEvent.click(screen.getByRole('button', { name: 'Gerar e visualizar PDF' }));

@@ -43,10 +43,11 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     if (!process.env.SMART_CHORD_SKIP_SCREENSHOTS) await page.screenshot({ path: resolve(directory, `${width}-${theme}-reader.png`) });
     await page.waitForLoadState('networkidle');
     await openAa(page);
-    await expect(page.getByTestId('font-family-select')).toBeVisible();
-    await page.getByTestId('font-family-select').selectOption('Arial');
-    await page.getByTestId('reading-line-spacing').fill('8');
-    await expect(page.getByTestId('reading-lines')).toHaveCSS('gap', '8px');
+    // Two faces and no spacing control in the Aa sheet.
+    await expect(page.getByTestId('font-family-select')).toHaveCount(0);
+    await expect(page.getByTestId('reading-line-spacing')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Monoespaçada', exact: true }).click();
+    await expect(page.getByTestId('reader-font-chips')).toHaveAttribute('data-value', 'Courier New');
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.getByLabel('Mais ações').click();

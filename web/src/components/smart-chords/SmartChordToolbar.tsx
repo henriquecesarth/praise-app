@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, MoreHorizontal, Pencil } from 'lucide-react';
 import { Popover } from './Popover';
 import type { EditorMode } from './SmartChordEditor';
@@ -43,13 +44,24 @@ export function SmartChordToolbar({
   editorMode, onEditorModeChange, onImport, historySlotRef,
 }: Props) {
   const editing = mode === 'edit';
-  const status = saving ? 'Salvando…' : dirty ? 'Alterações não salvas' : editing ? 'Editando' : '';
+  // Reading shows no status; once a save finishes, screen readers still hear "Salvo" for a few seconds.
+  const [justSaved, setJustSaved] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => {
+    if (saving || dirty) { busy.current = true; setJustSaved(false); return undefined; }
+    if (!busy.current) return undefined;
+    busy.current = false;
+    setJustSaved(true);
+    const timer = window.setTimeout(() => setJustSaved(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [saving, dirty]);
+  const status = saving ? 'Salvando…' : dirty ? 'Alterações não salvas' : editing ? 'Editando' : justSaved ? 'Salvo' : '';
   return (
     <nav className="sc-bar no-print" aria-label="Ações da cifra" data-mode={mode}>
       <button type="button" className="sc-ib" aria-label="Voltar para a biblioteca" title="Voltar" onClick={onBack}>
         <ChevronLeft size={22} aria-hidden="true" />
       </button>
-      <span className="sc-bar__status" role="status">{status}</span>
+      <span className={`sc-bar__status${!editing && !dirty && !saving ? ' sr-only' : ''}`} role="status">{status}</span>
 
       {editing ? (
         <>

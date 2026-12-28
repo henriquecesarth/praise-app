@@ -1,4 +1,5 @@
 import './chord-screens.css';
+import { useDragToClose } from './useDragToClose';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 
 interface Props {
@@ -38,6 +39,7 @@ export function Popover({ label, panelLabel, trigger, variant = 'menu', align = 
   });
 
   const panel = useRef<HTMLDivElement>(null);
+  const drag = useDragToClose(panel, close);
   const items = () => Array.from(panel.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? []);
 
   // A menu hands the focus to its first entry when it opens, so the keyboard can drive it.
@@ -79,7 +81,7 @@ export function Popover({ label, panelLabel, trigger, variant = 'menu', align = 
         <>
           {variant === 'sheet' && <div className="sc-pop__scrim" data-testid="sc-pop-scrim" onClick={close} />}
           <div ref={panel} className="sc-pop__panel" role={variant === 'menu' ? 'menu' : 'dialog'} aria-label={panelLabel ?? label} onKeyDown={menuKeys}>
-            {variant === 'sheet' && <div className="sc-pop__grab" aria-hidden="true" />}
+            {variant === 'sheet' && <div className="sc-pop__grab" aria-hidden="true" {...drag} />}
             {typeof children === 'function' ? children(close) : children}
           </div>
         </>

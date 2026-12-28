@@ -5,7 +5,6 @@ import { Popover } from './Popover';
 import { lineNeighbours } from './lineNeighbours';
 import type { HarmonyNeighbours } from '../../music/theory';
 import {
-  CHORD_FONT_FAMILIES,
   getReaderFontFamilyCss,
   getSectionLabel,
   hasBarProgression,
@@ -82,7 +81,6 @@ export function SmartChordReader({
   setEditingChordValue,
   setSemitones,
   setPrintFontSize,
-  handleChordLineSpacingChange,
   handleFontFamilyChange,
   renderInlineEditor,
   isActive = true,
@@ -399,24 +397,17 @@ export function SmartChordReader({
             </div>
             <ChordSpellingChips value={chordSpelling} onChange={setChordSpelling} />
             <div className="sc-field">
-              <p className="sc-field__label">Fonte (mais opções abaixo)</p>
-              <div className="sc-chips">
+              <p className="sc-field__label">Fonte</p>
+              <div className="sc-chips" data-testid="reader-font-chips" data-value={sheetFontFamily}>
                 {[['monospace', 'Padrão'], ['Courier New', 'Monoespaçada']].map(([value, label]) => (
                   <button key={value} type="button" aria-pressed={sheetFontFamily === value} className={`sc-chip${sheetFontFamily === value ? ' is-on' : ''}`} onClick={() => handleFontFamilyChange(value)}>{label}</button>
                 ))}
               </div>
-              <select
-                id="reading-font-family"
-                aria-label="Selecionar fonte da cifra"
-                data-testid="font-family-select"
-                className="form-control sc-font-select"
-                value={sheetFontFamily}
-                onChange={(e) => handleFontFamilyChange(e.target.value)}
-              >
-                {CHORD_FONT_FAMILIES.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              {sheetFontFamily !== 'monospace' && sheetFontFamily !== 'Courier New' && (
+                <p className="sc-field__label" data-testid="reader-font-current" style={{ margin: '8px 0 0' }}>
+                  Fonte salva: {sheetFontFamily}. Escolha uma das duas para trocar.
+                </p>
+              )}
             </div>
             {allInstructions.length > 0 && (
               <div className="sc-row">
@@ -428,39 +419,13 @@ export function SmartChordReader({
               <span id="sc-piano-label">Piano ao tocar no acorde</span>
               <button type="button" role="switch" className="sc-switch" data-testid="reader-piano-on-tap-toggle" aria-checked={pianoOnTap} aria-labelledby="sc-piano-label" onClick={() => setPianoOnTap((prev) => !prev)} />
             </div>
-            <div className="sc-row">
-              <label htmlFor="reading-line-spacing">Espaçamento</label>
-              <span className="sc-stepper">
-                <button type="button" aria-label="Diminuir espaçamento entre linhas" className="btn btn-secondary sc-icon-btn" disabled={chordLineSpacingPx <= 0} onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx - 2)}>−</button>
-                <input
-                  id="reading-line-spacing"
-                  data-testid="reading-line-spacing"
-                  aria-label="Espaçamento entre linhas"
-                  type="range"
-                  min="0"
-                  max="24"
-                  step="2"
-                  value={chordLineSpacingPx}
-                  onChange={(event) => void handleChordLineSpacingChange(Number(event.target.value))}
-                />
-                <strong className="sc-stepper__value" data-testid="reading-line-spacing-value">{chordLineSpacingPx}px</strong>
-                <button type="button" aria-label="Aumentar espaçamento entre linhas" className="btn btn-secondary sc-icon-btn" disabled={chordLineSpacingPx >= 24} onClick={() => void handleChordLineSpacingChange(chordLineSpacingPx + 2)}>+</button>
-              </span>
-            </div>
-            {chordLineSpacingPx !== 0 && (
-              <div className="sc-row">
-                <span>Espaçamento padrão</span>
-                <button type="button" className="btn btn-secondary" aria-label="Restaurar espaçamento padrão" onClick={() => void handleChordLineSpacingChange(0)}>Padrão</button>
+            <div className="sc-field" data-testid="auto-scroll-controls">
+              <p className="sc-field__label" id="sc-speed-label">Velocidade da rolagem</p>
+              <div className="sc-chips" role="group" aria-labelledby="sc-speed-label">
+                {([[1, 'Lenta', 'slow'], [2, 'Média', 'medium'], [4, 'Rápida', 'fast']] as const).map(([level, label, id]) => (
+                  <button key={id} type="button" data-testid={`auto-scroll-speed-${id}`} aria-pressed={scrollSpeedLevel === level} className={`sc-chip${scrollSpeedLevel === level ? ' is-on' : ''}`} onClick={() => setScrollSpeedLevel(level)}>{label}</button>
+                ))}
               </div>
-            )}
-            <div className="sc-row" data-testid="auto-scroll-controls">
-              <span>Velocidade da rolagem</span>
-              <span className="sc-stepper">
-                <button type="button" data-testid="auto-scroll-speed-down" aria-label="Diminuir velocidade de rolagem" className="btn btn-secondary sc-icon-btn" disabled={scrollSpeedLevel <= 1} onClick={() => setScrollSpeedLevel((prev) => Math.max(1, prev - 1))}>−</button>
-                <input type="range" data-testid="auto-scroll-speed-range" aria-label="Velocidade da rolagem" min="1" max="5" step="1" value={scrollSpeedLevel} onChange={(e) => setScrollSpeedLevel(Number(e.target.value))} />
-                <span className="sc-stepper__value" data-testid="auto-scroll-speed-value">{scrollSpeedLevel}x</span>
-                <button type="button" data-testid="auto-scroll-speed-up" aria-label="Aumentar velocidade de rolagem" className="btn btn-secondary sc-icon-btn" disabled={scrollSpeedLevel >= 5} onClick={() => setScrollSpeedLevel((prev) => Math.min(5, prev + 1))}>+</button>
-              </span>
             </div>
             {autoScrollState !== 'stopped' && (
               <div className="sc-row">
@@ -529,7 +494,7 @@ export function SmartChordReader({
         </header>
 
         {/* Sheet segments */}
-        <Sheet data-testid="reading-lines" size={sheetSizeStyle(lyricPx, chordPx, activeFontFamilyCss)} className="cs-lines" style={{ display: 'flex', flexDirection: 'column', gap: `${chordLineSpacingPx}px` }}>
+        <Sheet data-testid="reading-lines" rowGap={chordLineSpacingPx} size={sheetSizeStyle(lyricPx, chordPx, activeFontFamilyCss)} className="cs-lines" style={{ display: 'flex', flexDirection: 'column', gap: `${chordLineSpacingPx}px` }}>
           {rawLines.map((lineText, lineIdx) => {
             const lineInstructions = notationInstructions.filter(item => item.line === lineIdx);
             const anchoredInstructions = notationInstructions.filter(item => item.placement === 'above-next-chord' && item.target?.line === lineIdx);

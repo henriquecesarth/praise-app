@@ -9,10 +9,6 @@
   text-transform: uppercase; color: var(--text-muted, #8A958E); font-family: var(--font-sans);
 }
 .cs-sec:first-child { margin-top: 0; }
-.cs-tag {
-  font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 2px 8px;
-  background: var(--chord-badge-bg, #F3DCD2); color: var(--chord-text);
-}
 .cs-lines > * { margin-bottom: 12px; }
 .cs-title { margin: 0; font-family: var(--font-display, Fraunces, serif); font-weight: 400; font-size: 30px; line-height: 36px; color: var(--text-primary); overflow-wrap: anywhere; }
 .cs-subtitle { margin: 6px 0 0; font-size: 14px; color: var(--text-secondary); }

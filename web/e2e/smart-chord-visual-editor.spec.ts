@@ -31,11 +31,9 @@ test('visual editor places, moves and removes chords and saves the same bracket 
   // Place G from the harmonic field on "Deus".
   await visual.getByRole('button', { name: 'Sílaba Deus' }).click();
   await page.getByRole('button', { name: 'G (V)' }).first().click();
-  // Move the C one syllable to the right with the button.
-  await visual.getByRole('button', { name: 'Acorde C' }).click();
-  await page.getByRole('button', { name: 'sílaba →' }).click();
-  // The picker is a sheet over the screen: close it before reaching the undo/redo icons.
-  await page.keyboard.press('Escape');
+  // Move the C one syllable to the right: the focused chord follows the arrow keys.
+  await visual.getByRole('button', { name: 'Acorde C' }).focus();
+  await page.keyboard.press('ArrowRight');
   // Undo that move, then redo it by keyboard.
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(visual.getByRole('button', { name: 'Acorde C' })).toBeVisible();

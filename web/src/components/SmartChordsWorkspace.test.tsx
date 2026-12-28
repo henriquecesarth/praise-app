@@ -1,5 +1,5 @@
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { clickMenuItem, clickNew, openAa, openMoreActions } from './smart-chords/chord-screens.test-helpers';
+import { chooseReadingFont, clickMenuItem, clickNew, openAa, openMoreActions, readingFont } from './smart-chords/chord-screens.test-helpers';
 import { RoutedSmartChords } from './smart-chords/RoutedSmartChords';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -186,7 +186,6 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(updateSmartChord).toHaveBeenCalled());
       await waitFor(() => expect(screen.getByRole('button', { name: 'Editar cifra' })).toBeInTheDocument());
-      expect(screen.getByRole('status')).toHaveTextContent('');
       fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await router.navigate('/cifras/route-1/editar');
@@ -709,16 +708,17 @@ describe('SmartChordsWorkspace', () => {
 
       fireEvent.click(screen.getByText('Typography Track'));
 
-      const fontSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-      expect(fontSelect).toBeInTheDocument();
-      expect(fontSelect.value).toBe('monospace');
+      expect(readingFont()).toBe('monospace');
+      // The Aa panel offers two faces only: "Padrão" and "Monoespaçada".
+      expect(screen.getAllByRole('button', { name: /^(Padrão|Monoespaçada)$/ })).toHaveLength(2);
+      expect(screen.queryByTestId('font-family-select')).toBeNull();
 
-      fireEvent.change(fontSelect, { target: { value: 'Arial' } });
-      expect(fontSelect.value).toBe('Arial');
-      expect(localStorage.getItem('louvaio_smart_chord_font_family')).toBe('Arial');
+      chooseReadingFont('Monoespaçada');
+      expect(readingFont()).toBe('Courier New');
+      expect(localStorage.getItem('louvaio_smart_chord_font_family')).toBe('Courier New');
 
       const sheetBox = document.querySelector('.print-sheet-box') as HTMLElement;
-      expect(sheetBox.style.fontFamily).toContain('Arial');
+      expect(sheetBox.style.fontFamily).toContain('Courier New');
     });
 
     it('applies font family changes made in PDF settings to PDF sheet without altering reading view toolbar (M20-C13)', async () => {
@@ -754,8 +754,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(closeBtn);
 
       // Workspace reading view font remains unchanged
-      const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-      expect(toolbarSelect.value).toBe('monospace');
+      expect(readingFont()).toBe('monospace');
     });
 
     it('resets inline editing cell state when switching chords or creating a new chord (Finding LOW-01)', async () => {
@@ -936,7 +935,7 @@ describe('SmartChordsWorkspace', () => {
     const openEditor = async () => {
       clickNew();
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toBeInTheDocument();
+        expect(readingFont()).not.toBeNull();
       });
     };
 
@@ -952,8 +951,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-        expect(select.value).toBe('monospace');
+        expect(readingFont()).toBe('monospace');
       });
     });
 
@@ -969,8 +967,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-        expect(select.value).toBe('Arial');
+        expect(readingFont()).toBe('Arial');
       });
 
       const printSheetBox = document.querySelector('.print-sheet-box') as HTMLElement;
@@ -985,25 +982,23 @@ describe('SmartChordsWorkspace', () => {
         preferences: { chordFontFamily: 'monospace' },
       });
       updateUserPreferences.mockResolvedValue({
-        preferences: { chordFontFamily: 'Georgia' },
+        preferences: { chordFontFamily: 'Courier New' },
       });
 
       render(<SmartChordsWorkspace ministryId="min-1" />);
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
+        expect(readingFont()).toBe('monospace');
       });
 
-      fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
-        target: { value: 'Georgia' },
-      });
+      chooseReadingFont('Monoespaçada');
 
       await waitFor(() => {
-        expect(updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Georgia' });
+        expect(updateUserPreferences).toHaveBeenCalledWith({ chordFontFamily: 'Courier New' });
       });
 
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
+      expect(readingFont()).toBe('Courier New');
     });
 
     it('4. isolates PDF font settings from reading toolbar so configuring PDF preserves reading preference (M20-C13)', async () => {
@@ -1018,7 +1013,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Arial');
+        expect(readingFont()).toBe('Arial');
       });
 
       // PDF selector is in #pdf-settings-panel on main screen, initialized to preference
@@ -1028,9 +1023,8 @@ describe('SmartChordsWorkspace', () => {
       // Changing font in PDF settings panel
       fireEvent.change(modalSelect, { target: { value: 'Verdana' } });
 
-      const toolbarSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
       // Reading toolbar remains Arial
-      expect(toolbarSelect.value).toBe('Arial');
+      expect(readingFont()).toBe('Arial');
       // PDF selector is Verdana
       expect(modalSelect.value).toBe('Verdana');
 
@@ -1050,7 +1044,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Times New Roman');
+        expect(readingFont()).toBe('Times New Roman');
       });
 
       // Open print modal
@@ -1075,7 +1069,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Courier New');
+        expect(readingFont()).toBe('Courier New');
       });
 
       unmount();
@@ -1083,8 +1077,7 @@ describe('SmartChordsWorkspace', () => {
       // Second mount: immediately reads cached preference
       render(<SmartChordsWorkspace ministryId="min-1" />);
       await openEditor();
-      const select = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-      expect(select.value).toBe('Courier New');
+      expect(readingFont()).toBe('Courier New');
     });
 
     it('7. isolates preferences between different authenticated user accounts', async () => {
@@ -1104,7 +1097,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
+        expect(readingFont()).toBe('Georgia');
       });
 
       // User A's storage was not polluted
@@ -1123,12 +1116,10 @@ describe('SmartChordsWorkspace', () => {
       render(<SmartChordsWorkspace ministryId="min-1" />);
       await openEditor();
 
-      // User immediately changes font to Verdana before getMe finishes
-      fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
-        target: { value: 'Verdana' },
-      });
+      // User immediately changes font before getMe finishes
+      chooseReadingFont('Monoespaçada');
 
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
+      expect(readingFont()).toBe('Courier New');
 
       // Now getMe resolves with stale 'Arial'
       resolveGetMe({
@@ -1140,8 +1131,8 @@ describe('SmartChordsWorkspace', () => {
 
       await new Promise((r) => setTimeout(r, 50));
 
-      // Selection must remain Verdana, not overwritten by Arial
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Verdana');
+      // Selection must remain Courier New, not overwritten by Arial
+      expect(readingFont()).toBe('Courier New');
     });
 
     it('9. gracefully handles preference update API failure without crashing', async () => {
@@ -1157,17 +1148,15 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
+        expect(readingFont()).toBe('monospace');
       });
 
       // Changing font still updates UI optimistically without throwing an uncaught error
       expect(() => {
-        fireEvent.change((openAa(), screen.getByTestId('font-family-select')), {
-          target: { value: 'Georgia' },
-        });
+        chooseReadingFont('Monoespaçada');
       }).not.toThrow();
 
-      expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('Georgia');
+      expect(readingFont()).toBe('Courier New');
     });
 
     it('10. falls back to monospace when backend or stored font is unsupported', async () => {
@@ -1182,7 +1171,7 @@ describe('SmartChordsWorkspace', () => {
       await openEditor();
 
       await waitFor(() => {
-        expect((openAa(), screen.getByTestId('font-family-select'))).toHaveValue('monospace');
+        expect(readingFont()).toBe('monospace');
       });
     });
   });
@@ -1237,13 +1226,14 @@ describe('SmartChordsWorkspace', () => {
       URL.createObjectURL = createObjectURLSpy;
       URL.revokeObjectURL = revokeObjectURLSpy;
 
+      // The Aa panel no longer has a spacing control, but a value the person already saved is kept and applied.
+      getMe.mockResolvedValue({ id: 'user-1', email: 'u@example.com', name: 'U', preferences: { chordLineSpacingPx: 16 } });
       render(<SmartChordsWorkspace ministryId="min-1" />);
       fireEvent.click(await screen.findByText('C11 Fidelity Track'));
 
-      // Adjust spacing in workspace to 16px
-      const slider = (openAa(), screen.getByTestId('reading-line-spacing'));
-      fireEvent.change(slider, { target: { value: '16' } });
-      expect(screen.getByTestId('reading-lines')).toHaveStyle({ gap: '16px' });
+      await waitFor(() => expect(screen.getByTestId('reading-lines')).toHaveStyle({ gap: '16px' }));
+      openAa();
+      expect(screen.queryByTestId('reading-line-spacing')).toBeNull();
 
       // Open PDF preview modal
       clickMenuItem(/Exportar PDF/i);
@@ -1758,8 +1748,7 @@ describe('SmartChordsWorkspace', () => {
       fireEvent.click(await screen.findByText('Isolamento'));
 
       // Initial reading font & font size
-      const readingFontSelect = (openAa(), screen.getByTestId('font-family-select')) as HTMLSelectElement;
-      expect(readingFontSelect.value).toBe('monospace');
+      expect(readingFont()).toBe('monospace');
 
       // Adjust PDF font and PDF size in the PDF settings panel
       const pdfFontSelect = screen.getByTestId('modal-font-family-select') as HTMLSelectElement;
@@ -1771,7 +1760,7 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.getByTestId('modal-font-size-value')).toHaveTextContent('15px');
 
       // Reading view font and size remain completely untouched
-      expect(readingFontSelect.value).toBe('monospace');
+      expect(readingFont()).toBe('monospace');
       expect(screen.getByTestId('reader-font-size-value')).toHaveAttribute('title', '13px'); // reading font size remains 13px (100%)
     });
   });

@@ -113,17 +113,56 @@ describe('SmartChordVisualEditor', () => {
     expect(content()).toBe('[Am7/G]Santo');
   });
 
-  it('moves a chord one syllable with the buttons and removes it', () => {
+  it('moves the focused chord one syllable with the arrow keys (focus follows it) and removes it with the trash', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    const arrow = (key: string) => fireEvent.keyDown(screen.getByRole('button', { name: 'Acorde C' }), { key });
+    expect(screen.queryByRole('button', { name: '← sílaba' })).toBeNull();
+    arrow('ArrowRight');
+    expect(content()).toBe('San[C]to Senhor');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Acorde C' }));
+    arrow('ArrowRight');
+    expect(content()).toBe('Santo [C]Senhor');
+    arrow('ArrowLeft');
+    expect(content()).toBe('San[C]to Senhor');
+    fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover acorde' }));
+    expect(content()).toBe('Santo Senhor');
+  });
+
+  it('a tap on another syllable keeps the picker open and moves it there', () => {
     render(<Harness initial="[C]Santo Senhor" />);
     fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
-    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
-    expect(content()).toBe('San[C]to Senhor');
-    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
-    expect(content()).toBe('Santo [C]Senhor');
-    fireEvent.click(screen.getByRole('button', { name: '← sílaba' }));
-    expect(content()).toBe('San[C]to Senhor');
-    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
-    expect(content()).toBe('Santo Senhor');
+    const other = screen.getByRole('button', { name: 'Sílaba Se' });
+    fireEvent.pointerDown(other);
+    expect(screen.getByRole('group', { name: 'Editar acorde C' })).toBeInTheDocument();
+    fireEvent.click(other);
+    expect(screen.getByRole('group', { name: 'Escolher acorde' })).toBeInTheDocument();
+  });
+
+  it('the picker has no footer; Esc, a tap outside and dragging the sheet down close it', () => {
+    render(<Harness initial="[C]Santo Senhor" />);
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
+    open();
+    const picker = screen.getByRole('group', { name: 'Editar acorde C' });
+    expect(within(picker).queryByRole('button', { name: 'Fechar' })).toBeNull();
+    expect(within(picker).queryByRole('button', { name: 'Remover' })).toBeNull();
+    fireEvent.keyDown(picker, { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Editar acorde C' })).toBeNull();
+    open();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('group', { name: 'Editar acorde C' })).toBeNull();
+    open();
+    const grab = document.querySelector('.sc-ve-picker .sc-pop__grab') as HTMLElement;
+    // jsdom has no PointerEvent: a MouseEvent of the same type carries the coordinates.
+    const pointer = (type: string, clientY: number) => fireEvent(grab, new MouseEvent(type, { bubbles: true, clientY }));
+    pointer('pointerdown', 100);
+    pointer('pointermove', 150);
+    pointer('pointerup', 150);
+    expect(screen.getByRole('group', { name: 'Editar acorde C' })).toBeInTheDocument(); // short drag springs back
+    pointer('pointerdown', 100);
+    pointer('pointermove', 220);
+    pointer('pointerup', 220);
+    expect(screen.queryByRole('group', { name: 'Editar acorde C' })).toBeNull();
   });
 
   it('moves a chord by dragging it onto another syllable of the same line', () => {
@@ -185,7 +224,7 @@ describe('SmartChordVisualEditor', () => {
     const onChange = vi.fn();
     render(<Harness initial={original} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Acorde C' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remover acorde' }));
     expect(onChange).toHaveBeenCalledWith('{{2x}}Santo\r\ne|---0---|\r\n');
   });
 
@@ -208,12 +247,12 @@ describe('SmartChordVisualEditor', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('keeps the right chord selected after a shift when the same chord repeats on the line', () => {
+  it('keeps the right chord after a keyboard shift when the same chord repeats on the line', () => {
     render(<Harness initial="[C]a [C]b [C]c" />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Acorde C' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'sílaba →' }));
+    fireEvent.keyDown(screen.getAllByRole('button', { name: 'Acorde C' })[0], { key: 'ArrowRight' });
     expect(content()).toBe('a [C][C]b [C]c');
-    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Acorde C' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remover acorde' }));
     expect(content()).toBe('a [C]b [C]c');
   });
 
@@ -395,7 +434,7 @@ describe('annotation from the syllable picker (tabs Acorde | Anotação)', () =>
     fireEvent.click(within(edit).getByRole('button', { name: 'Trocar' }));
     expect(content()).toBe('Santo {{Entra a bateria}}Senhor');
     fireEvent.click(screen.getByRole('button', { name: 'Anotação: Entra a bateria. Editar' }));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Editar anotação Entra a bateria' })).getByRole('button', { name: 'Remover' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Editar anotação Entra a bateria' })).getByRole('button', { name: 'Remover anotação' }));
     expect(content()).toBe('Santo Senhor');
   });
 

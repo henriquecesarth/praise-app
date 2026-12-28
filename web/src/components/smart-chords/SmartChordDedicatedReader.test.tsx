@@ -179,8 +179,10 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
 
     // Resume and increase speed
     openAa();
-    fireEvent.click(screen.getByTestId('auto-scroll-speed-up'));
-    expect(screen.getByTestId('auto-scroll-speed-value').textContent).toBe('3x');
+    expect(screen.getByTestId('auto-scroll-speed-medium')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByTestId('auto-scroll-speed-fast'));
+    expect(screen.getByTestId('auto-scroll-speed-fast')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('auto-scroll-speed-medium')).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByTestId('auto-scroll-resume'));
     expect(screen.getByTestId('dedicated-chord-reader')).toHaveAttribute('data-autoscroll-state', 'playing');
 

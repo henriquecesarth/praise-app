@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { Sheet, SheetCell, SheetLine, SheetWord, sheetSizeStyle } from './ChordSheet';
 import { SheetSection } from './SheetSection';
+import { useDragToClose } from './useDragToClose';
+import { Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
@@ -64,7 +66,7 @@ function NoteIcon() {
 type AnnotScope = 'here' | 'line' | 'part';
 
 /** Tapping a syllable opens this: a chord, or an annotation placed here, on the line or on the part. */
-function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, anchorLeft, onApply, onShift, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
+function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, anchorLeft, onApply, onRemove, onApplyAnnotation, onRemoveAnnotation, onClose }: {
   syllable: string;
   mark: LineMark | null;
   annotMark: LineMark | null;
@@ -74,7 +76,6 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
   /** Wide screens: horizontal offset of the popover so it opens next to the tapped syllable. */
   anchorLeft: number;
   onApply: (chord: string) => void;
-  onShift: (direction: -1 | 1) => void;
   onRemove: () => void;
   onApplyAnnotation: (text: string, scope: AnnotScope) => void;
   onRemoveAnnotation: () => void;
@@ -88,6 +89,21 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
   const [typed, setTyped] = useState(mark?.kind === 'chord' ? mark.value : '');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  // Closes once, however it is asked: tap outside, scrim, drag down or Esc.
+  const closed = useRef(false);
+  const close = () => { if (closed.current) return; closed.current = true; onClose(); };
+  const drag = useDragToClose(ref, close);
+  useEffect(() => {
+    // A tap on another syllable or chord of the sheet just moves the selection; any other tap outside closes.
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target || ref.current?.contains(target) || target.closest('.sc-ve-line') || target.closest('.sc-ve-linerow') || target.closest('[data-testid="picker-scrim"]')) return;
+      close();
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const invalid = typed.trim() !== '' && normalizeChordInput(typed) === null;
   const submit = () => { if (normalizeChordInput(typed) !== null) onApply(typed); };
 
@@ -116,7 +132,7 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
 
   return (
     <>
-      <div className="sc-pop__scrim sc-ve-picker-scrim" data-testid="picker-scrim" onClick={onClose} />
+      <div className="sc-pop__scrim sc-ve-picker-scrim" data-testid="picker-scrim" onClick={close} />
       <div
         ref={ref}
         tabIndex={-1}
@@ -124,12 +140,17 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
         aria-label={annotMark ? `Editar anotação ${annotMark.value}` : mark ? `Editar acorde ${mark.value}` : 'Escolher acorde'}
         className="sc-ve-picker"
         style={{ ['--sc-pop-left' as string]: `${anchorLeft}px` }}
-        onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
+        onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}
       >
-        <div className="sc-pop__grab" aria-hidden="true" />
+        <div className="sc-pop__grab" aria-hidden="true" {...drag} />
         <div className="sc-ve-picker-head">
           <span className="sc-ve-picker-where">{annotMark ? 'Anotação' : 'Acorde'} {syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
           <strong>{annotMark ? annotMark.value.replace(/^\^/, '') : mark ? mark.value : 'Novo'}</strong>
+          {(isAnnotationTab ? annotMark : mark?.kind === 'chord' ? mark : null) && (
+            <button type="button" className="sc-ve-trash" aria-label={isAnnotationTab ? 'Remover anotação' : 'Remover acorde'} title={isAnnotationTab ? 'Remover anotação' : 'Remover acorde'} onClick={isAnnotationTab ? onRemoveAnnotation : onRemove}>
+              <Trash2 size={20} aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div className="sc-ve-typed">
           <input
@@ -176,10 +197,6 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
             </div>
             {annotInvalid && <p className="sc-ve-hint" role="status">Esse texto não pode ser salvo como anotação.</p>}
             {error && <p className="sc-ve-hint" role="alert">{error}</p>}
-            <div className="sc-ve-actions">
-              {annotMark && <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemoveAnnotation}>Remover</button>}
-              <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
-            </div>
           </>
         ) : (
           <>
@@ -194,16 +211,6 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
             )}
             {invalid && <p className="sc-ve-hint" role="status">Acorde não reconhecido.</p>}
             {error && <p className="sc-ve-hint" role="alert">{error}</p>}
-            <div className="sc-ve-actions">
-              {mark && (
-                <>
-                  <button type="button" className="sc-ve-btn" onClick={() => onShift(-1)}>← sílaba</button>
-                  <button type="button" className="sc-ve-btn" onClick={() => onShift(1)}>sílaba →</button>
-                  <button type="button" className="sc-ve-btn sc-ve-danger" onClick={onRemove}>Remover</button>
-                </>
-              )}
-              <button type="button" className="sc-ve-btn" onClick={onClose}>Fechar</button>
-            </div>
           </>
         )}
       </div>
@@ -285,12 +292,17 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
   const pads = useChordLeadPads(rootRef, 2);
 
   // When the picker goes away, focus goes back to the cell it came from (keyboard and screen-reader users keep their place).
-  const focusAfter = useRef<{ line: number; offset: number } | 'root' | null>(null);
+  const focusAfter = useRef<{ line: number; offset: number; chord?: boolean } | 'root' | null>(null);
   useEffect(() => {
     const target = focusAfter.current;
     if (!target) return;
     focusAfter.current = null;
     if (target === 'root') { rootRef.current?.focus({ preventScroll: true }); return; }
+    if (target.chord) {
+      const chords = rootRef.current?.querySelectorAll<HTMLElement>(`[data-sc-line="${target.line}"] [data-sc-key="${target.line}:${target.offset}"] .sc-ve-chord`);
+      const last = chords && chords[chords.length - 1];
+      if (last) { last.focus({ preventScroll: true }); return; }
+    }
     const cells = [...(rootRef.current?.querySelectorAll<HTMLElement>(`[data-sc-line="${target.line}"] [data-sc-cell]`) ?? [])];
     let best: HTMLElement | undefined;
     for (const cell of cells) if (Number(cell.dataset.scOffset) <= target.offset) best = cell;
@@ -423,17 +435,13 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     if (result) closePicker(selection);
   };
 
-  const shiftSelected = (selection: Selection, direction: -1 | 1) => {
-    if (selection.markIndex === null) return;
-    const previous = parseLine(lines[selection.line].body).marks;
-    const result = applyToLine(selection.line, line => shiftMarkBySyllable(line, selection.markIndex!, direction));
+  const moveChord = (lineIndex: number, markIndex: number, direction: -1 | 1) => {
+    const previous = parseLine(lines[lineIndex].body).marks;
+    const result = applyToLine(lineIndex, line => shiftMarkBySyllable(line, markIndex, direction));
     if (!result) return;
-    // The moved mark lands at the end of the marks that share its new offset: the offset whose count grew.
     const count = (marks: readonly LineMark[], offset: number) => marks.filter(mark => mark.offset === offset).length;
     const target = result.marks.find(mark => count(result.marks, mark.offset) > count(previous, mark.offset))?.offset;
-    let index = -1;
-    result.marks.forEach((mark, i) => { if (mark.offset === target) index = i; });
-    setSelected(index >= 0 ? { line: selection.line, offset: target!, markIndex: index } : null);
+    if (target !== undefined) focusAfter.current = { line: lineIndex, offset: target, chord: true };
   };
 
   const onDrop = (event: DragEvent, lineIndex: number, offset: number) => {
@@ -482,6 +490,10 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
               if (applyToLine(lineIndex, current => removeMark(current, markIndex))) {
                 focusAfter.current = { line: lineIndex, offset: mark.offset };
               }
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              // The focused chord moves one syllable at a time; the focus follows it.
+              event.preventDefault();
+              moveChord(lineIndex, markIndex, event.key === 'ArrowRight' ? 1 : -1);
             }
           }}
         >
@@ -665,7 +677,6 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
             error={notice}
             anchorLeft={anchorLeft}
             onApply={chord => applyChord(selectedHere, chord)}
-            onShift={direction => shiftSelected(selectedHere, direction)}
             onRemove={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}
             onApplyAnnotation={(text, scope) => applyInlineAnnotation(selectedHere, text, scope)}
             onRemoveAnnotation={() => { if (applyToLine(lineIndex, current => removeMark(current, selectedHere.markIndex!))) closePicker(selectedHere); }}

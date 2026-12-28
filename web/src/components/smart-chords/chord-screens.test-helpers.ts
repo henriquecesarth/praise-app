@@ -27,3 +27,14 @@ export function closeAa() {
   const trigger = screen.getByRole('button', { name: 'Aa: aparência e leitura' });
   if (trigger.getAttribute('aria-expanded') === 'true') fireEvent.click(trigger);
 }
+
+/** The reading font as stored (the Aa panel offers "Padrão" = monospace and "Monoespaçada" = Courier New). */
+export function readingFont() {
+  openAa();
+  return screen.getByTestId('reader-font-chips').getAttribute('data-value');
+}
+
+export function chooseReadingFont(label: 'Padrão' | 'Monoespaçada') {
+  openAa();
+  fireEvent.click(screen.getByRole('button', { name: label }));
+}
