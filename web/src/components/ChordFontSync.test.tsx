@@ -110,7 +110,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
     });
     render(<RouterProvider router={createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: ['/cifras'] })} />);
 
-    await screen.findByRole('button', { name: 'Nova cifra' });
+    await screen.findByRole('button', { name: '+ Nova cifra' });
     clickNew();
 
     const fontSelect = (openAa(), await screen.findByTestId('font-family-select'));
@@ -173,7 +173,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
 
     render(<SmartChordsWorkspace ministryId="min-alpha" />);
 
-    await screen.findByRole('button', { name: 'Nova cifra' });
+    await screen.findByRole('button', { name: '+ Nova cifra' });
     clickNew();
 
     await waitFor(() => {
@@ -358,7 +358,7 @@ describe('Targeted Chord Font Synchronization Regressions (WEB-01 & WEB-02)', ()
 
     render(<SmartChordsWorkspace ministryId="min-alpha" />);
 
-    await screen.findByRole('button', { name: 'Nova cifra' });
+    await screen.findByRole('button', { name: '+ Nova cifra' });
     clickNew();
 
     await waitFor(() => {

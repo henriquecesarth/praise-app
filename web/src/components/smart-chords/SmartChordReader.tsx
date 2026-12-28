@@ -358,7 +358,7 @@ export function SmartChordReader({
         )}
         <span className="sc-float__sep" aria-hidden="true" />
         <Popover
-          label="Aparência e leitura"
+          label="Aa: aparência e leitura" panelLabel="Aparência e leitura"
           variant="sheet"
           align="center"
           className="sc-pop--up"

@@ -106,3 +106,36 @@ describe('SmartChordToolbar', () => {
     expect(onEditorModeChange).toHaveBeenCalledWith('visual');
   });
 });
+
+describe('Popover keyboard and labels', () => {
+  const press = (key: string) => fireEvent.keyDown(document.activeElement as HTMLElement, { key });
+  it('⋯ menu: focus goes to the first entry; arrows wrap; Home/End jump; Esc closes and returns focus to the trigger', () => {
+    render(<SmartChordToolbar {...base} mode="read" onExport={vi.fn()} onPdfSettings={vi.fn()} onDelete={vi.fn()} onLink={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Mais ações' });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const items = screen.getAllByRole('menuitem');
+    expect(items.length).toBeGreaterThan(2);
+    expect(document.activeElement).toBe(items[0]);
+    press('ArrowDown'); expect(document.activeElement).toBe(items[1]);
+    press('ArrowUp'); press('ArrowUp'); expect(document.activeElement).toBe(items[items.length - 1]);
+    press('ArrowDown'); expect(document.activeElement).toBe(items[0]);
+    press('End'); expect(document.activeElement).toBe(items[items.length - 1]);
+    press('Home'); expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+  it('Tab leaves the menu and closes it', () => {
+    render(<SmartChordToolbar {...base} mode="read" onExport={vi.fn()} />);
+    openMenu();
+    press('Tab');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+  it('trigger names start with their visible text', async () => {
+    const { SmartChordsLibrary } = await import('./SmartChordsLibrary');
+    const props = { smartChords: [], artists: [], search: '', isLoading: false, relationsLoading: false, relationsError: null, onImport: vi.fn(), onRetry: vi.fn(), handleCreateNew: vi.fn(), handleSelectChord: vi.fn(), handleSearchChange: vi.fn() };
+    render(<SmartChordsLibrary {...(props as unknown as Parameters<typeof SmartChordsLibrary>[0])} />);
+    const nova = screen.getByRole('button', { name: /^\+ Nova/ });
+    expect(nova.textContent).toBe('+ Nova');
+  });
+});

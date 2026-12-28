@@ -8,7 +8,7 @@ function openPopover(name: string | RegExp) {
 }
 
 export const openMoreActions = () => openPopover('Mais ações');
-export const openAa = () => openPopover('Aparência e leitura');
+export const openAa = () => openPopover('Aa: aparência e leitura');
 
 /** Opens ⋯ (when needed) and picks one entry. */
 export function clickMenuItem(name: string | RegExp) {
@@ -18,12 +18,12 @@ export function clickMenuItem(name: string | RegExp) {
 
 /** "+ Nova" → one of its entries ("Criar cifra" | "Importar cifra"). */
 export function clickNew(entry: 'Criar cifra' | 'Importar cifra' = 'Criar cifra') {
-  openPopover('Nova cifra');
+  openPopover('+ Nova cifra');
   fireEvent.click(screen.getByRole('menuitem', { name: entry }));
 }
 
 /** Closes the "Aa" panel again (e.g. before asserting that no dialog is open). */
 export function closeAa() {
-  const trigger = screen.getByRole('button', { name: 'Aparência e leitura' });
+  const trigger = screen.getByRole('button', { name: 'Aa: aparência e leitura' });
   if (trigger.getAttribute('aria-expanded') === 'true') fireEvent.click(trigger);
 }

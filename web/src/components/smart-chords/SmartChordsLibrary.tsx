@@ -58,7 +58,7 @@ export function SmartChordsLibrary({
             onChange={handleSearchChange}
           />
         </div>
-        <Popover label="Nova cifra" variant="menu" triggerClassName="btn btn-primary sc-new-btn" trigger="+ Nova">
+        <Popover label="+ Nova cifra" panelLabel="Nova cifra" variant="menu" triggerClassName="btn btn-primary sc-new-btn" trigger="+ Nova">
           {(close) => (
             <>
               <button type="button" role="menuitem" className="sc-pop__item" onClick={() => { close(); handleCreateNew(); }}>Criar cifra</button>

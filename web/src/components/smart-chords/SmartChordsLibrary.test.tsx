@@ -16,7 +16,7 @@ const renderLibrary = (over: Partial<Parameters<typeof SmartChordsLibrary>[0]> =
 describe('SmartChordsLibrary header', () => {
   it('has search and a single "+ Nova" entry instead of separate Importar / Criar buttons', () => {
     renderLibrary();
-    expect(screen.getByRole('button', { name: 'Nova cifra' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Nova cifra' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Importar/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Criar Cifra/i })).toBeNull();
   });

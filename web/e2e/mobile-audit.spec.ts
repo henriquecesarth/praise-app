@@ -118,8 +118,8 @@ test('login, navigation, details, forms, history, and ministry remain usable', a
   await page.getByRole('button', { name: 'Fechar formulário de música' }).click();
 
   await page.goto('/cifras');
-  await expect(page.getByRole('button', { name: 'Nova cifra', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Nova cifra', exact: true }).click();
+  await expect(page.getByRole('button', { name: '+ Nova cifra', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '+ Nova cifra', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Criar cifra' }).click();
   const chordWorkspace = page.locator('.smart-chords-workspace');
   await expect(chordWorkspace).toHaveAttribute('data-workspace-mode', 'edit');
