@@ -87,14 +87,14 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     const workspaceRoot = container.querySelector('.smart-chords-workspace');
     expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'read');
     // Reading: Edit is the only way in; there is no Save and no Visualizar switch.
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar cifra' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Visualizar' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Salvar cifra/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
     expect(workspaceRoot).toHaveAttribute('data-workspace-mode', 'edit');
-    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar cifra' })).toBeNull();
 
     // Concluir without changes goes back to the reader and writes nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
@@ -102,7 +102,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     expect(updateSmartChord).not.toHaveBeenCalled();
 
     // With changes it saves and then goes back to the reader.
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
     fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Lugar Secreto (Ao Vivo)' } });
     updateSmartChord.mockResolvedValueOnce({ id: 'chord-1', title: 'Lugar Secreto (Ao Vivo)', artistName: 'Gabriela Rocha', originalKey: 'C', content: '[C]Tu és tudo o que eu [G]mais quero\n[Am]Meu fôlego, Tu és meu [F]pão', createdAt: '', updatedAt: '' });
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
@@ -117,7 +117,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     updateSmartChord.mockRejectedValueOnce(new Error('Sem conexão'));
     const { container } = render(<SmartChordsWorkspace ministryId="min-1" currentUserId="user-1" />);
     fireEvent.click(await screen.findByText('Falha ao salvar'));
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
     fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Falha ao salvar 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
     await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Sem conexão'));

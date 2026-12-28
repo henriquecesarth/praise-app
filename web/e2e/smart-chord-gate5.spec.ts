@@ -9,7 +9,7 @@ const directory = resolve('test-results/evidence/m20-c14-gate5');
 const remote = (process.env.SMART_CHORD_GATE5_PREVIEW_URL || '').replace(/\/$/, '');
 // Desde o redesenho a cifra abre em leitura; o editor é aberto pelo botão "Editar".
 const openEditor = async (page: import('@playwright/test').Page) => {
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
 };
 test('SIMULATED API delayed save cannot navigate back into an abandoned editor', async ({ page }) => {
   await seedAuthenticatedSession(page, 'light'); await installMockApi(page);
@@ -109,7 +109,8 @@ test('SIMULATED API integrated CRUD, refresh, failed save, navigation and UI tim
   await expect(page.getByLabel('Tom Original *', { exact: true })).toHaveValue('D');
   await editor.fill('[D]Texto editado [A]preservado');
   await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Salvo');
+  await expect(page.getByRole('button', { name: 'Editar cifra', exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('');
   await page.reload(); await openEditor(page); await expect(editor).toHaveValue('[D]Texto editado [A]preservado');
   failSave = true;
   await editor.fill('[D]Texto mantido após falha');

@@ -136,10 +136,11 @@ export function SmartChordEditor({
         overflowY: 'auto',
       }}
     >
+      <h1 className="cs-title cs-title--edit">{title.trim() || 'Nova cifra'}</h1>
       <details className="sc-details" open={detailsOpen} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
       <summary data-testid="chord-details-summary">
         <span>{artistName.trim() || 'Sem artista'} · Tom <strong>{originalKey}</strong></span>
-        <span className="sc-details__hint">Detalhes</span>
+        <span className="sc-details__hint" aria-hidden="true" />
       </summary>
       <div className="smart-chords-metadata">
         <div className="form-group">
@@ -313,7 +314,7 @@ export function SmartChordEditor({
 
       <div className="form-group smart-chords-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
         <div style={{ marginBottom: '8px' }}>
-          <span className="form-label" style={{ margin: 0 }}>
+          <span className={mode === 'visual' ? 'sr-only' : 'form-label'} style={{ margin: 0 }}>
             {mode === 'visual' ? 'Conteúdo da Cifra *' : 'Conteúdo da Cifra (Formato Bracket) *'}
           </span>
         </div>
@@ -329,7 +330,10 @@ export function SmartChordEditor({
           />
         )}
         {mode === 'visual' ? (
-          <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} historySlot={historySlot} />
+          <>
+            <p className="sc-ve-intro">Toque numa sílaba para pôr ou trocar um acorde. Segure o acorde e arraste para mover.</p>
+            <SmartChordVisualEditor content={content} originalKey={originalKey} onChange={setContent} historySlot={historySlot} />
+          </>
         ) : (
         <textarea
           aria-label="Conteúdo bracket da cifra"

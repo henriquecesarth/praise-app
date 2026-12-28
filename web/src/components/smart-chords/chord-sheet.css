@@ -1,0 +1,32 @@
+/*
+ * One look for the chord sheet, shared by the reader and the visual editor (design "Cifras"):
+ * Inter 17px lyric, 15px bold chords in the accent colour, parts in small caps with no brackets, no card around it.
+ * The size follows --cs-lyric / --cs-chord, which the reader derives from its zoom (13 = 100%).
+ */
+.cs-sheet { --cs-lyric: 17px; --cs-chord: 15px; font-family: var(--font-sans); color: var(--text-primary); }
+.cs-sec {
+  display: flex; align-items: center; gap: 8px; margin: 16px 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-muted, #8A958E); font-family: var(--font-sans);
+}
+.cs-sec:first-child { margin-top: 0; }
+.cs-tag {
+  font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 999px; padding: 2px 8px;
+  background: var(--chord-badge-bg, #F3DCD2); color: var(--chord-text);
+}
+.cs-lines > * { margin-bottom: 12px; }
+.cs-title { margin: 0; font-family: var(--font-display, Fraunces, serif); font-weight: 400; font-size: 30px; line-height: 36px; color: var(--text-primary); overflow-wrap: anywhere; }
+.cs-subtitle { margin: 6px 0 0; font-size: 14px; color: var(--text-secondary); }
+
+/* Lines, words, cells */
+.cs-sheet { line-height: 1.4; }
+.cs-ln { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: var(--cs-gap, 0px); font-size: var(--cs-lyric); line-height: 24px; }
+.cs-word { display: inline-flex; align-items: flex-end; white-space: nowrap; }
+.cs-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; font-size: var(--cs-lyric); line-height: 24px; }
+/* The chord is drawn over its own syllable and never widens it: the cell only reserves the height of the chord row. */
+.cs-cell.has-tier { padding-top: calc(var(--cs-chord) + 5px); }
+.cs-tier { position: absolute; left: 0; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; line-height: 20px; }
+.cs-chord { font-weight: 700; color: var(--chord-text); font-size: var(--cs-chord); line-height: 20px; }
+.cs-lyric { font-size: var(--cs-lyric); line-height: 24px; color: var(--text-primary); white-space: pre-wrap; }
+.cs-chord--abs { position: relative; padding: 0 1px; white-space: nowrap; }
+.cs-lines .has-chord { text-decoration: underline 2px solid var(--chord-text); text-underline-offset: 3px; }
+button.cs-cell { background: transparent; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; min-height: 0; min-width: 0; cursor: pointer; }

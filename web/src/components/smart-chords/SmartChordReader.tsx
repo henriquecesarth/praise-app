@@ -6,7 +6,8 @@ import { lineNeighbours } from './lineNeighbours';
 import type { HarmonyNeighbours } from '../../music/theory';
 import {
   CHORD_FONT_FAMILIES,
-  getFontFamilyCss,
+  getReaderFontFamilyCss,
+  getSectionLabel,
   hasBarProgression,
   isTablatureLine,
   parseBarProgressionLine,
@@ -17,7 +18,10 @@ import { groupWords, readerChordGap, useChordLeadPads } from '../../utils/chord_
 import { parseNotation } from '../../utils/smart_chord_notation';
 import { extractMusicalInstructions } from '../../utils/smart_chord_annotation_semantics';
 import { resolvePreferFlats, useChordSpelling } from '../../utils/chord_spelling';
-import { ChordSpellingSelect } from './ChordSpellingSelect';
+import { ChordSpellingChips } from './ChordSpellingChips';
+import { SheetSection } from './SheetSection';
+import { Sheet, SheetCell, SheetLine, SheetLyric, SheetWord, sheetSizeStyle } from './ChordSheet';
+import './chord-sheet.css';
 import { useShowAnnotations } from '../../utils/annotation_visibility';
 
 export interface SmartChordEditTarget {
@@ -90,7 +94,11 @@ export function SmartChordReader({
   const allInstructions = extractMusicalInstructions(parseNotation(content));
   const notationInstructions = showAnnotations ? allInstructions : [];
   const notationDocument = parseNotation(content);
-  const activeFontFamilyCss = getFontFamilyCss(sheetFontFamily);
+  const activeFontFamilyCss = getReaderFontFamilyCss(sheetFontFamily);
+  // Design: 17px lyric / 15px chords at 100% (reading size 13).
+  const lyricPx = Math.round(printFontSize * 17 / 13);
+  const chordPx = Math.round(lyricPx * 15 / 17);
+  const zoomPercent = Math.round(printFontSize / 13 * 100);
 
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const sheetScrollRef = useRef<HTMLDivElement | null>(null);
@@ -337,10 +345,24 @@ export function SmartChordReader({
     >
       {/* Floating reading bar: key, scroll, "Aa" (everything else), full screen. */}
       <div className="no-print sc-float" role="toolbar" aria-label="Ferramentas de leitura" data-testid="reader-floating-bar">
-        <button type="button" className="sc-float__btn" aria-label="Transpor um semitom abaixo" onClick={() => setSemitones((prev) => prev - 1)}>−</button>
-        <span className="sc-float__value" data-testid="reader-semitones" title="Transposição em semitons">{semitones > 0 ? `+${semitones}` : semitones}</span>
-        <button type="button" className="sc-float__btn" aria-label="Transpor um semitom acima" onClick={() => setSemitones((prev) => prev + 1)}>+</button>
-        <span className="sc-float__sep" aria-hidden="true" />
+        <span className="sc-float__group">
+          <button type="button" className="sc-float__btn" aria-label="Transpor um semitom abaixo" onClick={() => setSemitones((prev) => prev - 1)}>−</button>
+          <Popover
+            label={`${currentKeyTransposed || originalKey}, tom atual; original ${originalKey}`}
+            variant="popover"
+            align="center"
+            className="sc-pop--up"
+            triggerClassName="sc-float__key"
+            triggerTestId="reader-key-chip"
+            trigger={<span data-testid="reader-semitones">{currentKeyTransposed || originalKey}</span>}
+          >
+            <div className="sc-key-panel" data-testid="reader-key-panel">
+              <p className="sc-key-panel__info">Tom original <strong>{originalKey}</strong> · atual <strong>{currentKeyTransposed}</strong> · <span data-testid="key-panel-semitones">{semitones > 0 ? `+${semitones}` : semitones}</span></p>
+              <button type="button" className="btn btn-secondary" disabled={semitones === 0} onClick={() => setSemitones(0)}>Voltar ao tom original</button>
+            </div>
+          </Popover>
+          <button type="button" className="sc-float__btn" aria-label="Transpor um semitom acima" onClick={() => setSemitones((prev) => prev + 1)}>+</button>
+        </span>
         {autoScrollState === 'stopped' && (
           <button type="button" className="sc-float__btn sc-float__play" data-testid="auto-scroll-start" aria-label="Iniciar rolagem" disabled={reducedMotionBlocked} onClick={handleStartScroll}>
             <Play size={22} aria-hidden="true" />
@@ -356,36 +378,38 @@ export function SmartChordReader({
             <Play size={22} aria-hidden="true" />
           </button>
         )}
-        <span className="sc-float__sep" aria-hidden="true" />
         <Popover
           label="Aa: aparência e leitura" panelLabel="Aparência e leitura"
           variant="sheet"
           align="center"
           className="sc-pop--up"
-          triggerClassName="sc-float__btn"
+          triggerClassName="sc-float__btn sc-float__aa"
           triggerTestId="reader-aa"
-          trigger={<span style={{ fontFamily: 'var(--font-display)' }}>Aa</span>}
+          trigger={<span>Aa</span>}
         >
           <div className="sc-aa" data-testid="reader-aa-panel">
-            <p className="sc-aa__title">Leitura</p>
-            <div className="sc-row"><ChordSpellingSelect value={chordSpelling} onChange={setChordSpelling} /></div>
-            {allInstructions.length > 0 && (
-              <div className="sc-row">
-                <span id="sc-annotations-label">Mostrar anotações</span>
-                <button type="button" role="switch" className="sc-switch" aria-checked={showAnnotations} aria-labelledby="sc-annotations-label" data-testid="reader-annotations-toggle" onClick={() => setShowAnnotations(!showAnnotations)} />
-              </div>
-            )}
+            <h2 className="sc-aa__title">Leitura</h2>
             <div className="sc-row">
-              <span id="sc-piano-label">Piano ao tocar</span>
-              <button type="button" role="switch" className="sc-switch" data-testid="reader-piano-on-tap-toggle" aria-checked={pianoOnTap} aria-labelledby="sc-piano-label" onClick={() => setPianoOnTap((prev) => !prev)} />
+              <span>Tamanho da letra</span>
+              <span className="sc-stepper">
+                <button type="button" aria-label="Diminuir tamanho da fonte" className="sc-ab" onClick={() => setPrintFontSize((prev) => Math.max(10, prev - 1))}>A−</button>
+                <span className="sc-stepper__value" data-testid="reader-font-size-value" title={`${printFontSize}px`}>{zoomPercent}%</span>
+                <button type="button" aria-label="Aumentar tamanho da fonte" className="sc-ab" onClick={() => setPrintFontSize((prev) => Math.min(24, prev + 1))}>A+</button>
+              </span>
             </div>
-            <div className="sc-row">
-              <label htmlFor="reading-font-family">Fonte</label>
+            <ChordSpellingChips value={chordSpelling} onChange={setChordSpelling} />
+            <div className="sc-field">
+              <p className="sc-field__label">Fonte (mais opções abaixo)</p>
+              <div className="sc-chips">
+                {[['monospace', 'Padrão'], ['Courier New', 'Monoespaçada']].map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={sheetFontFamily === value} className={`sc-chip${sheetFontFamily === value ? ' is-on' : ''}`} onClick={() => handleFontFamilyChange(value)}>{label}</button>
+                ))}
+              </div>
               <select
                 id="reading-font-family"
                 aria-label="Selecionar fonte da cifra"
                 data-testid="font-family-select"
-                className="form-control"
+                className="form-control sc-font-select"
                 value={sheetFontFamily}
                 onChange={(e) => handleFontFamilyChange(e.target.value)}
               >
@@ -394,13 +418,15 @@ export function SmartChordReader({
                 ))}
               </select>
             </div>
+            {allInstructions.length > 0 && (
+              <div className="sc-row">
+                <span id="sc-annotations-label">Mostrar anotações</span>
+                <button type="button" role="switch" className="sc-switch" aria-checked={showAnnotations} aria-labelledby="sc-annotations-label" data-testid="reader-annotations-toggle" onClick={() => setShowAnnotations(!showAnnotations)} />
+              </div>
+            )}
             <div className="sc-row">
-              <span>Tamanho</span>
-              <span className="sc-stepper">
-                <button type="button" aria-label="Diminuir tamanho da fonte" className="btn btn-secondary sc-icon-btn" onClick={() => setPrintFontSize((prev) => Math.max(10, prev - 1))}>−</button>
-                <span className="sc-stepper__value">{printFontSize}px</span>
-                <button type="button" aria-label="Aumentar tamanho da fonte" className="btn btn-secondary sc-icon-btn" onClick={() => setPrintFontSize((prev) => Math.min(24, prev + 1))}>+</button>
-              </span>
+              <span id="sc-piano-label">Piano ao tocar no acorde</span>
+              <button type="button" role="switch" className="sc-switch" data-testid="reader-piano-on-tap-toggle" aria-checked={pianoOnTap} aria-labelledby="sc-piano-label" onClick={() => setPianoOnTap((prev) => !prev)} />
             </div>
             <div className="sc-row">
               <label htmlFor="reading-line-spacing">Espaçamento</label>
@@ -487,10 +513,6 @@ export function SmartChordReader({
         className="print-sheet-box smart-chords-reading-sheet sc-reader-sheet-pad"
         style={{
           flex: 1,
-          padding: 'clamp(16px, 3vw, 28px)',
-          borderRadius: 'var(--shape-list)',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
           overflowX: 'auto',
           overflowY: 'auto',
           maxHeight: isFullscreen ? 'calc(100dvh - 32px)' : 'calc(100dvh - 150px)',
@@ -498,38 +520,16 @@ export function SmartChordReader({
           fontFamily: activeFontFamilyCss,
         }}
       >
-        {/* Print/Visual header inside the sheet container */}
-        <div
-          style={{
-            borderBottom: '1px solid var(--border-subtle)',
-            paddingBottom: '12px',
-            marginBottom: '20px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'baseline',
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 700, margin: '0 0 4px 0', color: 'var(--text-primary)', fontFamily: activeFontFamilyCss }}>
-              {title || 'Nova Cifra'}
-            </h2>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'flex', gap: '20px', flexWrap: 'wrap', fontFamily: activeFontFamilyCss }}>
-              <span>
-                <strong>Artista:</strong> {selectedArtistName}
-              </span>
-              {capo != null && capo > 0 && (
-                <span data-testid="reader-capo">
-                  <strong>Capo:</strong> {capo}ª casa
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+        <header className="cs-head">
+          <h1 className="cs-title">{title || 'Nova Cifra'}</h1>
+          <p className="cs-subtitle">
+            <span>{selectedArtistName}</span>
+            {capo != null && capo > 0 && <span data-testid="reader-capo"> · Capo {capo}ª casa</span>}
+          </p>
+        </header>
 
         {/* Sheet segments */}
-        <div data-testid="reading-lines" style={{ display: 'flex', flexDirection: 'column', gap: `${chordLineSpacingPx}px` }}>
+        <Sheet data-testid="reading-lines" size={sheetSizeStyle(lyricPx, chordPx, activeFontFamilyCss)} className="cs-lines" style={{ display: 'flex', flexDirection: 'column', gap: `${chordLineSpacingPx}px` }}>
           {rawLines.map((lineText, lineIdx) => {
             const lineInstructions = notationInstructions.filter(item => item.line === lineIdx);
             const anchoredInstructions = notationInstructions.filter(item => item.placement === 'above-next-chord' && item.target?.line === lineIdx);
@@ -543,6 +543,8 @@ export function SmartChordReader({
               if (lineOnlyInstructions.length === 0) return null;
               return <div key={lineIdx} data-notation-annotation-line style={{ fontSize: `${printFontSize}px`, color: 'var(--chord-text)' }}>{lineOnlyInstructions.map((item, idx) => <span key={idx} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}</div>;
             }
+            const sectionLabel = getSectionLabel(lineText);
+            if (sectionLabel) return <SheetSection key={lineIdx} label={sectionLabel} />;
             if (isTablatureLine(lineText) && !hasBarProgression(lineText)) {
               return (
                 <div
@@ -785,13 +787,12 @@ export function SmartChordReader({
             const segmentNodes = segments.map((segment) => {
                   if (segment.kind === 'run') {
                     return (
-                      <span
+                      <SheetCell
                         key={`run-${segment.startIdx}`}
                         aria-hidden="true"
-                        data-chord-cell=""
-                        data-chord-key={`${lineIdx}:${segment.startIdx}`}
+                        cellKey={`${lineIdx}:${segment.startIdx}`}
+                        className="smart-chord-lyric-run cs-lyric"
                         data-chord-text=""
-                        className="smart-chord-lyric-run"
                         onClick={(event) => {
                           if (window.getSelection()?.toString()) return;
                           const doc = document as Document & {
@@ -819,13 +820,12 @@ export function SmartChordReader({
                         }}
                         style={{
                           whiteSpace: 'pre-wrap',
-                          color: 'var(--text-primary)',
                           cursor: 'text',
                           userSelect: 'text',
                         }}
                       >
                         {segment.text}
-                      </span>
+                      </SheetCell>
                     );
                   }
 
@@ -838,43 +838,38 @@ export function SmartChordReader({
                   const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === chordOrdinal);
                   const padKey = `${lineIdx}:${charIdx}`;
                   const cellStyle = {
-                    display: 'flex',
-                    flexDirection: 'column' as const,
-                    position: 'relative' as const,
-                    marginLeft: pads[padKey] ? `${pads[padKey]}px` : undefined,
                     cursor: 'pointer' as const,
                     userSelect: 'none' as const,
                   };
                   const charNode = (
-                    <span
-                      aria-hidden="true"
-                      data-chord-text=""
-                      className={hasChord ? 'has-chord' : ''}
-                      style={{
-                        textDecoration: hasChord ? 'underline 2px solid var(--chord-text)' : 'none',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
+                    <SheetLyric aria-hidden="true" className={hasChord ? 'has-chord' : ''}>
                       {char === ' ' ? '\u00A0' : char}
-                    </span>
+                    </SheetLyric>
                   );
 
                   if (isEditing) {
                     return (
-                      <div key={charIdx} data-chord-cell="" data-chord-key={padKey} style={cellStyle}>
+                      <SheetCell key={charIdx} cellKey={padKey} pad={pads[padKey]} style={cellStyle}>
                         {renderInlineEditor(lineIdx, charIdx)}
                         {charNode}
-                      </div>
+                      </SheetCell>
                     );
                   }
 
                   return (
-                    <button
+                    <SheetCell
+                      as="button"
                       key={charIdx}
                       type="button"
                       className="smart-chord-char-btn"
-                      data-chord-cell=""
-                      data-chord-key={padKey}
+                      cellKey={padKey}
+                      pad={pads[padKey]}
+                      tier={hasChord ? (
+                        <span aria-hidden="true" className={`cs-chord cs-chord--abs ${pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}`} data-chord-display>
+                          {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(chordPx * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
+                          <span className="chord-hit-label">{transposedChord}</span>
+                        </span>
+                      ) : undefined}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={charIdx}
                       aria-label={pianoOnTap && hasChord
@@ -905,29 +900,8 @@ export function SmartChordReader({
                       }}
                       style={cellStyle}
                     >
-                      {hasChord && (
-                        <span
-                          aria-hidden="true"
-                          className={pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}
-                          data-chord-display
-                          data-chord-tier=""
-                          style={{
-                            position: 'absolute',
-                            bottom: '100%',
-                            left: 0,
-                            color: 'var(--chord-text)',
-                            fontWeight: 'bold',
-                            fontSize: `${Math.round(printFontSize * 0.9)}px`,
-                            whiteSpace: 'nowrap',
-                            padding: '0 1px',
-                          }}
-                        >
-                          {targetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
-                          <span className="chord-hit-label">{transposedChord}</span>
-                        </span>
-                      )}
                       {charNode}
-                    </button>
+                    </SheetCell>
                   );
                 });
             const endNode = (() => {
@@ -938,19 +912,15 @@ export function SmartChordReader({
                   const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
                   const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
                   const extraStyle = {
-                    display: 'flex',
-                    flexDirection: 'column' as const,
-                    position: 'relative' as const,
                     cursor: 'pointer' as const,
                     userSelect: 'none' as const,
-                    marginLeft: `${4 + (pads[`${lineIdx}:${text.length}`] ?? 0)}px`,
                   };
                   const plusNode = (
                     <span
                       data-chord-text=""
                       className="smart-chords-insert-hint"
                       aria-hidden="true"
-                      style={{ fontSize: `${Math.round(printFontSize * 0.8)}px`, color: 'var(--text-muted)', opacity: 0.6 }}
+                      style={{ fontSize: `${Math.round(lyricPx * 0.8)}px`, color: 'var(--text-muted)', opacity: 0.6 }}
                     >
                       ➕
                     </span>
@@ -958,19 +928,26 @@ export function SmartChordReader({
 
                   if (isEditingExtra) {
                     return (
-                      <div data-chord-cell="" data-chord-key={`${lineIdx}:${text.length}`} style={extraStyle}>
+                      <SheetCell cellKey={`${lineIdx}:${text.length}`} pad={4 + (pads[`${lineIdx}:${text.length}`] ?? 0)} style={extraStyle}>
                         {renderInlineEditor(lineIdx, text.length)}
                         {plusNode}
-                      </div>
+                      </SheetCell>
                     );
                   }
 
                   return (
-                    <button
+                    <SheetCell
+                      as="button"
                       type="button"
                       className="smart-chord-end-btn"
-                      data-chord-cell=""
-                      data-chord-key={`${lineIdx}:${text.length}`}
+                      cellKey={`${lineIdx}:${text.length}`}
+                      pad={4 + (pads[`${lineIdx}:${text.length}`] ?? 0)}
+                      tier={hasExtraChord ? (
+                        <span aria-hidden="true" className={`cs-chord cs-chord--abs ${pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}`} data-chord-display>
+                          {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(chordPx * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
+                          <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones, preferFlats)}</span>
+                        </span>
+                      ) : undefined}
                       data-chord-cell-line={lineIdx}
                       data-chord-cell-char={text.length}
                       aria-label={pianoOnTap && hasExtraChord
@@ -1001,48 +978,18 @@ export function SmartChordReader({
                       }}
                       style={extraStyle}
                     >
-                      {hasExtraChord && (
-                        <span
-                          aria-hidden="true"
-                          className={pianoOnTap ? 'print-chord-span chord-hit-target' : 'print-chord-span'}
-                          data-chord-display
-                          data-chord-tier=""
-                          style={{
-                            position: 'absolute',
-                            bottom: '100%',
-                            left: 0,
-                            color: 'var(--chord-text)',
-                            fontWeight: 'bold',
-                            fontSize: `${Math.round(printFontSize * 0.9)}px`,
-                            whiteSpace: 'nowrap',
-                            padding: '0 1px',
-                          }}
-                        >
-                          {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)' }}>{item.displayText}</span>)}
-                          <span className="chord-hit-label">{transposeNotationChord(extraChord, semitones, preferFlats)}</span>
-                        </span>
-                      )}
                       {plusNode}
-                    </button>
+                    </SheetCell>
                   );
                 })();
 
             return (
-              <div
+              <SheetLine
                 key={lineIdx}
                 role="group"
                 data-musical-progression
-                data-chord-line=""
                 aria-label={lineText || 'Linha vazia'}
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  rowGap: `${printFontSize + 7 + chordLineSpacingPx}px`,
-                  fontFamily: activeFontFamilyCss,
-                  fontSize: `${printFontSize}px`,
-                  lineHeight: '1.4',
-                  paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : printFontSize + 3}px`,
-                }}
+                style={{ paddingTop: anchoredInstructions.length > 0 ? `${chordPx + 5}px` : undefined }}
               >
                 <span className="sr-only">
                   {anchoredInstructions.length ? `${anchoredInstructions.map(item => item.displayText).join(' ')} ` : ''}
@@ -1056,10 +1003,10 @@ export function SmartChordReader({
                   return (
                     <>
                       {words.map((word, wordIndex) => (
-                        <span key={`word-${wordIndex}`} data-chord-word style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
+                        <SheetWord key={`word-${wordIndex}`}>
                           {word.map(item => item.node)}
                           {lastIsOpen && wordIndex === words.length - 1 ? endNode : null}
-                        </span>
+                        </SheetWord>
                       ))}
                       {lastIsOpen ? null : endNode}
                     </>
@@ -1067,10 +1014,10 @@ export function SmartChordReader({
                 })()}
 
                 {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)', marginInlineStart: 8 }}>{item.displayText}</span>)}
-              </div>
+              </SheetLine>
             );
           })}
-        </div>
+        </Sheet>
       </div>
 
       <ChordPianoDiagramPanel

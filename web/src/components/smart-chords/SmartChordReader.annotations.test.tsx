@@ -70,7 +70,7 @@ describe('SmartChordReader annotations', () => {
 
   it('shows the capo in the header only when there is one', () => {
     const { unmount } = renderReader(CONTENT, 2);
-    expect(screen.getByTestId('reader-capo').textContent).toBe('Capo: 2ª casa');
+    expect(screen.getByTestId('reader-capo').textContent).toBe(' · Capo 2ª casa');
     unmount();
     renderReader(CONTENT, 0);
     expect(screen.queryByTestId('reader-capo')).toBeNull();

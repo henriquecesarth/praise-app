@@ -46,17 +46,17 @@ describe('SmartChordReader chord spelling', () => {
 
   it('follows the user choice and keeps it for the next visit', () => {
     const { unmount } = renderReader('A', '[A]Luz [D]sobre', 1);
-    fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'sharps' } });
+    fireEvent.click((openAa(), screen.getByRole('radio', { name: /Sustenidos/ })));
     expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
     expect(window.localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
     unmount();
 
     renderReader('A', '[A]Luz [D]sobre', 1);
-    expect((openAa(), screen.getByTestId('chord-spelling-select'))).toHaveValue('sharps');
+    expect((openAa(), screen.getByRole('radio', { name: /Sustenidos/ }))).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
 
-    fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'flats' } });
+    fireEvent.click((openAa(), screen.getByRole('radio', { name: /Bemóis/ })));
     expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
   });
 

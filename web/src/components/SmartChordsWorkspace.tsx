@@ -1486,10 +1486,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
       {/* ─── Web Workspace Panel ─── */}
       <div className="smart-chords-stage" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {selectedChord && <SmartChordToolbar
-          title={title} dirty={dirty} saving={isLoading} mode={workspaceMode}
+          dirty={dirty} saving={isLoading} mode={workspaceMode}
           onEdit={() => setWorkspaceMode('edit')} onDone={() => void handleDone()}
           onBack={() => { if (onNavigate) onNavigate('/cifras'); else if (confirmLeave()) leaveEditor(); }}
-          originalKey={originalKey} currentKey={currentKeyTransposed} semitones={semitones} onSemitonesChange={setSemitones}
           onExport={handlePrint} onPdfSettings={handleTogglePdfSettings} pdfSettingsOpen={isPdfSettingsOpen}
           onDelete={selectedChord.id ? handleDelete : undefined}
           onLink={canManageRepertoireLinks ? () => { setWorkspaceMode('edit'); setDetailsOpen(true); setLinkRequest(value => value + 1); } : undefined}

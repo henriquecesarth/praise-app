@@ -29,19 +29,17 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     await page.getByText(chord.title, { exact: true }).click();
     // Desde o redesenho a cifra abre em leitura; o editor é aberto pelo botão "Editar".
     await expect(page.getByTestId('reading-lines')).toBeVisible();
-    await page.getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
     const editor =page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' });
     await expect(editor).toBeVisible();
     await expect(page.getByRole('button', { name: 'Concluir', exact: true })).toBeInViewport();
     await expect(page.getByTestId('pdf-settings-panel')).not.toBeVisible();
-    expect(await editor.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(width > 1000 ? 700 : 250);
+    expect(await editor.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(width > 1000 ? 600 : 250);
     if (!process.env.SMART_CHORD_SKIP_SCREENSHOTS) await page.screenshot({ path: resolve(directory, `${width}-${theme}-editor.png`) });
     await page.getByRole('button', { name: 'Concluir', exact: true }).click();
     await expect(editor).not.toBeVisible();
     await expect(page.getByTestId('reading-lines')).toBeVisible();
-    await page.getByTestId('reader-key-chip').click();
-    await page.getByTestId('reader-key-panel').getByRole('button', { name: 'Transpor um semitom acima' }).click();
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
     if (!process.env.SMART_CHORD_SKIP_SCREENSHOTS) await page.screenshot({ path: resolve(directory, `${width}-${theme}-reader.png`) });
     await page.waitForLoadState('networkidle');
     await openAa(page);
@@ -57,7 +55,7 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
     await page.getByTestId('modal-pdf-marker-input').fill('Ensaio');
     await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await expect(page.getByTestId('pdf-settings-panel')).not.toBeVisible();
-    await page.getByRole('button', { name: 'Editar', exact: true }).focus();
+    await page.getByRole('button', { name: 'Editar cifra', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(editor).toBeVisible();
     await expect(editor).toHaveValue(chord.content);
@@ -76,7 +74,7 @@ for (const theme of ['light', 'dark'] as const) for (const [width, height] of si
       // The pending inline change is offered as "Salvar" (in place of "Editar") while it is not persisted.
       await expect(page.getByRole('button', { name: 'Salvar', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-      await page.getByRole('button', { name: 'Editar', exact: true }).click();
+      await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
       await expect(editor).toContainText('');
       expect(await editor.inputValue()).toContain('D');
     }

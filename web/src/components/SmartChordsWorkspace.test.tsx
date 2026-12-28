@@ -137,7 +137,7 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockReturnValueOnce(pending);
       const router = mount();
       await screen.findByDisplayValue(chord.content);
-      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: '[D]Salvamento lento' } });
       fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(updateSmartChord).toHaveBeenCalledOnce());
@@ -151,7 +151,7 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockRejectedValueOnce(new Error('Falha controlada'));
       mount();
       await screen.findByDisplayValue(chord.content);
-      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: '[D]Texto preservado' } });
       fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Falha controlada'));
@@ -181,11 +181,12 @@ describe('SmartChordsWorkspace', () => {
       updateSmartChord.mockImplementation(async () => { getSmartChords.mockResolvedValue([saved]); return saved; });
       const router = mount();
       await screen.findByDisplayValue(chord.content);
-      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
       fireEvent.change(screen.getByDisplayValue(chord.content), { target: { value: saved.content } });
       fireEvent.click(screen.getByRole('button', { name: 'Concluir' }));
       await waitFor(() => expect(updateSmartChord).toHaveBeenCalled());
-      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Salvo'));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Editar cifra' })).toBeInTheDocument());
+      expect(screen.getByRole('status')).toHaveTextContent('');
       fireEvent.click(screen.getByRole('button', { name: /Voltar para a biblioteca/ }));
       await waitFor(() => expect(router.state.location.pathname).toBe('/cifras'));
       await router.navigate('/cifras/route-1/editar');
@@ -1771,7 +1772,7 @@ describe('SmartChordsWorkspace', () => {
 
       // Reading view font and size remain completely untouched
       expect(readingFontSelect.value).toBe('monospace');
-      expect(screen.getByText('13px')).toBeInTheDocument(); // reading font size remains 13px
+      expect(screen.getByTestId('reader-font-size-value')).toHaveAttribute('title', '13px'); // reading font size remains 13px (100%)
     });
   });
 
@@ -1848,7 +1849,7 @@ describe('SmartChordsWorkspace', () => {
     render(<SmartChordsWorkspace ministryId="min-1" currentUserId="u1" userRole="admin" />);
     fireEvent.click(await screen.findByText('Cifra Legada Ambígua'));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar cifra' }));
     expect(await screen.findByTestId('smart-chord-version-classification-alert')).toBeInTheDocument();
     const versionSelect = screen.getByTestId('smart-chord-version-select') as HTMLSelectElement;
     expect(versionSelect.value).toBe('');
@@ -1877,7 +1878,7 @@ describe('SmartChordsWorkspace', () => {
 
     render(<SmartChordsWorkspace ministryId="min-1" currentUserId="m1" userRole="member" />);
     fireEvent.click(await screen.findByText('Estudo Vocal'));
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar cifra' }));
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Estudo Vocal')).toBeInTheDocument();
@@ -1916,14 +1917,14 @@ describe('SmartChordsWorkspace', () => {
       expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Editar acorde Eb na linha/ })).toBeInTheDocument();
 
-      fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'sharps' } });
+      fireEvent.click((openAa(), screen.getByRole('radio', { name: /Sustenidos/ })));
       expect(screen.getByRole('button', { name: /^Editar acorde A# na linha/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Editar acorde D# na linha/ })).toBeInTheDocument();
       expect(localStorage.getItem('louvaio_chord_spelling')).toBe('sharps');
       // The transposed key shown in the reader follows the same spelling.
       expect(screen.getAllByText('A#').length).toBeGreaterThan(0);
 
-      fireEvent.change((openAa(), screen.getByTestId('chord-spelling-select')), { target: { value: 'auto' } });
+      fireEvent.click((openAa(), screen.getByRole('radio', { name: /Pelo tom/ })));
       expect(screen.getByRole('button', { name: /^Editar acorde Bb na linha/ })).toBeInTheDocument();
     });
   });

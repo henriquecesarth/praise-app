@@ -602,6 +602,15 @@ export function getSheetFontFamilyCss(value: string): string {
   return css === getFontFamilyCss('monospace') ? `"JetBrains Mono", ${css}` : css;
 }
 
+/**
+ * Face of the sheet on the reader and the visual editor. The default option ("Padrão") reads in Inter, as in the design;
+ * "Monoespaçada" (Courier New) and the other choices keep their own face. The stored value of the default stays `monospace`.
+ */
+export function getReaderFontFamilyCss(value: string): string {
+  const css = getFontFamilyCss(value);
+  return css === getFontFamilyCss('monospace') ? 'Inter, system-ui, sans-serif' : css;
+}
+
 /** `[Verso]`, `[Refrão 2]`...: the section name, or null for any other line. */
 export function getSectionLabel(line: string): string | null {
   const match = /^\s*\[\s*((?:Verso|Refrão|Refrao|Coro|Ponte|Intro|Interlúdio|Interludio|Final|Strophe|Chorus|Bridge)(?:\s+\d{1,2})?)\s*\]\s*$/i.exec(line);

@@ -11,22 +11,22 @@
 }.sc-ve { display: flex; flex-direction: column; gap: 12px; min-height: 280px; }
 .sc-ve-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sc-ve-sheet {
-  background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--radius-default);
-  padding: 14px 16px; overflow-x: auto; line-height: 1.4;
+  background: transparent; border: 0; padding: 0 20px 0 0; overflow-x: auto;
 }
 .sc-ve-block { margin: 0; }
-.sc-ve { --ve-tier: calc(1.05rem * 1.3 + 10px); }
-.sc-ve-linerow { display: flex; align-items: flex-start; margin-bottom: 24px; }
+.sc-ve { --ve-tier: calc(var(--cs-chord, 15px) + 15px); }
+.sc-ve .cs-tier { left: -7px; }
+.sc-ve-linerow { display: flex; align-items: flex-start; margin-bottom: 12px; padding: 4px 0; }
+.sc-ve-linerow.is-selected { background: var(--surface-variant); border-radius: 0 12px 12px 0; }
 /* The note icon lives in a fixed column of the margin, outside the flow of the lyric. */
-.sc-ve-gutter { flex: 0 0 32px; display: flex; justify-content: center; align-items: flex-start; }
+.sc-ve-gutter { flex: 0 0 40px; display: flex; justify-content: center; align-items: flex-start; }
 .sc-ve-gutter.has-marks { padding-top: var(--ve-tier); }
-.sc-ve-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 24px; }
+.sc-ve-line { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 0; }
 /* A word stays whole: its syllables sit side by side and are only separate touch targets. */
 .sc-ve-word { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .sc-ve-blank { height: 14px; }
-.sc-ve-section {
-  margin: 12px 0 4px; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--text-muted);
+.sc-ve .cs-sec {
+  margin: 16px 0 6px; padding-left: 40px;
 }
 .sc-ve-tab { margin: 6px 0; font-size: 0.85rem; overflow-x: auto; color: var(--text-primary); }
 .sc-ve-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius-sm); }
@@ -51,7 +51,7 @@
 .sc-ve-marks { position: absolute; left: -7px; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; }
 .sc-ve-chord {
   position: relative; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ve-chord); font: inherit; font-size: 1.05rem; line-height: 1.3; font-weight: 700; cursor: grab;
+  background: transparent; color: var(--ve-chord); font: inherit; font-size: var(--cs-chord, 15px); line-height: 20px; font-weight: 700; cursor: grab;
 }
 .sc-ve-chord.is-selected { background: var(--ve-selected-bg); border-color: var(--ve-selected-line); }
 .sc-ve-note {
@@ -70,7 +70,7 @@
 .sc-ve-note-btn:focus-visible, .sc-ve-note-add:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .sc-ve-syl {
   position: relative; padding: 2px 0; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--text-primary); font: inherit; font-size: 1.05rem; line-height: 1.3; cursor: pointer; white-space: pre;
+  background: transparent; color: var(--text-primary); font: inherit; font-size: var(--cs-lyric, 17px); line-height: 24px; cursor: pointer; white-space: pre;
 }
 .sc-ve-syl.is-end { padding: 2px 6px; color: var(--text-muted); }
 /*
@@ -162,3 +162,19 @@
   }
   .sc-ve-picker-scrim { display: none; }
 }
+
+/* Design "Seletor de acorde": head, segmented tabs, typed field, chips of the key, "Mais acordes". */
+.sc-ve-picker { background: var(--surface-color); border-radius: 24px; gap: 14px; }
+.sc-ve-picker > .sc-ve-picker-head { order: 0; display: flex; align-items: baseline; gap: 10px; }
+.sc-ve-picker-head strong { font-family: var(--font-display); font-size: 26px; line-height: 30px; font-weight: 400; }
+.sc-ve-picker-where { font-size: 12px; color: var(--text-secondary); }
+.sc-ve-picker > .sc-ve-tabs { order: 1; border: 0; background: var(--surface-variant); border-radius: 12px; padding: 4px; gap: 4px; }
+.sc-ve-picker .sc-ve-tab-btn { flex: 1; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.sc-ve-picker .sc-ve-tab-btn.is-on { background: var(--surface-color); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 10%); }
+.sc-ve-picker > .sc-ve-typed { order: 2; }
+.sc-ve-picker .sc-ve-input { height: 46px; border-radius: 12px; }
+.sc-ve-picker > * { order: 3; }
+.sc-ve-picker > .sc-ve-picker-head, .sc-ve-picker > .sc-pop__grab { order: 0; }
+.sc-ve-picker .sc-ve-field-btn { flex: 1; min-width: 0; height: 44px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.sc-ve-picker .sc-ve-more { border: 0; background: transparent; color: var(--chord-text); font-size: 15px; justify-content: flex-start; padding: 0; }
+.sc-ve-field-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }

@@ -36,8 +36,8 @@ test('inline bar edits preserve annotations and every untouched source character
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect.poll(() => stored.content).toBe(editedSecond);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Editar cifra', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   const editor = page.locator('textarea').first();
   await expect(editor).toHaveValue(editedSecond.replace(/\r\n/g, '\n'));
   expect(stored.content).toBe(editedSecond);
@@ -56,7 +56,7 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
   await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   const editor = page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' });
   await expect(editor).toHaveValue(source);
   const edited = source + '[D]Final\n{{^Entrada: baixo final}}\n[C]\n';
@@ -66,7 +66,7 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
   await saved;
   expect(stored.content).toBe(edited);
   await page.reload();
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   await expect(editor).toHaveValue(stored.content);
   await page.getByRole('button', { name: 'Concluir', exact: true }).click();
   await expect(editor).not.toBeVisible();
@@ -74,11 +74,9 @@ test('isolated save/reopen preserves source and real PDF renders advanced notati
   await expect(reader).toContainText('Só violão');
   await expect(reader).not.toContainText('{{');
   await expect(reader).toContainText('C7(b9)');
-  await page.getByTestId('reader-key-chip').click();
-  const keyPanel = page.getByTestId('reader-key-panel');
-  await keyPanel.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
-  await keyPanel.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
-  await page.keyboard.press('Escape');
+  const keyUp = page.getByRole('button', { name: 'Transpor um semitom acima', exact: true });
+  await keyUp.click();
+  await keyUp.click();
   await expect(reader).toContainText('D7(b9)');
   await expect(reader).toContainText('D(add9)/F#');
   const chordBoxes = await reader.locator('.print-chord-span').evaluateAll(nodes => nodes.slice(0, 2).map(node => {
@@ -123,7 +121,7 @@ test('metadata save preserves CRLF, tabs and trailing source bytes', async ({ pa
   await page.addInitScript(() => window.localStorage.setItem('louvaio_chord_editor_mode', 'text'));
   await page.goto('/cifras');
   await page.getByText(stored.title, { exact: true }).click();
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   await page.getByTestId('chord-details-summary').click();
   await page.getByLabel('Título *', { exact: true }).fill('Fonte exata revisada');
   const response = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/smart-chords/'));
@@ -131,6 +129,6 @@ test('metadata save preserves CRLF, tabs and trailing source bytes', async ({ pa
   await response;
   expect(stored.content).toBe(original);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Editar cifra', exact: true })).toBeVisible();
   expect(stored.content).toBe(original);
 });

@@ -21,7 +21,7 @@ test('visual editor places, moves and removes chords and saves the same bracket 
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [chord] }) });
   });
   await page.goto('/cifras/visual-1/editar');
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
 
   // Visual is the default mode.
   const visual = page.getByTestId('visual-editor');
@@ -57,8 +57,8 @@ test('visual editor places, moves and removes chords and saves the same bracket 
   await expect.poll(() => saved).toBe('[Refrão]\nSan[C]to Senhor\n{{2x}}[G]Deus de poder');
 
   // Text mode shows exactly the saved format.
-  await expect(page.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Editar cifra', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Editar cifra', exact: true }).click();
   await clickMoreAction(page, 'Editar como texto');
   await expect(page.getByRole('textbox', { name: 'Conteúdo bracket da cifra' })).toHaveValue('[Refrão]\nSan[C]to Senhor\n{{2x}}[G]Deus de poder');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

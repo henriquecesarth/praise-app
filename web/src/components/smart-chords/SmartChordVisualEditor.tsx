@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { Sheet, SheetCell, SheetLine, SheetWord, sheetSizeStyle } from './ChordSheet';
+import { SheetSection } from './SheetSection';
 import { createPortal } from 'react-dom';
 import { getSectionLabel, isTablatureLine } from '../../utils/smart_chord';
 import {
@@ -90,7 +92,6 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
   const submit = () => { if (normalizeChordInput(typed) !== null) onApply(typed); };
 
   const [moreChords, setMoreChords] = useState(false);
-  const title = annotMark ? 'Anotação' : mark ? `Acorde ${mark.value}` : 'Novo acorde';
   const isAnnotationTab = tab === 'annotation';
   const typedValue = isAnnotationTab ? annotTyped : typed;
   const typedInvalid = isAnnotationTab ? annotInvalid : invalid;
@@ -127,8 +128,8 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
       >
         <div className="sc-pop__grab" aria-hidden="true" />
         <div className="sc-ve-picker-head">
-          <strong>{title}</strong>
-          <span className="sc-ve-picker-where">{syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
+          <span className="sc-ve-picker-where">{annotMark ? 'Anotação' : 'Acorde'} {syllable.trim() ? `em “${syllable.trim()}”` : 'neste ponto'}</span>
+          <strong>{annotMark ? annotMark.value.replace(/^\^/, '') : mark ? mark.value : 'Novo'}</strong>
         </div>
         <div className="sc-ve-typed">
           <input
@@ -186,7 +187,7 @@ function ChordPicker({ syllable, mark, annotMark, partAvailable, field, error, a
               <div className="sc-ve-field" aria-label="Campo harmônico do tom">
                 {fieldRow('Tríades do tom', d => d.triad)}
                 <button type="button" className="sc-ve-btn sc-ve-more" aria-expanded={moreChords} onClick={() => setMoreChords(value => !value)}>
-                  {moreChords ? 'Menos acordes ▴' : 'Mais acordes ▾'}
+                  {moreChords ? 'Menos acordes' : 'Mais acordes (7M, 7, sus, com baixo)'}
                 </button>
                 {moreChords && fieldRow('Com sétima', d => d.seventh)}
               </div>
@@ -455,7 +456,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
         <button
           type="button"
           key={`c${markIndex}`}
-          className={`sc-ve-chord${selected?.line === lineIndex && selected.markIndex === markIndex ? ' is-selected' : ''}`}
+          className={`sc-ve-chord cs-chord${selected?.line === lineIndex && selected.markIndex === markIndex ? ' is-selected' : ''}`}
           draggable
           aria-label={`Acorde ${mark.value}`}
           onDragStart={event => {
@@ -550,7 +551,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       return (
         <div key={lineIndex} className="sc-ve-block">
           <div className="sc-ve-section-row">
-            <div className="sc-ve-section" role="heading" aria-level={3}>{header}</div>
+            <SheetSection label={header} />
             {partNote === null && (selectedPartHeader === lineIndex || isEmptyPart(lineIndex) || (annot?.kind === 'part' && annot.line === lineIndex)) && (
               <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à parte ${header}`} onClick={() => openAnnot('part', lineIndex)}><NoteIcon /></button>
             )}
@@ -581,24 +582,24 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       const key = `${lineIndex}:${start}`;
       const marks = renderMarks(lineIndex, line, start);
       return (
-        <span
+        <SheetCell
           key={key}
           data-sc-key={key}
-          data-chord-cell=""
-          data-chord-key={key}
+          cellKey={key}
+          pad={pads[key]}
+          tier={marks.length > 0 ? marks : undefined}
+          tierClassName="sc-ve-marks"
           className={`sc-ve-cell${marks.length > 0 ? ' has-marks' : ''}${dropAt === key ? ' is-drop' : ''}${selectedHere?.offset === start ? ' is-active' : ''}`}
-          style={pads[key] ? { marginLeft: pads[key] } : undefined}
           onDragOver={event => { if (dragRef.current?.line === lineIndex) { event.preventDefault(); setDropAt(key); } }}
           onDragLeave={() => setDropAt(current => (current === key ? null : current))}
           onDrop={event => onDrop(event, lineIndex, start)}
         >
-          {marks.length > 0 && <span className="sc-ve-marks" data-chord-tier="">{marks}</span>}
           <button
             type="button"
             data-sc-cell=""
             data-chord-text=""
             data-sc-offset={start}
-            className={`sc-ve-syl ${extraClass}`}
+            className={`sc-ve-syl cs-lyric ${extraClass}`}
             aria-label={label}
             onClick={() => select({ line: lineIndex, offset: start, markIndex: here >= 0 ? here : null })}
             onKeyDown={event => {
@@ -612,7 +613,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
           >
             {text.replace(/ /g, ' ') || ' '}
           </button>
-        </span>
+        </SheetCell>
       );
     };
 
@@ -621,7 +622,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     let word: ReactElement[] = [];
     const flushWord = () => {
       if (word.length === 0) return;
-      items.push(<span key={`w${word[0].key}`} className="sc-ve-word">{word}</span>);
+      items.push(<SheetWord key={`w${word[0].key}`} className="sc-ve-word">{word}</SheetWord>);
       word = [];
     };
     const labelLine = isLabelLine(line.text);
@@ -643,14 +644,14 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
 
     return (
       <div key={lineIndex} className="sc-ve-block">
-        <div className="sc-ve-linerow">
+        <div className={`sc-ve-linerow${selectedHere ? ' is-selected' : ''}`}>
           {/* Fixed column in the margin, outside the flow of the lyric: it never wraps and stays next to the label. */}
           <span className={`sc-ve-gutter${line.marks.length > 0 ? ' has-marks' : ''}`}>
             {lineNote === null && (selectedHere || (annot?.kind === 'line' && annot.line === lineIndex)) && (
               <button type="button" className="sc-ve-note-add" aria-label={`Adicionar anotação à linha ${lineIndex + 1}`} onClick={() => openAnnot('line', lineIndex)}><NoteIcon /></button>
             )}
           </span>
-          <div className="sc-ve-line" data-sc-line={lineIndex} data-chord-line="">{items}</div>
+          <SheetLine className="sc-ve-line" data-sc-line={lineIndex}>{items}</SheetLine>
         </div>
         {renderAnnotPicker('line', lineIndex, lineNote)}
         {selectedHere && (
@@ -693,7 +694,7 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       {content.trim() === '' ? (
         <p className="sc-ve-empty">Ainda não há letra. Escreva ou cole a cifra no modo Texto e volte ao modo Visual para posicionar os acordes.</p>
       ) : (
-        <div className="sc-ve-sheet">{lines.map(renderLine)}</div>
+        <Sheet className="sc-ve-sheet" size={sheetSizeStyle(17, 15)}>{lines.map(renderLine)}</Sheet>
       )}
     </div>
   );

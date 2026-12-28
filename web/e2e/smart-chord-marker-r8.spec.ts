@@ -22,9 +22,7 @@ for (const sample of cases) test(`R8 actual marker ${sample.id}`, async ({ page 
   await page.route(/\/api\/v1\/smart-chords(?:\?|\/|$)/, route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [chord] }) }));
   await page.goto('/cifras/r8-synthetic/editar');
   await expect(page.getByTestId('reading-lines')).toBeVisible();
-  await page.getByTestId('reader-key-chip').click();
-  await page.getByTestId('reader-key-panel').getByRole('button', { name: 'Transpor um semitom acima' }).click();
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Transpor um semitom acima', exact: true }).click();
   await page.waitForFunction(() => typeof (window as any).html2pdf === 'function');
   await page.evaluate(() => {
     const original = (window as any).html2pdf;

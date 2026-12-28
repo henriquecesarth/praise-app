@@ -60,11 +60,11 @@
 .smart-chords-content { min-height: 360px; }
 
 .smart-chords-workspace .smart-chords-editor {
-  background: var(--surface-color);
+  background: transparent;
   border: 0;
-  border-radius: var(--shape-list);
+  border-radius: 0;
   box-shadow: none;
-  gap: 16px !important;
+  gap: 12px !important;
 }
 .smart-chords-content textarea { padding: 18px; line-height: 1.75 !important; tab-size: 4; }
 .smart-chords-workspace .printable-area-container { background: transparent; border: 0; box-shadow: none; padding: 0 !important; }
