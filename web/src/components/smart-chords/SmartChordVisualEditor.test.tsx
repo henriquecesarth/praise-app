@@ -226,6 +226,25 @@ describe('SmartChordVisualEditor', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('keeps the page still only while a chord is picked up (touchmove is cancelled just then)', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Harness initial="[C]Santo Senhor" />);
+      const root = container.querySelector('.sc-ve') as HTMLElement;
+      const chord = screen.getByRole('button', { name: 'Acorde C' });
+      const move = () => { const event = new Event('touchmove', { bubbles: true, cancelable: true }); root.dispatchEvent(event); return event.defaultPrevented; };
+      expect(move()).toBe(false); // nothing picked up: the page scrolls
+      pointer(chord, 'pointerdown', 10, 10, 'touch');
+      expect(move()).toBe(false); // still holding: a swipe is a scroll
+      act(() => { vi.advanceTimersByTime(300); });
+      expect(move()).toBe(true); // picked up: the page stays still
+      const end = new Event('touchend', { bubbles: true });
+      Object.defineProperty(end, 'touches', { value: [] });
+      root.dispatchEvent(end); // the chord may be gone: the last finger frees the page
+      expect(move()).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('ignores a drop that lands on another line, and cancel leaves the chord where it was', () => {
     render(<Harness initial={'[C]Santo\nSenhor'} />);
     const chord = screen.getByRole('button', { name: 'Acorde C' });

@@ -494,6 +494,23 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
     setDropAt(null);
   };
   useEffect(() => endGesture, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // `touch-action: pan-y` lets a finger that starts on a chord scroll the page; once the chord is picked up (after the hold)
+  // the page must stay still, which only a non-passive touchmove can ask for.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const hold = (event: TouchEvent) => { if (gesture.current?.active && event.cancelable) event.preventDefault(); };
+    // Safety net: if the chord vanished mid-drag its pointerup never arrives; the last finger leaving frees the page.
+    const release = (event: TouchEvent) => { if (event.touches.length === 0 && gesture.current?.active) endGesture(); };
+    root.addEventListener('touchmove', hold, { passive: false });
+    root.addEventListener('touchend', release);
+    root.addEventListener('touchcancel', release);
+    return () => {
+      root.removeEventListener('touchmove', hold);
+      root.removeEventListener('touchend', release);
+      root.removeEventListener('touchcancel', release);
+    };
+  }, []);
   const cellUnder = (g: Gesture, x: number, y: number) => {
     const key = document.elementFromPoint(x, y)?.closest('[data-sc-key]')?.getAttribute('data-sc-key') ?? null;
     return key && key.startsWith(`${g.line}:`) ? key : null;
