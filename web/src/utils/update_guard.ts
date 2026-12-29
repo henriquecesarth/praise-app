@@ -27,7 +27,38 @@ export function useUpdateBlocker(busy: boolean): void {
 const FIELD_TTL_MS = 30 * 60 * 1000;
 const touchedFields = new Map<Element, number>();
 const mediaPlaying = new Set<HTMLMediaElement>();
-const audioContexts = new Set<AudioContext>();
+/** Real sound only: a context that is merely running (silent, idle) never blocks. */
+const SOUND_THRESHOLD = 0.0005;
+const SOUND_HOLD_MS = 2000;
+const SAMPLE_EVERY_MS = 200;
+interface Tap { lastSoundAt: number; analyser: AnalyserNode; data: Float32Array }
+const taps = new Map<BaseAudioContext, Tap>();
+let sampler: ReturnType<typeof setInterval> | null = null;
+
+function sampleTaps(): void {
+  for (const [context, tap] of [...taps]) {
+    if (context.state === 'closed') { taps.delete(context); continue; }
+    if (context.state !== 'running') continue;
+    tap.analyser.getFloatTimeDomainData(tap.data as Float32Array<ArrayBuffer>);
+    for (let i = 0; i < tap.data.length; i++) {
+      if (Math.abs(tap.data[i]) > SOUND_THRESHOLD) { tap.lastSoundAt = Date.now(); break; }
+    }
+  }
+  if (taps.size === 0 && sampler) { clearInterval(sampler); sampler = null; }
+}
+
+/** The analyser that listens to everything reaching a context's speakers. */
+export function tapFor(context: BaseAudioContext): AnalyserNode {
+  let tap = taps.get(context);
+  if (!tap) {
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    tap = { lastSoundAt: Number.NEGATIVE_INFINITY, analyser, data: new Float32Array(analyser.fftSize) };
+    taps.set(context, tap);
+    sampler ??= setInterval(sampleTaps, SAMPLE_EVERY_MS);
+  }
+  return tap.analyser;
+}
 let installed = false;
 
 function fieldInForm(target: EventTarget | null): Element | null {
@@ -63,15 +94,21 @@ export function installUpdateGuard(): void {
     };
   }
 
-  const NativeContext = typeof window !== 'undefined' ? window.AudioContext : undefined;
-  if (NativeContext) {
-    class TrackedAudioContext extends NativeContext {
-      constructor(options?: AudioContextOptions) {
-        super(options);
-        audioContexts.add(this);
+  // Whatever connects to a context's destination also feeds that context's analyser, so "audio playing" means sound
+  // actually reaching the speakers (worklets, buffer sources, media elements alike), not an AudioContext that exists.
+  if (typeof AudioNode !== 'undefined' && typeof AudioDestinationNode !== 'undefined') {
+    const originalConnect = AudioNode.prototype.connect as (this: AudioNode, ...args: unknown[]) => unknown;
+    AudioNode.prototype.connect = function connect(this: AudioNode, ...args: unknown[]) {
+      const result = originalConnect.apply(this, args);
+      const destination = args[0];
+      if (destination instanceof AudioDestinationNode) {
+        try {
+          const analyser = tapFor(destination.context);
+          if (this !== analyser) originalConnect.call(this, analyser, typeof args[1] === 'number' ? args[1] : 0);
+        } catch { /* a tap that cannot attach never breaks audio */ }
       }
-    }
-    window.AudioContext = TrackedAudioContext;
+      return result;
+    } as typeof AudioNode.prototype.connect;
   }
 }
 
@@ -86,11 +123,9 @@ function audioPlaying(): boolean {
   for (const element of [...mediaPlaying]) {
     if (element.paused || element.ended || !element.isConnected && element.readyState === 0) mediaPlaying.delete(element);
   }
-  if (mediaPlaying.size > 0) return true;
-  for (const context of [...audioContexts]) {
-    if (context.state === 'closed') audioContexts.delete(context);
-  }
-  return [...audioContexts].some(context => context.state === 'running');
+  if ([...mediaPlaying].some(element => !element.muted && element.volume > 0)) return true;
+  sampleTaps(); // an up-to-date reading, whatever the timer last saw
+  return [...taps.values()].some(tap => Date.now() - tap.lastSoundAt < SOUND_HOLD_MS);
 }
 
 /** Why an update must wait, or null when it can be offered now. */
@@ -112,5 +147,6 @@ export function resetUpdateGuardForTests(): void {
   probes.clear();
   touchedFields.clear();
   mediaPlaying.clear();
-  audioContexts.clear();
+  taps.clear();
+  if (sampler) { clearInterval(sampler); sampler = null; }
 }

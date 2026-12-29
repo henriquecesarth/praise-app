@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach } from 'vitest';
-import { PWA_OFFLINE_READY_EVENT, PWA_UPDATED_ELSEWHERE_EVENT, PWA_UPDATE_EVENT, UPDATE_CHECK_INTERVAL_MS, UPDATE_CHECK_MIN_GAP_MS, registerPraiseServiceWorker, startUpdateChecks } from './pwa';
+import { PWA_OFFLINE_READY_EVENT, PWA_UPDATED_ELSEWHERE_EVENT, PWA_UPDATE_EVENT, UPDATE_CHECK_INTERVAL_MS, UPDATE_REQUEST_WINDOW_MS, UPDATE_CHECK_MIN_GAP_MS, registerPraiseServiceWorker, startUpdateChecks } from './pwa';
 
 describe('service worker registration lifecycle', () => {
   it('publishes update and offline-ready events without auto-reloading forms', async () => {
@@ -88,5 +88,31 @@ describe('looking for a new version', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     expect(hidden.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tap on Atualizar that does not complete is forgotten, so a later update elsewhere does not reload this tab', async () => {
+    vi.useFakeTimers();
+    try {
+      const reload = vi.fn();
+      Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
+      let callbacks: { onNeedReload?: () => void } = {};
+      const registerSW = vi.fn((options) => { callbacks = options; return vi.fn().mockResolvedValue(undefined); });
+      const updateSW = registerPraiseServiceWorker(registerSW);
+      await updateSW(true); // tapped, but the new worker never took over
+      vi.advanceTimersByTime(UPDATE_REQUEST_WINDOW_MS + 1);
+      callbacks.onNeedReload?.(); // much later another tab updates
+      expect(reload).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a failed request is forgotten at once', async () => {
+    const reload = vi.fn();
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
+    let callbacks: { onNeedReload?: () => void } = {};
+    const registerSW = vi.fn((options) => { callbacks = options; return vi.fn().mockRejectedValue(new Error('no worker')); });
+    const updateSW = registerPraiseServiceWorker(registerSW);
+    await expect(updateSW(true)).rejects.toThrow('no worker');
+    callbacks.onNeedReload?.();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

@@ -146,3 +146,27 @@ test('a lazy screen that cannot load after a deploy (preload error) offers the u
   expect(navigations).toHaveLength(0);
   await context.close();
 });
+
+test('only real sound postpones the notice: an idle running AudioContext does not, a playing oscillator does', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { context, page } = await install(browser, NEW!);
+  await page.evaluate(async () => {
+    const w = window as unknown as { __ctx: AudioContext; __osc?: OscillatorNode };
+    w.__ctx = new AudioContext();
+    await w.__ctx.resume();
+  });
+  expect(await page.evaluate(() => (window as unknown as { __ctx: AudioContext }).__ctx.state)).toBe('running');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('praise:pwa-stale')));
+  await expect(page.getByTestId('pwa-update-notice')).toBeVisible({ timeout: 5000 }); // running but silent
+  await page.evaluate(() => {
+    const w = window as unknown as { __ctx: AudioContext; __osc?: OscillatorNode };
+    const osc = w.__ctx.createOscillator();
+    osc.connect(w.__ctx.destination);
+    osc.start();
+    w.__osc = osc;
+  });
+  await expect(page.getByTestId('pwa-update-notice')).toHaveCount(0, { timeout: 5000 }); // sound is playing
+  await page.evaluate(() => (window as unknown as { __osc: OscillatorNode }).__osc.stop());
+  await expect(page.getByTestId('pwa-update-notice')).toBeVisible({ timeout: 8000 }); // and back when it ends
+  await context.close();
+});

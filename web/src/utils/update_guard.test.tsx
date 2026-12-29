@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { installUpdateGuard, isUpdateBlocked, registerUpdateBlocker, resetUpdateGuardForTests, updateBlockReason, useUpdateBlocker } from './update_guard';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { installUpdateGuard, isUpdateBlocked, tapFor, registerUpdateBlocker, resetUpdateGuardForTests, updateBlockReason, useUpdateBlocker } from './update_guard';
 
 function Busy({ busy }: { busy: boolean }) { useUpdateBlocker(busy); return null; }
 
@@ -61,5 +61,37 @@ describe('update guard', () => {
     expect(updateBlockReason()).toBe('audio');
     Object.defineProperty(audio, 'paused', { configurable: true, value: true });
     expect(isUpdateBlocked()).toBe(false);
+  });
+
+  describe('audio counts only when sound actually reaches the speakers', () => {
+    const fakeContext = (state: AudioContextState = 'running') => {
+      let level = 0;
+      const analyser = { fftSize: 0, getFloatTimeDomainData: (data: Float32Array) => data.fill(level) };
+      const context = { state, createAnalyser: () => analyser } as unknown as AudioContext;
+      return { context, setLevel: (value: number) => { level = value; } };
+    };
+
+    it('a running context that is silent never blocks; sound blocks, and keeps blocking for ~2 s after it stops', () => {
+      vi.useFakeTimers();
+      try {
+        const { context, setLevel } = fakeContext();
+        tapFor(context);
+        expect(isUpdateBlocked()).toBe(false); // running but silent: an idle metronome/tuner
+        setLevel(0.2);
+        expect(updateBlockReason()).toBe('audio');
+        setLevel(0);
+        vi.advanceTimersByTime(1000);
+        expect(isUpdateBlocked()).toBe(true); // a quiet passage does not drop it at once
+        vi.advanceTimersByTime(1500);
+        expect(isUpdateBlocked()).toBe(false);
+      } finally { vi.useRealTimers(); }
+    });
+
+    it('a suspended or closed context does not block even with sound in its buffer', () => {
+      const suspended = fakeContext('suspended');
+      suspended.setLevel(0.5);
+      tapFor(suspended.context);
+      expect(isUpdateBlocked()).toBe(false);
+    });
   });
 });

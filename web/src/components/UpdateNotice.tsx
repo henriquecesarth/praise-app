@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { getPendingUpdate, PWA_STALE_EVENT, PWA_UPDATED_ELSEWHERE_EVENT, PWA_UPDATE_EVENT } from '../pwa';
+import { getPendingUpdate, PWA_UPDATED_ELSEWHERE_EVENT, PWA_UPDATE_EVENT } from '../pwa';
+import { PWA_STALE_EVENT } from '../utils/preload_error';
 import { updateBlockReason } from '../utils/update_guard';
 import '../styles/pwa-update.css';
 

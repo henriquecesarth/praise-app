@@ -1,12 +1,15 @@
 export const PWA_UPDATE_EVENT = 'praise:pwa-update';
 export const PWA_OFFLINE_READY_EVENT = 'praise:pwa-offline-ready';
 /** A lazy screen asked for a file the new deploy removed: the open app is an older version. */
-export const PWA_STALE_EVENT = 'praise:pwa-stale';
+export { PWA_STALE_EVENT } from './utils/preload_error';
+import { isStale } from './utils/preload_error';
 /** Another tab or window of the app took the new version: this one still runs the old files. */
 export const PWA_UPDATED_ELSEWHERE_EVENT = 'praise:pwa-updated-elsewhere';
 
 /** A new version is looked for when the app opens, when it returns to the foreground and every 30 minutes. */
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+/** How long a tap on "Atualizar" stays valid for reloading this tab. */
+export const UPDATE_REQUEST_WINDOW_MS = 10_000;
 /** Never look more often than this, whatever triggers it. */
 export const UPDATE_CHECK_MIN_GAP_MS = 5 * 60 * 1000;
 
@@ -59,10 +62,10 @@ export function startUpdateChecks(registration: { update: () => Promise<unknown>
 
 type UpdateFn = (reloadPage?: boolean) => Promise<void>;
 let pendingUpdate: UpdateFn | null = null;
-let stale = false;
 let updatedElsewhere = false;
 /** The update that is waiting, if the notice mounted after it was announced. */
 export function getPendingUpdate(): { updateSW: UpdateFn | null; stale: boolean } | null {
+  const stale = isStale();
   return pendingUpdate || stale || updatedElsewhere ? { updateSW: pendingUpdate, stale } : null;
 }
 
@@ -91,17 +94,25 @@ export function registerPraiseServiceWorker(registerSW: RegisterSW) {
       if (registration) startUpdateChecks(registration);
     },
   });
-  updateSW = async (reloadPage?: boolean) => { requestedHere = true; await register(reloadPage); };
+  // The request only counts while it can still complete: if the update fails or does not finish, this tab must not be
+  // reloaded later, by some other tab's update, without the user asking again.
+  let giveUp: ReturnType<typeof setTimeout> | undefined;
+  updateSW = async (reloadPage?: boolean) => {
+    requestedHere = true;
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => { requestedHere = false; }, UPDATE_REQUEST_WINDOW_MS);
+    try {
+      await register(reloadPage);
+    } catch (error) {
+      requestedHere = false;
+      clearTimeout(giveUp);
+      throw error;
+    }
+  };
   return updateSW;
 }
 
 export async function initializePWA() {
-  // A lazy screen can ask for a file that the new deploy no longer has. The app does not reload on its own:
-  // the update notice offers it (see UpdateNotice).
-  window.addEventListener('vite:preloadError', () => {
-    stale = true;
-    window.dispatchEvent(new CustomEvent(PWA_STALE_EVENT));
-  });
   if (!('serviceWorker' in navigator)) return;
   const { registerSW } = await import('virtual:pwa-register');
   registerPraiseServiceWorker(registerSW);
