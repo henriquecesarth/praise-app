@@ -1081,6 +1081,8 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 1000);
         tester.view.padding = const FakeViewPadding(left: 8, right: 8, bottom: 24);
+        tester.view.viewPadding = const FakeViewPadding(left: 8, right: 8, bottom: 24);
+        addTearDown(tester.view.resetViewPadding);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetPadding);
