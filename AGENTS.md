@@ -22,6 +22,7 @@
 - Antes de editar: confira status, branch e HEAD; preserve commits, arquivos modificados e não rastreados. A branch de trabalho está registrada em `docs/development/CURRENT_PROJECT_STATE.md`; não troque a branch atual nem assuma main.
 - Não faça reset, clean, checkout destrutivo, reescrita de histórico ou force push. Commit somente quando autorizado; push, PR, merge, deploy e escritas externas/produção exigem autorização explícita separada.
 - Inspecione referências/contratos afetados e faça a menor mudança verificável. Um escritor por arquivo; worktree somente se necessário. Atualize/crie ExecPlan apenas para mudanças relevantes, sem planejamento extenso em ajustes pontuais; arquive quando realmente concluído.
+- Deploy Vercel (preview/staging) só por `scripts/vercel-staging-deploy.sh web|api`: worktree limpo do HEAD, projeto conferido contra lista fixa (`praise-app-m7tn` web, `praise-app` API), nunca cria projeto, nunca `--prod` sem `--production` + `LOUVAIO_ALLOW_PROD=yes` + autorização do responsável. Nunca rode `vercel` na raiz do checkout: o CLI ignora `.gitignore` e enviaria `.env`, chaves e builds locais.
 - Não acesse credenciais ativas, fabrique evidência de provedor ou escreva em Firestore de produção.
 - Ao encerrar uma tarefa, apague o áudio decodificado, os builds temporários e os perfis de navegador que você criou em pastas temporárias ou scratchpad, e relate o espaço liberado.
 

@@ -1,0 +1,22 @@
+# Vercel CLI v59 ignores every .gitignore and uses ONLY this file (plus a short built-in list: .git, .vercel, node_modules, .env.local, .env.*.local).
+# Deploys must come from a clean worktree of HEAD (scripts/vercel-staging-deploy.sh), where ignored local files do not exist; this file is the second line of defence.
+# Specific items only: the projects build from web/ and backend/ and web/ reads ../shared, so shared/ and web/public/audio (the app's own sounds) stay.
+/mobile/
+/docs/
+/web/e2e/
+/web/test-results/
+/web/playwright-report/
+/web/dist/
+/backend/dist/
+/backend/dist-publish/
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*-adminsdk-*.json
+*.pem
+*.p12
