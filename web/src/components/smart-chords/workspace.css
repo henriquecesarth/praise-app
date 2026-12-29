@@ -68,16 +68,6 @@
 }
 .smart-chords-content textarea { padding: 18px; line-height: 1.75 !important; tab-size: 4; }
 .smart-chords-workspace .printable-area-container { background: transparent; border: 0; box-shadow: none; padding: 0 !important; }
-.smart-chords-workspace .printable-area-container[data-reader-fullscreen="true"] {
-  position: fixed;
-  inset: 0;
-  z-index: 1090;
-  background: var(--bg-app);
-  padding: 16px !important;
-  width: 100vw;
-  height: 100dvh;
-  max-width: 100vw;
-}
 
 .smart-chords-workspace .sr-only {
   position: absolute;
@@ -196,7 +186,7 @@
   .smart-chords-document-title { flex-basis: calc(100% - 150px); }
   .smart-chords-workspace .smart-chords-editor { padding: 12px !important; }
   .smart-chords-metadata { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .smart-chords-reading-sheet { padding: 14px !important; max-height: calc(100dvh - 250px) !important; }
+  .smart-chords-reading-sheet { padding-top: 14px !important; padding-left: 14px !important; padding-right: 14px !important; }
 }
 
 @media (max-width: 600px) {

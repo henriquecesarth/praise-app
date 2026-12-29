@@ -47,6 +47,19 @@ vi.mock('html2pdf.js', () => ({
   })),
 }));
 
+
+/** The page is what scrolls: a document 1000px tall in a 300px window, with a scrollY the reader can move. */
+function mockPageScroll(documentHeight: number, windowHeight: number) {
+  let y = 0;
+  Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: windowHeight });
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: documentHeight });
+  vi.spyOn(window, 'scrollTo').mockImplementation(((arg: ScrollToOptions | number, top?: number) => {
+    y = typeof arg === 'object' ? (arg.top ?? 0) : (top ?? 0);
+  }) as typeof window.scrollTo);
+  return { get: () => y, set: (value: number) => { y = value; } };
+}
+
 describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,7 +140,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     alertSpy.mockRestore();
   }, 20_000);
 
-  it('operates auto-scroll over the rendered container, respects manual scroll, adjusts speed, and stops at bottom', () => {
+  it('operates auto-scroll over the page, respects manual scroll, adjusts speed, and stops at bottom', () => {
     vi.useFakeTimers();
 
     render(
@@ -151,10 +164,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
       />
     );
 
-    const scrollSheet = screen.getByTestId('reading-sheet-scroll');
-    Object.defineProperty(scrollSheet, 'scrollHeight', { configurable: true, value: 1000 });
-    Object.defineProperty(scrollSheet, 'clientHeight', { configurable: true, value: 300 });
-    scrollSheet.scrollTop = 0;
+    const page = mockPageScroll(1000, 300);
 
     // Start auto-scroll
     fireEvent.click(screen.getByTestId('auto-scroll-start'));
@@ -163,7 +173,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     act(() => {
       vi.advanceTimersByTime(320);
     });
-    const posAfterFirstAdvance = scrollSheet.scrollTop;
+    const posAfterFirstAdvance = page.get();
     expect(posAfterFirstAdvance).toBeGreaterThan(0);
 
     // Pause and verify scrollTop stops advancing
@@ -172,7 +182,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     act(() => {
       vi.advanceTimersByTime(320);
     });
-    expect(scrollSheet.scrollTop).toBe(posAfterFirstAdvance);
+    expect(page.get()).toBe(posAfterFirstAdvance);
 
     // Resume and increase speed
     openAa();
@@ -184,18 +194,18 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     expect(screen.getByTestId('dedicated-chord-reader')).toHaveAttribute('data-autoscroll-state', 'playing');
 
     // Manual scroll jump should be respected without snapping back
-    scrollSheet.scrollTop = 500;
-    fireEvent.scroll(scrollSheet);
+    page.set(500);
+    fireEvent.scroll(window);
     act(() => {
       vi.advanceTimersByTime(160);
     });
-    expect(scrollSheet.scrollTop).toBeGreaterThan(500);
+    expect(page.get()).toBeGreaterThan(500);
 
     // Advance until bottom (maxScrollTop = 1000 - 300 = 700) and verify predictable stop
     act(() => {
       vi.advanceTimersByTime(10000);
     });
-    expect(scrollSheet.scrollTop).toBe(700);
+    expect(page.get()).toBe(700);
     expect(screen.getByTestId('dedicated-chord-reader')).toHaveAttribute('data-autoscroll-state', 'stopped');
   });
 
@@ -223,9 +233,7 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
       />
     );
 
-    const scrollSheet = screen.getByTestId('reading-sheet-scroll');
-    Object.defineProperty(scrollSheet, 'scrollHeight', { configurable: true, value: 900 });
-    Object.defineProperty(scrollSheet, 'clientHeight', { configurable: true, value: 300 });
+    mockPageScroll(900, 300);
 
     fireEvent.click(screen.getByTestId('auto-scroll-start'));
     expect(screen.getByTestId('dedicated-chord-reader')).toHaveAttribute('data-autoscroll-state', 'playing');
@@ -305,6 +313,23 @@ describe('D2-A Dedicated Musical Reader & Auto-Scroll Engine', () => {
     } finally {
       window.matchMedia = originalMatchMedia;
     }
+  });
+
+  it('leaving the reader while in full screen leaves the browser full screen too (the whole page is the full-screen element)', () => {
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exitFullscreen });
+    const { unmount } = render(
+      <SmartChordReader title="Hosana" selectedArtistName="G" originalKey="G" currentKeyTransposed="G" content="[G]Glória" semitones={0}
+        sheetFontFamily="monospace" printFontSize={14} pdfFontSize={12} chordLineSpacingPx={0} setSemitones={vi.fn()} setPrintFontSize={vi.fn()}
+        handleChordLineSpacingChange={vi.fn().mockResolvedValue(undefined)} handleFontFamilyChange={vi.fn()} isActive={true} />
+    );
+    fireEvent.click(screen.getByTestId('reader-fullscreen-toggle'));
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: document.documentElement });
+    expect(document.documentElement.dataset.readerFullscreen).toBe('true');
+    unmount();
+    expect(exitFullscreen).toHaveBeenCalled();
+    expect(document.documentElement.dataset.readerFullscreen).toBeUndefined();
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
   });
 
   it('a chord opens the ChordPianoDiagram directly (the reader does not edit), pauses autoscroll and returns focus', () => {

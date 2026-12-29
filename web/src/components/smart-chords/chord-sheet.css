@@ -19,7 +19,7 @@
 .cs-word { display: inline-flex; align-items: flex-end; white-space: nowrap; }
 .cs-cell { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; font-size: var(--cs-lyric); line-height: 24px; }
 /* The chord is drawn over its own syllable and never widens it: the cell only reserves the height of the chord row. */
-.cs-cell.has-tier { padding-top: calc(var(--cs-chord) + 5px); }
+.cs-cell.has-tier { padding-top: calc(var(--cs-chord) + 5px); min-height: calc(var(--cs-chord) + 5px + 24px); }
 .cs-tier { position: absolute; left: 0; top: 0; z-index: 2; display: flex; gap: 4px; align-items: flex-end; white-space: nowrap; line-height: 20px; }
 .cs-chord { font-weight: 700; color: var(--chord-text); font-size: var(--cs-chord); line-height: 20px; }
 .cs-lyric { font-size: var(--cs-lyric); line-height: 24px; color: var(--text-primary); white-space: pre-wrap; }

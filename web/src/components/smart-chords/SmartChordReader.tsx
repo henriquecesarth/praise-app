@@ -22,6 +22,8 @@ import { SheetSection } from './SheetSection';
 import { Sheet, SheetCell, SheetLine, SheetLyric, SheetWord, sheetSizeStyle } from './ChordSheet';
 import './chord-sheet.css';
 import { useShowAnnotations } from '../../utils/annotation_visibility';
+import { pageMax, pageTo, pageTop } from './pageScroll';
+import { useReaderBar } from './useReaderBar';
 
 
 export type AutoScrollState = 'stopped' | 'playing' | 'paused';
@@ -86,7 +88,6 @@ export function SmartChordReader({
   const zoomPercent = Math.round(printFontSize / 13 * 100);
 
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
-  const sheetScrollRef = useRef<HTMLDivElement | null>(null);
   // One layout rule for the chords over the lyric, shared with the visual editor, the PDF and the song screen.
   const pads = useChordLeadPads(readerContainerRef, readerChordGap(printFontSize));
 
@@ -101,13 +102,24 @@ export function SmartChordReader({
   const [activePianoChord, setActivePianoChord] = useState<string | null>(null);
   const [pianoNeighbours, setPianoNeighbours] = useState<HarmonyNeighbours>({});
   const pianoTriggerRef = useRef<HTMLElement | null>(null);
-  const savedScrollPosRef = useRef<{ containerTop: number; windowY: number }>({ containerTop: 0, windowY: 0 });
+  const savedScrollPosRef = useRef<{ windowY: number }>({ windowY: 0 });
 
   const scrollAccumulatorRef = useRef<number>(0);
   const lastProgrammaticScrollTopRef = useRef<number>(0);
   const lastTickTimeRef = useRef<number>(0);
 
   const reducedMotionBlocked = prefersReducedMotion && !allowReducedMotionScroll;
+  const bar = useReaderBar(autoScrollState === 'playing');
+  // Full screen is the page itself (documentElement), so its scroll stays the page's; the CSS hides the header meanwhile.
+  useEffect(() => {
+    if (isFullscreen) document.documentElement.dataset.readerFullscreen = 'true';
+    else delete document.documentElement.dataset.readerFullscreen;
+    return () => {
+      delete document.documentElement.dataset.readerFullscreen;
+      // Fullscreen belongs to the page now: leaving the reader (edit, back, another song) must not leave the app in it.
+      if (document.fullscreenElement === document.documentElement && typeof document.exitFullscreen === 'function') void document.exitFullscreen().catch(() => undefined);
+    };
+  }, [isFullscreen]);
 
   // Listen to prefers-reduced-motion changes
   useEffect(() => {
@@ -167,40 +179,35 @@ export function SmartChordReader({
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, [isFullscreen]);
 
-  // Auto-scroll loop operating strictly on rendered scroll container
+  // Auto-scroll moves the page itself (the reader has no scrolling box of its own).
   useEffect(() => {
     if (autoScrollState !== 'playing' || !isActive || reducedMotionBlocked) {
       return undefined;
     }
 
-    const el = sheetScrollRef.current;
-    if (el) {
-      scrollAccumulatorRef.current = el.scrollTop;
-      lastProgrammaticScrollTopRef.current = el.scrollTop;
-    }
+    scrollAccumulatorRef.current = pageTop();
+    lastProgrammaticScrollTopRef.current = pageTop();
     lastTickTimeRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
     const intervalId = window.setInterval(() => {
-      const target = sheetScrollRef.current;
-      if (!target) return;
       if (document.hidden || document.visibilityState === 'hidden') {
         setAutoScrollState('paused');
         return;
       }
 
-      const maxScrollTop = Math.max(0, target.scrollHeight - target.clientHeight);
+      const maxScrollTop = pageMax();
       if (maxScrollTop <= 0) {
         setAutoScrollState('stopped');
         return;
       }
 
       // Respect manual user scroll position if it moved away from our last programmatic position
-      if (Math.abs(target.scrollTop - lastProgrammaticScrollTopRef.current) > 1.5) {
-        scrollAccumulatorRef.current = target.scrollTop;
+      if (Math.abs(pageTop() - lastProgrammaticScrollTopRef.current) > 1.5) {
+        scrollAccumulatorRef.current = pageTop();
       }
 
-      if (target.scrollTop >= maxScrollTop - 1) {
-        target.scrollTop = maxScrollTop;
+      if (pageTop() >= maxScrollTop - 1) {
+        pageTo(maxScrollTop);
         lastProgrammaticScrollTopRef.current = maxScrollTop;
         setAutoScrollState('stopped');
         return;
@@ -216,10 +223,10 @@ export function SmartChordReader({
 
       scrollAccumulatorRef.current = nextPos;
       lastProgrammaticScrollTopRef.current = nextPos;
-      target.scrollTop = nextPos;
+      pageTo(nextPos);
 
       if (nextPos >= maxScrollTop - 0.5) {
-        target.scrollTop = maxScrollTop;
+        pageTo(maxScrollTop);
         lastProgrammaticScrollTopRef.current = maxScrollTop;
         setAutoScrollState('stopped');
       }
@@ -230,15 +237,12 @@ export function SmartChordReader({
 
   const handleStartScroll = () => {
     if (reducedMotionBlocked) return;
-    const target = sheetScrollRef.current;
-    if (target) {
-      const maxScrollTop = Math.max(0, target.scrollHeight - target.clientHeight);
-      if (maxScrollTop > 0 && target.scrollTop >= maxScrollTop - 1) {
-        target.scrollTop = 0;
-      }
-      scrollAccumulatorRef.current = target.scrollTop;
-      lastProgrammaticScrollTopRef.current = target.scrollTop;
+    const maxScrollTop = pageMax();
+    if (maxScrollTop > 0 && pageTop() >= maxScrollTop - 1) {
+      pageTo(0);
     }
+    scrollAccumulatorRef.current = pageTop();
+    lastProgrammaticScrollTopRef.current = pageTop();
     setAutoScrollState('playing');
   };
 
@@ -248,11 +252,8 @@ export function SmartChordReader({
 
   const handleResumeScroll = () => {
     if (reducedMotionBlocked) return;
-    const target = sheetScrollRef.current;
-    if (target) {
-      scrollAccumulatorRef.current = target.scrollTop;
-      lastProgrammaticScrollTopRef.current = target.scrollTop;
-    }
+    scrollAccumulatorRef.current = pageTop();
+    lastProgrammaticScrollTopRef.current = pageTop();
     setAutoScrollState('playing');
   };
 
@@ -260,21 +261,24 @@ export function SmartChordReader({
     setAutoScrollState('stopped');
   };
 
+  // A scroll the user makes (wheel, touch, scrollbar, keys) takes over from the automatic one.
   const syncManualScrollPosition = () => {
-    const target = sheetScrollRef.current;
-    if (!target) return;
-    if (Math.abs(target.scrollTop - lastProgrammaticScrollTopRef.current) > 1.5) {
-      scrollAccumulatorRef.current = target.scrollTop;
-      lastProgrammaticScrollTopRef.current = target.scrollTop;
+    if (Math.abs(pageTop() - lastProgrammaticScrollTopRef.current) > 1.5) {
+      scrollAccumulatorRef.current = pageTop();
+      lastProgrammaticScrollTopRef.current = pageTop();
     }
-    const maxScrollTop = Math.max(0, target.scrollHeight - target.clientHeight);
-    if (autoScrollState === 'playing' && maxScrollTop > 0 && target.scrollTop >= maxScrollTop - 1) {
+    const maxScrollTop = pageMax();
+    if (autoScrollState === 'playing' && maxScrollTop > 0 && pageTop() >= maxScrollTop - 1) {
       setAutoScrollState('stopped');
     }
   };
+  useEffect(() => {
+    window.addEventListener('scroll', syncManualScrollPosition, { passive: true });
+    return () => window.removeEventListener('scroll', syncManualScrollPosition);
+  });
 
   const handleToggleFullscreen = async () => {
-    const container = readerContainerRef.current;
+    const container = document.documentElement;
     const nextState = !isFullscreen;
 
     if (nextState) {
@@ -323,12 +327,11 @@ export function SmartChordReader({
         display: 'flex',
         flexDirection: 'column',
         gap: '14px',
-        overflowY: 'auto',
         backgroundColor: isFullscreen ? 'var(--bg-app)' : 'transparent',
       }}
     >
       {/* Floating reading bar: key, scroll, "Aa" (everything else), full screen. */}
-      <div className="no-print sc-float" role="toolbar" aria-label="Ferramentas de leitura" data-testid="reader-floating-bar">
+      <div className={`no-print sc-float${bar.hidden ? ' is-hidden' : ''}`} role="toolbar" aria-label="Ferramentas de leitura" data-testid="reader-floating-bar" data-bar-hidden={bar.hidden ? 'true' : 'false'} {...bar.bind}>
         <span className="sc-float__group">
           <button type="button" className="sc-float__btn" aria-label="Transpor um semitom abaixo" onClick={() => setSemitones((prev) => prev - 1)}>−</button>
           <Popover
@@ -452,20 +455,10 @@ export function SmartChordReader({
 
       {/* Rendered sheet box (scrollable reading surface + printable sheet) */}
       <div
-        ref={sheetScrollRef}
         data-testid="reading-sheet-scroll"
-        onScroll={syncManualScrollPosition}
-        onWheel={syncManualScrollPosition}
-        onTouchMove={syncManualScrollPosition}
+        onClick={() => bar.show()}
         className="print-sheet-box smart-chords-reading-sheet sc-reader-sheet-pad"
-        style={{
-          flex: 1,
-          overflowX: 'auto',
-          overflowY: 'auto',
-          maxHeight: isFullscreen ? 'calc(100dvh - 32px)' : 'calc(100dvh - 150px)',
-          minHeight: '340px',
-          fontFamily: activeFontFamilyCss,
-        }}
+        style={{ fontFamily: activeFontFamilyCss }}
       >
         <header className="cs-head">
           <h1 className="cs-title">{title || 'Nova Cifra'}</h1>
@@ -532,11 +525,12 @@ export function SmartChordReader({
                     flexWrap: 'wrap',
                     whiteSpace: 'pre',
                     alignItems: 'baseline',
-                    rowGap: `${printFontSize + 7}px`,
+                    // Wrapped rows are spaced like any other two lines of text, not like a chord over a lyric.
+                    rowGap: '2px',
                     fontFamily: activeFontFamilyCss,
                     fontSize: `${printFontSize}px`,
                     lineHeight: '1.4',
-                    paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : printFontSize + 3}px`,
+                    paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : 4}px`,
                   }}
                 >
                   {tokens.map((token, tokenIdx) => {
@@ -576,8 +570,7 @@ export function SmartChordReader({
                               handlePauseScroll();
                             }
                             savedScrollPosRef.current = {
-                              containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                              windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                                            windowY: typeof window !== 'undefined' ? window.scrollY : 0,
                             };
                             setActivePianoChord(transposedChord);
                             const barChords = tokens.filter(item => item.type === 'chord');
@@ -739,8 +732,7 @@ export function SmartChordReader({
                           handlePauseScroll();
                         }
                         savedScrollPosRef.current = {
-                          containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                          windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
                         };
                         setActivePianoChord(transposedChord);
                         setPianoNeighbours(lineNeighbours(
@@ -784,8 +776,7 @@ export function SmartChordReader({
                           handlePauseScroll();
                         }
                         savedScrollPosRef.current = {
-                          containerTop: sheetScrollRef.current?.scrollTop ?? 0,
-                          windowY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                                    windowY: typeof window !== 'undefined' ? window.scrollY : 0,
                         };
                         setActivePianoChord(transposedExtra);
                         setPianoNeighbours(lineNeighbours(
@@ -815,17 +806,16 @@ export function SmartChordReader({
                 {(() => {
                   const ends = segments.map(item => /\s$/.test(item.kind === 'run' ? item.text : item.char));
                   const words = groupWords(segmentNodes.map((node, index) => ({ node, ends: ends[index] })), item => item.ends);
-                  const lastIsOpen = words.length > 0 && !words[words.length - 1][words[words.length - 1].length - 1].ends;
-                  // The end-of-line cell sticks to the last word, so it never wraps alone onto a row of its own.
+                                  // The end-of-line cell sticks to the last word, even after trailing spaces, so it never wraps alone onto a row of its own.
                   return (
                     <>
                       {words.map((word, wordIndex) => (
                         <SheetWord key={`word-${wordIndex}`}>
                           {word.map(item => item.node)}
-                          {lastIsOpen && wordIndex === words.length - 1 ? endNode : null}
+                          {wordIndex === words.length - 1 ? endNode : null}
                         </SheetWord>
                       ))}
-                      {lastIsOpen ? null : endNode}
+                      {words.length === 0 ? endNode : null}
                     </>
                   );
                 })()}
@@ -843,16 +833,8 @@ export function SmartChordReader({
         neighbours={pianoNeighbours}
         onClose={() => {
           setActivePianoChord(null);
-          if (sheetScrollRef.current) {
-            sheetScrollRef.current.scrollTop = savedScrollPosRef.current.containerTop;
-          }
-          try {
-            if (typeof window !== 'undefined' && typeof window.scrollTo === 'function' && (savedScrollPosRef.current.windowY !== 0 || window.scrollY !== 0)) {
-              window.scrollTo({ top: savedScrollPosRef.current.windowY });
-            }
-          } catch {
-            // jsdom may not implement window.scrollTo
-          }
+          // Back to where the reader was: the page's own scroll.
+          if (savedScrollPosRef.current.windowY !== 0 || pageTop() !== 0) pageTo(savedScrollPosRef.current.windowY);
         }}
         triggerRef={pianoTriggerRef}
       />
