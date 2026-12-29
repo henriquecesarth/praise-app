@@ -40,6 +40,7 @@ dependencies:
   go_router: ^15.1.2
   dio: ^5.11.1
   shared_preferences: ^2.3.3
+  wakelock_plus: ^1.2.8
   firebase_core: ^4.15.0
   firebase_auth: ^6.7.0
   firebase_messaging: ^16.7.0

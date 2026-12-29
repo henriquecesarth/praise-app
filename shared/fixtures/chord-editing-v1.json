@@ -150,6 +150,13 @@
     { "id": "part-name-with-extra-words", "text": "Solo de guitarra:", "expected": false },
     { "id": "chord-bracket-in-text-is-not-whole-line", "text": "Santo [x] Senhor", "expected": false }
   ],
+  "chordPlacement": [
+    { "id": "between-words-opens-space-before", "gap": 8, "cells": [[20, 30, false], [20, 30, false]], "expected": { "pads": [0, 18], "shifts": [0, 0] } },
+    { "id": "inside-a-word-moves-only-the-chord", "gap": 8, "cells": [[20, 30, false], [20, 30, true]], "expected": { "pads": [0, 0], "shifts": [0, 18] } },
+    { "id": "moved-chord-counts-for-the-next", "gap": 8, "cells": [[20, 30, false], [20, 30, true], [20, 30, false]], "expected": { "pads": [0, 0, 36], "shifts": [0, 18, 0] } },
+    { "id": "no-chords", "gap": 8, "cells": [[20, null, false], [20, null, true]], "expected": { "pads": [0, 0], "shifts": [0, 0] } },
+    { "id": "wide-cell-needs-no-space", "gap": 8, "cells": [[40, 30, false], [3, 24, false]], "expected": { "pads": [0, 0], "shifts": [0, 0] } }
+  ],
   "chordSpacing": [
     { "id": "no-chords", "gap": 2, "cells": [[16, null], [30, null]], "expected": [0, 0] },
     { "id": "chord-narrower-than-its-cell", "gap": 2, "cells": [[40, 30]], "expected": [0] },

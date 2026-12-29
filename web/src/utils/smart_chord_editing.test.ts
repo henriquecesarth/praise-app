@@ -151,6 +151,15 @@ describe('chord editing (web specifics)', () => {
 });
 
 
+describe('chordPlacement (shared fixture)', () => {
+  for (const c of corpus.chordPlacement) {
+    it(c.id, () => {
+      const slots = c.cells.map(([width, tier, inWord]: [number, number | null, boolean]) => ({ width, tier, inWord }));
+      expect(chordPlacement(slots, c.gap)).toEqual(c.expected);
+    });
+  }
+});
+
 describe('chordPlacement', () => {
   const slots = (inWord: boolean) => [{ width: 20, tier: 30 }, { width: 20, tier: 30, inWord }];
   it('opens space before a cell between words, as chordLeadPads does', () => {

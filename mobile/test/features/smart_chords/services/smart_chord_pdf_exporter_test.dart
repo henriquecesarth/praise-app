@@ -92,6 +92,21 @@ void main() {
     expect(pdf, isNot(contains('Página')));
   });
 
+  test('a progression that wraps has normal spacing between its rows (same as the web PDF)', () {
+    final bars = List.filled(6, '| G7M (D) | D | Am7 (G7M) | G7M').join(' ');
+    final pdf = pdfOf('Intro: $bars |');
+    final ys = <double>{
+      for (final m in RegExp(r'1 0 0 1 ([0-9.]+) ([0-9.]+) Tm\n\(([^)]*\|[^)]*)\) Tj').allMatches(pdf))
+        double.parse(m.group(2)!),
+    }.toList()
+      ..sort((a, b) => b.compareTo(a));
+    expect(ys.length, greaterThanOrEqualTo(3), reason: 'the Intro breaks into several rows');
+    // Row pitch: 1,4 lines of 9,75 pt plus a 2 px gap; the chord row gap of font+7 px is not used.
+    for (var i = 1; i < ys.length; i++) {
+      expect(ys[i - 1] - ys[i], closeTo(1.4 * 9.75 + 2 * 0.75, 0.06));
+    }
+  });
+
   test('draws the chord over its syllable with real font metrics', () {
     // Arial maps to Helvetica: "Aba " is 667+556+556+278 = 2057 units at 9.75 pt.
     final pdf = pdfOf('[C]Aba [G]Pai', font: 'Arial');

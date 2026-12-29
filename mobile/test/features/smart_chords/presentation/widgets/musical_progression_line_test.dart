@@ -6,25 +6,29 @@ import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/musica
 
 void main() {
   for (final font in ['monospace', 'Arial']) {
-    testWidgets('one scrollable musical row on a narrow screen using $font', (tester) async {
+    testWidgets('wraps before a bar line at the size of the cifra on a narrow screen using $font', (tester) async {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 120,
         child: MusicalProgressionLine(line: 'Intro: (riff viol) [ ||: A | A7M | D | % :|| ]',
           semitones: 2, fontFamily: font, fontSize: 16),
       )))));
-      final textFinder = find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text));
-      final text = tester.widget<Text>(textFinder);
-      expect(text.textSpan!.toPlainText(), 'Intro: (riff viol)  ||: B | B7M | E | % :|| ');
-      expect(text.softWrap, isFalse);
-      expect(text.style!.fontFamily, 'monospace');
-      final spans = (text.textSpan! as TextSpan).children!.cast<TextSpan>();
-      expect(spans.where((span) => span.style!.fontWeight == FontWeight.bold).map((s) => s.text), contains('B'));
-      final scroll = tester.state<ScrollableState>(find.descendant(
-        of: find.byType(MusicalProgressionLine), matching: find.byType(Scrollable)));
-      expect(scroll.position.maxScrollExtent, greaterThan(0));
-      expect(tester.getSize(textFinder).height, lessThan(32));
-      await tester.drag(find.byType(MusicalProgressionLine), const Offset(-150, 0));
-      await tester.pumpAndSettle();
-      expect(scroll.position.pixels, greaterThan(0));
+      final texts = tester.widgetList<Text>(find.descendant(
+        of: find.byType(MusicalProgressionLine), matching: find.byType(Text))).toList();
+      // The row is cut only before a `|`: every piece but the first starts with one.
+      final pieces = [for (final t in texts) t.textSpan!.toPlainText()];
+      expect(pieces.join(), 'Intro: (riff viol)  ||: B | B7M | E | % :|| ');
+      expect(pieces.length, greaterThan(1));
+      for (final piece in pieces.skip(1)) {
+        expect(piece.trimLeft().startsWith('|') || piece.trimLeft().startsWith(':'), isTrue, reason: piece);
+      }
+      for (final t in texts) {
+        expect(t.style!.fontFamily, 'monospace');
+        expect(t.style!.fontSize, 16);
+      }
+      // No horizontal scrolling: it wraps instead of scrolling sideways.
+      expect(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Scrollable)), findsNothing);
+      final size = tester.getSize(find.byType(MusicalProgressionLine));
+      expect(size.width, lessThanOrEqualTo(120));
+      expect(size.height, greaterThan(32));
       expect(tester.takeException(), isNull);
     });
   }
@@ -63,7 +67,7 @@ void main() {
   });
 
   group('MusicalProgressionLine onChordTap', () {
-    testWidgets('keeps a single paragraph with one tappable widget per transposed chord', (tester) async {
+    testWidgets('keeps one tappable widget per transposed chord', (tester) async {
       String? tappedChord;
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
@@ -75,10 +79,10 @@ void main() {
         ),
       ));
 
-      final paragraph = tester.widget<Text>(find.byWidgetPredicate(
-          (w) => w is Text && w.textSpan != null));
-      // Each chord is a widget placeholder inside the same row.
-      expect(paragraph.textSpan!.toPlainText(), 'Intro:  ￼ | ￼ | ￼ ');
+      final paragraphs = tester.widgetList<Text>(find.byWidgetPredicate(
+          (w) => w is Text && w.textSpan != null)).map((t) => t.textSpan!.toPlainText()).join();
+      // Each chord is a widget placeholder inside the row.
+      expect(paragraphs, 'Intro:  ￼ | ￼ | ￼ ');
 
       await tester.tap(find.text('B'));
       expect(tappedChord, 'B');

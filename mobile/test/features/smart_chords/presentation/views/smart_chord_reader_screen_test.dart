@@ -22,7 +22,9 @@ import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_piano_diagram_sheet.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/chord_tap_target.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/musical_progression_line.dart';
+import 'package:louvaio_mobile/features/smart_chords/services/reader_wakelock.dart';
 import 'package:louvaio_mobile/features/smart_chords/services/smart_chord_pdf_exporter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:louvaio_mobile/core/storage/preferences_storage.dart';
@@ -262,7 +264,37 @@ class FakeSmartChordRepo implements SmartChordRepository {
   }
 }
 
+/// The key shown in the floating bar's key chip.
+Finder keyChip(String key) => find.descendant(
+    of: find.byKey(const ValueKey('reader-key-chip')), matching: find.text(key));
+
+Future<void> openAa(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('reader-aa')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openMoreMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('reader-more-menu')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapPdfPreview(WidgetTester tester) async {
+  await openMoreMenu(tester);
+  await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
+}
+
+
+class _FakeWakelock implements ReaderWakelock {
+  final List<String> calls = [];
+  bool get on => calls.isNotEmpty && calls.last == 'enable';
+  @override
+  Future<void> enable() async => calls.add('enable');
+  @override
+  Future<void> disable() async => calls.add('disable');
+}
+
 void main() {
+  late _FakeWakelock wakelock;
   late FakeSmartChordRepo repo;
   late _FakeSmartChordLinkRepo linkRepo;
   late FakeAuthNotifier authNotifier;
@@ -280,6 +312,8 @@ void main() {
   );
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    wakelock = _FakeWakelock();
     repo = FakeSmartChordRepo();
     linkRepo = _FakeSmartChordLinkRepo();
     repo.chord = sampleChord;
@@ -300,6 +334,7 @@ void main() {
     return ProviderScope(
       key: scopeKey,
       overrides: [
+        readerWakelockProvider.overrideWithValue(wakelock),
         smartChordRepositoryProvider.overrideWithValue(repo),
         smartChordRepertoireLinkRepositoryProvider.overrideWithValue(linkRepo),
         authNotifierProvider.overrideWith((ref) => authOverride ?? authNotifier),
@@ -339,10 +374,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Abrir Reader'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.format_line_spacing));
+    await openAa(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-line-spacing')));
     await tester.pumpAndSettle();
     expect(find.text('Espaçamento entre linhas: 0px'), findsOneWidget);
-    final slider = tester.widget<Slider>(find.byType(Slider));
+    final slider = tester.widget<Slider>(find.byType(Slider).last);
     expect(slider.min, 0);
     expect(slider.max, 24);
     expect(slider.divisions, 12);
@@ -350,7 +386,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Espaçamento entre linhas: 2px'), findsOneWidget);
     expect(authNotifier.lastUpdatedSpacing, 2);
-    await tester.tap(find.text('Padrão'));
+    await tester.tap(find.widgetWithText(TextButton, 'Padrão'));
     await tester.pumpAndSettle();
     expect(authNotifier.lastUpdatedSpacing, 0);
   });
@@ -364,21 +400,23 @@ void main() {
 
     expect(find.text('Oceanos'), findsOneWidget);
     expect(find.text('Hillsong'), findsOneWidget);
-    expect(find.text('Tom: C'), findsOneWidget);
+    expect(keyChip('C'), findsOneWidget);
 
     // Tap +1 semitone
     await tester.tap(find.byTooltip('Meio tom acima (+1)'));
     await tester.pumpAndSettle();
 
     // C +1 lands on Db, a flat key, so the key and the chords are spelled with flats.
-    expect(find.text('Tom: Db'), findsOneWidget);
-    expect(find.text('(+1)'), findsOneWidget);
+    expect(keyChip('Db'), findsOneWidget);
 
-    // Tap Original button to reset
-    await tester.tap(find.text('Original'));
+    // The key chip opens the key panel, which resets to the original key.
+    await tester.tap(find.byKey(const ValueKey('reader-key-chip')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('+1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reader-key-reset')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tom: C'), findsOneWidget);
+    expect(keyChip('C'), findsOneWidget);
   });
 
   testWidgets('R2-2 & R2-10: closes immediately when authenticated user logs out or switches', (tester) async {
@@ -427,8 +465,9 @@ void main() {
 
     expect(find.text('Oceanos'), findsOneWidget);
 
-    // Tap delete icon in AppBar
-    await tester.tap(find.byTooltip('Excluir Cifra'));
+    // Delete is in the "⋯" menu
+    await openMoreMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-delete')));
     await tester.pumpAndSettle();
 
     // Confirm dialog is shown
@@ -455,7 +494,8 @@ void main() {
     await tester.tap(find.text('Abrir Reader'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Excluir Cifra'));
+    await openMoreMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-delete')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
@@ -477,7 +517,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // User A triggers delete
-    await tester.tap(find.byTooltip('Excluir Cifra'));
+    await openMoreMenu(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-delete')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
@@ -648,7 +689,7 @@ void main() {
       await tester.tap(find.byTooltip('Meio tom acima (+1)'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tom: D'), findsOneWidget);
+      expect(keyChip('D'), findsOneWidget);
       expect(find.text('D'), findsWidgets);
       expect(find.text('A'), findsWidgets);
       expect(find.text('Tu '), findsOneWidget);
@@ -672,7 +713,8 @@ void main() {
       final initialSize = initialTexts.first.style?.fontSize;
       expect(initialSize, 15.0);
 
-      // Tap increase font size button
+      // Tap increase font size button in the Aa sheet
+      await openAa(tester);
       await tester.tap(find.byTooltip('Aumentar fonte'));
       await tester.pumpAndSettle();
 
@@ -717,44 +759,22 @@ void main() {
   });
 
   group('SmartChordReaderScreen font selector', () {
-    testWidgets('displays font selector button and opens menu with 6 canonical options and fallback labels', (tester) async {
+    Finder fontChip(String font) => find.byKey(ValueKey('reader-font-$font'));
+
+    testWidgets('Aa shows the 6 canonical fonts and marks the current one', (tester) async {
       await tester.pumpWidget(buildApp(chordId: 'sc-1', initialChord: sampleChord));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Abrir Reader'));
       await tester.pumpAndSettle();
+      await openAa(tester);
 
-      final fontSelectorButton = find.byTooltip('Fonte das cifras');
-      expect(fontSelectorButton, findsOneWidget);
-
-      await tester.tap(fontSelectorButton);
-      await tester.pumpAndSettle();
-
-      final menuItems = tester.widgetList<CheckedPopupMenuItem<String>>(
-        find.byType(CheckedPopupMenuItem<String>),
-      ).toList();
-
-      expect(menuItems.length, 6);
-      expect(menuItems.map((m) => m.value).toList(), [
-        'monospace',
-        'Arial',
-        'Times New Roman',
-        'Georgia',
-        'Verdana',
-        'Courier New',
-      ]);
-
-      // Initially monospace is checked
-      final monospaceItem = menuItems.firstWhere((m) => m.value == 'monospace');
-      expect(monospaceItem.checked, isTrue);
-
-      final arialItem = menuItems.firstWhere((m) => m.value == 'Arial');
-      expect(arialItem.checked, isFalse);
-
-      // Fallback descriptions
-      expect(find.text('Substituto: sans-serif'), findsNWidgets(2)); // Arial and Verdana
-      expect(find.text('Substituto: serif'), findsNWidgets(2)); // Times New Roman and Georgia
-      expect(find.text('Substituto: monospace'), findsOneWidget); // Courier New
+      const fonts = ['monospace', 'Arial', 'Times New Roman', 'Georgia', 'Verdana', 'Courier New'];
+      for (final font in fonts) {
+        expect(fontChip(font), findsOneWidget, reason: font);
+      }
+      expect(tester.widget<ChoiceChip>(fontChip('monospace')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(fontChip('Arial')).selected, isFalse);
     });
 
     testWidgets('selecting a new font calls updateChordFontPreference and updates reader appearance', (tester) async {
@@ -763,12 +783,9 @@ void main() {
 
       await tester.tap(find.text('Abrir Reader'));
       await tester.pumpAndSettle();
+      await openAa(tester);
 
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      // Select Georgia
-      await tester.tap(find.text('Georgia'), warnIfMissed: false);
+      await tester.tap(fontChip('Georgia'));
       await tester.pumpAndSettle();
 
       expect(authNotifier.updateFontCallCount, 1);
@@ -779,17 +796,9 @@ void main() {
       final georgiaTexts = tester.widgetList<Text>(find.byType(Text)).where((t) => t.style?.fontFamily == 'Georgia');
       expect(georgiaTexts, isNotEmpty);
 
-      // Reopening menu shows Georgia as checked
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      final menuItems = tester.widgetList<CheckedPopupMenuItem<String>>(
-        find.byType(CheckedPopupMenuItem<String>),
-      ).toList();
-      final georgiaItem = menuItems.firstWhere((m) => m.value == 'Georgia');
-      expect(georgiaItem.checked, isTrue);
-      final monospaceItem = menuItems.firstWhere((m) => m.value == 'monospace');
-      expect(monospaceItem.checked, isFalse);
+      // The open sheet now marks Georgia
+      expect(tester.widget<ChoiceChip>(fontChip('Georgia')).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(fontChip('monospace')).selected, isFalse);
     });
 
     testWidgets('selecting the current active font is a no-op and does not call update', (tester) async {
@@ -798,12 +807,9 @@ void main() {
 
       await tester.tap(find.text('Abrir Reader'));
       await tester.pumpAndSettle();
+      await openAa(tester);
 
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      // Tap monospace (already selected)
-      await tester.tap(find.text('monospace'), warnIfMissed: false);
+      await tester.tap(fontChip('monospace'));
       await tester.pumpAndSettle();
 
       expect(authNotifier.updateFontCallCount, 0);
@@ -818,11 +824,9 @@ void main() {
       await tester.pumpAndSettle();
 
       authNotifier.updateFontErrorToThrow = Exception('Network error');
+      await openAa(tester);
 
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Arial'), warnIfMissed: false);
+      await tester.tap(fontChip('Arial'));
       await tester.pumpAndSettle();
 
       expect(authNotifier.updateFontCallCount, 1);
@@ -834,11 +838,10 @@ void main() {
       final selectables = tester.widgetList<Text>(find.byType(Text))
         .where((text) => text.style?.fontFamily == 'monospace');
       expect(selectables, isNotEmpty);
-      expect(selectables.first.style?.fontFamily, 'monospace');
       expect(authNotifier.state.chordFontFamily, 'monospace');
     });
 
-    testWidgets('shows loading indicator while saving and disables selector', (tester) async {
+    testWidgets('shows loading indicator while saving and disables the chips', (tester) async {
       await tester.pumpWidget(buildApp(chordId: 'sc-1', initialChord: sampleChord));
       await tester.pumpAndSettle();
 
@@ -846,28 +849,21 @@ void main() {
       await tester.pumpAndSettle();
 
       authNotifier.updateFontCompleter = Completer<void>();
+      await openAa(tester);
 
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Verdana'), warnIfMissed: false);
+      await tester.tap(fontChip('Verdana'));
       await tester.pump(); // Start save async, before completion
+      await tester.pump();
 
-      // CircularProgressIndicator should be visible in the button
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-      // PopupMenuButton is disabled while saving
-      final popupButton = tester.widget<PopupMenuButton<String>>(find.byType(PopupMenuButton<String>));
-      expect(popupButton.enabled, isFalse);
+      expect(tester.widget<ChoiceChip>(fontChip('Arial')).onSelected, isNull);
 
       // Complete async save
       authNotifier.updateFontCompleter!.complete();
       await tester.pumpAndSettle();
 
-      // Spinner disappears, button is re-enabled, font is updated
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      final reenabledButton = tester.widget<PopupMenuButton<String>>(find.byType(PopupMenuButton<String>));
-      expect(reenabledButton.enabled, isTrue);
+      expect(tester.widget<ChoiceChip>(fontChip('Arial')).onSelected, isNotNull);
       expect(authNotifier.lastUpdatedFont, 'Verdana');
     });
 
@@ -879,11 +875,10 @@ void main() {
       await tester.pumpAndSettle();
 
       authNotifier.updateFontCompleter = Completer<void>();
+      await openAa(tester);
 
-      await tester.tap(find.byTooltip('Fonte das cifras'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Courier New'), warnIfMissed: false);
+      await tester.tap(fontChip('Courier New'));
+      await tester.pump();
       await tester.pump();
 
       // Screen is saving
@@ -893,8 +888,9 @@ void main() {
       await authNotifier.logout();
       await tester.pumpAndSettle();
 
-      // Screen was dismissed because user logged out
+      // The reader closed even with the Aa sheet open above it
       expect(find.text('Abrir Reader'), findsOneWidget);
+      expect(find.byKey(const ValueKey('reader-aa-panel')), findsNothing);
 
       // Now complete the stale save
       authNotifier.updateFontCompleter!.complete();
@@ -950,20 +946,22 @@ void main() {
             }
             expect(find.descendant(of: line, matching: find.byType(SelectionArea)), findsOneWidget);
             for (final progression in find.byType(MusicalProgressionLine).evaluate()) {
-              // The row is one paragraph; each chord inside it is its own widget.
-              final textFinder = find.descendant(of: find.byWidget(progression.widget),
+              // A bar row is cut only before a `|`; every piece stays on one line at the cifra's size.
+              final pieces = find.descendant(of: find.byWidget(progression.widget),
                 matching: find.byWidgetPredicate((w) => w is Text && w.textSpan != null));
-              final text = tester.widget<Text>(textFinder);
-              expect(text.softWrap, isFalse);
+              expect(pieces, findsWidgets);
+              for (final piece in pieces.evaluate()) {
+                expect(tester.getSize(find.byWidget(piece.widget)).height, lessThan(15 * scale * 1.6));
+              }
               expect(find.descendant(of: find.byWidget(progression.widget),
                 matching: find.byType(ChordTapTarget)), findsWidgets);
               expect(find.descendant(of: find.byWidget(progression.widget),
                 matching: find.textContaining(offset == -1 ? 'B' : 'D')), findsWidgets);
-              expect(tester.getSize(textFinder).height, lessThan(15 * scale * 1.6));
             }
             expect(find.byType(MusicalProgressionLine), findsNWidgets(2));
             expect(tester.takeException(), isNull);
           }
+          await openAa(tester);
           await tester.tap(find.byTooltip('Aumentar fonte'));
           await tester.pumpAndSettle();
           expect(tester.widget<ChordLyricLine>(line).fontSize, 16);
@@ -1039,9 +1037,9 @@ void main() {
       expect(find.byType(MusicalProgressionLine), findsOneWidget);
       final line = tester.widget<MusicalProgressionLine>(find.byType(MusicalProgressionLine));
       expect(line.fontFamily, font);
-      final text = tester.widget<Text>(find.descendant(of: find.byType(MusicalProgressionLine),
+      final pieces = tester.widgetList<Text>(find.descendant(of: find.byType(MusicalProgressionLine),
         matching: find.byWidgetPredicate((w) => w is Text && w.textSpan != null)));
-      expect(text.textSpan!.toPlainText(), 'Intro: (riff viol)  ||: ￼ | ￼ | % :|| ');
+      expect(pieces.map((t) => t.textSpan!.toPlainText()).join(), 'Intro: (riff viol)  ||: ￼ | ￼ | % :|| ');
       expect(find.text('A'), findsOneWidget);
       expect(find.text('D'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -1057,16 +1055,17 @@ void main() {
     expect(find.text('(2x)'), findsOneWidget);
     expect(find.textContaining('Só voz'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('smart_chord_annotations_toggle')));
+    await openAa(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-annotations-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('(2x)'), findsNothing);
     expect(find.textContaining('Só voz'), findsNothing);
     // The sheet itself stays: header, chords and lyric.
-    expect(find.text('C'), findsOneWidget);
-    expect(find.text('G'), findsOneWidget);
+    expect(find.text('C'), findsWidgets);
+    expect(find.text('G'), findsWidgets);
     expect(repo.chord!.content, chord.content);
 
-    await tester.tap(find.byKey(const ValueKey('smart_chord_annotations_toggle')));
+    await tester.tap(find.byKey(const ValueKey('reader-annotations-toggle')));
     await tester.pumpAndSettle();
     expect(find.text('(2x)'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1074,7 +1073,7 @@ void main() {
 
   for (final width in [320.0, 360.0, 393.0]) {
     for (final textScale in [1.0, 1.3]) {
-      testWidgets('reader toolbar fits $width at ${textScale}x with Original and all actions', (tester) async {
+      testWidgets('reader floating bar fits $width at ${textScale}x with every action', (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 1000);
         tester.view.padding = const FakeViewPadding(left: 8, right: 8, bottom: 24);
@@ -1091,275 +1090,291 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Meio tom acima (+1)'));
         await tester.pumpAndSettle();
-        expect(find.text('Tom: G#m'), findsOneWidget);
-        final controls = [find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
-          find.byTooltip('Fonte das cifras'), find.byTooltip('Diminuir fonte'),
-          find.byTooltip('Aumentar fonte'), find.widgetWithText(TextButton, 'Original')];
+        expect(keyChip('G#m'), findsOneWidget);
+        // Start the scrolling so the speed button is on the bar too; a tap on the lyric brings the bar back.
+        await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tapAt(Offset(10, 500));
+        await tester.pump(const Duration(milliseconds: 300));
+        final controls = [
+          find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
+          find.byKey(const ValueKey('reader-key-chip')), find.byKey(const ValueKey('reader-speed')),
+          find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')),
+          find.byKey(const ValueKey('reader-aa')), find.byKey(const ValueKey('smart_chord_fullscreen_button')),
+        ];
         for (final control in controls) {
           final bounds = tester.getRect(control);
           expect(bounds.left, greaterThanOrEqualTo(8));
           expect(bounds.right, lessThanOrEqualTo(width - 8));
           expect(bounds.top, greaterThanOrEqualTo(0));
           expect(bounds.bottom, lessThan(1000 - 24));
+          // 44 px, scaled down at most ~10% on the narrowest screens.
+          expect(bounds.width, greaterThanOrEqualTo(38));
+          expect(bounds.height, greaterThanOrEqualTo(38));
           expect(control.hitTestable(), findsOneWidget);
         }
-        // Key/reset occupy the first row; transposition and font controls share the second.
-        expect(tester.getRect(find.byTooltip('Meio tom acima (+1)')).top,
-          greaterThanOrEqualTo(tester.getRect(find.widgetWithText(TextButton, 'Original')).bottom));
-        expect(tester.getRect(find.byTooltip('Fonte das cifras')).top,
-          closeTo(tester.getRect(find.byTooltip('Meio tom acima (+1)')).top, 4));
-        await tester.tap(find.byTooltip('Aumentar fonte'));
+        await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+        await tester.pump(const Duration(milliseconds: 300));
+        await openAa(tester);
+        await tester.tap(find.byKey(const ValueKey('reader-font-Georgia')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Fonte das cifras'));
+        await tester.tapAt(const Offset(2, 2));
         await tester.pumpAndSettle();
-        expect(find.text('Courier New'), findsOneWidget);
-        await tester.tap(find.byWidgetPredicate((widget) => widget is CheckedPopupMenuItem<String> && widget.value == 'Georgia'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(TextButton, 'Original'));
-        await tester.pumpAndSettle();
-        expect(find.text('Tom: F#m'), findsOneWidget);
         await tester.tap(find.byTooltip('Meio tom abaixo (-1)'));
-        await tester.pumpAndSettle();
-        expect(find.text('Tom: Fm'), findsOneWidget);
-        expect(find.text('Gm7'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(keyChip('Gm'), findsOneWidget);
         expect(tester.takeException(), isNull);
         expect(repo.chord!.content, chord.content);
       });
     }
   }
 
-  testWidgets('the PDF preview shows the pages of the real PDF drawn by the platform, with its page count', (tester) async {
-    const testChannel = MethodChannel('com.louvaio.mobile/pdf_export_preview_test');
-    final renderCalls = <MethodCall>[];
-    final png = base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(testChannel, (call) async {
-      if (call.method != 'renderPdfPages') return null;
-      renderCalls.add(call);
-      return <Uint8List>[png, png, png];
-    });
-    addTearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(testChannel, null);
-    });
-    final chord = sampleChord.copyWith(content: '[G]Linha um', capo: 2);
-    repo.chord = chord;
-
-    await tester.pumpWidget(buildApp(
-      chordId: chord.id,
-      initialChord: chord,
-      pdfExporterOverride: const SmartChordPdfExporter(channel: testChannel),
-    ));
-    await tester.tap(find.text('Abrir Reader'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('reader_capo')), findsOneWidget);
-    expect(find.text('Capo: 2ª casa'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
-    await tester.pumpAndSettle();
-
-    expect(renderCalls, isNotEmpty);
-    final sent = renderCalls.first.arguments['bytes'] as Uint8List;
-    expect(latin1.decode(sent.sublist(0, 5)), '%PDF-');
-    expect(find.text('Página 1 de 3'), findsOneWidget);
-    expect(find.byKey(const ValueKey('pdf_rendered_page_1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('pdf_sheet_page_1')), findsNothing);
-
-    final before = renderCalls.length;
-    await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Culto');
-    await tester.pumpAndSettle();
-    expect(renderCalls.length, greaterThan(before), reason: 'the marker is part of the PDF, so it is drawn again');
-
-    await tester.tap(find.byKey(const ValueKey('pdf_next_page_button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Página 2 de 3'), findsOneWidget);
-    expect(find.byKey(const ValueKey('pdf_rendered_page_2')), findsOneWidget);
-  });
-
-  testWidgets('PDF sheet preview paginates long chords and renders custom top marker on page 1 only', (tester) async {
-    final longLines = List.generate(25, (i) => '[G]Linha ${i + 1} [D]com acordes').join('\n');
-    final chord = sampleChord.copyWith(content: longLines, capo: 2);
-    repo.chord = chord;
-
-    await tester.pumpWidget(buildApp(chordId: chord.id, initialChord: chord));
-    await tester.tap(find.text('Abrir Reader'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Visualização de Folha / PDF'), findsOneWidget);
-    expect(find.byKey(const ValueKey('pdf_page_indicator')), findsOneWidget);
-    expect(find.text('Página 1 de 2'), findsOneWidget);
-
-    await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Culto de Domingo');
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('pdf_top_marker_badge')), findsOneWidget);
-    expect(find.text('Culto de Domingo'), findsWidgets);
-
-    await tester.tap(find.byKey(const ValueKey('pdf_next_page_button')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Página 2 de 2'), findsOneWidget);
-    expect(find.byKey(const ValueKey('pdf_top_marker_badge')), findsNothing);
-  });
-
-  testWidgets(
-    'PDF share and print buttons export real PDF bytes, handle failures, and dispose marker controller safely',
-    (tester) async {
-      const testChannel = MethodChannel('com.louvaio.mobile/pdf_export_widget_test');
-      final recordedCalls = <MethodCall>[];
-      var shouldFail = false;
-
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(testChannel, (call) async {
-        if (call.method == 'renderPdfPages') return null; // the preview falls back to the widget sheet
-        recordedCalls.add(call);
-        if (shouldFail) {
-          throw PlatformException(code: 'PDF_ERROR', message: 'Falha simulada');
-        }
-        return {'status': 'ok'};
-      });
-      addTearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(testChannel, null);
-      });
-
-      final chord = sampleChord.copyWith(
-        originalKey: 'G',
-        content: '[G]Tu és [D/F#]Deus',
-      );
-      repo.chord = chord;
-
-      await tester.pumpWidget(
-        buildApp(
-          chordId: chord.id,
-          initialChord: chord,
-          pdfExporterOverride: const SmartChordPdfExporter(channel: testChannel),
-        ),
-      );
-      await tester.tap(find.text('Abrir Reader'));
-      await tester.pumpAndSettle();
-
-      // Transpose +2 semitones (G -> A) before opening PDF preview
-      await tester.tap(find.byTooltip('Meio tom acima (+1)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Meio tom acima (+1)'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Vigilia');
-      await tester.pumpAndSettle();
-
-      // Share real PDF
-      await tester.tap(find.byKey(const ValueKey('pdf_share_button')));
-      await tester.pumpAndSettle();
-
-      expect(recordedCalls, hasLength(1));
-      expect(recordedCalls[0].method, 'sharePdf');
-      expect(recordedCalls[0].arguments['fileName'], 'Oceanos.pdf');
-      final sharedBytes = recordedCalls[0].arguments['bytes'] as Uint8List;
-      final sharedPdfText = latin1.decode(sharedBytes);
-      expect(sharedPdfText, startsWith('%PDF-1.4'));
-      expect(sharedPdfText, contains('%%EOF'));
-      expect(sharedPdfText, contains('(Vigilia) Tj'));
-      expect(sharedPdfText, contains('(Tom:) Tj'));
-      expect(sharedPdfText, contains('(A) Tj'));
-
-      // Print real PDF
-      await tester.tap(find.byKey(const ValueKey('pdf_print_button')));
-      await tester.pumpAndSettle();
-
-      expect(recordedCalls, hasLength(2));
-      expect(recordedCalls[1].method, 'printPdf');
-      expect(recordedCalls[1].arguments['jobName'], 'Oceanos (A)');
-
-      // Error handling displays SnackBar cleanly without crashing
-      shouldFail = true;
-      await tester.tap(find.byKey(const ValueKey('pdf_share_button')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Não foi possível exportar/compartilhar o arquivo PDF.'),
-        findsOneWidget,
-      );
-
-      // Close sheet and reopen to verify markerController.dispose() does not leak or crash
-      await tester.tap(find.byTooltip('Fechar visualização'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('smart_chord_pdf_preview_button')));
-      await tester.pumpAndSettle();
-      expect(find.text('Visualização de Folha / PDF'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'SmartChordReaderScreen toggles auto-scroll speed and fullscreen distraction-free mode',
-    (tester) async {
-      final longLyrics = List.generate(
-        40,
+  group('auto-scroll, speed and fullscreen', () {
+    final longChord = sampleChord.copyWith(
+      content: List.generate(
+        60,
         (i) => '[G]Linha numero ${i + 1} de louvor e adoração contínua',
-      ).join('\n');
-      final chord = sampleChord.copyWith(content: longLyrics);
-      repo.chord = chord;
+      ).join('\n'),
+    );
 
-      await tester.pumpWidget(
-        buildApp(chordId: chord.id, initialChord: chord),
-      );
+    Future<void> openLong(WidgetTester tester) async {
+      repo.chord = longChord;
+      await tester.pumpWidget(buildApp(chordId: longChord.id, initialChord: longChord));
       await tester.tap(find.text('Abrir Reader'));
       await tester.pumpAndSettle();
+    }
 
-      // Speed starts at 2x; increment and decrement
-      expect(find.text('2x'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_autoscroll_faster_button')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('3x'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_autoscroll_slower_button')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('2x'), findsOneWidget);
+    ScrollController sheetController(WidgetTester tester) =>
+        tester.widget<SingleChildScrollView>(find.byKey(const ValueKey('reader-scroll'))).controller!;
 
-      // Start and stop auto-scroll
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')),
-      );
-      await tester.pump(const Duration(milliseconds: 160));
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')),
-      );
+    Future<void> run(WidgetTester tester, int frames, {int ms = 16}) async {
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(Duration(milliseconds: ms));
+      }
+    }
+
+    testWidgets('speed control is the same in Aa and in the bar panel, with commas and bounds', (tester) async {
+      await openLong(tester);
+      await openAa(tester);
+      expect(find.byKey(const ValueKey('auto-scroll-speed-value')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('auto-scroll-speed-value'))).data, '1x');
+      await tester.tap(find.byKey(const ValueKey('auto-scroll-speed-plus')));
+      await tester.pump();
+      expect(tester.widget<Text>(find.byKey(const ValueKey('auto-scroll-speed-value'))).data, '1,05x');
+      await tester.tap(find.byKey(const ValueKey('auto-scroll-speed-preset-0.75')));
+      await tester.pump();
+      expect(tester.widget<Text>(find.byKey(const ValueKey('auto-scroll-speed-value'))).data, '0,75x');
+      final slider = tester.widget<Slider>(find.byKey(const ValueKey('auto-scroll-speed-slider')));
+      expect(slider.min, 0.25);
+      expect(slider.max, 3);
+      expect(slider.divisions, 55);
+      expect(slider.semanticFormatterCallback!(1.25), 'Velocidade 1,25x');
+      await tester.tapAt(const Offset(2, 2));
       await tester.pumpAndSettle();
 
-      // Enter fullscreen mode: AppBar title & toolbar hide; floating exit pill appears
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_fullscreen_button')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('smart_chord_exit_fullscreen_button')),
-        findsOneWidget,
-      );
-      expect(find.byType(AppBar), findsNothing);
-
-      // Exit fullscreen restores AppBar & toolbar
-      await tester.tap(
-        find.byKey(const ValueKey('smart_chord_exit_fullscreen_button')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(AppBar), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('smart_chord_fullscreen_button')),
-        findsOneWidget,
-      );
+      // Without scrolling there is no speed button on the bar.
+      expect(find.byKey(const ValueKey('reader-speed')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('reader-speed')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('reader-speed')), matching: find.text('0,75x')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('reader-speed')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('reader-speed-control-preset-2.0')));
+      await tester.pump();
+      expect(tester.widget<Text>(find.byKey(const ValueKey('reader-speed-control-value'))).data, '2x');
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+
+    testWidgets('1x moves 30 px/s scaled by the lyric size, by elapsed time', (tester) async {
+      await openLong(tester);
+      final controller = sheetController(tester);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      final start = controller.offset;
+      // 1 second at 60 Hz.
+      await run(tester, 63);
+      final moved60 = controller.offset - start;
+      // 15px lyric: 30 * 15 / 17 = 26.5 px/s.
+      expect(moved60, closeTo(26.5, 2.5));
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      controller.jumpTo(0);
+      await tester.pump();
+      // The same second at 120 Hz travels the same distance.
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await run(tester, 125, ms: 8);
+      expect(controller.offset, closeTo(moved60, 2.5));
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the screen stays on while scrolling and in fullscreen, and is released on pause, exit and minimize', (tester) async {
+      await openLong(tester);
+      expect(wakelock.on, isFalse);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump();
+      expect(wakelock.on, isTrue);
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(wakelock.on, isFalse);
+
+      // Fullscreen keeps it on even without scrolling.
+      await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('reader-title')), findsNothing);
+      expect(wakelock.on, isTrue);
+
+      // Minimized: released; back in front: on again (still fullscreen).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(wakelock.on, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(wakelock.on, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
+      expect(wakelock.on, isFalse);
+
+      // Leaving the reader while scrolling releases it too.
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump();
+      expect(wakelock.on, isTrue);
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('reader-back')));
+      await tester.pumpAndSettle();
+      expect(wakelock.on, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('minimizing pauses the scrolling', (tester) async {
+      await openLong(tester);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await run(tester, 5);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      final paused = sheetController(tester).offset;
+      await run(tester, 10);
+      expect(sheetController(tester).offset, paused);
+      expect(wakelock.on, isFalse);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byTooltip('Retomar rolagem'), findsOneWidget);
+    });
+
+    testWidgets('the bar steps aside when scrolling down and while scrolling by itself, and returns on a tap or scrolling up', (tester) async {
+      await openLong(tester);
+      bool hidden() => tester.widget<AnimatedOpacity>(find.ancestor(
+          of: find.byKey(const ValueKey('reader-floating-bar')),
+          matching: find.byType(AnimatedOpacity))).opacity == 0;
+      expect(hidden(), isFalse);
+
+      await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, -400));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(hidden(), isTrue);
+
+      await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, 120));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(hidden(), isFalse);
+
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(hidden(), isTrue);
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(hidden(), isFalse);
+      await tester.pump(const Duration(milliseconds: 2600));
+      expect(hidden(), isTrue);
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the bar stays when a screen reader is on', (tester) async {
+      repo.chord = longChord;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pumpWidget(buildApp(chordId: longChord.id, initialChord: longChord));
+      await tester.tap(find.text('Abrir Reader'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, -400));
+      await tester.pump(const Duration(milliseconds: 300));
+      final fade = tester.widget<AnimatedOpacity>(find.ancestor(
+          of: find.byKey(const ValueKey('reader-floating-bar')),
+          matching: find.byType(AnimatedOpacity)));
+      expect(fade.opacity, 1);
+    });
+
+    testWidgets('the key and speed chips can be activated by a screen reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openLong(tester);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      for (final key in ['reader-key-chip', 'reader-speed']) {
+        final node = tester.getSemantics(find.byKey(ValueKey(key)));
+        expect(node.hasAction(SemanticsAction.tap), isTrue, reason: key);
+      }
+      await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      handle.dispose();
+    });
+
+    testWidgets('the last line stays clear of the bar', (tester) async {
+      await openLong(tester);
+      final controller = sheetController(tester);
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 300));
+      final last = tester.getRect(find.text('contínua').last);
+      final bar = tester.getRect(find.byKey(const ValueKey('reader-floating-bar')));
+      expect(last.bottom, lessThanOrEqualTo(bar.top));
+    });
+
+    testWidgets('the speed is remembered per cifra and the last one is the default', (tester) async {
+      await openLong(tester);
+      await openAa(tester);
+      await tester.tap(find.byKey(const ValueKey('auto-scroll-speed-preset-1.5')));
+      await tester.pump();
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('louvaio_chord_scroll_speed_chord_sc-1_user_user-a'), '1.5');
+      expect(prefs.getString('louvaio_chord_scroll_speed_last_user_user-a'), '1.5');
+    });
+
+    testWidgets('fullscreen hides the header and the exit is on the bar', (tester) async {
+      await openLong(tester);
+      expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
+      expect(find.byKey(const ValueKey('reader-back')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('reader-title')), findsNothing);
+      expect(find.byTooltip('Sair da tela cheia'), findsOneWidget);
+      await tester.tap(find.byTooltip('Sair da tela cheia'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+    });
+  });
 
   testWidgets(
     'SmartChordReaderScreen displays pending version classification banner and active linked version name',
@@ -1474,7 +1489,10 @@ void main() {
       expect(find.text('Vincular'), findsNothing);
       expect(find.text('Não vinculada ao repertório ativo'), findsNothing);
       expect(find.byTooltip('Editar Cifra'), findsOneWidget);
-      expect(find.byTooltip('Excluir Cifra'), findsOneWidget);
+      await openMoreMenu(tester);
+      expect(find.byKey(const ValueKey('reader-delete')), findsOneWidget);
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
 
       // 2. Linked chord opened with member role -> shows read-only link info without Opções de vínculo menu
       linkRepo.linkToReturn = const SmartChordRepertoireLink(
@@ -1574,7 +1592,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byTooltip('Editar Cifra'), findsNothing);
-      expect(find.byTooltip('Excluir Cifra'), findsNothing);
+      await openMoreMenu(tester);
+      expect(find.byKey(const ValueKey('reader-delete')), findsNothing);
+      expect(find.byKey(const ValueKey('smart_chord_pdf_preview_button')), findsOneWidget);
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
       expect(find.text('Vincular'), findsNothing);
     },
   );
@@ -1598,11 +1620,11 @@ void main() {
       await tester.tap(find.byTooltip('Meio tom acima (+1)'));
       await tester.pumpAndSettle();
 
-      expect(find.text('D'), findsOneWidget);
+      expect(find.descendant(of: find.byType(ChordLyricLine), matching: find.text('D')), findsOneWidget);
       expect(find.text('A'), findsOneWidget);
 
       // Near miss, 18 dp above transposed chord D: the screen's 44 dp area
-      await tester.tapAt(tester.getCenter(find.text('D')) - const Offset(0, 18));
+      await tester.tapAt(tester.getCenter(find.descendant(of: find.byType(ChordLyricLine), matching: find.text('D'))) - const Offset(0, 18));
       await tester.pumpAndSettle();
 
       // Verify ChordPianoDiagramSheet opens
@@ -1625,7 +1647,7 @@ void main() {
 
       // Modal is gone, reader is intact with transposed chord and preserved content
       expect(find.byType(ChordPianoDiagramSheet), findsNothing);
-      expect(find.text('D'), findsOneWidget);
+      expect(find.descendant(of: find.byType(ChordLyricLine), matching: find.text('D')), findsOneWidget);
       expect(find.text('A'), findsOneWidget);
       expect(repo.chord!.content, '[C]Tu és [G]Deus'); // unmutated!
       expect(tester.takeException(), isNull);

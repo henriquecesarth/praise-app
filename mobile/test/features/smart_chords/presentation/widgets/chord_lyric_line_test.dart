@@ -225,11 +225,14 @@ void main() {
     testWidgets('$line remains one progression row under transposition', (tester) async {
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: SizedBox(width: 120,
         child: MusicalProgressionLine(line: line, semitones: 2)))));
-      final text = tester.widget<Text>(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text)));
-      expect(text.textSpan!.toPlainText(), SmartChordParser.progressionTokens(line, 2)!.map((t) => t.text).join());
-      expect(text.softWrap, isFalse);
-      expect(text.textSpan!.toPlainText(), isNot(contains('[')));
-      expect(tester.getSize(find.byType(Text)).height, lessThan(30));
+      // The row wraps only before a bar line; its pieces put together are the whole row.
+      final pieces = tester.widgetList<Text>(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text))).toList();
+      final plain = pieces.map((t) => t.textSpan!.toPlainText()).join();
+      expect(plain, SmartChordParser.progressionTokens(line, 2)!.map((t) => t.text).join());
+      expect(plain, isNot(contains('[')));
+      for (final piece in find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text)).evaluate()) {
+        expect(tester.getSize(find.byWidget(piece.widget)).height, lessThan(30));
+      }
       expect(tester.takeException(), isNull);
     });
   }

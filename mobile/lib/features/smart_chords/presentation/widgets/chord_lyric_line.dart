@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../auth/domain/auth_user.dart';
-import '../../domain/smart_chord_editing.dart' show chordLeadPads, readerChordGap;
+import '../../domain/smart_chord_editing.dart' show chordPlacement, readerChordGap;
 import '../../domain/smart_chord_parser.dart';
 import 'chord_tap_target.dart';
 
@@ -162,8 +162,8 @@ class ChordLyricLine extends StatelessWidget {
     // One layout rule for every surface (same as the visual editor, the web
     // reader and the PDF): the chord is drawn over its syllable and never
     // widens the lyric; space is opened before a fragment only where two
-    // chords would touch (chordLeadPads, tied to the web port by the
-    // `chordSpacing` cases of chord-editing-v1.json).
+    // chords would touch (chordPlacement, tied to the web port by the
+    // `chordPlacement` cases of chord-editing-v1.json).
     final fragments = [for (final word in words) ...word];
     final tierHeight = () {
       final painter = TextPainter(
@@ -182,13 +182,21 @@ class ChordLyricLine extends StatelessWidget {
       return measured == 0 ? null : measured - 6;
     }
 
-    final pads = chordLeadPads(
+    // A fragment that continues a word never gets space opened before it:
+    // there the chord alone moves right (`shifts`) and the lyric stays put.
+    final inWord = <bool>[
+      for (final word in words)
+        for (var i = 0; i < word.length; i++) i > 0,
+    ];
+    final placement = chordPlacement(
       [
-        for (final fragment in fragments)
-          (width: lyricWidth(fragment), tier: tierWidth(fragment)),
+        for (var i = 0; i < fragments.length; i++)
+          (width: lyricWidth(fragments[i]), tier: tierWidth(fragments[i]), inWord: inWord[i]),
       ],
       readerChordGap(fontSize),
     );
+    final pads = placement.pads;
+    final shifts = placement.shifts;
 
     return LayoutBuilder(builder: (context, constraints) {
       var fragmentIndex = 0;
@@ -200,9 +208,10 @@ class ChordLyricLine extends StatelessWidget {
         for (final fragment in words[wordIndex]) {
           final index = fragmentIndex++;
           final pad = pads[index];
+          final shift = shifts[index];
           final tier = tierWidth(fragment);
           if (tier != null) {
-            tierEnd = math.max(tierEnd, wordWidth + pad + tier);
+            tierEnd = math.max(tierEnd, wordWidth + pad + shift + tier);
           }
           wordWidth += pad + lyricWidth(fragment);
           children.add(Padding(
@@ -211,7 +220,7 @@ class ChordLyricLine extends StatelessWidget {
               key: ValueKey('reader-fragment-$index'),
               clipBehavior: Clip.none,
               children: [
-                Positioned(left: 0, top: 0, child: buildChordTier(fragment)),
+                Positioned(left: shift, top: 0, child: buildChordTier(fragment)),
                 Padding(
                   padding: EdgeInsets.only(top: tierHeight),
                   child: Text(fragment.text.isEmpty ? ' ' : fragment.text,

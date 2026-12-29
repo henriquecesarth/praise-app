@@ -557,9 +557,9 @@ class SmartChordPdfBuilder {
       tabScale = math.min(1.0, (printableWidth - _px) / widestTab);
     }
 
-    void paintRows(List<List<_PdfRun>> rows, double blockTop, double pad) {
+    void paintRows(List<List<_PdfRun>> rows, double blockTop, double pad, double gap) {
       for (var r = 0; r < rows.length; r++) {
-        final rowTop = blockTop - pad - r * (lineBox + rowGap);
+        final rowTop = blockTop - pad - r * (lineBox + gap);
         for (final run in rows[r]) {
           _drawText(
             stream,
@@ -576,12 +576,20 @@ class SmartChordPdfBuilder {
 
     // Rows of a chord or progression line: padding for the chord tier, then the
     // wrapped rows separated by the row gap.
-    void paintLine(List<_PdfFlowItem> items, bool hasAnchored) {
+    //
+    // A progression is one row of text, not a chord row over a lyric: its
+    // wrapped rows are 2px apart and it has 4px above it (same as the web PDF).
+    // With anchored annotations (drawn above their chord) every row keeps the
+    // room they need.
+    void paintLine(List<_PdfFlowItem> items, bool hasAnchored,
+        {bool progression = false}) {
       final rows = _flow(items, printableWidth);
-      final pad = hasAnchored ? anchoredPad : plainPad;
-      final height = pad + rows.length * lineBox + (rows.length - 1) * rowGap;
+      final plainProgression = progression && !hasAnchored;
+      final pad = hasAnchored ? anchoredPad : (plainProgression ? 4 * _px : plainPad);
+      final gap = plainProgression ? 2 * _px : rowGap;
+      final height = pad + rows.length * lineBox + (rows.length - 1) * gap;
       ensureSpace(height);
-      paintRows(rows, cursorY, pad);
+      paintRows(rows, cursorY, pad, gap);
       cursorY -= height + lineGapPt;
     }
 
@@ -673,7 +681,7 @@ class SmartChordPdfBuilder {
             [_PdfRun(note.displayText, fontPair.regular, size, _black, 8 * _px, size)],
           ));
         }
-        paintLine(items, hasAnchored);
+        paintLine(items, hasAnchored, progression: true);
         continue;
       }
 

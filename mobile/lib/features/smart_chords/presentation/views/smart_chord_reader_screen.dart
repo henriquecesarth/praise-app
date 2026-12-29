@@ -4,7 +4,14 @@ import '../widgets/chord_lyric_line.dart';
 import '../widgets/chord_tap_target.dart';
 import '../widgets/chord_piano_diagram_sheet.dart';
 import '../widgets/musical_progression_line.dart';
+import '../widgets/reader_floating_bar.dart';
+import '../widgets/reader_speed_control.dart';
+import '../../domain/reader_bar_visibility.dart';
+import '../../domain/reader_scroll_speed.dart';
+import '../../services/reader_wakelock.dart';
+import '../../../../app/theme/app_theme.dart' show AppFonts;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
@@ -17,15 +24,13 @@ import '../../domain/chord_spelling.dart';
 import '../../domain/smart_chord_parser.dart';
 import '../../services/smart_chord_pdf_exporter.dart';
 import '../controllers/chord_spelling_controller.dart';
-import '../widgets/chord_spelling_menu.dart';
-import '../widgets/annotations_toggle_button.dart';
 import '../controllers/show_annotations_controller.dart';
 import '../../domain/smart_chord_annotations.dart';
+import '../controllers/smart_chord_detail_controller.dart' show SmartChordDetailState;
 import '../controllers/smart_chord_form_controller.dart';
 import '../controllers/smart_chord_repertoire_link_controller.dart';
 import '../widgets/song_link_picker_modal.dart';
 import 'smart_chord_form_screen.dart';
-import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 
 /// Resolved font family and fallback configuration for chord rendering.
 class ChordFontConfig {
@@ -119,12 +124,33 @@ class SmartChordReaderScreen extends ConsumerStatefulWidget {
   ConsumerState<SmartChordReaderScreen> createState() => _SmartChordReaderScreenState();
 }
 
-class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen> {
+class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
-  Timer? _autoScrollTimer;
+  Ticker? _ticker;
+  Duration _lastTick = Duration.zero;
+  /// Where the auto-scroll wants to be; applied rounded to a physical pixel so
+  /// 0,25x stays smooth. Resynced when the user moves the page.
+  double _exactOffset = 0;
+  double _appliedOffset = 0;
   bool _isAutoScrolling = false;
-  int _autoScrollSpeed = 2; // 1x..5x
+  /// Started and not stopped: the speed button stays while paused.
+  bool _scrollStarted = false;
+  double _speed = readerSpeedDefault;
+  ReaderSpeedStore? _speedStore;
   bool _isFullscreen = false;
+  bool _appActive = true;
+  bool _wakelockOn = false;
+  late final ReaderWakelock _wakelock;
+  /// Bumped to rebuild an open Aa or speed sheet when the reader's own state changes.
+  final ValueNotifier<int> _sheetTick = ValueNotifier<int>(0);
+  void _refreshSheet() => _sheetTick.value++;
+  void _refreshSheetSafe() {
+    if (mounted) _refreshSheet();
+  }
+  final ReaderBarVisibility _bar = ReaderBarVisibility();
+  Timer? _barIdleTimer;
+  static const _barIdle = Duration(milliseconds: 2500);
 
   double _fontSize = 15.0;
   String? _boundUserId;
@@ -136,20 +162,97 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
 
   @override
   void dispose() {
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = null;
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker?.dispose();
+    _ticker = null;
+    _barIdleTimer?.cancel();
+    _scrollController.removeListener(_onScrollChanged);
     _scrollController.dispose();
+    _sheetTick.dispose();
+    if (_wakelockOn) {
+      _wakelockOn = false;
+      _wakelock.disable();
+    }
     super.dispose();
   }
 
-  void _stopAutoScroll({bool updateState = true}) {
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = null;
-    if (_isAutoScrolling && updateState && mounted) {
-      setState(() => _isAutoScrolling = false);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `inactive` is a notification shade or a system dialog, not a minimize.
+    if (state == AppLifecycleState.inactive) return;
+    final active = state == AppLifecycleState.resumed;
+    if (active == _appActive) return;
+    _appActive = active;
+    // Minimized: the cifra stops scrolling by itself and the screen may sleep.
+    if (!active) _pauseAutoScroll();
+    _syncWakelock();
+  }
+
+  /// The screen stays on while the cifra scrolls by itself or is in full
+  /// screen, and only while the app is in front.
+  void _syncWakelock() {
+    final want = _appActive && !_isDismissed && (_isAutoScrolling || _isFullscreen);
+    if (want == _wakelockOn) return;
+    _wakelockOn = want;
+    if (want) {
+      _wakelock.enable();
     } else {
-      _isAutoScrolling = false;
+      _wakelock.disable();
     }
+  }
+
+  bool get _barAlwaysVisible => MediaQuery.accessibleNavigationOf(context);
+
+  void _onScrollChanged() {
+    if (!_scrollController.hasClients || !mounted) return;
+    final changed = _bar.onScroll(
+      offset: _scrollController.position.pixels,
+      autoScrolling: _isAutoScrolling,
+      alwaysVisible: _barAlwaysVisible,
+    );
+    if (changed) setState(() {});
+  }
+
+  void _armBarIdle() {
+    _barIdleTimer?.cancel();
+    if (!_isAutoScrolling) return;
+    _barIdleTimer = Timer(_barIdle, () {
+      if (!mounted || !_isAutoScrolling) return;
+      if (_bar.hide(alwaysVisible: _barAlwaysVisible)) setState(() {});
+    });
+  }
+
+  /// A tap on the lyric brings the bar back; while scrolling by itself it
+  /// steps aside again after a moment.
+  void _onLyricTap() {
+    if (_bar.show()) setState(() {});
+    _armBarIdle();
+  }
+
+  void _stopTicker() {
+    _ticker?.stop();
+    _barIdleTimer?.cancel();
+  }
+
+  void _pauseAutoScroll() {
+    if (!_isAutoScrolling) return;
+    _stopTicker();
+    _isAutoScrolling = false;
+    _bar.show();
+    if (mounted) setState(() {});
+    _refreshSheetSafe();
+    _syncWakelock();
+  }
+
+  void _stopAutoScroll({bool updateState = true}) {
+    _stopTicker();
+    final changed = _isAutoScrolling || _scrollStarted;
+    _isAutoScrolling = false;
+    _scrollStarted = false;
+    _bar.show();
+    if (changed && updateState && mounted) setState(() {});
+    _refreshSheetSafe();
+    _syncWakelock();
   }
 
   ChordNeighbours? _tappedNeighbours;
@@ -172,40 +275,83 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
 
   void _toggleAutoScroll() {
     if (_isAutoScrolling) {
+      _pauseAutoScroll();
+      return;
+    }
+    if (!_scrollController.hasClients) return;
+    _exactOffset = _scrollController.position.pixels;
+    _appliedOffset = _exactOffset;
+    _lastTick = Duration.zero;
+    _ticker ??= createTicker(_onTick);
+    setState(() {
+      _isAutoScrolling = true;
+      _scrollStarted = true;
+      _bar.hide(alwaysVisible: _barAlwaysVisible);
+    });
+    _ticker!.stop();
+    _ticker!.start();
+    _syncWakelock();
+  }
+
+  /// Scrolling is driven by elapsed time, not by frames: the same speed at
+  /// 60, 90 and 120 Hz.
+  void _onTick(Duration elapsed) {
+    var dt = elapsed - _lastTick;
+    _lastTick = elapsed;
+    if (!mounted || _isDismissed || !_isAutoScrolling || !_scrollController.hasClients) {
+      return;
+    }
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return;
+    // After a stalled frame, advance a little instead of jumping.
+    const maxStep = Duration(milliseconds: 100);
+    if (dt > maxStep) dt = maxStep;
+    // The user moved the page: continue from where it is now.
+    if ((position.pixels - _appliedOffset).abs() > 1) {
+      _exactOffset = position.pixels;
+    }
+    _exactOffset +=
+        readerScrollDelta(readerSpeedToPxPerSec(_speed, _fontSize), dt);
+    if (_exactOffset >= position.maxScrollExtent) {
+      _scrollController.jumpTo(position.maxScrollExtent);
       _stopAutoScroll();
       return;
     }
-    setState(() => _isAutoScrolling = true);
-    _autoScrollTimer?.cancel();
-    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
-      if (!mounted || _isDismissed || !_isAutoScrolling) {
-        _stopAutoScroll();
-        return;
-      }
-      if (!_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      if (!position.hasContentDimensions) return;
-      final stepPx = 0.8 * _autoScrollSpeed;
-      final nextOffset = _scrollController.offset + stepPx;
-      if (nextOffset >= position.maxScrollExtent) {
-        _scrollController.jumpTo(position.maxScrollExtent);
-        _stopAutoScroll();
-      } else {
-        _scrollController.jumpTo(nextOffset);
-      }
-    });
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final target = (_exactOffset * ratio).round() / ratio;
+    _appliedOffset = target;
+    if (target != position.pixels) _scrollController.jumpTo(target);
   }
 
-  void _setAutoScrollSpeed(int speed) {
-    setState(() {
-      _autoScrollSpeed = speed.clamp(1, 5);
-    });
+  void _setSpeed(double value) {
+    final next = clampReaderSpeed(value);
+    if (next == _speed) return;
+    setState(() => _speed = next);
+    _refreshSheet();
+    final store = _speedStore;
+    if (store != null) {
+      store.save(widget.chordId, next).catchError((_) {});
+    }
+  }
+
+  Future<void> _loadSpeed() async {
+    final userId = _boundUserId;
+    if (userId == null || userId.isEmpty) return;
+    try {
+      final store = await ReaderSpeedStore.open(userId: userId);
+      if (!mounted || _isDismissed || ref.read(authNotifierProvider).user?.id != userId) {
+        return;
+      }
+      _speedStore = store;
+      setState(() => _speed = store.load(widget.chordId));
+    } catch (_) {
+      // No local storage: the speed is just not remembered.
+    }
   }
 
   void _toggleFullscreen() {
-    setState(() {
-      _isFullscreen = !_isFullscreen;
-    });
+    setState(() => _isFullscreen = !_isFullscreen);
+    _syncWakelock();
   }
 
   Future<void> _setLineSpacing(int value) async {
@@ -270,14 +416,6 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     );
   }
 
-  String _getFontSubtext(String font) {
-    final config = ChordFontFamilyResolver.resolve(font);
-    if (config.fallback.isNotEmpty) {
-      return 'Substituto: ${config.fallback.first}';
-    }
-    return '';
-  }
-
   Future<void> _onSelectChordFont(String newFont, String currentFont) async {
     if (newFont == currentFont) return;
     if (_boundUserId == null || _boundUserId!.isEmpty) return;
@@ -286,6 +424,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     setState(() {
       _isSavingFont = true;
     });
+    _refreshSheet();
 
     try {
       await ref
@@ -298,6 +437,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         setState(() {
           _isSavingFont = false;
         });
+        _refreshSheet();
       }
     } catch (e) {
       if (!mounted || _isDismissed) return;
@@ -306,6 +446,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         setState(() {
           _isSavingFont = false;
         });
+        _refreshSheet();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Erro ao salvar preferência de fonte.'),
@@ -319,8 +460,12 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _wakelock = ref.read(readerWakelockProvider);
+    _scrollController.addListener(_onScrollChanged);
     final user = ref.read(authNotifierProvider).user;
     _boundUserId = user?.id;
+    _loadSpeed();
 
     if (_boundUserId == null || _boundUserId!.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -344,8 +489,15 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     if (_isDismissed) return;
     _isDismissed = true;
     _stopAutoScroll(updateState: false);
+    _syncWakelock();
     if (mounted) {
-      Navigator.of(context).pop();
+      // A sheet or dialog may be open above the reader: close down to it, then it.
+      final route = ModalRoute.of(context);
+      final navigator = Navigator.of(context);
+      if (route != null && route.isActive) {
+        navigator.popUntil((candidate) => identical(candidate, route));
+      }
+      navigator.pop();
     }
   }
 
@@ -353,12 +505,14 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     setState(() {
       _fontSize = (_fontSize + 1.0).clamp(11.0, 24.0);
     });
+    _refreshSheet();
   }
 
   void _decreaseFontSize() {
     setState(() {
       _fontSize = (_fontSize - 1.0).clamp(11.0, 24.0);
     });
+    _refreshSheet();
   }
 
   Future<void> _confirmDelete(SmartChord chord) async {
@@ -481,91 +635,8 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     });
 
     return Scaffold(
-      appBar: _isFullscreen
-          ? null
-          : serenoAppBar(
-        context,
-        title: chord?.title ?? 'Cifra Inteligente',
-        subtitle: chord?.artistName != null && chord!.artistName!.isNotEmpty
-            ? chord.artistName
-            : null,
-        shrinkTitle: false,
-        actions: [
-          if (chord != null) ...[
-            IconButton(
-              key: const ValueKey('smart_chord_pdf_preview_button'),
-              tooltip: 'Visualizar PDF',
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              onPressed: () {
-                final semitones = detailState.semitones;
-                final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
-                final currentKey = SmartChordParser.transposeKey(
-                  chord.originalKey,
-                  semitones,
-                  preferFlats: preferFlats,
-                );
-                _showPdfSheetPreview(
-                  chord: chord,
-                  semitones: semitones,
-                  preferFlats: preferFlats,
-                  currentKey: currentKey,
-                  chordFont: chordFont,
-                  lineSpacing: lineSpacing,
-                );
-              },
-            ),
-            if (chord.sourceUrl != null || chord.displayedKey != null || chord.capo != null)
-              IconButton(
-                tooltip: 'Origem da cifra',
-                icon: const Icon(Icons.link),
-                onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                          title: const Text('Origem da cifra'),
-                    content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (chord.sourceUrl != null) SelectableText(chord.sourceUrl!),
-                      if (chord.displayedKey != null) Text('Tom exibido na fonte: ${chord.displayedKey}'),
-                      if (chord.capo != null) Text('Capotraste: casa ${chord.capo}'),
-                    ])),
-                          actions: [
-                            TextButton(
-                                onPressed: () =>
-                                    Navigator.of(dialogContext).pop(),
-                                child: const Text('Fechar'))
-                          ],
-                        )),
-              ),
-            if (canModifyPersonalChord) ...[
-              IconButton(
-                tooltip: 'Editar Cifra',
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () async {
-                  final updated = await Navigator.of(context).push<SmartChord>(
-                    MaterialPageRoute(
-                      builder: (_) => SmartChordFormScreen(
-                        initialChord: chord,
-                      ),
-                    ),
-                  );
-
-                  if (updated != null && mounted) {
-                    ref.read(smartChordDetailNotifierProvider.notifier).updateLocalChord(updated);
-                    ref.read(smartChordListNotifierProvider.notifier).upsertChord(updated);
-                  }
-                },
-              ),
-              IconButton(
-                tooltip: 'Excluir Cifra',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _confirmDelete(chord),
-              ),
-            ],
-          ],
-        ],
-      ),
       body: SafeArea(
-        top: _isFullscreen,
+        bottom: false,
         child: Builder(
         builder: (context) {
           if (detailState.isLoading && chord == null) {
@@ -634,316 +705,97 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
           final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
           final currentKey = SmartChordParser.transposeKey(chord.originalKey, semitones, preferFlats: preferFlats);
           _diagramKey = currentKey;
-          final lines = (showAnnotations ? chord.content : withoutAnnotations(chord.content)).replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+          final lines = _collapseBlankLines((showAnnotations ? chord.content : withoutAnnotations(chord.content)).replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n'));
+          final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+          final scrollState = _isAutoScrolling
+              ? ReaderScrollState.playing
+              : _scrollStarted
+                  ? ReaderScrollState.paused
+                  : ReaderScrollState.stopped;
+          final barHidden = _bar.hidden && !_barAlwaysVisible;
 
-          return Column(
+          return Stack(
             children: [
-              if (!_isFullscreen) ...[
-                _buildRepertoireLinkBanner(
-                  context,
-                  theme,
-                  linkState,
-                  activeMinistry?.id,
-                  chord,
-                  canManageRepertoireLinks: canManageRepertoireLinks,
-                ),
-
-                // Sticky Transposition & View Controls Toolbar
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: theme.dividerColor.withValues(alpha: 0.2),
-                      ),
+              // One vertical scroll area: header, banner and cifra scroll together.
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _onLyricTap,
+                child: SingleChildScrollView(
+                  key: const ValueKey('reader-scroll'),
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720 + 48),
+                      child: ChordHitSlopScope(child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!_isFullscreen) ...[
+                            _buildReaderHeader(
+                              context,
+                              theme,
+                              chord: chord,
+                              detailState: detailState,
+                              chordFont: chordFont,
+                              chordSpelling: chordSpelling,
+                              lineSpacing: lineSpacing,
+                              canModifyPersonalChord: canModifyPersonalChord,
+                            ),
+                            _buildRepertoireLinkBanner(
+                              context,
+                              theme,
+                              linkState,
+                              activeMinistry?.id,
+                              chord,
+                              canManageRepertoireLinks: canManageRepertoireLinks,
+                            ),
+                          ],
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                                24, _isFullscreen ? 16 : 12, 24, 0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (int i = 0; i < lines.length; i++) ...[
+                                  _buildRenderedLine(lines[i], semitones, theme, fontConfig,
+                                    preferFlats: preferFlats,
+                                    spacingPx: lineSpacing.toDouble(),
+                                    alignedLyrics: i > 0 && SmartChordParser.progressionTokens(lines[i - 1]) != null),
+                                  SizedBox(height: lineSpacing.toDouble()),
+                                ],
+                              ],
+                            ),
+                          ),
+                          // The bar never covers the last line.
+                          SizedBox(height: ReaderFloatingBar.clearance + bottomInset),
+                        ],
+                      )),
                     ),
                   ),
-                  child: LayoutBuilder(builder: (context, constraints) {
-                    final keyControls = <Widget>[
-                      // Transposed Key Indicator
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tom: $currentKey',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                            if (chord.capo != null && chord.capo! > 0)
-                              Text(
-                                'Capo: ${chord.capo}ª casa',
-                                key: const ValueKey('reader_capo'),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
-                                ),
-                              ),
-                            if (semitones != 0) ...[
-                              const SizedBox(width: 4),
-                              Text(
-                                semitones > 0 ? '(+$semitones)' : '($semitones)',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Transpose down
-                      IconButton.filledTonal(
-                        tooltip: 'Meio tom abaixo (-1)',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.remove, size: 18),
-                        onPressed: () {
-                          ref.read(smartChordDetailNotifierProvider.notifier).transposeBy(-1);
-                        },
-                      ),
-                      const SizedBox(width: 4),
-                      // Transpose up
-                      IconButton.filledTonal(
-                        tooltip: 'Meio tom acima (+1)',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.add, size: 18),
-                        onPressed: () {
-                          ref.read(smartChordDetailNotifierProvider.notifier).transposeBy(1);
-                        },
-                      ),
-                    ];
-                    final originalControls = <Widget>[
-                      const ChordSpellingMenu(),
-                      AnnotationsToggleButton(content: chord.content),
-                      if (semitones != 0) ...[
-                        const SizedBox(width: 4),
-                        TextButton(
-                          onPressed: () {
-                            ref.read(smartChordDetailNotifierProvider.notifier).resetTransposition();
-                          },
-                          child: const Text('Original'),
-                        ),
-                      ],
-                    ];
-                    final scrollControls = <Widget>[
-                      IconButton.filledTonal(
-                        key: const ValueKey('smart_chord_autoscroll_toggle_button'),
-                        tooltip: _isAutoScrolling ? 'Pausar rolagem' : 'Rolagem automática',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          _isAutoScrolling ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          size: 18,
-                        ),
-                        onPressed: _toggleAutoScroll,
-                      ),
-                      IconButton(
-                        key: const ValueKey('smart_chord_autoscroll_slower_button'),
-                        tooltip: 'Diminuir velocidade da rolagem',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.fast_rewind_rounded, size: 18),
-                        onPressed: _autoScrollSpeed > 1
-                            ? () => _setAutoScrollSpeed(_autoScrollSpeed - 1)
-                            : null,
-                      ),
-                      Text(
-                        '${_autoScrollSpeed}x',
-                        key: const ValueKey('smart_chord_autoscroll_speed_label'),
-                        style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      IconButton(
-                        key: const ValueKey('smart_chord_autoscroll_faster_button'),
-                        tooltip: 'Aumentar velocidade da rolagem',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.fast_forward_rounded, size: 18),
-                        onPressed: _autoScrollSpeed < 5
-                            ? () => _setAutoScrollSpeed(_autoScrollSpeed + 1)
-                            : null,
-                      ),
-                      IconButton(
-                        key: const ValueKey('smart_chord_fullscreen_button'),
-                        tooltip: 'Tela cheia',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.fullscreen_rounded, size: 20),
-                        onPressed: _toggleFullscreen,
-                      ),
-                    ];
-                    final fontControls = <Widget>[
-                      // Font Family Selector
-                      PopupMenuButton<String>(
-                        tooltip: 'Fonte das cifras',
-                        initialValue: chordFont,
-                        enabled: !_isSavingFont,
-                        icon: _isSavingFont
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.text_fields_rounded, size: 20),
-                        onSelected: (newFont) => _onSelectChordFont(newFont, chordFont),
-                        itemBuilder: (context) => [
-                          for (final font in ChordFontFamilyResolver.supportedFonts)
-                            CheckedPopupMenuItem<String>(
-                              value: font,
-                              checked: font == chordFont,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    font,
-                                    style: TextStyle(
-                                      fontFamily: ChordFontFamilyResolver.resolve(font).fontFamily,
-                                      fontFamilyFallback: ChordFontFamilyResolver.resolve(font).fallback,
-                                      fontWeight: font == chordFont ? FontWeight.bold : FontWeight.normal,
-                                    ),
-                                  ),
-                                  if (font != 'monospace')
-                                    Text(
-                                      _getFontSubtext(font),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(width: 4),
-                      // Font Size Steppers
-                      IconButton(
-                        tooltip: 'Diminuir fonte',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.text_decrease, size: 18),
-                        onPressed: _decreaseFontSize,
-                      ),
-                      IconButton(
-                        tooltip: 'Aumentar fonte',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.text_increase, size: 18),
-                        onPressed: _increaseFontSize,
-                      ),
-                      IconButton(
-                        tooltip: 'Espaçamento entre linhas',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.format_line_spacing, size: 18),
-                        onPressed: () => _showLineSpacingSettings(lineSpacing),
-                      ),
-                    ];
-                    if (constraints.maxWidth >= 780 * MediaQuery.textScalerOf(context).scale(1)) {
-                      return Row(children: [
-                        ...keyControls,
-                        ...originalControls,
-                        const Spacer(),
-                        ...scrollControls,
-                        const SizedBox(width: 4),
-                        ...fontControls,
-                      ]);
-                    }
-                    return Column(
-                      key: const ValueKey('reader-adaptive-toolbar'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [Expanded(child: keyControls.first), ...originalControls]),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            ...keyControls.skip(1),
-                            const Spacer(),
-                            ...fontControls,
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: scrollControls,
-                        ),
-                      ],
-                    );
-                  }),
                 ),
-              ],
-
-              // Lyrics & Chords Body
-              Expanded(
-                child: Stack(
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 900),
-                        child: SingleChildScrollView(
-                          controller: _scrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: ChordHitSlopScope(child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                            child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (int i = 0; i < lines.length; i++) ...[
-                                _buildRenderedLine(lines[i], semitones, theme, fontConfig,
-                                  preferFlats: preferFlats,
-                                  spacingPx: lineSpacing.toDouble(),
-                                  alignedLyrics: i > 0 && SmartChordParser.progressionTokens(lines[i - 1]) != null),
-                                SizedBox(height: lineSpacing.toDouble()),
-                              ],
-                              SizedBox(height: _isFullscreen ? 88 : 48),
-                            ],
-                          ),
-                          )),
-                        ),
-                      ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 16 + bottomInset,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: ReaderFloatingBar(
+                      hidden: barHidden,
+                      keyLabel: currentKey,
+                      scrollState: scrollState,
+                      speedLabel: formatReaderSpeed(_speed),
+                      fullscreen: _isFullscreen,
+                      onTransposeDown: () => ref.read(smartChordDetailNotifierProvider.notifier).transposeBy(-1),
+                      onTransposeUp: () => ref.read(smartChordDetailNotifierProvider.notifier).transposeBy(1),
+                      onKeyTap: () => _showKeySheet(chord.originalKey, currentKey, semitones),
+                      onTogglePlay: _toggleAutoScroll,
+                      onSpeedTap: _showSpeedSheet,
+                      onAa: () => _showAaSheet(chord, lineSpacing),
+                      onFullscreen: _toggleFullscreen,
                     ),
-                    if (_isFullscreen)
-                      Positioned(
-                        right: 16,
-                        bottom: 16,
-                        child: SafeArea(
-                          top: false,
-                          child: Material(
-                            elevation: 6,
-                            borderRadius: BorderRadius.circular(28),
-                            color: theme.colorScheme.surfaceContainerHigh,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    key: const ValueKey('smart_chord_fullscreen_autoscroll_button'),
-                                    tooltip: _isAutoScrolling ? 'Pausar rolagem' : 'Rolagem automática',
-                                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                                    icon: Icon(_isAutoScrolling ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                                    onPressed: _toggleAutoScroll,
-                                  ),
-                                  Text(
-                                    '${_autoScrollSpeed}x',
-                                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  FilledButton.tonalIcon(
-                                    key: const ValueKey('smart_chord_exit_fullscreen_button'),
-                                    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-                                    onPressed: _toggleFullscreen,
-                                    icon: const Icon(Icons.fullscreen_exit_rounded),
-                                    label: const Text('Sair'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -951,6 +803,329 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
         },
         ),
       ),
+    );
+  }
+
+  /// Consecutive empty lines read as one.
+  List<String> _collapseBlankLines(List<String> lines) {
+    final result = <String>[];
+    for (final line in lines) {
+      if (line.trim().isEmpty && result.isNotEmpty && result.last.trim().isEmpty) continue;
+      result.add(line);
+    }
+    return result;
+  }
+
+  /// Back on the left; pencil and "⋯" (export PDF and the rest) on the right;
+  /// the title once. It scrolls with the cifra.
+  Widget _buildReaderHeader(
+    BuildContext context,
+    ThemeData theme, {
+    required SmartChord chord,
+    required SmartChordDetailState detailState,
+    required String chordFont,
+    required ChordSpelling chordSpelling,
+    required int lineSpacing,
+    required bool canModifyPersonalChord,
+  }) {
+    final artist = chord.artistName;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          IconButton(
+            key: const ValueKey('reader-back'),
+            tooltip: 'Voltar',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      chord.title,
+                      key: const ValueKey('reader-title'),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                          fontFamily: AppFonts.display, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (artist != null && artist.isNotEmpty)
+                    Text(artist,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ),
+          if (canModifyPersonalChord)
+            IconButton(
+              tooltip: 'Editar Cifra',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final updated = await Navigator.of(context).push<SmartChord>(
+                  MaterialPageRoute(
+                    builder: (_) => SmartChordFormScreen(initialChord: chord),
+                  ),
+                );
+                if (updated != null && mounted) {
+                  ref.read(smartChordDetailNotifierProvider.notifier).updateLocalChord(updated);
+                  ref.read(smartChordListNotifierProvider.notifier).upsertChord(updated);
+                }
+              },
+            ),
+          PopupMenuButton<String>(
+            key: const ValueKey('reader-more-menu'),
+            tooltip: 'Mais ações',
+            constraints: const BoxConstraints(minWidth: 200),
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              switch (value) {
+                case 'pdf':
+                  final semitones = detailState.semitones;
+                  final preferFlats = resolvePreferFlats(chord.originalKey, semitones, chordSpelling);
+                  _showPdfSheetPreview(
+                    chord: chord,
+                    semitones: semitones,
+                    preferFlats: preferFlats,
+                    currentKey: SmartChordParser.transposeKey(
+                        chord.originalKey, semitones, preferFlats: preferFlats),
+                    chordFont: chordFont,
+                    lineSpacing: lineSpacing,
+                  );
+                case 'source':
+                  _showSourceDialog(chord);
+                case 'delete':
+                  _confirmDelete(chord);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem<String>(
+                key: ValueKey('smart_chord_pdf_preview_button'),
+                value: 'pdf',
+                child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.picture_as_pdf_outlined),
+                    title: Text('Exportar PDF')),
+              ),
+              if (chord.sourceUrl != null || chord.displayedKey != null || chord.capo != null)
+                const PopupMenuItem<String>(
+                  value: 'source',
+                  child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.link),
+                      title: Text('Origem da cifra')),
+                ),
+              if (canModifyPersonalChord)
+                const PopupMenuItem<String>(
+                  key: ValueKey('reader-delete'),
+                  value: 'delete',
+                  child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Excluir Cifra')),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSourceDialog(SmartChord chord) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Origem da cifra'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (chord.sourceUrl != null) SelectableText(chord.sourceUrl!),
+              if (chord.displayedKey != null) Text('Tom exibido na fonte: ${chord.displayedKey}'),
+              if (chord.capo != null) Text('Capotraste: casa ${chord.capo}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Fechar')),
+        ],
+      ),
+    );
+  }
+
+  void _showKeySheet(String originalKey, String currentKey, int semitones) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Consumer(builder: (context, ref, _) {
+        final current = ref.watch(smartChordDetailNotifierProvider).semitones;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Tom', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text('Tom original $originalKey · atual $currentKey · ${current > 0 ? '+$current' : '$current'}',
+                  key: const ValueKey('reader-key-info')),
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                key: const ValueKey('reader-key-reset'),
+                onPressed: current == 0
+                    ? null
+                    : () => ref.read(smartChordDetailNotifierProvider.notifier).resetTransposition(),
+                child: const Text('Voltar ao tom original'),
+              ),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
+  void _showSpeedSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => ValueListenableBuilder<int>(
+        valueListenable: _sheetTick,
+        builder: (context, _, __) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Velocidade da rolagem', style: Theme.of(context).textTheme.titleMedium),
+              ReaderSpeedControl(
+                speed: _speed,
+                keyPrefix: 'reader-speed-control',
+                onChanged: _setSpeed,
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Aa": size, spelling, font, annotations, line spacing and speed.
+  void _showAaSheet(SmartChord chord, int lineSpacing) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => Consumer(builder: (context, sheetRef, _) {
+        final theme = Theme.of(context);
+        final spelling = sheetRef.watch(chordSpellingProvider);
+        final show = sheetRef.watch(showAnnotationsProvider);
+        final font = sheetRef.watch(chordFontPreferenceProvider);
+        final spacing = _lineSpacingOverride ??
+            sheetRef.watch(chordLineSpacingPreferenceProvider) ??
+            AuthUser.defaultChordLineSpacingPx;
+        return ValueListenableBuilder<int>(
+          valueListenable: _sheetTick,
+          builder: (context, _, __) => SafeArea(
+            child: SingleChildScrollView(
+              key: const ValueKey('reader-aa-panel'),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Leitura', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Expanded(child: Text('Tamanho da letra')),
+                  IconButton(
+                    key: const ValueKey('reader-font-minus'),
+                    tooltip: 'Diminuir fonte',
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: const Icon(Icons.text_decrease),
+                    onPressed: _fontSize <= 11 ? null : _decreaseFontSize,
+                  ),
+                  Text('${(_fontSize / 17 * 100).round()}%',
+                      key: const ValueKey('reader-font-size-value')),
+                  IconButton(
+                    key: const ValueKey('reader-font-plus'),
+                    tooltip: 'Aumentar fonte',
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    icon: const Icon(Icons.text_increase),
+                    onPressed: _fontSize >= 24 ? null : _increaseFontSize,
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                Text('Grafia dos acordes', style: theme.textTheme.labelLarge),
+                const SizedBox(height: 4),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final option in ChordSpelling.values)
+                    ChoiceChip(
+                      key: ValueKey('reader-spelling-${option.name}'),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      label: Text(option.label),
+                      selected: option == spelling,
+                      onSelected: (_) => sheetRef.read(chordSpellingProvider.notifier).select(option),
+                    ),
+                ]),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Text('Fonte', style: theme.textTheme.labelLarge),
+                  if (_isSavingFont) ...[
+                    const SizedBox(width: 8),
+                    const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                  ],
+                ]),
+                const SizedBox(height: 4),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final option in ChordFontFamilyResolver.supportedFonts)
+                    ChoiceChip(
+                      key: ValueKey('reader-font-$option'),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      label: Text(option == 'monospace' ? 'Padrão' : option),
+                      selected: option == font,
+                      onSelected: _isSavingFont ? null : (_) => _onSelectChordFont(option, font),
+                    ),
+                ]),
+                if (hasAnnotations(chord.content))
+                  SwitchListTile(
+                    key: const ValueKey('reader-annotations-toggle'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Mostrar anotações'),
+                    value: show,
+                    onChanged: (value) => sheetRef.read(showAnnotationsProvider.notifier).set(value),
+                  ),
+                ListTile(
+                  key: const ValueKey('reader-line-spacing'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Espaçamento entre linhas'),
+                  trailing: Text('${spacing}px'),
+                  onTap: () => _showLineSpacingSettings(spacing),
+                ),
+                const Divider(),
+                Text('Velocidade da rolagem', style: theme.textTheme.labelLarge),
+                ReaderSpeedControl(
+                  speed: _speed,
+                  keyPrefix: 'auto-scroll-speed',
+                  onChanged: _setSpeed,
+                ),
+                if (_scrollStarted)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const ValueKey('auto-scroll-stop'),
+                      onPressed: _stopAutoScroll,
+                      child: const Text('Parar rolagem'),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        );
+      }),
     );
   }
 

@@ -122,6 +122,26 @@ void main() {
       });
     }
 
+    for (final c in _cases(corpus, 'chordPlacement')) {
+      test('chord placement: ${c['id']}', () {
+        final cells = <ChordPlacementSlot>[
+          for (final cell in c['cells'] as List)
+            (
+              width: ((cell as List)[0] as num).toDouble(),
+              tier: cell[1] == null ? null : (cell[1] as num).toDouble(),
+              inWord: cell[2] as bool,
+            ),
+        ];
+        final expected = c['expected'] as Map<String, dynamic>;
+        List<double> doubles(String key) => [
+              for (final value in expected[key] as List) (value as num).toDouble(),
+            ];
+        final placed = chordPlacement(cells, (c['gap'] as num).toDouble());
+        expect(placed.pads, doubles('pads'));
+        expect(placed.shifts, doubles('shifts'));
+      });
+    }
+
     final degrees = corpus['harmonicFieldDegrees'] as Map<String, dynamic>;
     for (final c in _cases(corpus, 'harmonicField')) {
       test('harmonic field: ${c['id']}', () {

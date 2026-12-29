@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/smart_chord_parser.dart';
 import 'chord_tap_target.dart';
 
-/// A single scrollable musical row shared by readers and previews.
+/// A progression row shared by readers and previews. It keeps the size of the
+/// cifra and breaks only before a `|`, never inside a bar.
 class MusicalProgressionLine extends StatelessWidget {
   final String line;
   final int semitones;
@@ -88,13 +89,23 @@ class MusicalProgressionLine extends StatelessWidget {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Text.rich(
-        TextSpan(children: tokens.map(buildSpan).toList()),
-        softWrap: false,
-        style: rowStyle,
-      ),
+    // Groups start at each bar line, so a wrapped row never splits a bar.
+    final groups = <List<MusicalProgressionToken>>[];
+    for (final token in tokens) {
+      if (groups.isEmpty || (token.isDelimiter && token.text.contains('|'))) {
+        groups.add([]);
+      }
+      groups.last.add(token);
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        for (final group in groups)
+          Text.rich(
+            TextSpan(children: group.map(buildSpan).toList()),
+            style: rowStyle,
+          ),
+      ],
     );
   }
 }

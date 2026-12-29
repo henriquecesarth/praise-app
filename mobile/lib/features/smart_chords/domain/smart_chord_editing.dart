@@ -265,6 +265,42 @@ List<double> chordLeadPads(List<ChordSlot> slots, double gap) {
   return pads;
 }
 
+/// One cell for [chordPlacement]: like [ChordSlot], plus whether the cell
+/// continues a word (opening space before it would split the word).
+typedef ChordPlacementSlot = ({double width, double? tier, bool inWord});
+
+/// Like [chordLeadPads], but a word is never split: where a chord inside a word
+/// would touch the previous chord, the chord alone moves to the right
+/// (`shifts`), the lyric stays put. Between words the space is still opened
+/// before the cell (`pads`). Same rule as web `chordPlacement`, tied by the
+/// shared fixture.
+({List<double> pads, List<double> shifts}) chordPlacement(
+    List<ChordPlacementSlot> slots, double gap) {
+  final pads = <double>[];
+  final shifts = <double>[];
+  var x = 0.0;
+  var right = double.negativeInfinity;
+  for (final slot in slots) {
+    var pad = 0.0;
+    var shift = 0.0;
+    final tier = slot.tier;
+    if (tier != null) {
+      final need = right + gap - x < 0 ? 0.0 : right + gap - x;
+      if (slot.inWord) {
+        shift = need;
+      } else {
+        pad = need;
+        x += pad;
+      }
+      right = x + shift + tier;
+    }
+    pads.add(pad);
+    shifts.add(shift);
+    x += slot.width;
+  }
+  return (pads: pads, shifts: shifts);
+}
+
 const Map<String, String> _unaccent = {
   'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', //
   'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //

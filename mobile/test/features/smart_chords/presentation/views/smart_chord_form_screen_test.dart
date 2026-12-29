@@ -556,8 +556,9 @@ void main() {
     await tester.tap(find.byTooltip('Visualizar Prévia'));
     await tester.pumpAndSettle();
     expect(find.byType(MusicalProgressionLine), findsOneWidget);
-    final text = tester.widget<Text>(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text)));
-    expect(text.textSpan!.toPlainText(), 'Solo:  Am | D ');
+    final plain = tester.widgetList<Text>(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text)))
+        .map((t) => t.textSpan!.toPlainText()).join();
+    expect(plain, 'Solo:  Am | D ');
     expect(tester.takeException(), isNull);
   });
 
