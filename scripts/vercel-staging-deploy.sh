@@ -40,15 +40,29 @@ url="$(vercel deploy $flags 2>&1 | grep -oE 'https://[a-z0-9-]+-henriquecesarths
 [ -n "$url" ] || { echo "deploy produced no URL" >&2; exit 7; }
 echo "deployed: $url (project $linked, commit $head)"
 
-# Names of the uploaded files: nothing sensitive may be there.
-id="$(vercel inspect "$url" 2>/dev/null | sed -n 's/.*\(dpl_[A-Za-z0-9]*\).*/\1/p' | head -1)"
+# Names of the uploaded files (the API lists them as a tree): nothing sensitive may be there, and mobile/ and docs/ must be empty.
+id="$(vercel inspect "$url" 2>&1 | sed -n 's/.*\(dpl_[A-Za-z0-9]*\).*/\1/p' | head -1)"
 if [ -n "$id" ]; then
-  names="$(vercel api "/v6/deployments/$id/files" 2>/dev/null | grep -oE '"name":"[^"]*"' | head -2000 || true)"
-  if echo "$names" | grep -qiE '\.env|\.jks|keystore|key\.properties|google-services|service-account|adminsdk|\.pem|\.p12'; then
-    echo "WARNING: a sensitive-looking name was uploaded; review the deployment $id now" >&2
-  else
-    echo "uploaded names checked: no env, key or credential file"
-  fi
+  report="$(vercel api "/v6/deployments/$id/files" 2>/dev/null | python3 -c '
+import sys, json, re
+raw = sys.stdin.read()
+tree = json.loads(raw[raw.find("["):])
+names = []
+def walk(nodes, prefix=""):
+    for node in nodes:
+        path = prefix + "/" + node["name"] if prefix else node["name"]
+        if node.get("type") == "directory": walk(node.get("children", []), path)
+        else: names.append(path)
+walk(tree)
+names = [n.split("/", 1)[1] if "/" in n else n for n in names]
+bad = [n for n in names if re.search(r"\.env|\.jks|keystore|key\.properties|google-services|service-account|adminsdk|\.pem|\.p12|^(mobile|docs)/", n, re.I)]
+print("files=%d blocked_or_sensitive=%d" % (len(names), len(bad)))
+for n in bad[:10]: print("  " + n)
+sys.exit(1 if bad else 0)
+' 2>&1)" || { echo "WARNING: uploaded names include blocked or sensitive files; review deployment $id now" >&2; echo "$report" >&2; }
+  echo "uploaded names: $report"
+else
+  echo "WARNING: could not read the deployment id; uploaded names NOT checked" >&2
 fi
 
 sleep 20
