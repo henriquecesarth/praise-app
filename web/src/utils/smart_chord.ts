@@ -373,6 +373,20 @@ export interface IBarProgressionToken {
   chordIndex?: number;
 }
 
+/**
+ * Splits a parsed bar progression into measures so a line can break only BEFORE a bar line, never inside a measure
+ * such as "G7M (D)". The first group is what comes before the first bar (the label, "Intro:"); every other group starts
+ * at a bar line and runs up to the next one, trailing spaces included. Each token keeps its index in the original list.
+ */
+export function groupBarMeasures(tokens: IBarProgressionToken[]): Array<Array<{ token: IBarProgressionToken; tokenIdx: number }>> {
+  const groups: Array<Array<{ token: IBarProgressionToken; tokenIdx: number }>> = [[]];
+  tokens.forEach((token, tokenIdx) => {
+    if (token.type === 'delimiter' && token.value !== '%' && !token.value.startsWith(':') && groups[groups.length - 1].some(item => item.token.type !== 'whitespace')) groups.push([]);
+    groups[groups.length - 1].push({ token, tokenIdx });
+  });
+  return groups.filter(group => group.length > 0);
+}
+
 export function isBarProgression(token: string): boolean {
   if (!token || typeof token !== 'string') return false;
   return token.includes('|') || token.includes('%');

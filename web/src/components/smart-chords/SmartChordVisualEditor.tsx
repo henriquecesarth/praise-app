@@ -4,7 +4,7 @@ import { SheetSection } from './SheetSection';
 import { useDragToClose } from './useDragToClose';
 import { Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { getSectionLabel, isTablatureLine, parseBarProgressionLine } from '../../utils/smart_chord';
+import { getSectionLabel, groupBarMeasures, isTablatureLine, parseBarProgressionLine } from '../../utils/smart_chord';
 import {
   ANNOTATION_SUGGESTIONS, addAnnotation, addChord, commitHistory, createHistory, getLineAnnotation, getPartAnnotation, harmonicField, isLabelLine,
   lineToRaw, moveMark, normalizeAnnotationInput, normalizeChordInput, parseLine, redoHistory, removeMark, replaceMark,
@@ -752,10 +752,15 @@ export function SmartChordVisualEditor({ content, originalKey, onChange, history
       flushWord();
       found.forEach((mark, i) => items.push(
         <span key={`bars${offset}-${i}`} className="sc-ve-bars" role="group" aria-label={`Progressão ${mark.value}`}>
-          {parseBarProgressionLine(mark.value).map((token, t) => token.type === 'chord'
-            ? <span key={t} className="sc-ve-bars__chord cs-chord">{token.value}</span>
-            : token.type === 'delimiter' ? <span key={t} className="sc-ve-bars__bar">{token.value}</span>
-            : <span key={t}>{token.value}</span>)}
+          {groupBarMeasures(parseBarProgressionLine(mark.value)).map((group, g) => (
+            // A line breaks before a bar line, never inside a measure.
+            <span key={g} className="sc-ve-bars__meas">
+              {group.map(({ token, tokenIdx: t }) => token.type === 'chord'
+                ? <span key={t} className="sc-ve-bars__chord cs-chord">{token.value}</span>
+                : token.type === 'delimiter' ? <span key={t} className="sc-ve-bars__bar">{token.value}</span>
+                : <span key={t}>{token.value}</span>)}
+            </span>
+          ))}
         </span>,
       ));
     };

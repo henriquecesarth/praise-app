@@ -199,5 +199,6 @@
 
 /* A bar progression is a stretch of the line: label, bars and chords flow together and wrap, never over a word. */
 .sc-ve-bars { flex: 1 1 140px; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: var(--cs-lyric, 17px); line-height: 24px; padding: 2px 0; }
-.sc-ve-bars__bar { color: var(--text-muted); font-weight: 600; }
+.sc-ve-bars__meas { display: inline-block; max-width: 100%; white-space: pre; }
+.sc-ve-bars__bar { color: var(--text-muted); font-weight: 500; }
 .sc-ve-bars__chord { color: var(--ve-chord); font-size: var(--cs-chord, 15px); font-weight: 700; }

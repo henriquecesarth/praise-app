@@ -8,6 +8,7 @@ import type { HarmonyNeighbours } from '../music/theory';
 import {
   transposeChord,
   rawToVisual,
+  groupBarMeasures,
   hasBarProgression,
   parseBarProgressionLine,
   isTablatureLine,
@@ -1806,18 +1807,20 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                         aria-label={lineText || 'Linha de compassos'}
                         style={{
                           display: 'flex',
-                          flexWrap: 'nowrap',
+                          // Wraps before a bar line (never inside a measure), like the reader: no horizontal scroll.
+                          flexWrap: 'wrap',
                           whiteSpace: 'pre',
-                          overflowX: 'auto',
                           alignItems: 'baseline',
-                          rowGap: `${chordFontSize + 6}px`,
+                          rowGap: '2px',
                           fontFamily: activeFontFamilyCss,
                           fontSize: `${chordFontSize}px`,
                           lineHeight: '1.4',
                           paddingTop: anchoredInstructions.length > 0 ? `${Math.round(chordFontSize * 1.9)}px` : `${chordFontSize + 2}px`,
                         }}
                       >
-                        {tokens.map((token, tokenIdx) => {
+                        {groupBarMeasures(tokens).map((group, groupIdx) => (
+<span key={`measure-${groupIdx}`} className="cs-meas" style={{ display: 'inline-flex', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'baseline', whiteSpace: 'pre' }}>
+{group.map(({ token, tokenIdx }) => {
                           if (token.type === 'chord') {
                             const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
                             const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
@@ -1853,6 +1856,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                                   cursor: 'pointer',
                                   color: 'var(--chord-text)',
                                   fontWeight: 600,
+                                  // As large as the chords over the lyric (0.86 of the lyric), like in the reader.
+                                  fontSize: `${Math.round(chordFontSize * 0.86)}px`,
                                   padding: '0 1px',
                                   position: 'relative',
                                   textAlign: 'inherit',
@@ -1870,8 +1875,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                               <span
                                 key={tokenIdx}
                                 style={{
-                                  color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-secondary)',
-                                  fontWeight: 'bold',
+                                  color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-muted)',
+                                  fontWeight: token.value === '%' ? 600 : 500,
                                   userSelect: 'none',
                                 }}
                               >
@@ -1898,6 +1903,8 @@ export const SongDetail: React.FC<SongDetailProps> = ({
                             </span>
                           );
                         })}
+</span>
+))}
                         {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement}>{item.displayText}</span>)}
                       </div>
                     );

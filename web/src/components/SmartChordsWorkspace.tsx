@@ -39,6 +39,7 @@ const getEffectiveSongVersions = (
 import {
   transposeChord,
   rawToVisual,
+  groupBarMeasures,
   hasBarProgression,
   parseBarProgressionLine,
   isTablatureLine,
@@ -1599,7 +1600,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                             pageBreakInside: 'avoid'
                           }}
                         >
-                          {tokens.map((token, tokenIdx) => {
+                          {groupBarMeasures(tokens).map((group, groupIdx) => (
+<span key={`measure-${groupIdx}`} className="cs-meas" style={{ display: 'inline-flex', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'baseline', whiteSpace: 'pre' }}>
+{group.map(({ token, tokenIdx }) => {
                             if (token.type === 'chord') {
                               const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
                               const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
@@ -1611,6 +1614,8 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                                   style={{
                                     color: 'black',
                                     fontWeight: 'bold',
+                                    // As large as the chords over the lyric (0.9 of the lyric).
+                                    fontSize: `${Math.round(pdfFontSize * 0.9)}px`,
                                     padding: '0 1px',
                                     position: 'relative'
                                   }}
@@ -1653,6 +1658,8 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                               </span>
                             );
                           })}
+</span>
+))}
                           {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black', marginInlineStart: 8 }}>{item.displayText}</span>)}
                         </div>
                       );

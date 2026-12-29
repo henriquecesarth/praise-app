@@ -681,6 +681,24 @@ describe('SongDetail (D2-B Delivery 2)', () => {
     expect(mockNotationChord.content).toBe(originalContentSnapshot);
   });
 
+  it('rehearsal sheet: the chords of a bar progression are as large as the chords over the lyric, the bars as large as the lyric and more discreet', async () => {
+    vi.mocked(api.getMySmartChordsForSong).mockResolvedValue([mockNotationChord]);
+    render(<SongDetail song={multiVersionSong} ministryId="min-1" classifications={mockClassifications} onBack={vi.fn()} />);
+    const sheet = await screen.findByTestId('song-detail-chord-sheet');
+    const lyricSize = parseFloat(sheet.style.fontSize);
+    const progression = sheet.querySelector('[data-musical-progression] button[data-bar-chord-idx]') as HTMLElement;
+    expect(progression).not.toBeNull();
+    expect(progression.style.fontSize).toBe(`${Math.round(lyricSize * 0.86)}px`);
+    const bar = [...sheet.querySelectorAll('[data-musical-progression] span')].find(el => el.textContent === '|') as HTMLElement;
+    expect(bar.style.color).toBe('var(--text-muted)');
+    // wraps before a bar line (a group per measure), with no horizontal scroll of its own
+    const line = progression.closest('[data-musical-progression]') as HTMLElement;
+    expect(line.style.flexWrap).toBe('wrap');
+    expect(line.style.overflowX).toBe('');
+    expect(line.querySelectorAll('.cs-meas').length).toBeGreaterThan(1);
+    expect(Number(bar.style.fontWeight)).toBeLessThanOrEqual(500);
+  });
+
   it('preserves both container scrollTop and window.scrollY when opening and closing piano diagram', async () => {
     vi.mocked(api.getMySmartChordsForSong).mockResolvedValue([mockNotationChord]);
     const scrollToSpy = vi.fn();

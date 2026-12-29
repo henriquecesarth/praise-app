@@ -23,6 +23,7 @@ import { Sheet, SheetCell, SheetLine, SheetLyric, SheetWord, sheetSizeStyle } fr
 import './chord-sheet.css';
 import { useShowAnnotations } from '../../utils/annotation_visibility';
 import { pageMax, pageTo, pageTop } from './pageScroll';
+import { groupBarMeasures } from '../../utils/smart_chord';
 import { useReaderBar } from './useReaderBar';
 
 
@@ -528,12 +529,16 @@ export function SmartChordReader({
                     // Wrapped rows are spaced like any other two lines of text, not like a chord over a lyric.
                     rowGap: '2px',
                     fontFamily: activeFontFamilyCss,
-                    fontSize: `${printFontSize}px`,
-                    lineHeight: '1.4',
-                    paddingTop: `${anchoredInstructions.length > 0 ? Math.round(printFontSize * 1.95) : 4}px`,
+                    // The label and the bars are as large as the lyric; the chords as large as the chords over it (both follow A− / A+).
+                    fontSize: `${lyricPx}px`,
+                    lineHeight: '24px',
+                    paddingTop: `${anchoredInstructions.length > 0 ? Math.round(lyricPx * 1.95) : 4}px`,
                   }}
                 >
-                  {tokens.map((token, tokenIdx) => {
+                  {groupBarMeasures(tokens).map((group, groupIdx) => (
+                    // A line breaks before a bar line, never inside a measure.
+                    <span key={`measure-${groupIdx}`} className="cs-meas" style={{ display: 'inline-flex', flexWrap: 'wrap', maxWidth: '100%', alignItems: 'baseline', whiteSpace: 'pre' }}>
+                  {group.map(({ token, tokenIdx }) => {
                     if (token.type === 'chord') {
                       const targetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === token.chordIndex);
                       const transposedChord = transposeNotationChord(token.value, semitones, preferFlats);
@@ -543,7 +548,7 @@ export function SmartChordReader({
                         userSelect: 'none' as const,
                         display: 'inline-flex',
                         alignItems: 'center',
-                        minHeight: '28px',
+                        minHeight: '24px',
                       };
                       const annotationsNodes = targetAnnotations.map((item, idx) => (
                         <span
@@ -590,8 +595,8 @@ export function SmartChordReader({
                             data-bar-chord-idx={token.chordIndex}
                             style={{
                               color: 'var(--chord-text)',
-                              fontWeight: 'bold',
-                              textDecoration: 'underline 2px solid var(--chord-text)',
+                              fontWeight: 700,
+                              fontSize: `${chordPx}px`,
                               padding: '0 1px',
                             }}
                           >
@@ -606,8 +611,8 @@ export function SmartChordReader({
                         <span
                           key={tokenIdx}
                           style={{
-                            color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-secondary)',
-                            fontWeight: 'bold',
+                            color: token.value === '%' ? 'var(--chord-text)' : 'var(--text-muted)',
+                            fontWeight: token.value === '%' ? 700 : 500,
                             userSelect: 'none',
                           }}
                         >
@@ -634,6 +639,8 @@ export function SmartChordReader({
                       </span>
                     );
                   })}
+                    </span>
+                  ))}
                   {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(printFontSize * item.fontScale)}px`, color: 'var(--chord-text)', marginInlineStart: 8 }}>{item.displayText}</span>)}
                 </div>
               );

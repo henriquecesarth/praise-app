@@ -206,3 +206,25 @@ test('editor on desktop: the header never covers the selected line', async ({ pa
   }, position);
   expect(covered).toBe(false);
 });
+
+for (const size of SIZES) {
+  test(`header at ${size.width}: back, edit and ⋯ are fully inside the screen`, async ({ page }, info) => {
+    await open(page, info, LONG, size);
+    for (const name of ['Voltar para a biblioteca', 'Editar cifra', 'Mais ações']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.x, name).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, name).toBeLessThanOrEqual(size.width - 4);
+      expect(box.width).toBeGreaterThanOrEqual(40);
+    }
+    // the ⋯ icon itself (its svg) is not clipped by an ancestor
+    const clipped = await page.getByRole('button', { name: 'Mais ações', exact: true }).evaluate(el => {
+      const icon = el.querySelector('svg')!.getBoundingClientRect();
+      for (let node: Element | null = el.parentElement; node && node !== document.body; node = node.parentElement) {
+        const cs = getComputedStyle(node);
+        if (/(hidden|clip|auto|scroll)/.test(cs.overflowX)) { const r = node.getBoundingClientRect(); if (icon.right > r.right + 0.5 || icon.left < r.left - 0.5) return true; }
+      }
+      return icon.right > window.innerWidth;
+    });
+    expect(clipped).toBe(false);
+  });
+}
