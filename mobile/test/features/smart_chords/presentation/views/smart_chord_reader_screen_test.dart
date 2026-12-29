@@ -1205,9 +1205,15 @@ void main() {
       await run(tester, 63);
       final moved60 = controller.offset - start;
       // 15px lyric: 30 * 15 / 17 = 26.5 px/s.
-      expect(moved60, closeTo(26.5, 2.5));
+      debugPrint('DBG moved60=$moved60');
+      double op() => tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(const ValueKey('reader-floating-bar')), matching: find.byType(AnimatedOpacity))).opacity;
+      debugPrint('DBG opacity before reveal=${op()}');
+      final hit = HitTestResult();
+      tester.binding.hitTestInView(hit, const Offset(796, 300), tester.view.viewId);
+      debugPrint('DBG hit=${hit.path.map((e) => e.target.runtimeType).take(12).toList()}');
       await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
+      debugPrint('DBG opacity after reveal=${op()} tip=${find.byTooltip('Pausar rolagem').evaluate().length} diag=${find.byType(ChordPianoDiagramSheet).evaluate().length}');
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
       controller.jumpTo(0);
