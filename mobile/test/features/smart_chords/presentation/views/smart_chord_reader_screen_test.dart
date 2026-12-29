@@ -1115,9 +1115,9 @@ void main() {
           expect(bounds.right, lessThanOrEqualTo(width - 8));
           expect(bounds.top, greaterThanOrEqualTo(0));
           expect(bounds.bottom, lessThan(1000 - 24));
-          // 44 px, scaled down at most ~10% on the narrowest screens.
-          expect(bounds.width, greaterThanOrEqualTo(38));
-          expect(bounds.height, greaterThanOrEqualTo(38));
+          // 44 px; only the 320 px screens scale the bar down (to ~75%) so that every action stays on it.
+          expect(bounds.width, greaterThanOrEqualTo(32));
+          expect(bounds.height, greaterThanOrEqualTo(32));
           expect(control.hitTestable(), findsOneWidget);
         }
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
