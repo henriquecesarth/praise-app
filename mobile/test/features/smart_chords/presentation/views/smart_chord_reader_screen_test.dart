@@ -1098,7 +1098,8 @@ void main() {
         // Start the scrolling so the speed button is on the bar too; a tap on the lyric brings the bar back.
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
         await settleBar(tester);
-        await tester.tapAt(Offset(width - 4, 300));
+        // The title is plain text: a tap there is a tap on the lyric area, away from every chord.
+        await tester.tapAt(Offset(width / 2, 28));
         await settleBar(tester);
         final controls = [
           find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
@@ -1185,12 +1186,12 @@ void main() {
       expect(find.byKey(const ValueKey('reader-speed')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('reader-speed')), matching: find.text('0,75x')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('reader-speed')));
-      await tester.pump(const Duration(milliseconds: 400));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('reader-speed-control-preset-2.0')));
       await tester.pump();
       expect(tester.widget<Text>(find.byKey(const ValueKey('reader-speed-control-value'))).data, '2x');
       await tester.tapAt(const Offset(2, 2));
-      await tester.pump(const Duration(milliseconds: 400));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await settleBar(tester);
       expect(tester.takeException(), isNull);
