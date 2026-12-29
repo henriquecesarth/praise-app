@@ -1216,11 +1216,16 @@ void main() {
       debugPrint('DBG opacity after reveal=${op()} tip=${find.byTooltip('Pausar rolagem').evaluate().length} diag=${find.byType(ChordPianoDiagramSheet).evaluate().length}');
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
+      String tips() => ['Pausar rolagem', 'Retomar rolagem', 'Rolagem automática'].map((t) => '$t=${find.byTooltip(t).evaluate().length}').join(',');
+      debugPrint('DBG after pause tap: ${tips()} off=${controller.offset} op=${op()}');
       controller.jumpTo(0);
       await tester.pump();
       // The same second at 120 Hz travels the same distance.
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await run(tester, 125, ms: 8);
+      debugPrint('DBG after 2nd tap: ${tips()} op=${op()}');
+      await run(tester, 5, ms: 8);
+      debugPrint('DBG after 5 frames: ${tips()} off=${controller.offset}');
+      await run(tester, 120, ms: 8);
       expect(controller.offset, closeTo(moved60, 2.5));
       await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
