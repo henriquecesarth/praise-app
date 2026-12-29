@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/app/providers.dart';
@@ -1094,7 +1092,7 @@ void main() {
         // Start the scrolling so the speed button is on the bar too; a tap on the lyric brings the bar back.
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
         await tester.pump(const Duration(milliseconds: 300));
-        await tester.tapAt(Offset(10, 500));
+        await tester.tapAt(const Offset(10, 500));
         await tester.pump(const Duration(milliseconds: 300));
         final controls = [
           find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
@@ -1332,7 +1330,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       for (final key in ['reader-key-chip', 'reader-speed']) {
         final node = tester.getSemantics(find.byKey(ValueKey(key)));
-        expect(node.hasAction(SemanticsAction.tap), isTrue, reason: key);
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: key);
       }
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
