@@ -1591,11 +1591,13 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                             flexWrap: 'wrap',
                             whiteSpace: 'pre-wrap',
                             alignItems: 'baseline',
-                            rowGap: `${pdfFontSize + 7}px`,
+                            // A progression is one row of text, not a chord row over a lyric: wrapped rows are as close as the lines of a paragraph.
+                            // With anchored annotations (drawn above their chord) every row keeps the room they need.
+                            rowGap: anchoredInstructions.length > 0 ? `${pdfFontSize + 7}px` : '2px',
                             fontFamily: activePdfFontFamilyCss,
                             fontSize: `${pdfFontSize}px`,
                             lineHeight: '1.4',
-                            paddingTop: `${anchoredInstructions.length > 0 ? Math.round(pdfFontSize * 1.95) : pdfFontSize + 4}px`,
+                            paddingTop: `${anchoredInstructions.length > 0 ? Math.round(pdfFontSize * 1.95) : 4}px`,
                             position: 'relative',
                             breakInside: 'avoid',
                             pageBreakInside: 'avoid'
