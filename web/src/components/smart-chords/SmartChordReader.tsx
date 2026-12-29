@@ -25,17 +25,11 @@ import { useShowAnnotations } from '../../utils/annotation_visibility';
 import { pageMax, pageTo, pageTop } from './pageScroll';
 import { groupBarMeasures } from '../../utils/smart_chord';
 import { useReaderBar } from './useReaderBar';
+import { formatSpeed, speedToPxPerSec, useAutoScrollSpeed } from './autoScrollSpeed';
+import { ScrollSpeedControl } from './ScrollSpeedControl';
 
 
 export type AutoScrollState = 'stopped' | 'playing' | 'paused';
-
-const SCROLL_SPEEDS_PX_PER_SEC: Record<number, number> = {
-  1: 18,
-  2: 30,
-  3: 45,
-  4: 64,
-  5: 88,
-};
 
 interface Props {
   title: string;
@@ -56,6 +50,8 @@ interface Props {
   handleChordLineSpacingChange: (value: number) => Promise<void>;
   handleFontFamilyChange: (value: string) => void;
   isActive?: boolean;
+  /** Identifies the sheet for its remembered auto-scroll speed (this device only). */
+  speedKey?: string;
 }
 
 /** Controlled reading surface; document edits and preference persistence stay in the workspace. */
@@ -74,6 +70,7 @@ export function SmartChordReader({
   setPrintFontSize,
   handleFontFamilyChange,
   isActive = true,
+  speedKey,
 }: Props) {
   const [chordSpelling, setChordSpelling] = useChordSpelling();
   const preferFlats = resolvePreferFlats(originalKey, semitones, chordSpelling);
@@ -93,7 +90,11 @@ export function SmartChordReader({
   const pads = useChordLeadPads(readerContainerRef, readerChordGap(printFontSize));
 
   const [autoScrollState, setAutoScrollState] = useState<AutoScrollState>('stopped');
-  const [scrollSpeedLevel, setScrollSpeedLevel] = useState<number>(2);
+  const [scrollSpeed, setScrollSpeed] = useAutoScrollSpeed(speedKey);
+  const [speedOpen, setSpeedOpen] = useState(false);
+  // The loop reads these on every frame, so changing them never restarts it.
+  const scrollSpeedRef = useRef(scrollSpeed);
+  scrollSpeedRef.current = scrollSpeed;
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -110,7 +111,11 @@ export function SmartChordReader({
   const lastTickTimeRef = useRef<number>(0);
 
   const reducedMotionBlocked = prefersReducedMotion && !allowReducedMotionScroll;
-  const bar = useReaderBar(autoScrollState === 'playing');
+  const bar = useReaderBar(autoScrollState === 'playing', speedOpen);
+  // The speed button leaves the bar when the scrolling stops; its open state must not outlive it.
+  useEffect(() => { if (autoScrollState === 'stopped') setSpeedOpen(false); }, [autoScrollState]);
+  const lyricPxRef = useRef(lyricPx);
+  lyricPxRef.current = lyricPx;
   // Full screen is the page itself (documentElement), so its scroll stays the page's; the CSS hides the header meanwhile.
   useEffect(() => {
     if (isFullscreen) document.documentElement.dataset.readerFullscreen = 'true';
@@ -190,7 +195,8 @@ export function SmartChordReader({
     lastProgrammaticScrollTopRef.current = pageTop();
     lastTickTimeRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
-    const intervalId = window.setInterval(() => {
+    let frameId = 0;
+    const tick = () => {
       if (document.hidden || document.visibilityState === 'hidden') {
         setAutoScrollState('paused');
         return;
@@ -219,7 +225,8 @@ export function SmartChordReader({
       const dtSec = rawDeltaSec > 0 ? Math.min(0.25, rawDeltaSec) : 0.032;
       lastTickTimeRef.current = now;
 
-      const speedPxPerSec = SCROLL_SPEEDS_PX_PER_SEC[scrollSpeedLevel] || SCROLL_SPEEDS_PX_PER_SEC[2];
+      // Time-based, with the fraction kept in the accumulator: the same speed on 60 and 120 Hz screens, smooth at 0,25x.
+      const speedPxPerSec = speedToPxPerSec(scrollSpeedRef.current, lyricPxRef.current);
       const nextPos = Math.min(maxScrollTop, scrollAccumulatorRef.current + speedPxPerSec * dtSec);
 
       scrollAccumulatorRef.current = nextPos;
@@ -230,11 +237,14 @@ export function SmartChordReader({
         pageTo(maxScrollTop);
         lastProgrammaticScrollTopRef.current = maxScrollTop;
         setAutoScrollState('stopped');
+        return;
       }
-    }, 32);
+      frameId = window.requestAnimationFrame(tick);
+    };
+    frameId = window.requestAnimationFrame(tick);
 
-    return () => window.clearInterval(intervalId);
-  }, [autoScrollState, isActive, reducedMotionBlocked, scrollSpeedLevel]);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [autoScrollState, isActive, reducedMotionBlocked]);
 
   const handleStartScroll = () => {
     if (reducedMotionBlocked) return;
@@ -311,7 +321,8 @@ export function SmartChordReader({
       data-autoscroll-state={autoScrollState}
       className="glass-panel printable-area-container sc-reader"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
+        // Escape inside an open panel (Aa, speed) closes that panel first; the panel handles it.
+        if (event.key === 'Escape' && !(event.target as Element | null)?.closest?.('.sc-pop__panel') && !(event.target as Element | null)?.closest?.('.sc-pop')?.querySelector('.sc-pop__panel')) {
           if (autoScrollState !== 'stopped') {
             event.stopPropagation();
             handleStopScroll();
@@ -366,6 +377,22 @@ export function SmartChordReader({
             <Play size={22} aria-hidden="true" />
           </button>
         )}
+        {autoScrollState !== 'stopped' && (
+          <Popover
+            label={`Velocidade ${formatSpeed(scrollSpeed)}`} panelLabel="Velocidade da rolagem"
+            variant="popover"
+            align="center"
+            className="sc-pop--up sc-pop--speed"
+            triggerClassName="sc-float__btn sc-float__speed"
+            triggerTestId="reader-speed"
+            trigger={<span>{formatSpeed(scrollSpeed)}</span>}
+            onOpenChange={setSpeedOpen}
+          >
+            <div className="sc-speed-panel" data-testid="reader-speed-panel">
+              <ScrollSpeedControl speed={scrollSpeed} onChange={setScrollSpeed} testId="reader-speed-control" />
+            </div>
+          </Popover>
+        )}
         <Popover
           label="Aa: aparência e leitura" panelLabel="Aparência e leitura"
           variant="sheet"
@@ -406,12 +433,8 @@ export function SmartChordReader({
               </div>
             )}
             <div className="sc-field" data-testid="auto-scroll-controls">
-              <p className="sc-field__label" id="sc-speed-label">Velocidade da rolagem</p>
-              <div className="sc-chips" role="group" aria-labelledby="sc-speed-label">
-                {([[1, 'Lenta', 'slow'], [2, 'Média', 'medium'], [4, 'Rápida', 'fast']] as const).map(([level, label, id]) => (
-                  <button key={id} type="button" data-testid={`auto-scroll-speed-${id}`} aria-pressed={scrollSpeedLevel === level} className={`sc-chip${scrollSpeedLevel === level ? ' is-on' : ''}`} onClick={() => setScrollSpeedLevel(level)}>{label}</button>
-                ))}
-              </div>
+              <p className="sc-field__label">Velocidade da rolagem</p>
+              <ScrollSpeedControl speed={scrollSpeed} onChange={setScrollSpeed} />
             </div>
             {autoScrollState !== 'stopped' && (
               <div className="sc-row">

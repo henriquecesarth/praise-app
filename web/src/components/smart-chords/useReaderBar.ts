@@ -14,21 +14,26 @@ const IDLE_HIDE_MS = 2500;
  * back when scrolling up, tapping the lyric or moving the mouse. It never hides while keyboard focus is in it.
  * `show` is for the lyric's tap handler; `bind` goes on the bar.
  */
-export function useReaderBar(autoScrolling: boolean) {
+export function useReaderBar(autoScrolling: boolean, held = false) {
   const [hidden, setHidden] = useState(false);
   const barRef = useRef<HTMLDivElement | null>(null);
   const lastY = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const playing = useRef(autoScrolling);
   playing.current = autoScrolling;
+  // A panel opened from the bar (the speed) keeps it where it is.
+  const holding = useRef(held);
+  holding.current = held;
 
   // Keyboard focus in the bar keeps it there; a bar that was merely tapped or clicked does not (its focused button may even be gone).
   const hide = useCallback(() => {
     const active = document.activeElement;
     const bar = barRef.current;
+    if (holding.current) return;
     if (bar && active && bar.contains(active) && active.matches(':focus-visible')) return;
     setHidden(true);
   }, []);
+  useEffect(() => { if (held) { clearTimeout(idleTimer.current); setHidden(false); } else if (playing.current) idleTimer.current = setTimeout(hide, IDLE_HIDE_MS); }, [held, hide]);
   const armIdle = useCallback(() => {
     clearTimeout(idleTimer.current);
     if (playing.current) idleTimer.current = setTimeout(hide, IDLE_HIDE_MS);

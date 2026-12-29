@@ -204,3 +204,27 @@ html[data-reader-fullscreen="true"] .smart-chords-workspace .sc-bar { display: n
   .cs-head { padding-left: 12px; padding-right: 12px; }
   .sc-reader .cs-lines { padding-left: 12px; padding-right: 12px; }
 }
+
+/* Auto-scroll speed: the value, a slider with − and + at its ends, and the usual speeds. Used in "Aa" and in the bar's small panel. */
+.sc-speed { display: grid; gap: 10px; min-width: 0; }
+.sc-speed__value { margin: 0; text-align: center; font-family: var(--font-display); font-size: 28px; line-height: 32px; color: var(--text-primary); }
+.sc-speed .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sc-speed__row { display: flex; align-items: center; gap: 4px; }
+.sc-speed__step { width: 44px; height: 44px; min-width: 44px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-color); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.sc-speed__step:disabled { opacity: 0.4; cursor: default; }
+/* The slider owns its touch: dragging it must neither scroll the page nor pull the sheet down. */
+.sc-speed__range { flex: 1; min-width: 0; height: 44px; margin: 0; touch-action: none; accent-color: var(--sereno-brand, #0F2A1F); cursor: pointer; }
+.dark .sc-speed__range { accent-color: var(--dusk-accent); }
+.sc-speed__presets { display: flex; gap: 6px; }
+.sc-speed__presets .sc-chip { font-size: 13px; padding: 0 2px; }
+.sc-float__speed { width: 44px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-speed-panel { width: 300px; max-width: 100%; padding: 4px; box-sizing: border-box; }
+@media (max-width: 767px) {
+  /* A small panel just above the bar, not the top of the screen: the cifra stays visible behind it. */
+  .sc-pop--speed.sc-pop--popover .sc-pop__panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(24px + 64px + 12px + env(safe-area-inset-bottom)); transform: none; max-width: none; }
+  .sc-speed-panel { width: auto; }
+}
+/* 360px: the bar holds the extra button without squeezing the others. */
+@media (max-width: 400px) {
+  .sc-float { left: 8px; right: 8px; padding: 0 4px; gap: 0; }
+}

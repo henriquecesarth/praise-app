@@ -1287,6 +1287,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
               setSemitones={setSemitones} setPrintFontSize={setPrintFontSize}
               handleChordLineSpacingChange={handleChordLineSpacingChange} handleFontFamilyChange={handleFontFamilyChange}
               isActive={workspaceMode === 'read' && !isPrintModalOpen && !isPdfSettingsOpen && !isImportModalOpen}
+              speedKey={selectedChord?.id}
             />
           </div>
         )}
