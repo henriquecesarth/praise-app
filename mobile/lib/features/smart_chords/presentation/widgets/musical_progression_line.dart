@@ -103,6 +103,8 @@ class MusicalProgressionLine extends StatelessWidget {
         for (final group in groups)
           Text.rich(
             TextSpan(children: group.map(buildSpan).toList()),
+            // Never cut inside a bar.
+            softWrap: false,
             style: rowStyle,
           ),
       ],

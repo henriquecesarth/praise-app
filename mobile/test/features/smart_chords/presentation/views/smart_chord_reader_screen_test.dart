@@ -1078,7 +1078,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetPadding);
-        final chord = sampleChord.copyWith(originalKey: 'F#m', content: '[G#m7]a[C#m7]mor [A7M/9]e [F#/A#]fé');
+        final chord = sampleChord.copyWith(originalKey: 'F#m', content: List.filled(40, '[G#m7]a[C#m7]mor [A7M/9]e [F#/A#]fé').join('\n'));
         repo.chord = chord;
         await tester.pumpWidget(buildApp(chordId: chord.id, initialChord: chord,
           chordFontOverride: 'Georgia', textScale: textScale));
@@ -1092,7 +1092,7 @@ void main() {
         // Start the scrolling so the speed button is on the bar too; a tap on the lyric brings the bar back.
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
         await tester.pump(const Duration(milliseconds: 300));
-        await tester.tapAt(const Offset(10, 500));
+        await tester.tapAt(Offset(width - 4, 300));
         await tester.pump(const Duration(milliseconds: 300));
         final controls = [
           find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
@@ -1174,7 +1174,7 @@ void main() {
       expect(find.byKey(const ValueKey('reader-speed')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('reader-speed')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('reader-speed')), matching: find.text('0,75x')), findsOneWidget);
@@ -1200,7 +1200,7 @@ void main() {
       final moved60 = controller.offset - start;
       // 15px lyric: 30 * 15 / 17 = 26.5 px/s.
       expect(moved60, closeTo(26.5, 2.5));
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -1210,7 +1210,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await run(tester, 125, ms: 8);
       expect(controller.offset, closeTo(moved60, 2.5));
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -1223,7 +1223,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump();
       expect(wakelock.on, isTrue);
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -1252,7 +1252,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump();
       expect(wakelock.on, isTrue);
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('reader-back')));
       await tester.pumpAndSettle();
@@ -1293,12 +1293,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(hidden(), isTrue);
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(hidden(), isFalse);
       await tester.pump(const Duration(milliseconds: 2600));
       expect(hidden(), isTrue);
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -1326,7 +1326,7 @@ void main() {
       await openLong(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tapAt(const Offset(20, 300));
+      await tester.tapAt(const Offset(796, 300));
       await tester.pump(const Duration(milliseconds: 300));
       for (final key in ['reader-key-chip', 'reader-speed']) {
         final node = tester.getSemantics(find.byKey(ValueKey(key)));
@@ -1671,7 +1671,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Rolagem automática'));
-    await tester.pump(const Duration(milliseconds: 500));
+    for (var i = 0; i < 32; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     expect(find.byTooltip('Pausar rolagem'), findsOneWidget);
     // The sheet scroll view (lines may have their own horizontal scrollers).
     final sheet = tester

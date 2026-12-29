@@ -87,7 +87,12 @@ void main() {
           final lyricRect = tester.getRect(tiers.at(1));
           final fragmentRect = tester.getRect(fragments[i]);
           // Alignment uses layout anchors; glyph boxes include font-specific side bearings.
-          expect(tester.getRect(tiers.at(0)).left, closeTo(lyricRect.left, 0.1));
+          // Only a chord inside a word ("mor" of "a|mor") may be moved right of its syllable; the lyric never moves.
+          if (i == 1) {
+            expect(tester.getRect(tiers.at(0)).left, greaterThanOrEqualTo(lyricRect.left - 0.1));
+          } else {
+            expect(tester.getRect(tiers.at(0)).left, closeTo(lyricRect.left, 0.1));
+          }
           // The chord is drawn over its syllable: the fragment is as wide as its lyric.
           expect(fragmentRect.width, closeTo(lyricRect.width, 0.5));
           expect(lyricRect.top, greaterThanOrEqualTo(chordRect.bottom));
@@ -167,7 +172,8 @@ void main() {
                 rects.add(global);
                 if (tier == 1) lyricTexts.add(text.data!);
               }
-              expect(tester.getRect(tiers.first).left, tester.getRect(tiers.last).left);
+              // A chord inside a word may be shifted right of its syllable; the lyric stays put.
+              expect(tester.getRect(tiers.first).left, greaterThanOrEqualTo(tester.getRect(tiers.last).left));
               expect(rects.last.top, greaterThanOrEqualTo(rects.first.bottom));
               chordBounds.add(rects.first);
             }
@@ -208,7 +214,7 @@ void main() {
   }
 
   testWidgets('an oversized word scrolls without splitting syllables or overlapping chords', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox(width: 90,
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox(width: 40,
       child: ChordLyricLine(line: '[G#m7]a[C#m7]mor', semitones: 0, fontSize: 20,
         fontFamily: 'Georgia', fontFamilyFallback: ['serif'], monospace: false)))));
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable).last);
