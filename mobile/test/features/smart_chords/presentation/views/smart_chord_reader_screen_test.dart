@@ -1195,6 +1195,12 @@ void main() {
       final controller = sheetController(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       final start = controller.offset;
+      // DEBUGTMP
+      debugPrint('DBG start=$start max=${controller.position.maxScrollExtent} tip=${find.byTooltip('Pausar rolagem').evaluate().length} ticker=${tester.binding.transientCallbackCount}');
+      for (var k = 0; k < 4; k++) {
+        await run(tester, 5);
+        debugPrint('DBG k=$k off=${controller.offset} tip=${find.byTooltip('Pausar rolagem').evaluate().length} transient=${tester.binding.transientCallbackCount}');
+      }
       // 1 second at 60 Hz.
       await run(tester, 63);
       final moved60 = controller.offset - start;

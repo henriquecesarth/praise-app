@@ -1,0 +1,21 @@
+name: tmp reader debug
+on:
+  push:
+    branches: ['fix/louvaio-audit-remediation-20261113']
+    paths: ['.github/workflows/tmp-reader-debug.yml', 'mobile/test/features/smart_chords/presentation/views/smart_chord_reader_screen_test.dart']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/features/smart_chords/presentation/views/smart_chord_reader_screen_test.dart --plain-name "auto-scroll, speed and fullscreen" 2>&1 | grep -E "DBG|\[E\]|Expected|Actual|\+[0-9]+" | tail -60
