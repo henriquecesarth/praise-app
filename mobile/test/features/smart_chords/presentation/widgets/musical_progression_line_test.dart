@@ -33,6 +33,21 @@ void main() {
     });
   }
 
+  testWidgets('a single bar wider than the line shrinks instead of being cut off', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 120,
+      child: MusicalProgressionLine(line: '| Am7 G7M D7M C7M Am7 G7M D7M C7M Am7 G7M |',
+        semitones: 0, fontFamily: 'monospace', fontSize: 16),
+    )))));
+    final box = tester.getRect(find.byType(MusicalProgressionLine));
+    expect(box.width, lessThanOrEqualTo(120));
+    for (final text in tester.widgetList<Text>(find.descendant(
+        of: find.byType(MusicalProgressionLine), matching: find.byType(Text)))) {
+      final rect = tester.getRect(find.byWidget(text));
+      expect(rect.right, lessThanOrEqualTo(box.right + 0.5));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reports the transposed neighbours of the tapped chord', (tester) async {
     ChordNeighbours? progression;
     ChordNeighbours? lyric;

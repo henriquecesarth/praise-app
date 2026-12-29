@@ -97,17 +97,28 @@ class MusicalProgressionLine extends StatelessWidget {
       }
       groups.last.add(token);
     }
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.end,
-      children: [
-        for (final group in groups)
-          Text.rich(
-            TextSpan(children: group.map(buildSpan).toList()),
-            // Never cut inside a bar.
-            softWrap: false,
-            style: rowStyle,
-          ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          for (final group in groups)
+            // A group wider than the line (a bar, or loose chords with no
+            // bar line) shrinks to fit instead of being cut off.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(
+                  TextSpan(children: group.map(buildSpan).toList()),
+                  // Never cut inside a bar.
+                  softWrap: false,
+                  style: rowStyle,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

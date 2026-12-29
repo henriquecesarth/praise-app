@@ -860,6 +860,11 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
                     Text(artist,
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  if (chord.capo != null && chord.capo! > 0)
+                    Text('Capo: ${chord.capo}ª casa',
+                        key: const ValueKey('reader_capo'),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -870,6 +875,8 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () async {
+                // Editing is not reading: release the screen and stop scrolling.
+                _pauseAutoScroll();
                 final updated = await Navigator.of(context).push<SmartChord>(
                   MaterialPageRoute(
                     builder: (_) => SmartChordFormScreen(initialChord: chord),
@@ -1588,6 +1595,7 @@ class _SmartChordReaderScreenState extends ConsumerState<SmartChordReaderScreen>
     required String chordFont,
     required int lineSpacing,
   }) async {
+    _pauseAutoScroll();
     final userId = _boundUserId ?? '';
     final prefs = ref.read(preferencesStorageProvider);
     final exporter = ref.read(smartChordPdfExporterProvider);

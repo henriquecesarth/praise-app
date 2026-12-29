@@ -1136,6 +1136,175 @@ void main() {
     }
   }
 
+  testWidgets('the PDF preview shows the pages of the real PDF drawn by the platform, with its page count', (tester) async {
+    const testChannel = MethodChannel('com.louvaio.mobile/pdf_export_preview_test');
+    final renderCalls = <MethodCall>[];
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(testChannel, (call) async {
+      if (call.method != 'renderPdfPages') return null;
+      renderCalls.add(call);
+      return <Uint8List>[png, png, png];
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(testChannel, null);
+    });
+    final chord = sampleChord.copyWith(content: '[G]Linha um', capo: 2);
+    repo.chord = chord;
+
+    await tester.pumpWidget(buildApp(
+      chordId: chord.id,
+      initialChord: chord,
+      pdfExporterOverride: const SmartChordPdfExporter(channel: testChannel),
+    ));
+    await tester.tap(find.text('Abrir Reader'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reader_capo')), findsOneWidget);
+    expect(find.text('Capo: 2ª casa'), findsOneWidget);
+
+    await tapPdfPreview(tester);
+    await tester.pumpAndSettle();
+
+    expect(renderCalls, isNotEmpty);
+    final sent = renderCalls.first.arguments['bytes'] as Uint8List;
+    expect(latin1.decode(sent.sublist(0, 5)), '%PDF-');
+    expect(find.text('Página 1 de 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_rendered_page_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_sheet_page_1')), findsNothing);
+
+    final before = renderCalls.length;
+    await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Culto');
+    await tester.pumpAndSettle();
+    expect(renderCalls.length, greaterThan(before), reason: 'the marker is part of the PDF, so it is drawn again');
+
+    await tester.tap(find.byKey(const ValueKey('pdf_next_page_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Página 2 de 3'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_rendered_page_2')), findsOneWidget);
+  });
+
+  testWidgets('PDF sheet preview paginates long chords and renders custom top marker on page 1 only', (tester) async {
+    final longLines = List.generate(25, (i) => '[G]Linha ${i + 1} [D]com acordes').join('\n');
+    final chord = sampleChord.copyWith(content: longLines, capo: 2);
+    repo.chord = chord;
+
+    await tester.pumpWidget(buildApp(chordId: chord.id, initialChord: chord));
+    await tester.tap(find.text('Abrir Reader'));
+    await tester.pumpAndSettle();
+
+    await tapPdfPreview(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Visualização de Folha / PDF'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_page_indicator')), findsOneWidget);
+    expect(find.text('Página 1 de 2'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Culto de Domingo');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('pdf_top_marker_badge')), findsOneWidget);
+    expect(find.text('Culto de Domingo'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('pdf_next_page_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Página 2 de 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf_top_marker_badge')), findsNothing);
+  });
+
+  testWidgets(
+    'PDF share and print buttons export real PDF bytes, handle failures, and dispose marker controller safely',
+    (tester) async {
+      const testChannel = MethodChannel('com.louvaio.mobile/pdf_export_widget_test');
+      final recordedCalls = <MethodCall>[];
+      var shouldFail = false;
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(testChannel, (call) async {
+        if (call.method == 'renderPdfPages') return null; // the preview falls back to the widget sheet
+        recordedCalls.add(call);
+        if (shouldFail) {
+          throw PlatformException(code: 'PDF_ERROR', message: 'Falha simulada');
+        }
+        return {'status': 'ok'};
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(testChannel, null);
+      });
+
+      final chord = sampleChord.copyWith(
+        originalKey: 'G',
+        content: '[G]Tu és [D/F#]Deus',
+      );
+      repo.chord = chord;
+
+      await tester.pumpWidget(
+        buildApp(
+          chordId: chord.id,
+          initialChord: chord,
+          pdfExporterOverride: const SmartChordPdfExporter(channel: testChannel),
+        ),
+      );
+      await tester.tap(find.text('Abrir Reader'));
+      await tester.pumpAndSettle();
+
+      // Transpose +2 semitones (G -> A) before opening PDF preview
+      await tester.tap(find.byTooltip('Meio tom acima (+1)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Meio tom acima (+1)'));
+      await tester.pumpAndSettle();
+
+      await tapPdfPreview(tester);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const ValueKey('pdf_marker_input')), 'Vigilia');
+      await tester.pumpAndSettle();
+
+      // Share real PDF
+      await tester.tap(find.byKey(const ValueKey('pdf_share_button')));
+      await tester.pumpAndSettle();
+
+      expect(recordedCalls, hasLength(1));
+      expect(recordedCalls[0].method, 'sharePdf');
+      expect(recordedCalls[0].arguments['fileName'], 'Oceanos.pdf');
+      final sharedBytes = recordedCalls[0].arguments['bytes'] as Uint8List;
+      final sharedPdfText = latin1.decode(sharedBytes);
+      expect(sharedPdfText, startsWith('%PDF-1.4'));
+      expect(sharedPdfText, contains('%%EOF'));
+      expect(sharedPdfText, contains('(Vigilia) Tj'));
+      expect(sharedPdfText, contains('(Tom:) Tj'));
+      expect(sharedPdfText, contains('(A) Tj'));
+
+      // Print real PDF
+      await tester.tap(find.byKey(const ValueKey('pdf_print_button')));
+      await tester.pumpAndSettle();
+
+      expect(recordedCalls, hasLength(2));
+      expect(recordedCalls[1].method, 'printPdf');
+      expect(recordedCalls[1].arguments['jobName'], 'Oceanos (A)');
+
+      // Error handling displays SnackBar cleanly without crashing
+      shouldFail = true;
+      await tester.tap(find.byKey(const ValueKey('pdf_share_button')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Não foi possível exportar/compartilhar o arquivo PDF.'),
+        findsOneWidget,
+      );
+
+      // Close sheet and reopen to verify markerController.dispose() does not leak or crash
+      await tester.tap(find.byTooltip('Fechar visualização'));
+      await tester.pumpAndSettle();
+      await tapPdfPreview(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Visualização de Folha / PDF'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   group('auto-scroll, speed and fullscreen', () {
     final longChord = sampleChord.copyWith(
       content: List.generate(
