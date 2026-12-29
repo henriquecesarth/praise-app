@@ -266,6 +266,12 @@ class FakeSmartChordRepo implements SmartChordRepository {
 Finder keyChip(String key) => find.descendant(
     of: find.byKey(const ValueKey('reader-key-chip')), matching: find.text(key));
 
+/// The bar's slide starts on the frame after the change: let it finish.
+Future<void> settleBar(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 20));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> openAa(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('reader-aa')));
   await tester.pumpAndSettle();
@@ -1091,9 +1097,9 @@ void main() {
         expect(keyChip('G#m'), findsOneWidget);
         // Start the scrolling so the speed button is on the bar too; a tap on the lyric brings the bar back.
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-        await tester.pump(const Duration(milliseconds: 300));
+        await settleBar(tester);
         await tester.tapAt(Offset(width - 4, 300));
-        await tester.pump(const Duration(milliseconds: 300));
+        await settleBar(tester);
         final controls = [
           find.byTooltip('Meio tom abaixo (-1)'), find.byTooltip('Meio tom acima (+1)'),
           find.byKey(const ValueKey('reader-key-chip')), find.byKey(const ValueKey('reader-speed')),
@@ -1112,14 +1118,14 @@ void main() {
           expect(control.hitTestable(), findsOneWidget);
         }
         await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-        await tester.pump(const Duration(milliseconds: 300));
+        await settleBar(tester);
         await openAa(tester);
         await tester.tap(find.byKey(const ValueKey('reader-font-Georgia')));
         await tester.pumpAndSettle();
         await tester.tapAt(const Offset(2, 2));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Meio tom abaixo (-1)'));
-        await tester.pump(const Duration(milliseconds: 300));
+        await settleBar(tester);
         expect(keyChip('Gm'), findsOneWidget);
         expect(tester.takeException(), isNull);
         expect(repo.chord!.content, chord.content);
@@ -1173,9 +1179,9 @@ void main() {
       // Without scrolling there is no speed button on the bar.
       expect(find.byKey(const ValueKey('reader-speed')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byKey(const ValueKey('reader-speed')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('reader-speed')), matching: find.text('0,75x')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('reader-speed')));
@@ -1186,7 +1192,7 @@ void main() {
       await tester.tapAt(const Offset(2, 2));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(tester.takeException(), isNull);
     });
 
@@ -1195,42 +1201,25 @@ void main() {
       final controller = sheetController(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
       final start = controller.offset;
-      // DEBUGTMP
-      debugPrint('DBG start=$start max=${controller.position.maxScrollExtent} tip=${find.byTooltip('Pausar rolagem').evaluate().length} ticker=${tester.binding.transientCallbackCount}');
-      for (var k = 0; k < 4; k++) {
-        await run(tester, 5);
-        debugPrint('DBG k=$k off=${controller.offset} tip=${find.byTooltip('Pausar rolagem').evaluate().length} transient=${tester.binding.transientCallbackCount}');
-      }
       // 1 second at 60 Hz.
       await run(tester, 63);
       final moved60 = controller.offset - start;
       // 15px lyric: 30 * 15 / 17 = 26.5 px/s.
-      debugPrint('DBG moved60=$moved60');
-      double op() => tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(const ValueKey('reader-floating-bar')), matching: find.byType(AnimatedOpacity))).opacity;
-      debugPrint('DBG opacity before reveal=${op()}');
-      final hit = HitTestResult();
-      tester.binding.hitTestInView(hit, const Offset(796, 300), tester.view.viewId);
-      debugPrint('DBG hit=${hit.path.map((e) => e.target.runtimeType).take(12).toList()}');
+      expect(moved60, closeTo(26.5, 2.5));
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      debugPrint('DBG opacity after reveal=${op()} tip=${find.byTooltip('Pausar rolagem').evaluate().length} diag=${find.byType(ChordPianoDiagramSheet).evaluate().length}');
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
-      String tips() => ['Pausar rolagem', 'Retomar rolagem', 'Rolagem automática'].map((t) => '$t=${find.byTooltip(t).evaluate().length}').join(',');
-      debugPrint('DBG after pause tap: ${tips()} off=${controller.offset} op=${op()}');
+      await settleBar(tester);
       controller.jumpTo(0);
       await tester.pump();
       // The same second at 120 Hz travels the same distance.
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      debugPrint('DBG after 2nd tap: ${tips()} op=${op()}');
-      await run(tester, 5, ms: 8);
-      debugPrint('DBG after 5 frames: ${tips()} off=${controller.offset}');
-      await run(tester, 120, ms: 8);
+      await run(tester, 125, ms: 8);
       expect(controller.offset, closeTo(moved60, 2.5));
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(tester.takeException(), isNull);
     });
 
@@ -1241,14 +1230,14 @@ void main() {
       await tester.pump();
       expect(wakelock.on, isTrue);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(wakelock.on, isFalse);
 
       // Fullscreen keeps it on even without scrolling.
       await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byKey(const ValueKey('reader-title')), findsNothing);
       expect(wakelock.on, isTrue);
 
@@ -1261,7 +1250,7 @@ void main() {
       expect(wakelock.on, isTrue);
 
       await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
       expect(wakelock.on, isFalse);
 
@@ -1270,7 +1259,7 @@ void main() {
       await tester.pump();
       expect(wakelock.on, isTrue);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('reader-back')));
       await tester.pumpAndSettle();
       expect(wakelock.on, isFalse);
@@ -1288,7 +1277,7 @@ void main() {
       expect(sheetController(tester).offset, paused);
       expect(wakelock.on, isFalse);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byTooltip('Retomar rolagem'), findsOneWidget);
     });
 
@@ -1300,25 +1289,25 @@ void main() {
       expect(hidden(), isFalse);
 
       await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, -400));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(hidden(), isTrue);
 
       await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, 120));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(hidden(), isFalse);
 
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(hidden(), isTrue);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(hidden(), isFalse);
       await tester.pump(const Duration(milliseconds: 2600));
       expect(hidden(), isTrue);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(tester.takeException(), isNull);
     });
 
@@ -1331,7 +1320,7 @@ void main() {
       await tester.tap(find.text('Abrir Reader'));
       await tester.pumpAndSettle();
       await tester.drag(find.byKey(const ValueKey('reader-scroll')), const Offset(0, -400));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       final fade = tester.widget<AnimatedOpacity>(find.ancestor(
           of: find.byKey(const ValueKey('reader-floating-bar')),
           matching: find.byType(AnimatedOpacity)));
@@ -1342,15 +1331,15 @@ void main() {
       final handle = tester.ensureSemantics();
       await openLong(tester);
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       await tester.tapAt(const Offset(796, 300));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       for (final key in ['reader-key-chip', 'reader-speed']) {
         final node = tester.getSemantics(find.byKey(ValueKey(key)));
         expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: key);
       }
       await tester.tap(find.byKey(const ValueKey('smart_chord_autoscroll_toggle_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       handle.dispose();
     });
 
@@ -1358,7 +1347,7 @@ void main() {
       await openLong(tester);
       final controller = sheetController(tester);
       controller.jumpTo(controller.position.maxScrollExtent);
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       final last = tester.getRect(find.text('contínua').last);
       final bar = tester.getRect(find.byKey(const ValueKey('reader-floating-bar')));
       expect(last.bottom, lessThanOrEqualTo(bar.top));
@@ -1381,11 +1370,11 @@ void main() {
       expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
       expect(find.byKey(const ValueKey('reader-back')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('smart_chord_fullscreen_button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byKey(const ValueKey('reader-title')), findsNothing);
       expect(find.byTooltip('Sair da tela cheia'), findsOneWidget);
       await tester.tap(find.byTooltip('Sair da tela cheia'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await settleBar(tester);
       expect(find.byKey(const ValueKey('reader-title')), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
     });
