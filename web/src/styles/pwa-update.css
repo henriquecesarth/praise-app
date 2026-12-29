@@ -1,0 +1,21 @@
+/* Discreet "Nova versão disponível · Atualizar": a small pill above the bottom bar, apart from the install invitation. */
+.pwa-update-notice {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 1060;
+  bottom: calc(84px + var(--safe-area-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 12px; border-radius: 999px;
+  background: var(--bg-surface, var(--surface-color)); color: var(--text-primary);
+  border: 1px solid var(--border-subtle, var(--border-color)); box-shadow: 0 4px 16px rgba(15, 42, 31, 0.18);
+  font-size: 13px;
+}
+.pwa-update-notice__text { min-width: 0; }
+.pwa-update-notice__action {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--chord-text, var(--primary-color)); color: var(--bg-surface, #fff); font: inherit; font-weight: 600;
+}
+.pwa-update-notice__close {
+  min-height: 44px; min-width: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1;
+}
+@media (min-width: 768px) {
+  .pwa-update-notice { bottom: max(20px, var(--safe-area-bottom, 0px)); }
+}

@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from '../utils/update_guard';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ChevronLeft,
@@ -136,6 +137,7 @@ export const CreateSongModal: React.FC<CreateSongModalProps> = ({
     });
     return currentSnapshot !== initialSnapshot;
   }, [title, artist, notes, versions, initialSnapshot]);
+  useUpdateBlocker(isDirty);
 
   const handleAddVersion = () => {
     const newVersionIndex = versions.length;

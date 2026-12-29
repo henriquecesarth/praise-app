@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from '../utils/update_guard';
 import { SmartChordReader } from './smart-chords/SmartChordReader';
 import { SmartChordEditor, persistEditorMode, readEditorMode, type EditorMode } from './smart-chords/SmartChordEditor';
 import { SmartChordsLibrary } from './smart-chords/SmartChordsLibrary';
@@ -427,6 +428,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
     return true;
   };
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useUpdateBlocker(dirty);
   useEffect(() => {
     const guard = (event: Event) => { if (!confirmLeave()) event.preventDefault(); };
     const unload = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } };

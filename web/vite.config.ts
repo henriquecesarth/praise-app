@@ -63,7 +63,27 @@ define: { 'import.meta.env.VITE_LOCAL_REHEARSAL_PACKAGES': JSON.stringify(localR
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg}', 'audio/upright-kw/*.wav'],
         navigateFallback: null,
+        // The precache route must not answer "/" with the precached index.html (that is the start_url of the installed
+        // app and would keep serving the old bundle): "/" goes to the network first (see the first route below).
+        directoryIndex: null,
         runtimeCaching: [
+          {
+            // The app's own address: the network first, always. No answer within 3 s (or no network) uses the shell
+            // PRECACHED by this worker, which matches the assets this worker serves; nothing is cached at runtime, so a
+            // newer shell can never be paired with older assets. Self-contained: the function is serialized into sw.js.
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && url.pathname === '/',
+            handler: async ({ request }: { request: Request }) => {
+              const network = fetch(request);
+              const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
+              try {
+                const response = await Promise.race([network, timeout]);
+                if (response) return response;
+              } catch { /* offline: use the precached shell */ }
+              const shell = await caches.match('/index.html', { ignoreSearch: true });
+              if (shell) return shell;
+              return network.catch(async () => (await caches.match('/offline.html', { ignoreSearch: true })) ?? Response.error());
+            },
+          },
           {
             urlPattern: ({ request, url }) => request.mode === 'navigate' && url.pathname === '/exercicios-vocais',
             handler: 'NetworkFirst',
