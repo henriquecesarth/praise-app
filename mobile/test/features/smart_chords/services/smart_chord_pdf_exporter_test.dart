@@ -66,6 +66,20 @@ void main() {
     ];
   }
 
+  // Every text drawn on the pages, with the length of what is shown (PDF escapes \( \) and \ddd count as one character).
+  List<({double x, double y, double size, int length, String text})> allDraws(String pdf) {
+    return [
+      for (final m in RegExp('([0-9.]+) Tf\\n[^\\n]*rg\\n1 0 0 1 ([0-9.]+) ([0-9.]+) Tm\\n\\((.*?)\\) Tj').allMatches(pdf))
+        (
+          x: double.parse(m.group(2)!),
+          y: double.parse(m.group(3)!),
+          size: double.parse(m.group(1)!),
+          length: m.group(4)!.replaceAll(RegExp(r'\\(\d{3}|.)'), '_').length,
+          text: m.group(4)!,
+        ),
+    ];
+  }
+
   String pdfOf(String content, {String font = 'monospace', int semitones = 0, bool markerEnabled = false, String marker = ''}) =>
       latin1.decode(SmartChordPdfBuilder.build(SmartChordPdfDocumentOptions(
         chord: buildSampleChord(title: 'Sample', content: content),
@@ -120,15 +134,61 @@ void main() {
     expect(c.y, greaterThan(aba.y), reason: 'the chord sits above the lyric');
   });
 
-  test('opens space only where two chords would touch, and the lyric is split there', () {
+  test('a word is never split: the second chord inside it moves right, the lyric stays', () {
     final pdf = pdfOf('[Am7/G#13]a[Bm7/F#11]b', font: 'monospace');
-    expect(drawsOf(pdf, 'ab'), isEmpty, reason: 'the second syllable moved right');
-    final a = drawsOf(pdf, 'a').single;
+    final word = drawsOf(pdf, 'ab').single;
+    final chord1 = drawsOf(pdf, 'Am7/G#13').single;
+    final chord2 = drawsOf(pdf, 'Bm7/F#11').single;
+    expect(word.x, closeTo(chord1.x - 0.75, 0.01), reason: 'the lyric did not move');
+    expect(chord2.x - (chord1.x + 'Am7/G#13'.length * 0.6 * chord1.size + 1.5), greaterThanOrEqualTo(4.0));
+  });
+
+  test('between words the space is opened before the cell, and the lyric of a word stays whole', () {
+    final pdf = pdfOf('[Am7/G#13]a [Bm7/F#11]b', font: 'monospace');
+    final a = drawsOf(pdf, 'a ').single;
     final b = drawsOf(pdf, 'b').single;
     final chord1 = drawsOf(pdf, 'Am7/G#13').single;
     final chord2 = drawsOf(pdf, 'Bm7/F#11').single;
-    expect(chord2.x - (chord1.x + 'Am7/G#13'.length * 0.6 * chord1.size + 0.75), greaterThanOrEqualTo(4.0));
-    expect(b.x, greaterThan(a.x + 0.6 * 9.75));
+    expect(chord2.x - (chord1.x + 'Am7/G#13'.length * 0.6 * chord1.size + 1.5), greaterThanOrEqualTo(4.0));
+    expect(b.x, greaterThan(a.x + 2 * 0.6 * 9.75), reason: 'the next word moved to make room');
+  });
+
+  test('chords of one line never overlap, in every key, and a word is not split (Maravilha, salvador)', () {
+    const content = 'Tu es [G7M]sal[D]vador de [Em7]todo coracao e [C9]Rei ![C7M]\n'
+        'Ma[F#m7(b5)/A]ra[G#m7(b5)/B]vi[C#m7(b5)/E]lha[F#m7(b5)/A]\n'
+        '[C]A[G]le[Am]lu[F]ia a[Dm7]le[G7(b13)]lu[C7M(9)]ia\n'
+        'Senhor [Am7]Jesus[D/F#] [G7M]Rei[F#m7(b5)/A]\n'
+        'Santo e o [Bbm7(b5)/Ab]Se[Ebm7/Gb]nhor, [Abmaj7(#11)]Rei do [Dbm7(b5)/Fb]universo todo [Gb7M]';
+    for (var semitones = 0; semitones < 12; semitones++) {
+      final pdf = pdfOf(content, font: 'monospace', semitones: semitones);
+      // Courier: 0.6 em per character. Chords are the smaller, bold runs.
+      final chords = [
+        for (final d in allDraws(pdf))
+          if (d.size < 9.75 && RegExp(r'^[A-G][#b]?[A-Za-z0-9#/\\()]*$').hasMatch(d.text)) d
+      ];
+      expect(chords.length, greaterThan(20));
+      final rows = <String, List<({double x, double end})>>{};
+      for (final d in chords) {
+        rows.putIfAbsent(d.y.toStringAsFixed(2), () => []).add((x: d.x, end: d.x + d.length * 0.6 * d.size));
+      }
+      for (final row in rows.values) {
+        row.sort((p, q) => p.x.compareTo(q.x));
+        for (var i = 1; i < row.length; i++) {
+          expect(row[i].x, greaterThanOrEqualTo(row[i - 1].end - 0.01), reason: 'two chords overlap at +$semitones');
+        }
+      }
+      expect(drawsOf(pdf, 'salvador '), hasLength(1), reason: 'salvador stays whole at +$semitones');
+      expect(drawsOf(pdf, 'Maravilha'), hasLength(1), reason: 'Maravilha stays whole at +$semitones');
+    }
+  });
+
+  test('the chord after the last syllable stays with the last word: both wrap together', () {
+    final pdf = pdfOf('${List.filled(14, 'palavra').join(' ')} final [Gb7M]', font: 'monospace');
+    final chord = drawsOf(pdf, 'Gb7M').single;
+    final word = drawsOf(pdf, 'final ').single;
+    expect(chord.y, greaterThan(word.y), reason: 'the chord is above the lyric of its row');
+    expect(chord.y - word.y, lessThan(12), reason: 'on the row of the last word, not alone on another one');
+    expect((chord.x - word.x).abs(), lessThan(8 * 0.6 * 9.75 + 1), reason: 'next to the last word');
   });
 
   test('annotations: a line of only annotations is plain black text, ^ goes above the next chord', () {

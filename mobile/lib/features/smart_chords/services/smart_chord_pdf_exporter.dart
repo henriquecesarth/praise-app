@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import '../domain/smart_chord.dart';
 import '../domain/smart_chord_editing.dart'
-    show ChordSlot, chordLeadPads, readerChordGap;
+    show ChordPlacementSlot, chordPlacement, readerChordGap;
 import '../domain/smart_chord_parser.dart';
 
 /// Configuration describing how a SmartChord sheet is rendered to an A4 PDF.
@@ -384,7 +384,7 @@ class SmartChordPdfBuilder {
 
   /// Generates a valid multi-page A4 PDF document for [options]. The layout follows
   /// the web export (`#printable-sheet-pdf`): 10 mm margins, a one-row header, black
-  /// text, chords drawn over their syllable (chordLeadPads), no footer.
+  /// text, chords drawn over their syllable (chordPlacement), no footer.
   static Uint8List build(SmartChordPdfDocumentOptions options) {
     final chord = options.chord;
     final bodyPt = options.fontSizePt.clamp(6.0, 24.0).toDouble();
@@ -703,7 +703,7 @@ class SmartChordPdfBuilder {
               preferFlats: options.preferFlats),
       };
       final hasEndChord = chordAt.containsKey(cells.length);
-      final slots = <ChordSlot>[];
+      final slots = <ChordPlacementSlot>[];
       final widths = <double>[];
       for (var i = 0; i <= cells.length; i++) {
         if (i == cells.length && !hasEndChord) break;
@@ -715,9 +715,14 @@ class SmartChordPdfBuilder {
             ? null
             : _measureWidth(chordText, fontPair.bold, chordPt) + 2 * _px;
         widths.add(width);
-        slots.add((width: width, tier: tier));
+        // A word is never split: inside it the chord alone moves right. The chord after the
+        // last syllable belongs to the last word (even after a trailing space), like on the web.
+        final inWord = i > 0 && (i == cells.length || !_whitespace.hasMatch(cells[i - 1]));
+        slots.add((width: width, tier: tier, inWord: inWord));
       }
-      final pads = chordLeadPads(slots, readerChordGap(bodyPx) * _px);
+      final placement = chordPlacement(slots, readerChordGap(bodyPx) * _px);
+      final pads = placement.pads;
+      final shifts = placement.shifts;
 
       final items = <_PdfFlowItem>[];
       var runs = <_PdfRun>[];
@@ -753,10 +758,11 @@ class SmartChordPdfBuilder {
         }
         if (textBuffer.isEmpty) textX = x;
         final chordText = chordAt[i];
-        if (chordText != null) addChord(chordText, x);
+        if (chordText != null) addChord(chordText, x + shifts[i]);
         textBuffer.write(cells[i]);
         x += widths[i];
-        if (_whitespace.hasMatch(cells[i])) {
+        // With a chord after the last syllable, the last word stays open to take it.
+        if (_whitespace.hasMatch(cells[i]) && !(hasEndChord && i == cells.length - 1)) {
           flushText();
           items.add(_PdfFlowItem(x, runs, reach));
           runs = <_PdfRun>[];
@@ -765,6 +771,7 @@ class SmartChordPdfBuilder {
         }
       }
       flushText();
+      if (hasEndChord) addChord(chordAt[cells.length]!, x + shifts[cells.length] + pads[cells.length]);
       if (runs.isNotEmpty) items.add(_PdfFlowItem(x, runs, reach));
       reach = 0.0;
 
@@ -774,12 +781,6 @@ class SmartChordPdfBuilder {
           8 * _px + _measureWidth(note.displayText, fontPair.regular, size),
           [_PdfRun(note.displayText, fontPair.regular, size, _black, 8 * _px, size)],
         ));
-      }
-      if (hasEndChord) {
-        final lead = 4 * _px + pads[cells.length];
-        runs = <_PdfRun>[];
-        addChord(chordAt[cells.length]!, lead);
-        items.add(_PdfFlowItem(lead, runs, reach));
       }
       paintLine(items, hasAnchored);
     }
