@@ -403,6 +403,18 @@ void main() {
     expect(senhor.left, greaterThanOrEqualTo(progression.right - 1));
   });
 
+  testWidgets('the end "+" of a progression line follows the last bar, not a row of its own', (tester) async {
+    // Narrow enough that the bars fill the line, as on the tablet in portrait.
+    await pumpHost(tester, 'Intro: [| G7M (D) | D | Am7 (G7M) | G7M | G7M (D) | D | Am7 (C) | C7M |]');
+    tester.view.physicalSize = const Size(700, 2000);
+    await tester.pumpAndSettle();
+    final bars = tester.getRect(find.byType(MusicalProgressionLine));
+    final end = tester.getRect(find.text('＋'));
+    expect(end.top, greaterThanOrEqualTo(bars.top - 4));
+    expect(end.bottom, lessThanOrEqualTo(bars.bottom + 4), reason: 'same block as the last bar');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('undoes and redoes with the buttons', (tester) async {
     await pumpHost(tester, 'Santo');
     expect(tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);

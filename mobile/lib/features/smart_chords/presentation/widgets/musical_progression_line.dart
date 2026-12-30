@@ -19,6 +19,8 @@ class MusicalProgressionLine extends StatelessWidget {
   final ValueChanged<String>? onChordTap;
   /// Called right before [onChordTap].
   final ValueChanged<ChordNeighbours>? onChordNeighbours;
+  /// Sits right after the last bar and wraps with it (never alone on a row).
+  final Widget? trailing;
 
   const MusicalProgressionLine({
     super.key,
@@ -32,6 +34,7 @@ class MusicalProgressionLine extends StatelessWidget {
     this.chordColor,
     this.onChordTap,
     this.onChordNeighbours,
+    this.trailing,
   });
 
   @override
@@ -98,27 +101,41 @@ class MusicalProgressionLine extends StatelessWidget {
       groups.last.add(token);
     }
     return LayoutBuilder(
-      builder: (context, constraints) => Wrap(
-        crossAxisAlignment: WrapCrossAlignment.end,
-        children: [
-          for (final group in groups)
-            // A group wider than the line (a bar, or loose chords with no
-            // bar line) shrinks to fit instead of being cut off.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  TextSpan(children: group.map(buildSpan).toList()),
-                  // Never cut inside a bar.
-                  softWrap: false,
-                  style: rowStyle,
-                ),
+      builder: (context, constraints) {
+        // A group wider than the line (a bar, or loose chords with no bar
+        // line) shrinks to fit instead of being cut off.
+        Widget groupWidget(List<MusicalProgressionToken> group) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(children: group.map(buildSpan).toList()),
+                // Never cut inside a bar.
+                softWrap: false,
+                style: rowStyle,
               ),
-            ),
-        ],
-      ),
+            );
+        final extra = trailing;
+        return Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            for (var i = 0; i < groups.length; i++)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                child: extra != null && i == groups.length - 1
+                    // The trailing widget travels with the last bar.
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Flexible(child: groupWidget(groups[i])),
+                          extra,
+                        ],
+                      )
+                    : groupWidget(groups[i]),
+              ),
+          ],
+        );
+      },
     );
   }
 }

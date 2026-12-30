@@ -986,27 +986,41 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       word.clear();
     }
 
+    // The last bar block of the line: the end cell joins it when it comes right
+    // after, so the "+" follows the last bar instead of wrapping alone.
+    Widget Function(Widget? trailing)? lastBar;
+    var lastBarItem = -1;
+
     void bars(int offset) {
       for (final mark in line.marks) {
         if (mark.offset != offset || !isBarMark(mark)) continue;
         flushWord();
         final bracketed = '[${mark.value}]';
-        items.add(
-          Semantics(
-            label: 'Progressão ${mark.value}',
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8, bottom: 2),
-              child: SmartChordParser.progressionTokens(bracketed) != null
-                  ? MusicalProgressionLine(
-                      line: bracketed,
-                      fontSize: widget.fontSize,
-                      fontFamily: widget.fontFamily ?? 'monospace',
-                      fontFamilyFallback: widget.fontFamilyFallback,
-                    )
-                  : Text(mark.value, style: chordStyle),
-            ),
-          ),
-        );
+        Widget build(Widget? trailing) => Semantics(
+              label: 'Progressão ${mark.value}',
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 2),
+                child: SmartChordParser.progressionTokens(bracketed) != null
+                    ? MusicalProgressionLine(
+                        line: bracketed,
+                        fontSize: widget.fontSize,
+                        fontFamily: widget.fontFamily ?? 'monospace',
+                        fontFamilyFallback: widget.fontFamilyFallback,
+                        trailing: trailing,
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(mark.value, style: chordStyle),
+                          if (trailing != null) trailing,
+                        ],
+                      ),
+              ),
+            );
+        lastBar = build;
+        lastBarItem = items.length;
+        items.add(build(null));
       }
     }
 
@@ -1014,10 +1028,14 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     // separate touch targets. Spaces and the end of the line are cells too.
     for (var i = 0; i < specs.length; i++) {
       bars(specs[i].start);
-      // The end-of-line cell sticks to the last word, so it never wraps alone
-      // onto a row of its own.
+      // The end-of-line cell sticks to the last word, or to the last bar, so
+      // it never wraps alone onto a row of its own.
       if (specs[i].isEnd && word.isNotEmpty) {
         word.add(cell(i));
+      } else if (specs[i].isEnd &&
+          lastBar != null &&
+          lastBarItem == items.length - 1) {
+        items[lastBarItem] = lastBar!(cell(i));
       } else if (specs[i].isEnd || specs[i].text.trim().isEmpty) {
         flushWord();
         items.add(cell(i));
