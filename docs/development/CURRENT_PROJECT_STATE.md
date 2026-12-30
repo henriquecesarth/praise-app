@@ -2,6 +2,25 @@
 
 Atualizado em 2026-12-29. Atualize ao fim de cada marco.
 
+## Pendência obrigatória de publicação, 2026-12-29: `.vercelignore` e prévias da integração do GitHub
+
+- **Antes de qualquer merge na `main`**, comprovar que o `.vercelignore` da raiz (commit `e91657c`) não quebra os builds da integração Git da Vercel e que o app abre. **Unknown / Not yet verified**: o CLI da Vercel usa só esse arquivo, mas não foi comprovado o efeito nos builds da integração do GitHub.
+- Evidência (consulta só de leitura à API do GitHub): os deployments da `vercel[bot]` mais recentes são prévias de 2026-12-16 (branches de backup) e produção de 2026-12-18 (`03cf7e2`, `main`). **Nenhum push posterior gerou deployment**, inclusive os da branch de trabalho; os commits dela não têm status nem check-run da Vercel.
+- `web/vercel.json` e `backend/vercel.json` desativam `git.deploymentEnabled` para `fix/louvaio-audit-remediation-20261113` (e as duas branches `integration/*`). A ausência de prévia nessa branch é, portanto, esperada. Isso **não** responde à pergunta: falta uma prévia de uma branch sem essa trava (por exemplo, uma branch descartável criada só para o teste) e conferir se o build passa e o app abre.
+- Os deploys de staging seguem feitos só por `scripts/vercel-staging-deploy.sh web|api` (árvore limpa do HEAD, CLI), que não exercita o caminho da integração do GitHub.
+
+## PDF da web sem sobreposição de acordes, 2026-12-29 (`69c108a`; Android `10659f5`)
+
+- Causa: o PDF aplicava o deslocamento negativo de `measureChordPads` (acorde dentro de uma palavra) como margem negativa da célula, puxando a letra por cima das anteriores. O leitor e a folha de ensaio já moviam só o acorde.
+- Correção: só o acorde vai para a direita; a palavra nunca é partida; uma palavra reserva a largura do seu maior acorde (só no PDF), então a linha que não cabe quebra com seus acordes; o acorde depois da última sílaba entra na última palavra.
+- Testes: `web/e2e/smart-chord-pdf-chord-overlap.spec.ts` e `smart-chord-sheets-chord-overlap.spec.ts` medem retângulos reais nas 12 tonalidades, no tamanho normal e no máximo (PDF, leitura e ensaio). O Android tem testes equivalentes em `smart_chord_pdf_exporter_test.dart` (validados só pelo CI).
+- Staging da web: `louvaio-staging-web` aponta para o deploy do commit `69c108a`.
+
+## Arquivos públicos, 2026-12-29
+
+- MP3 de calibração: sintéticos gerados por nós (`backend/scripts/m22s4/generate-android-alignment-fixtures.ts`; tons/impulsos). `web/e2e/fixtures/original-mp3/`: tons sintéticos; `cbr-mono-22k.mp3` e `vbr-stereo-48k.mp3` sem script gerador no repositório (procedência não documentada; o conteúdo indica sintético). Nada foi removido.
+- Dados pessoais retirados dos documentos atuais (`998fad6`); o histórico não foi reescrito.
+
 ## Troca de computador, 2026-12-16 (estado e checklist)
 
 **Estado da branch de trabalho** `fix/louvaio-audit-remediation-20261113` (nada na `main`): editor visual de cifras e anotações (plano `docs/exec-plans/active/2026-12-16-editor-visual-cifras.md`) com S1 `1defa78`, S2 `1d67e49`, S3 `b1644ff`, S4 `feaf50f` e S5 `d842b67`, todas pushadas sem force. CI da S5 (Backend 49888717207, Web 49888716994, Unified Staging CI & APK 49888716987, suíte Flutter completa): PASS. Esta máquina ficou com o `git status` limpo na worktree `louvaio-audit-remediation` e a branch igual ao remoto.
