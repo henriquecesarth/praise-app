@@ -34,7 +34,7 @@ void main() {
   }
 
   testWidgets('a single bar wider than the line shrinks instead of being cut off', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 120,
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 120,
       child: MusicalProgressionLine(line: '| Am7 G7M D7M C7M Am7 G7M D7M C7M Am7 G7M |',
         semitones: 0, fontFamily: 'monospace', fontSize: 16),
     )))));
