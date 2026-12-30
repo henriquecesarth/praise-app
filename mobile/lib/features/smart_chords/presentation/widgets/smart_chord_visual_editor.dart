@@ -1,16 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
 import '../../domain/smart_chord_editing.dart';
+import '../../domain/smart_chord_parser.dart';
+import 'chord_edit_picker_sheet.dart';
+import 'musical_progression_line.dart';
+
+/// Lets the screen that hosts the editor show undo and redo in its own bar. The
+/// editor keeps the history; this only mirrors whether each step is available.
+class SmartChordEditorController extends ChangeNotifier {
+  bool _canUndo = false;
+  bool _canRedo = false;
+  VoidCallback? _undo;
+  VoidCallback? _redo;
+
+  bool get canUndo => _canUndo;
+  bool get canRedo => _canRedo;
+
+  void undo() => _undo?.call();
+  void redo() => _redo?.call();
+
+  void _attach(VoidCallback undo, VoidCallback redo) {
+    _undo = undo;
+    _redo = redo;
+  }
+
+  void _detach() {
+    _undo = null;
+    _redo = null;
+  }
+
+  void _update({required bool canUndo, required bool canRedo}) {
+    if (canUndo == _canUndo && canRedo == _canRedo) return;
+    _canUndo = canUndo;
+    _canRedo = canRedo;
+    notifyListeners();
+  }
+}
 
 /// Chords above the syllable they sit on. Edits the same bracket text the Text
 /// mode edits; every edit goes through the pure model in
 /// `smart_chord_editing.dart`, which refuses anything that would not read back
 /// as the same marks.
 ///
-/// Touch targets are at least 48 dp. A chord is moved with a long press and
-/// drag, or with the "← sílaba" / "sílaba →" buttons.
+/// The sheet is drawn like the reader (same font, same chord position, same
+/// placement rule). Touch targets are at least 48 dp. A tap on a syllable or a
+/// chord opens the picker; a chord is moved by holding it and dragging it onto
+/// another syllable, or, with a screen reader, with the actions "Mover para a
+/// sílaba anterior/seguinte".
 class SmartChordVisualEditor extends StatefulWidget {
   final String content;
   final String originalKey;
@@ -19,12 +58,24 @@ class SmartChordVisualEditor extends StatefulWidget {
   /// Off while the form is being saved: the editor shows the content but ignores taps.
   final bool enabled;
 
+  /// Mirrors undo/redo to the screen's bar when given.
+  final SmartChordEditorController? controller;
+
+  /// The reader's font preference and size, so a chord sits where the reader draws it.
+  final String? fontFamily;
+  final List<String>? fontFamilyFallback;
+  final double fontSize;
+
   const SmartChordVisualEditor({
     super.key,
     required this.content,
     required this.originalKey,
     required this.onChanged,
     this.enabled = true,
+    this.controller,
+    this.fontFamily,
+    this.fontFamilyFallback,
+    this.fontSize = 17,
   });
 
   @override
@@ -52,15 +103,17 @@ class _AnnotTarget {
   const _AnnotTarget.part(this.line) : isPart = true;
 }
 
-/// Where an annotation written from the syllable picker applies.
-enum _AnnotScope { here, line, part }
-
 class _MarkDrag {
   final int line;
   final int markIndex;
   final String value;
   const _MarkDrag(this.line, this.markIndex, this.value);
 }
+
+/// A bracketed bar progression ("[| G7M | D |]"): a stretch of the line, not a
+/// chord over a syllable.
+bool isBarMark(LineMark mark) =>
+    mark.kind == MarkKind.chord && RegExp(r'[|%]').hasMatch(mark.value);
 
 const double _kTarget = 48;
 
@@ -135,7 +188,10 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
 
   double _textWidth(String text, TextStyle? style) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
@@ -184,11 +240,17 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     super.initState();
     _present = widget.content;
     _history = EditHistory<String>.initial(widget.content);
+    widget.controller?._attach(_undo, _redo);
+    _syncController();
   }
 
   @override
   void didUpdateWidget(covariant SmartChordVisualEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._detach();
+      widget.controller?._attach(_undo, _redo);
+    }
     // Content changed from outside (Text mode edit, another chord): fresh history.
     if (widget.content != _present) {
       _present = widget.content;
@@ -197,6 +259,32 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       _annot = null;
       _notice = null;
     }
+    _syncController();
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._detach();
+    super.dispose();
+  }
+
+  void _undo() {
+    if (_history.canUndo) _travel(_history.undo());
+  }
+
+  void _redo() {
+    if (_history.canRedo) _travel(_history.redo());
+  }
+
+  /// Tells the host bar whether undo and redo are available, after the frame
+  /// (the bar is rebuilt by the notification).
+  void _syncController() {
+    final controller = widget.controller;
+    if (controller == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      controller._update(canUndo: _history.canUndo, canRedo: _history.canRedo);
+    });
   }
 
   List<_SourceLine> get _lines => _splitContent(widget.content);
@@ -205,6 +293,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     _present = next;
     _history = _history.commit(next);
     widget.onChanged(next);
+    _syncController();
   }
 
   EditableLine? _applyToLine(
@@ -214,10 +303,10 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     final lines = _lines;
     final result = edit(parseLine(lines[lineIndex].body));
     if (result == null) {
-      setState(() => _notice = 'Não foi possível aplicar essa alteração aqui.');
+      setState(() => _setNotice('Não foi possível aplicar essa alteração aqui.'));
       return null;
     }
-    setState(() => _notice = null);
+    setState(() => _setNotice(null));
     _commit(
       _joinContent([
         for (var i = 0; i < lines.length; i++)
@@ -235,42 +324,108 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       _present = next.present;
       _selected = null;
       _annot = null;
-      _notice = null;
+      _setNotice(null);
     });
     widget.onChanged(next.present);
+    _syncController();
   }
 
-  void _select(_Selection selection) => setState(() {
-    _notice = null;
-    _annot = null;
-    _selected = selection;
-  });
+  // The line last touched: it holds the note icon and a faint highlight. It
+  // stays after the picker closes, so the icon can still be reached.
+  int? _activeLine;
+  int _activePartHeader = -1;
+
+  // What a screen reader hears after a chord was moved by its actions.
+  String? _moveNote;
+  bool _sheetOpen = false;
+  final ValueNotifier<String?> _pickerError = ValueNotifier<String?>(null);
+
+  void _setNotice(String? value) {
+    _notice = value;
+    _pickerError.value = value;
+  }
+
+  void _select(_Selection selection) {
+    setState(() {
+      _setNotice(null);
+      _moveNote = null;
+      _annot = null;
+      _selected = selection;
+      _activeLine = selection.line;
+    });
+    _showPicker(selection);
+  }
+
+  /// The picker is a modal sheet; while it is up, taps outside close it, so
+  /// there is never a second one.
+  Future<void> _showPicker(_Selection selection) async {
+    if (_sheetOpen || !mounted) return;
+    final lines = _lines;
+    if (selection.line >= lines.length) return;
+    final line = parseLine(lines[selection.line].body);
+    final markIndex = selection.markIndex;
+    final picked = markIndex != null && markIndex < line.marks.length
+        ? line.marks[markIndex]
+        : null;
+    final segment = _segmentsOf(line)
+        .where((s) => s.$1 == selection.offset)
+        .map((s) => s.$2)
+        .firstOrNull;
+    int within(int value) =>
+        value < 0 ? 0 : (value > line.text.length ? line.text.length : value);
+    final syllable = line.text.substring(
+      within(selection.offset),
+      within(segment ?? selection.offset),
+    );
+    _sheetOpen = true;
+    await showChordEditPickerSheet(
+      context,
+      syllable: syllable,
+      mark: picked?.kind == MarkKind.chord ? picked : null,
+      annotMark: picked?.kind == MarkKind.annotation ? picked : null,
+      partAvailable: _partAvailableFor(selection.line),
+      field: harmonicField(widget.originalKey),
+      error: _pickerError,
+      onApply: (chord) => _applyChord(selection, chord),
+      onApplyAnnotation: (text, scope) =>
+          _applyInlineAnnotation(selection, text, scope),
+      onRemove: () => markIndex != null && _removeMarkAt(selection.line, markIndex),
+    );
+    _sheetOpen = false;
+    if (!mounted) return;
+    setState(() {
+      _selected = null;
+      _setNotice(null);
+    });
+  }
 
   void _openAnnot(_AnnotTarget target) => setState(() {
-    _notice = null;
+    _setNotice(null);
     _selected = null;
     _annot = target;
+    _activeLine = target.line;
   });
 
   void _closeAnnot() => setState(() {
     _annot = null;
-    _notice = null;
+    _setNotice(null);
   });
 
-  void _applyAnnotation(_AnnotTarget target, String text) {
+  bool _applyAnnotation(_AnnotTarget target, String text) {
     if (!target.isPart) {
       if (_applyToLine(target.line, (line) => setLineAnnotation(line, text)) !=
           null) {
         _closeAnnot();
+        return true;
       }
-      return;
+      return false;
     }
     final lines = _lines;
     final bodies = [for (final line in lines) line.body];
     final result = setPartAnnotation(bodies, target.line, text);
     if (result == null) {
-      setState(() => _notice = 'Não foi possível aplicar essa alteração aqui.');
-      return;
+      setState(() => _setNotice('Não foi possível aplicar essa alteração aqui.'));
+      return false;
     }
     final next = [...lines];
     final header = lines[target.line];
@@ -297,53 +452,47 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         lines[target.line + 1].eol,
       );
     }
-    setState(() => _notice = null);
+    setState(() => _setNotice(null));
     _commit(_joinContent(next));
     _closeAnnot();
+    return true;
   }
 
-  void _closePicker() => setState(() {
-    _selected = null;
-    _notice = null;
-  });
-
-  void _applyChord(_Selection selection, String chord) {
+  bool _applyChord(_Selection selection, String chord) {
     final result = _applyToLine(
       selection.line,
       (line) => selection.markIndex != null
           ? replaceMark(line, selection.markIndex!, chord)
           : addChord(line, selection.offset, chord),
     );
-    if (result != null) _closePicker();
+    return result != null;
   }
 
   // Annotation from the syllable picker: here (inline at the syllable), the
   // whole line, or the part the line belongs to.
-  void _applyInlineAnnotation(
+  bool _applyInlineAnnotation(
     _Selection selection,
     String text,
-    _AnnotScope scope,
+    ChordAnnotScope scope,
   ) {
-    if (scope == _AnnotScope.line) {
-      if (_applyToLine(selection.line, (line) => setLineAnnotation(line, text)) !=
-          null) {
-        _closePicker();
-      }
-      return;
+    if (scope == ChordAnnotScope.line) {
+      return _applyToLine(
+            selection.line,
+            (line) => setLineAnnotation(line, text),
+          ) !=
+          null;
     }
-    if (scope == _AnnotScope.part) {
+    if (scope == ChordAnnotScope.part) {
       final lines = _lines;
       var header = -1;
       for (var i = selection.line - 1; i >= 0 && header < 0; i--) {
         if (isSectionHeaderLine(lines[i].body)) header = i;
       }
       if (header < 0) {
-        setState(() => _notice = 'Esta linha não está em uma parte.');
-        return;
+        setState(() => _setNotice('Esta linha não está em uma parte.'));
+        return false;
       }
-      _applyAnnotation(_AnnotTarget.part(header), text);
-      setState(() => _selected = null);
-      return;
+      return _applyAnnotation(_AnnotTarget.part(header), text);
     }
     final markIndex = selection.markIndex;
     final result = _applyToLine(selection.line, (line) {
@@ -354,7 +503,17 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
           ? replaceMark(line, markIndex!, text)
           : addAnnotation(line, selection.offset, text);
     });
-    if (result != null) _closePicker();
+    return result != null;
+  }
+
+  // A part with no line under it can never be reached through a line: its
+  // note icon stays visible.
+  bool _isEmptyPart(int headerIndex) {
+    for (var i = headerIndex + 1; i < _bodies.length; i++) {
+      if (_bodies[i].trim().isEmpty) continue;
+      return isSectionHeaderLine(_bodies[i]);
+    }
+    return true;
   }
 
   bool _partAvailableFor(int lineIndex) {
@@ -365,54 +524,61 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     return false;
   }
 
-  void _removeMarkAt(int lineIndex, int markIndex) {
-    if (_applyToLine(lineIndex, (line) => removeMark(line, markIndex)) !=
-        null) {
-      _closePicker();
-    }
+  bool _removeMarkAt(int lineIndex, int markIndex) =>
+      _applyToLine(lineIndex, (line) => removeMark(line, markIndex)) != null;
+
+  /// The syllable a chord lands on, for the screen reader's announcement.
+  String _syllableAt(EditableLine line, int offset) {
+    final end = _segmentsOf(line)
+        .where((s) => s.$1 == offset)
+        .map((s) => s.$2)
+        .firstOrNull;
+    if (end == null) return '';
+    return line.text.substring(offset, end).trim();
   }
 
-  void _shiftSelected(_Selection selection, int direction) {
-    final markIndex = selection.markIndex;
-    if (markIndex == null) return;
-    final previous = parseLine(_lines[selection.line].body).marks;
+  /// Moves a chord one syllable, from a screen reader action. Nothing opens.
+  void _moveChordBy(int lineIndex, int markIndex, int direction) {
+    final previous = parseLine(_lines[lineIndex].body);
+    if (markIndex >= previous.marks.length) return;
+    final value = previous.marks[markIndex].value;
     final result = _applyToLine(
-      selection.line,
+      lineIndex,
       (line) => shiftMarkBySyllable(line, markIndex, direction),
     );
-    if (result == null) return;
-    // The moved mark lands at the end of the marks that share its new offset:
-    // the offset whose count grew.
+    if (result == null) {
+      setState(() => _moveNote = direction < 0
+          ? 'O acorde já está na primeira sílaba.'
+          : 'O acorde já está na última sílaba.');
+      return;
+    }
     int count(List<LineMark> marks, int offset) =>
         marks.where((m) => m.offset == offset).length;
     int? target;
     for (final mark in result.marks) {
-      if (count(result.marks, mark.offset) > count(previous, mark.offset)) {
+      if (count(result.marks, mark.offset) > count(previous.marks, mark.offset)) {
         target = mark.offset;
         break;
       }
     }
-    var index = -1;
-    for (var i = 0; i < result.marks.length; i++) {
-      if (result.marks[i].offset == target) index = i;
-    }
-    setState(() {
-      _selected = index >= 0 && target != null
-          ? _Selection(selection.line, target, index)
-          : null;
-    });
+    final syllable = target == null ? '' : _syllableAt(result, target);
+    setState(() => _moveNote =
+        'Acorde $value movido para ${syllable.isEmpty ? 'o fim da linha' : 'a sílaba “$syllable”'}.');
   }
 
   void _drop(_MarkDrag drag, int lineIndex, int offset) {
     if (drag.line != lineIndex) return;
-    // A move reorders the marks, so an open picker would point at another chord: close it.
-    if (_applyToLine(
-          lineIndex,
-          (line) => moveMark(line, drag.markIndex, offset),
-        ) !=
-        null) {
-      _closePicker();
+    final line = parseLine(_lines[lineIndex].body);
+    if (drag.markIndex >= line.marks.length) return;
+    // Released where it was picked up (a slow tap): that chord is picked, as a
+    // tap would. Nothing is opened for the syllable below.
+    if (line.marks[drag.markIndex].offset == offset) {
+      _select(_Selection(lineIndex, offset, drag.markIndex));
+      return;
     }
+    // A move reorders the marks, so nothing stays selected.
+    _applyToLine(lineIndex, (line) => moveMark(line, drag.markIndex, offset));
+    setState(() => _selected = null);
   }
 
   @override
@@ -422,64 +588,41 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
     final lines = _lines;
     _targets.clear();
     _bodies = [for (final line in lines) line.body];
+    // The note icon of a part shows only while one of its lines is the active one.
+    _activePartHeader = -1;
+    final active = _activeLine;
+    if (active != null && active < _bodies.length) {
+      for (var i = active - 1; i >= 0 && _activePartHeader < 0; i--) {
+        if (isSectionHeaderLine(_bodies[i])) _activePartHeader = i;
+      }
+    }
     return IgnorePointer(
       ignoring: !widget.enabled,
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () {
-            if (_history.canUndo) _travel(_history.undo());
-          },
-          const SingleActivator(LogicalKeyboardKey.keyY, control: true): () {
-            if (_history.canRedo) _travel(_history.redo());
-          },
+          const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
+          const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
           const SingleActivator(
             LogicalKeyboardKey.keyZ,
             control: true,
             shift: true,
-          ): () {
-            if (_history.canRedo) _travel(_history.redo());
-          },
+          ): _redo,
         },
         child: Column(
           key: const ValueKey('smart_chord_visual_editor'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  key: const ValueKey('visual_undo'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(_kTarget, _kTarget),
+            if (_moveNote != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _moveNote!,
+                    style: theme.textTheme.bodySmall?.copyWith(color: tones.muted),
                   ),
-                  onPressed: _history.canUndo
-                      ? () => _travel(_history.undo())
-                      : null,
-                  icon: const Icon(Icons.undo, size: 18),
-                  label: const Text('Desfazer'),
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('visual_redo'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(_kTarget, _kTarget),
-                  ),
-                  onPressed: _history.canRedo
-                      ? () => _travel(_history.redo())
-                      : null,
-                  icon: const Icon(Icons.redo, size: 18),
-                  label: const Text('Refazer'),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Toque numa sílaba para pôr um acorde; toque num acorde para trocar, mover ou remover. Segure e arraste o acorde para outra sílaba.',
-                style: theme.textTheme.bodySmall?.copyWith(color: tones.muted),
               ),
-            ),
             if (_notice != null && _selected == null && _annot == null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -561,7 +704,10 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                     ),
                   ),
                 ),
-                if (partNote == null)
+                if (partNote == null &&
+                    (_activePartHeader == lineIndex ||
+                        _isEmptyPart(lineIndex) ||
+                        (_annot?.isPart == true && _annot!.line == lineIndex)))
                   _noteIconButton(
                     key: ValueKey('annot_add_part_$lineIndex'),
                     semantics: 'Adicionar anotação à parte',
@@ -620,18 +766,22 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         selectedHere!.markIndex! >= line.marks.length) {
       selectedHere = null;
     }
-    final selectedMark = selectedHere?.markIndex != null
-        ? line.marks[selectedHere!.markIndex!]
-        : null;
-    final picked = selectedHere;
+    final isActive = _activeLine == lineIndex;
 
-    // Chords are drawn over their syllable and never widen it. The natural
-    // widths are measured, and space is opened before a cell only where two
-    // chords would touch (chordLeadPads, shared with the web editor).
-    final baseStyle = theme.textTheme.bodyLarge;
-    final chordStyle = baseStyle?.copyWith(
-      fontWeight: FontWeight.w700,
+    // Same font and size as the reader. The chord is drawn over its syllable
+    // and never widens it; space is opened before a cell only where two chords
+    // would touch, and inside a word the chord alone moves right
+    // (chordPlacement, the rule of the reader and of the PDF).
+    final baseStyle = TextStyle(
+      fontFamily: widget.fontFamily,
+      fontFamilyFallback: widget.fontFamilyFallback,
+      fontSize: widget.fontSize,
+      color: theme.colorScheme.onSurface,
       height: 1.3,
+    );
+    final chordStyle = baseStyle.copyWith(
+      fontWeight: FontWeight.w700,
+      color: theme.colorScheme.primary,
     );
     final defaultStyle = DefaultTextStyle.of(context).style;
     final noteChipStyle = defaultStyle.merge(
@@ -671,41 +821,62 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         ),
       (start: line.text.length, label: 'Fim da linha', text: '＋', isEnd: true),
     ];
-    final slots = <ChordSlot>[
-      for (final spec in specs)
+    // A cell that continues a word never gets space opened before it. The end
+    // cell belongs to the last word unless the line ends with a space.
+    final inWord = List<bool>.filled(specs.length, false);
+    var openWord = false;
+    for (var i = 0; i < specs.length; i++) {
+      final spec = specs[i];
+      if (spec.isEnd) {
+        inWord[i] = openWord;
+      } else if (spec.text.trim().isEmpty) {
+        openWord = false;
+      } else {
+        inWord[i] = openWord;
+        openWord = true;
+      }
+    }
+    final slots = <ChordPlacementSlot>[
+      for (var i = 0; i < specs.length; i++)
         (
           width:
-              _textWidth(spec.text.replaceAll(' ', '\u00A0'), baseStyle) +
-              (spec.isEnd ? 12 : 0),
+              _textWidth(specs[i].text.replaceAll(' ', '\u00A0'), baseStyle) +
+              (specs[i].isEnd ? 12 : 0),
           tier: () {
             var width = 0.0;
             var any = false;
             for (var m = 0; m < line.marks.length; m++) {
-              if (line.marks[m].offset == spec.start) {
+              if (line.marks[m].offset == specs[i].start &&
+                  !isBarMark(line.marks[m])) {
                 any = true;
                 width += markWidth(m);
               }
             }
             return any ? width : null;
           }(),
+          inWord: inWord[i],
         ),
     ];
-    final pads = chordLeadPads(slots, 2);
+    final placement = chordPlacement(slots, readerChordGap(widget.fontSize));
+    final pads = placement.pads;
+    final shifts = placement.shifts;
 
     Widget cell(int index) {
       final spec = specs[index];
       final start = spec.start;
       final isEnd = spec.isEnd;
       final here = line.marks.indexWhere(
-        (m) => m.kind == MarkKind.chord && m.offset == start,
+        (m) =>
+            m.kind == MarkKind.chord && m.offset == start && !isBarMark(m),
       );
       void selectCell() =>
           _select(_Selection(lineIndex, start, here >= 0 ? here : null));
       final markWidgets = <Widget>[
         for (var m = 0; m < line.marks.length; m++)
-          if (line.marks[m].offset == start)
+          if (line.marks[m].offset == start && !isBarMark(line.marks[m]))
             _buildMark(
               tones,
+              chordStyle,
               lineIndex,
               line.marks[m],
               m,
@@ -768,11 +939,10 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                           ),
                           child: Text(
                             spec.text.replaceAll(' ', '\u00A0'),
-                            style: theme.textTheme.bodyLarge?.copyWith(
+                            style: baseStyle.copyWith(
                               color: candidates.isNotEmpty
                                   ? tones.onAccent
                                   : (isEnd ? tones.muted : null),
-                              height: 1.3,
                             ),
                           ),
                         ),
@@ -784,8 +954,9 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
               if (markWidgets.isNotEmpty)
                 Positioned(
                   // The chip's padding and border, so the chord text starts
-                  // exactly where the syllable starts (same as the readers).
-                  left: -7,
+                  // exactly where the syllable starts (same as the readers);
+                  // inside a word the chord alone moves right (shift).
+                  left: -7 + shifts[index],
                   top: 0,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -799,8 +970,8 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       );
     }
 
-    // Words stay whole: the syllables of a word sit side by side, and are only
-    // separate touch targets. Spaces and the end of the line are cells too.
+    // A bar progression sits in the flow of the line, after the label, wrapping
+    // like text with its bars inline. It is not edited here (Text mode does).
     final items = <Widget>[];
     final word = <Widget>[];
     void flushWord() {
@@ -815,7 +986,34 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       word.clear();
     }
 
+    void bars(int offset) {
+      for (final mark in line.marks) {
+        if (mark.offset != offset || !isBarMark(mark)) continue;
+        flushWord();
+        final bracketed = '[${mark.value}]';
+        items.add(
+          Semantics(
+            label: 'Progressão ${mark.value}',
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 2),
+              child: SmartChordParser.progressionTokens(bracketed) != null
+                  ? MusicalProgressionLine(
+                      line: bracketed,
+                      fontSize: widget.fontSize,
+                      fontFamily: widget.fontFamily ?? 'monospace',
+                      fontFamilyFallback: widget.fontFamilyFallback,
+                    )
+                  : Text(mark.value, style: chordStyle),
+            ),
+          ),
+        );
+      }
+    }
+
+    // Words stay whole: the syllables of a word sit side by side, and are only
+    // separate touch targets. Spaces and the end of the line are cells too.
     for (var i = 0; i < specs.length; i++) {
+      bars(specs[i].start);
       // The end-of-line cell sticks to the last word, so it never wraps alone
       // onto a row of its own.
       if (specs[i].isEnd && word.isNotEmpty) {
@@ -831,65 +1029,55 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: _kLineGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The note icon lives in a fixed column of the margin, outside the
-          // flow of the lyric: it never wraps and stays next to the label.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: _kGutter,
-                child: lineNote == null
-                    ? Padding(
-                        padding: EdgeInsets.only(
-                          top: line.marks.isEmpty ? 0 : tierHeight,
-                        ),
-                        child: _noteIconButton(
-                          key: ValueKey('annot_add_line_$lineIndex'),
-                          semantics:
-                              'Adicionar anotação à linha ${lineIndex + 1}',
-                          onTap: () => _openAnnot(_AnnotTarget.line(lineIndex)),
-                        ),
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  runSpacing: _kLineGap,
-                  children: items,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isActive ? tones.surface2.withValues(alpha: 0.45) : null,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The note icon lives in a fixed column of the margin, outside the
+            // flow of the lyric: it never wraps and stays next to the label.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: _kGutter,
+                  child: lineNote == null && isActive
+                      ? Padding(
+                          padding: EdgeInsets.only(
+                            top: line.marks.isEmpty ? 0 : tierHeight,
+                          ),
+                          child: _noteIconButton(
+                            key: ValueKey('annot_add_line_$lineIndex'),
+                            semantics:
+                                'Adicionar anotação à linha ${lineIndex + 1}',
+                            onTap: () =>
+                                _openAnnot(_AnnotTarget.line(lineIndex)),
+                          ),
+                        )
+                      : null,
                 ),
-              ),
-            ],
-          ),
-          _buildAnnotPicker(tones, false, lineIndex, lineNote),
-          if (picked != null)
-            _absorbTaps(
-              _buildPicker(
-                context,
-                tones,
-                picked,
-                selectedMark?.kind == MarkKind.chord ? selectedMark : null,
-                selectedMark?.kind == MarkKind.annotation ? selectedMark : null,
-                line.text.substring(
-                  picked.offset,
-                  segments
-                          .where((s) => s.$1 == picked.offset)
-                          .map((s) => s.$2)
-                          .firstOrNull ??
-                      picked.offset,
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    runSpacing: _kLineGap,
+                    children: items,
+                  ),
                 ),
-              ),
+              ],
             ),
-        ],
+            _buildAnnotPicker(tones, false, lineIndex, lineNote),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildMark(
     SerenoTones tones,
+    TextStyle chordStyle,
     int lineIndex,
     LineMark mark,
     int markIndex,
@@ -961,14 +1149,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
         ),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        mark.value,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: tones.accentText,
-          height: 1.3,
-        ),
-      ),
+      child: Text(mark.value, style: chordStyle),
     );
     void selectMark() =>
         _select(_Selection(lineIndex, mark.offset, markIndex));
@@ -977,13 +1158,20 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       excludeSemantics: true,
       hint: 'Segure e arraste para outra sílaba',
       label: 'Acorde ${mark.value}',
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Mover para a sílaba anterior'): () =>
+            _moveChordBy(lineIndex, markIndex, -1),
+        const CustomSemanticsAction(label: 'Mover para a sílaba seguinte'): () =>
+            _moveChordBy(lineIndex, markIndex, 1),
+      },
       child: LongPressDraggable<_MarkDrag>(
         data: _MarkDrag(lineIndex, markIndex, mark.value),
+        // A finger that moves before the hold is a scroll, not a pick-up.
+        delay: const Duration(milliseconds: 300),
         // The ghost chord follows the finger, drawn above it so the finger
         // does not hide it: a filled accent chip with a shadow.
         dragAnchorStrategy: (draggable, context, position) => Offset(
-          _textWidth(mark.value, Theme.of(context).textTheme.bodyLarge) / 2 +
-              16,
+          _textWidth(mark.value, chordStyle) / 2 + 16,
           72,
         ),
         feedback: Material(
@@ -999,11 +1187,7 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
             ),
             child: Text(
               mark.value,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: tones.onAccent,
-                height: 1.3,
-              ),
+              style: chordStyle.copyWith(color: tones.onAccent),
             ),
           ),
         ),
@@ -1115,434 +1299,6 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
       onRemove: () => _applyAnnotation(annot, ''),
       onClose: _closeAnnot,
     ));
-  }
-
-  Widget _buildPicker(
-    BuildContext context,
-    SerenoTones tones,
-    _Selection selection,
-    LineMark? mark,
-    LineMark? annotMark,
-    String syllable,
-  ) {
-    return _ChordPicker(
-      key: ValueKey(
-        'picker-${selection.line}:${selection.offset}:${selection.markIndex}',
-      ),
-      tones: tones,
-      syllable: syllable,
-      mark: mark,
-      annotMark: annotMark,
-      partAvailable: _partAvailableFor(selection.line),
-      field: harmonicField(widget.originalKey),
-      error: _notice,
-      onApply: (chord) => _applyChord(selection, chord),
-      onApplyAnnotation: (text, scope) =>
-          _applyInlineAnnotation(selection, text, scope),
-      onRemoveAnnotation: () =>
-          _removeMarkAt(selection.line, selection.markIndex!),
-      onShift: (direction) => _shiftSelected(selection, direction),
-      onRemove: () => _removeMarkAt(selection.line, selection.markIndex!),
-      onClose: _closePicker,
-    );
-  }
-}
-
-class _ChordPicker extends StatefulWidget {
-  final SerenoTones tones;
-  final String syllable;
-  final LineMark? mark;
-  final LineMark? annotMark;
-  final bool partAvailable;
-  final List<HarmonicDegree> field;
-  final String? error;
-  final ValueChanged<String> onApply;
-  final ValueChanged<int> onShift;
-  final VoidCallback onRemove;
-  final void Function(String text, _AnnotScope scope) onApplyAnnotation;
-  final VoidCallback onRemoveAnnotation;
-  final VoidCallback onClose;
-
-  const _ChordPicker({
-    super.key,
-    required this.tones,
-    required this.syllable,
-    required this.mark,
-    required this.annotMark,
-    required this.partAvailable,
-    required this.field,
-    required this.error,
-    required this.onApply,
-    required this.onShift,
-    required this.onRemove,
-    required this.onApplyAnnotation,
-    required this.onRemoveAnnotation,
-    required this.onClose,
-  });
-
-  @override
-  State<_ChordPicker> createState() => _ChordPickerState();
-}
-
-class _ChordPickerState extends State<_ChordPicker> {
-  late final TextEditingController _typed = TextEditingController(
-    text: widget.mark?.kind == MarkKind.chord ? widget.mark!.value : '',
-  );
-  // 0 = Acorde, 1 = Anotação. Tapping an existing annotation opens the second.
-  late int _tab = widget.annotMark != null ? 1 : 0;
-  _AnnotScope _scope = _AnnotScope.here;
-  late final TextEditingController _annotTyped = TextEditingController(
-    text: widget.annotMark?.value.replaceFirst(RegExp(r'^\^'), '') ?? '',
-  );
-
-  @override
-  void dispose() {
-    _typed.dispose();
-    _annotTyped.dispose();
-    super.dispose();
-  }
-
-  bool get _annotInvalid =>
-      _annotTyped.text.trim().isNotEmpty &&
-      normalizeAnnotationInput(_annotTyped.text) == null;
-  bool get _annotCanSubmit =>
-      _annotTyped.text.trim().isNotEmpty &&
-      normalizeAnnotationInput(_annotTyped.text) != null;
-
-  void _submitAnnotation() {
-    if (_annotCanSubmit) widget.onApplyAnnotation(_annotTyped.text, _scope);
-  }
-
-  Widget _tabButton(int index, String key, String label) {
-    final on = _tab == index;
-    return Expanded(
-      child: TextButton(
-        key: ValueKey(key),
-        style: TextButton.styleFrom(
-          minimumSize: const Size.fromHeight(_kTarget),
-          foregroundColor: on ? widget.tones.accentText : widget.tones.muted,
-        ),
-        onPressed: () => setState(() => _tab = index),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: on ? widget.tones.accent : Colors.transparent,
-                width: 3,
-              ),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _annotationChildren(ThemeData theme, SerenoTones tones) {
-    final annotMark = widget.annotMark;
-    const labels = {
-      _AnnotScope.here: 'Aqui',
-      _AnnotScope.line: 'Linha',
-      _AnnotScope.part: 'Parte',
-    };
-    return [
-      if (annotMark == null) ...[
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final scope in _AnnotScope.values)
-              ChoiceChip(
-                key: ValueKey('annot_scope_${scope.name}'),
-                label: Text(labels[scope]!),
-                selected: _scope == scope,
-                onSelected: scope == _AnnotScope.part && !widget.partAvailable
-                    ? null
-                    : (_) => setState(() => _scope = scope),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-      ],
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final suggestion in annotationSuggestions)
-            OutlinedButton(
-              key: ValueKey('annot_suggestion_$suggestion'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(_kTarget, _kTarget),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              onPressed: () => widget.onApplyAnnotation(suggestion, _scope),
-              child: Text(suggestion),
-            ),
-        ],
-      ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          Expanded(
-            child: TextField(
-              key: const ValueKey('annot_input'),
-              controller: _annotTyped,
-              decoration: InputDecoration(
-                labelText: 'Digitar anotação',
-                hintText: 'Ex: Entra a bateria',
-                errorText: _annotInvalid
-                    ? 'Esse texto não pode ser salvo como anotação.'
-                    : null,
-                border: serenoFieldBorder,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submitAnnotation(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            key: const ValueKey('annot_apply'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(_kTarget, _kTarget),
-            ),
-            onPressed: _annotCanSubmit ? _submitAnnotation : null,
-            child: Text(annotMark != null ? 'Trocar' : 'Adicionar'),
-          ),
-        ],
-      ),
-      if (widget.error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              widget.error!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: tones.accentText,
-              ),
-            ),
-          ),
-        ),
-      const SizedBox(height: 10),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (annotMark != null)
-            OutlinedButton(
-              key: const ValueKey('annot_remove'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(_kTarget, _kTarget),
-              ),
-              onPressed: widget.onRemoveAnnotation,
-              child: const Text('Remover'),
-            ),
-          OutlinedButton(
-            key: const ValueKey('chord_close'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(_kTarget, _kTarget),
-            ),
-            onPressed: widget.onClose,
-            child: const Text('Fechar'),
-          ),
-        ],
-      ),
-    ];
-  }
-
-  void _submit() {
-    if (normalizeChordInput(_typed.text) != null) widget.onApply(_typed.text);
-  }
-
-  Widget _chordButton(String chord, String degree) => OutlinedButton(
-    key: ValueKey('field_$chord'),
-    style: OutlinedButton.styleFrom(
-      minimumSize: const Size(_kTarget, _kTarget),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-    ),
-    onPressed: () => widget.onApply(chord),
-    child: Semantics(
-      label: '$chord ($degree)',
-      excludeSemantics: true,
-      child: Text(chord),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tones = widget.tones;
-    final mark = widget.mark;
-    final invalid =
-        _typed.text.trim().isNotEmpty &&
-        normalizeChordInput(_typed.text) == null;
-    final where = widget.syllable.trim().isEmpty
-        ? 'neste ponto'
-        : 'em “${widget.syllable.trim()}”';
-    return Container(
-      key: const ValueKey('chord_picker'),
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: tones.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tones.surface2, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: widget.annotMark != null
-                      ? 'Anotação '
-                      : (mark != null ? 'Acorde ${mark.value} ' : 'Novo acorde '),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                TextSpan(
-                  text: where,
-                  style: TextStyle(color: tones.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              _tabButton(0, 'tab_chord', 'Acorde'),
-              _tabButton(1, 'tab_annotation', 'Anotação'),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (_tab == 1)
-            ..._annotationChildren(theme, tones)
-          else ...[
-          if (widget.field.isNotEmpty) ...[
-            Text(
-              'Tríades',
-              style: theme.textTheme.labelSmall?.copyWith(color: tones.muted),
-            ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final d in widget.field) _chordButton(d.triad, d.degree),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Com sétima',
-              style: theme.textTheme.labelSmall?.copyWith(color: tones.muted),
-            ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final d in widget.field) _chordButton(d.seventh, d.degree),
-              ],
-            ),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('chord_input'),
-                  controller: _typed,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.none,
-                  decoration: InputDecoration(
-                    labelText: 'Digitar acorde',
-                    hintText: 'Ex: Am7/G',
-                    errorText: invalid ? 'Acorde não reconhecido.' : null,
-                    border: serenoFieldBorder,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _submit(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const ValueKey('chord_apply'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(_kTarget, _kTarget),
-                ),
-                onPressed: normalizeChordInput(_typed.text) == null
-                    ? null
-                    : _submit,
-                child: Text(mark != null ? 'Trocar' : 'Adicionar'),
-              ),
-            ],
-          ),
-          if (widget.error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  widget.error!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: tones.accentText,
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (mark != null) ...[
-                OutlinedButton(
-                  key: const ValueKey('chord_shift_left'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(_kTarget, _kTarget),
-                  ),
-                  onPressed: () => widget.onShift(-1),
-                  child: const Text('← sílaba'),
-                ),
-                OutlinedButton(
-                  key: const ValueKey('chord_shift_right'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(_kTarget, _kTarget),
-                  ),
-                  onPressed: () => widget.onShift(1),
-                  child: const Text('sílaba →'),
-                ),
-                OutlinedButton(
-                  key: const ValueKey('chord_remove'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(_kTarget, _kTarget),
-                    foregroundColor: tones.accentText,
-                  ),
-                  onPressed: widget.onRemove,
-                  child: const Text('Remover'),
-                ),
-              ],
-              OutlinedButton(
-                key: const ValueKey('chord_close'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(_kTarget, _kTarget),
-                ),
-                onPressed: widget.onClose,
-                child: const Text('Fechar'),
-              ),
-            ],
-          ),
-          ],
-        ],
-      ),
-    );
   }
 }
 

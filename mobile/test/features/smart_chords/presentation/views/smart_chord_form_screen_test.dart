@@ -13,6 +13,7 @@ import 'package:louvaio_mobile/features/auth/presentation/controllers/auth_contr
 import 'package:louvaio_mobile/features/ministry_context/data/ministry_repository.dart';
 import 'package:louvaio_mobile/features/ministry_context/domain/ministry.dart';
 import 'package:louvaio_mobile/features/ministry_context/presentation/controllers/ministry_context_controller.dart';
+import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_draft_store.dart';
 import 'package:louvaio_mobile/features/smart_chords/data/smart_chord_repository.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_import.dart';
@@ -211,8 +212,10 @@ void main() {
   late FakeSmartChordRepo repo;
   late FakeAuthNotifier authNotifier;
   late FakeMinistryContextNotifier ministryNotifier;
+  late InMemorySmartChordDraftStore draftStore;
 
   setUp(() {
+    draftStore = InMemorySmartChordDraftStore();
     repo = FakeSmartChordRepo();
     authNotifier = FakeAuthNotifier();
     ministryNotifier = FakeMinistryContextNotifier();
@@ -232,6 +235,7 @@ void main() {
       overrides: [
         smartChordVisualModeProvider.overrideWith((ref) => visualMode),
         smartChordRepositoryProvider.overrideWithValue(repo),
+        smartChordDraftStoreProvider.overrideWithValue(draftStore),
         authNotifierProvider.overrideWith((ref) => authNotifier),
         ministryContextNotifierProvider.overrideWith((ref) => ministryNotifier),
       ],
@@ -259,6 +263,14 @@ void main() {
         ),
       ),
     );
+  }
+
+  // The ⋯ menu of the bar: mode, paste and preview.
+  Future<void> chooseFromMenu(WidgetTester tester, String label) async {
+    await tester.tap(find.byKey(const ValueKey('smart_chord_more_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('validates required fields on submission', (tester) async {
@@ -316,11 +328,9 @@ void main() {
     expect(repo.lastCreatedPayload, isNull);
 
     // Write the lyric in Text mode, come back to Visual and place a chord.
-    await tester.tap(find.text('Texto'));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Editar como texto');
     await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), 'Santo Senhor');
-    await tester.tap(find.text('Visual'));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Editar visualmente');
     await tester.tap(find.text('Se'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('field_G')));
@@ -341,8 +351,7 @@ void main() {
     await tester.tap(find.text('Abrir Form'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('smart_chord_paste_button')));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Colar cifra');
     expect(find.byKey(const ValueKey('paste_input')), findsOneWidget);
     final convert = find.byKey(const ValueKey('paste_convert'));
     expect(tester.widget<FilledButton>(convert).onPressed, isNull);
@@ -362,18 +371,44 @@ void main() {
     expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, '[G]Santo Se[D]nhor');
   });
 
-  testWidgets('Paste and mode toggle fit a 360 dp phone at 1.3x text without overflow', (tester) async {
-    tester.view.physicalSize = const Size(360, 1800);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('The bar (status, undo/redo, Concluir and the menu) fits a 360 dp phone at ${scale}x text without overflow', (tester) async {
+      tester.view.physicalSize = const Size(360, 1800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(buildApp(visualMode: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('visual_undo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('smart_chord_save_button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('smart_chord_more_menu')), findsOneWidget);
+      expect(find.byKey(const ValueKey('smart_chord_status')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Concluir in the preview goes back to the form and validates it', (tester) async {
     await tester.pumpWidget(buildApp());
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Abrir Form'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('smart_chord_paste_button')), findsOneWidget);
+    await chooseFromMenu(tester, 'Visualizar prévia');
+    await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Título é obrigatório.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new cifra of one song never receives the draft of a new cifra of another', (tester) async {
+    await draftStore.save('user-a', 'new:song-x:', const SmartChordDraft(
+      title: 'Da música X', artist: '', key: 'C', content: 'X',
+    ));
+    await tester.pumpWidget(buildApp(prefillSongId: 'song-y', prefillSongTitle: 'Música Y'));
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recuperamos o que você não tinha salvo.'), findsNothing);
   });
 
   testWidgets('Paste: cancel leaves the content alone and an empty conversion shows a message', (tester) async {
@@ -386,8 +421,7 @@ void main() {
     await tester.tap(find.text('Abrir Form'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('smart_chord_paste_button')));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Colar cifra');
     await tester.enterText(find.byKey(const ValueKey('paste_input')), 'texto sem cifra');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('paste_convert')));
@@ -553,8 +587,7 @@ void main() {
     await tester.tap(find.text('Abrir Form'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), 'Solo: [ Am | D ]');
-    await tester.tap(find.byTooltip('Visualizar Prévia'));
-    await tester.pumpAndSettle();
+    await chooseFromMenu(tester, 'Visualizar prévia');
     expect(find.byType(MusicalProgressionLine), findsOneWidget);
     final plain = tester.widgetList<Text>(find.descendant(of: find.byType(MusicalProgressionLine), matching: find.byType(Text)))
         .map((t) => t.textSpan!.toPlainText()).join();
@@ -584,6 +617,11 @@ void main() {
     expect(find.text('Capo: 2ª casa'), findsOneWidget);
     expect(find.text('Tom exibido: A'), findsOneWidget);
 
+    // A sheet that already exists opens with the details folded: one line "Artista · Tom".
+    expect(find.byKey(const ValueKey('smart_chord_title_field')), findsNothing);
+    expect(find.textContaining('Sem artista · Tom'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('smart_chord_details_summary')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Bondade de Deus (Ao Vivo)');
     await tester.pumpAndSettle();
 
@@ -623,5 +661,158 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('smart_chord_save_button')), findsNothing);
+  });
+
+  testWidgets('the bar says "Editando" and then what is pending; Concluir saves and leaves', (tester) async {
+    await tester.pumpWidget(buildApp());
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editando'), findsOneWidget);
+    expect(find.text('Concluir'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Santo');
+    await tester.pumpAndSettle();
+    expect(find.text('Alterações não salvas'), findsOneWidget);
+    expect(find.text('Editando'), findsNothing);
+  });
+
+  testWidgets('undo and redo sit in the bar and follow the visual editor', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const chord = SmartChord(
+      id: 'sc-1', userId: 'user-a', title: 'Santo', originalKey: 'C',
+      content: 'Santo Senhor', createdAt: '', updatedAt: '',
+    );
+    await tester.pumpWidget(buildApp(initialChord: chord, visualMode: true));
+    await tester.tap(find.text('Abrir Form'));
+    await tester.pumpAndSettle();
+    IconButton undo() => tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo')));
+    expect(undo().onPressed, isNull);
+    await tester.tap(find.text('Se'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('field_G')));
+    await tester.pumpAndSettle();
+    expect(undo().onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('visual_undo')));
+    await tester.pumpAndSettle();
+    expect(undo().onPressed, isNull);
+    expect(find.text('Editando'), findsOneWidget, reason: 'back to what was loaded');
+  });
+
+  group('unsaved changes are never lost', () {
+    const saved = SmartChord(
+      id: 'sc-9', userId: 'user-a', title: 'Santo', originalKey: 'C',
+      content: 'Santo Senhor', createdAt: '', updatedAt: '',
+    );
+
+    testWidgets('every change is kept as a draft on the device, per account', (tester) async {
+      await tester.pumpWidget(buildApp(initialChord: saved));
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), 'Santo [C]Senhor');
+      await tester.pumpAndSettle();
+      final draft = await draftStore.load('user-a', 'sc-9');
+      expect(draft?.content, 'Santo [C]Senhor');
+      expect(await draftStore.load('user-b', 'sc-9'), isNull);
+    });
+
+    testWidgets('the app going to the background writes the draft right away', (tester) async {
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Nova do culto');
+      await draftStore.clear('user-a', 'new::');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect((await draftStore.load('user-a', 'new::'))?.title, 'Nova do culto');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+
+    testWidgets('after the system ended the app, reopening brings the draft back and offers to discard it', (tester) async {
+      await draftStore.save('user-a', 'sc-9', const SmartChordDraft(
+        title: 'Santo (novo título)', artist: 'Coral', key: 'D', content: 'Santo [D]Senhor',
+      ));
+      await tester.pumpWidget(buildApp(initialChord: saved));
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recuperamos o que você não tinha salvo.'), findsOneWidget);
+      expect(find.text('Alterações não salvas'), findsOneWidget);
+      expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, 'Santo [D]Senhor');
+
+      await tester.tap(find.text('Descartar'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, 'Santo Senhor');
+      expect(await draftStore.load('user-a', 'sc-9'), isNull);
+    });
+
+    testWidgets('a draft equal to what was saved is dropped without a notice', (tester) async {
+      await draftStore.save('user-a', 'sc-9', const SmartChordDraft(
+        title: 'Santo', artist: '', key: 'C', content: 'Santo Senhor',
+      ));
+      await tester.pumpWidget(buildApp(initialChord: saved));
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recuperamos o que você não tinha salvo.'), findsNothing);
+      expect(await draftStore.load('user-a', 'sc-9'), isNull);
+    });
+
+    testWidgets('saving and discarding through the dialog both forget the draft', (tester) async {
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Santo');
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), '[C]Santo');
+      await tester.pumpAndSettle();
+      expect(await draftStore.load('user-a', 'new::'), isNotNull);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
+      await tester.pumpAndSettle();
+      expect(await draftStore.load('user-a', 'new::'), isNull);
+
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Outra');
+      await tester.pumpAndSettle();
+      expect(await draftStore.load('user-a', 'new::'), isNotNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descartar'));
+      await tester.pumpAndSettle();
+      expect(await draftStore.load('user-a', 'new::'), isNull);
+    });
+
+    testWidgets('rotating the screen keeps the typed text and the history', (tester) async {
+      tester.view.physicalSize = const Size(800, 1280);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildApp(initialChord: saved));
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), 'Santo [C]Senhor');
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(find.byKey(const ValueKey('smart_chord_content_field'))).controller!.text, 'Santo [C]Senhor');
+      expect(find.text('Alterações não salvas'), findsOneWidget);
+    });
+
+    testWidgets('a folded title still blocks the save and unfolds to show the error', (tester) async {
+      await tester.pumpWidget(buildApp(initialChord: SmartChord(
+        id: 'sc-8', userId: 'user-a', title: 'Santo', originalKey: 'C',
+        content: 'Santo', createdAt: '', updatedAt: '',
+      )));
+      await tester.tap(find.text('Abrir Form'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('smart_chord_details_summary')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), '');
+      await tester.tap(find.byKey(const ValueKey('smart_chord_details_summary')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('smart_chord_title_field')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('smart_chord_save_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Título é obrigatório.'), findsOneWidget);
+      expect(repo.lastUpdatedPayload, isNull);
+    });
   });
 }

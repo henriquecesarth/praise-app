@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
+import '../../data/smart_chord_draft_store.dart';
 import '../../data/smart_chord_repository.dart';
 import '../../data/smart_chord_repertoire_link_repository.dart';
 import '../../services/share_intent_service.dart';
@@ -56,6 +57,11 @@ final smartChordFormNotifierProvider =
   final repository = ref.watch(smartChordRepositoryProvider);
   return SmartChordFormNotifier(repository: repository);
 });
+
+/// Where unsaved edits of a cifra are kept on this device (best effort, per account).
+final smartChordDraftStoreProvider = Provider<SmartChordDraftStore>(
+  (ref) => const SharedPrefsSmartChordDraftStore(),
+);
 
 final smartChordImportNotifierProvider =
     StateNotifierProvider.autoDispose<SmartChordImportNotifier, SmartChordImportState>((ref) {

@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_editing.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/smart_chord_visual_editor.dart';
 
 class _Host extends StatefulWidget {
@@ -15,16 +17,45 @@ class _Host extends StatefulWidget {
 
 class _HostState extends State<_Host> {
   late String content = widget.initial;
+  final controller = SmartChordEditorController();
 
   void replace(String value) => setState(() => content = value);
 
   @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
         home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => Row(
+                  children: [
+                    IconButton(
+                      key: const ValueKey('visual_undo'),
+                      icon: const Icon(Icons.undo),
+                      onPressed: controller.canUndo ? controller.undo : null,
+                    ),
+                    IconButton(
+                      key: const ValueKey('visual_redo'),
+                      icon: const Icon(Icons.redo),
+                      onPressed: controller.canRedo ? controller.redo : null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           body: SingleChildScrollView(
             child: SmartChordVisualEditor(
               content: content,
               originalKey: widget.originalKey,
+              controller: controller,
               onChanged: (value) {
                 widget.log.add(value);
                 setState(() => content = value);
@@ -45,6 +76,16 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_Host(key: hostKey, initial: initial, originalKey: key, log: log));
     await tester.pumpAndSettle();
+  }
+
+  // Opens the picker of a syllable and closes it by tapping outside the sheet:
+  // the line stays the active one, which is the one that shows its note icon.
+  Future<void> touchLine(WidgetTester tester, String syllable) async {
+    await tester.tap(find.text(syllable));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 300));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
   }
 
   Finder chip(String chord) => find.descendant(
@@ -113,18 +154,23 @@ void main() {
     final second = tester.getRect(
       find.ancestor(of: chip('C'), matching: find.byType(Container)).first,
     );
-    expect(second.left - first.right, closeTo(2, 0.5));
+    expect(second.left - first.right, closeTo(readerChordGap(17), 0.5));
     // The syllable under the first chord keeps its own width.
     expect(tester.getRect(find.text('a')).width, lessThan(first.width));
   });
 
-  testWidgets('the note icon is in a fixed column of the margin, before the lyric', (tester) async {
+  testWidgets('the note icon shows only on the line being edited, in a fixed column before the lyric', (tester) async {
     await pumpHost(tester, 'Santo\n[C]Senhor');
+    expect(find.byKey(const ValueKey('annot_add_line_0')), findsNothing);
+    expect(find.byKey(const ValueKey('annot_add_line_1')), findsNothing);
+    await touchLine(tester, 'San');
+    expect(find.byKey(const ValueKey('annot_add_line_1')), findsNothing);
     final first = tester.getRect(find.byKey(const ValueKey('annot_add_line_0')));
-    final second = tester.getRect(find.byKey(const ValueKey('annot_add_line_1')));
-    expect(first.left, closeTo(second.left, 0.5));
     expect(first.right, lessThanOrEqualTo(tester.getRect(find.text('San')).left + 0.5));
-    expect(second.right, lessThanOrEqualTo(tester.getRect(find.text('Se')).left + 0.5));
+    await touchLine(tester, 'Se');
+    expect(find.byKey(const ValueKey('annot_add_line_0')), findsNothing);
+    final second = tester.getRect(find.byKey(const ValueKey('annot_add_line_1')));
+    expect(second.left, closeTo(first.left, 0.5));
   });
 
   testWidgets('a known part name with accent and hyphen is one label piece', (tester) async {
@@ -206,34 +252,109 @@ void main() {
     expect(log.last, '[Am7/G]Santo');
   });
 
-  testWidgets('moves a chord one syllable with the buttons and removes it', (tester) async {
+  // Runs one of the custom actions a screen reader offers on a chord.
+  void runChordAction(WidgetTester tester, String chord, String label) {
+    final node = tester.getSemantics(find.bySemanticsLabel('Acorde $chord').first);
+    final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+    expect(node.getSemanticsData().customSemanticsActionIds, contains(id));
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.customAction, id);
+  }
+
+  testWidgets('a screen reader moves a chord one syllable with its actions, without opening anything', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpHost(tester, '[C]Santo Senhor');
+    runChordAction(tester, 'C', 'Mover para a sílaba seguinte');
+    await tester.pumpAndSettle();
+    expect(log.last, 'San[C]to Senhor');
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
+    expect(find.textContaining('movido para a sílaba'), findsOneWidget);
+    runChordAction(tester, 'C', 'Mover para a sílaba seguinte');
+    await tester.pumpAndSettle();
+    expect(log.last, 'Santo [C]Senhor');
+    runChordAction(tester, 'C', 'Mover para a sílaba anterior');
+    await tester.pumpAndSettle();
+    expect(log.last, 'San[C]to Senhor');
+    handle.dispose();
+  });
+
+  testWidgets('removes a chord with the trash of its picker, which also shows the chord', (tester) async {
     await pumpHost(tester, '[C]Santo Senhor');
     await tester.tap(chip('C'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('chord_shift_right')));
-    await tester.pumpAndSettle();
-    expect(log.last, 'San[C]to Senhor');
-    await tester.tap(find.byKey(const ValueKey('chord_shift_right')));
-    await tester.pumpAndSettle();
-    expect(log.last, 'Santo [C]Senhor');
-    await tester.tap(find.byKey(const ValueKey('chord_shift_left')));
-    await tester.pumpAndSettle();
-    expect(log.last, 'San[C]to Senhor');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('chord_current'))).data, 'C');
     await tester.tap(find.byKey(const ValueKey('chord_remove')));
     await tester.pumpAndSettle();
     expect(log.last, 'Santo Senhor');
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
   });
 
-  testWidgets('keeps the right chord selected after a shift when the same chord repeats', (tester) async {
-    await pumpHost(tester, '[C]a [C]b [C]c');
-    await tester.tap(chip('C').first);
+  testWidgets('the picker closes by tapping outside, by dragging down and by going back', (tester) async {
+    await pumpHost(tester, 'Santo Senhor');
+    await tester.tap(find.text('San'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('chord_shift_right')));
+    expect(find.byKey(const ValueKey('chord_picker')), findsOneWidget);
+    // There is no footer with a close button.
+    expect(find.text('Fechar'), findsNothing);
+    await tester.tapAt(const Offset(10, 300));
     await tester.pumpAndSettle();
-    expect(log.last, 'a [C][C]b [C]c');
-    await tester.tap(find.byKey(const ValueKey('chord_remove')));
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
+
+    await tester.tap(find.text('San'));
     await tester.pumpAndSettle();
-    expect(log.last, 'a [C]b [C]c');
+    await tester.fling(find.byKey(const ValueKey('chord_picker')), const Offset(0, 600), 2000);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
+
+    await tester.tap(find.text('San'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
+    expect(log, isEmpty);
+  });
+
+  testWidgets('the triads of the key sit in one row and "Mais acordes" adds the sevenths', (tester) async {
+    await pumpHost(tester, 'Santo Senhor', key: 'F#');
+    await tester.tap(find.text('San'));
+    await tester.pumpAndSettle();
+    final triads = [for (final d in harmonicField('F#')) d.triad];
+    final tops = {for (final t in triads) tester.getRect(find.byKey(ValueKey('field_$t'))).top.round()};
+    expect(tops, hasLength(1), reason: 'one row');
+    expect(find.byKey(const ValueKey('field_F#7M')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('chord_more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('field_F#7M')), findsOneWidget);
+  });
+
+  testWidgets('a chord name stays whole inside its button even with the largest system font', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpHost(tester, 'Santo Senhor', key: 'F#m');
+    await tester.tap(find.text('San'));
+    await tester.pumpAndSettle();
+    for (final chord in ['F#m', 'G#º']) {
+      final button = find.byKey(ValueKey('field_$chord'));
+      if (button.evaluate().isEmpty) continue;
+      final text = find.descendant(of: button, matching: find.text(chord));
+      expect(text, findsOneWidget);
+      final box = tester.getRect(button);
+      final label = tester.getRect(text);
+      expect(label.left, greaterThanOrEqualTo(box.left - 0.5), reason: chord);
+      expect(label.right, lessThanOrEqualTo(box.right + 0.5), reason: chord);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the field and the Adicionar button stay above the keyboard', (tester) async {
+    await pumpHost(tester, 'Santo Senhor');
+    await tester.tap(find.text('San'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final keyboardTop = 2000 - 600.0;
+    expect(tester.getRect(find.byKey(const ValueKey('chord_input'))).bottom, lessThanOrEqualTo(keyboardTop));
+    expect(tester.getRect(find.byKey(const ValueKey('chord_apply'))).bottom, lessThanOrEqualTo(keyboardTop));
   });
 
   testWidgets('moves a chord with a long press and drag onto another syllable', (tester) async {
@@ -247,9 +368,40 @@ void main() {
     expect(log.last, 'Santo Se[C]nhor');
   });
 
+  testWidgets('holding a chord and letting go in place picks that chord and opens nothing for the syllable below', (tester) async {
+    await pumpHost(tester, '[C]Santo Senhor');
+    final gesture = await tester.startGesture(tester.getCenter(chip('C')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(log, isEmpty);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('chord_current'))).data, 'C');
+    expect(find.textContaining('em “San”'), findsOneWidget);
+  });
+
+  testWidgets('a finger that moves before the hold scrolls the page and picks nothing up', (tester) async {
+    await pumpHost(tester, '[C]Santo Senhor');
+    final gesture = await tester.startGesture(tester.getCenter(chip('C')));
+    await gesture.moveBy(const Offset(0, -80));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('drag_ghost')), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(log, isEmpty);
+    expect(find.byKey(const ValueKey('chord_picker')), findsNothing);
+  });
+
+  testWidgets('a progression stays inline in the flow of its line', (tester) async {
+    await pumpHost(tester, 'Intro: [| C | G |] Santo');
+    expect(find.byType(Semantics).evaluate().any((e) => (e.widget as Semantics).properties.label == 'Progressão | C | G |'), isTrue);
+    final label = tester.getRect(find.textContaining('Intro:'));
+    final santo = tester.getRect(find.text('San'));
+    expect((label.center.dy - santo.center.dy).abs(), lessThan(60), reason: 'same line');
+  });
+
   testWidgets('undoes and redoes with the buttons', (tester) async {
     await pumpHost(tester, 'Santo');
-    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
+    expect(tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
     await tester.tap(find.text('San'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('field_C')));
@@ -258,7 +410,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('visual_undo')));
     await tester.pumpAndSettle();
     expect(log.last, 'Santo');
-    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
+    expect(tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
     await tester.tap(find.byKey(const ValueKey('visual_redo')));
     await tester.pumpAndSettle();
     expect(log.last, '[C]Santo');
@@ -271,10 +423,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('field_C')));
     await tester.pumpAndSettle();
-    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNotNull);
+    expect(tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNotNull);
     key.currentState!.replace('Outra letra');
     await tester.pumpAndSettle();
-    expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
+    expect(tester.widget<IconButton>(find.byKey(const ValueKey('visual_undo'))).onPressed, isNull);
   });
 
   testWidgets('keeps annotations, CRLF, blank lines, bar progressions and tablature', (tester) async {
@@ -295,7 +447,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Não foi possível aplicar essa alteração aqui.'), findsOneWidget);
     expect(log, isEmpty);
-    await tester.tap(find.text('[Re'));
+    // Closing the picker takes the message with it.
+    await tester.tapAt(const Offset(10, 300));
     await tester.pumpAndSettle();
     expect(find.text('Não foi possível aplicar essa alteração aqui.'), findsNothing);
   });
@@ -311,7 +464,7 @@ void main() {
       final height = tester.getSize(find.byWidget(target.widget)).height;
       expect(height + 2 * kVisualEditorTouchReach, greaterThanOrEqualTo(48));
     }
-    for (final key in ['chord_shift_left', 'chord_shift_right', 'chord_remove', 'chord_close', 'chord_apply', 'field_C', 'visual_undo']) {
+    for (final key in ['chord_remove', 'chord_apply', 'field_C', 'visual_undo']) {
       final size = tester.getSize(find.byKey(ValueKey(key)));
       expect(size.height, greaterThanOrEqualTo(48), reason: key);
       expect(size.width, greaterThanOrEqualTo(48), reason: key);
@@ -328,6 +481,7 @@ void main() {
       'adds a line annotation from a suggestion, saved as {{...}} at the start of the line',
       (tester) async {
         await pumpHost(tester, 'Santo Senhor');
+        await touchLine(tester, 'San');
         await tester.tap(find.byKey(const ValueKey('annot_add_line_0')));
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('annotation_picker')), findsOneWidget);
@@ -364,6 +518,7 @@ void main() {
       'puts the annotation of a part on its own line below the header',
       (tester) async {
         await pumpHost(tester, '[Refrão]\nSanto Senhor');
+        await touchLine(tester, 'San');
         await tester.tap(find.byKey(const ValueKey('annot_add_part_0')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('annot_suggestion_2x')));
@@ -394,6 +549,7 @@ void main() {
       'offers every suggestion, refuses unsavable text and undo takes the annotation back',
       (tester) async {
         await pumpHost(tester, 'Santo Senhor');
+        await touchLine(tester, 'San');
         await tester.tap(find.byKey(const ValueKey('annot_add_line_0')));
         await tester.pumpAndSettle();
         for (final s in [
@@ -460,7 +616,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('annot_inline_0_0')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('annot_remove')));
+      await tester.tap(find.byKey(const ValueKey('chord_remove')));
       await tester.pumpAndSettle();
       expect(log.last, 'Santo Senhor');
     });

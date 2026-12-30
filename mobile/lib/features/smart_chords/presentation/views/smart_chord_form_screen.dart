@@ -10,6 +10,7 @@ import '../../domain/smart_chord_parser.dart';
 import '../controllers/smart_chord_editor_mode.dart';
 import '../widgets/smart_chord_paste_dialog.dart';
 import '../controllers/smart_chord_form_controller.dart';
+import '../../data/smart_chord_draft_store.dart';
 import '../widgets/smart_chord_visual_editor.dart';
 import 'smart_chord_reader_screen.dart';
 import '../../../schedules/presentation/widgets/sereno_widgets.dart';
@@ -43,6 +44,11 @@ class SmartChordFormScreen extends ConsumerStatefulWidget {
 
 class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _editorController = SmartChordEditorController();
+  late final AppLifecycleListener _lifecycle;
+  // Title, artist and key sit in one collapsible block; a sheet never saved
+  // starts with it open.
+  late bool _detailsOpen;
   late final TextEditingController _titleController;
   late final TextEditingController _artistController;
   late final TextEditingController _contentController;
@@ -63,9 +69,111 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
   late final String _initialContent;
   late final String _initialKey;
 
+  // A sheet never saved gets one draft per repertoire link, so the draft of a
+  // new cifra for one song never lands on a new cifra for another.
+  String get _draftChordId =>
+      widget.initialChord?.id ??
+      'new:${widget.prefillSongId ?? ''}:${widget.prefillVersionId ?? ''}';
+
+  /// Keeps what is on screen on this device while it differs from what was
+  /// loaded, so that no way of leaving the screen (system kill, crash, battery)
+  /// loses it. Cleared on save and on an explicit discard.
+  bool _draftChecked = false;
+  ScaffoldMessengerState? _recoveredMessenger;
+
+  void _persistDraft() {
+    final userId = _boundUserId;
+    if (userId == null || userId.isEmpty) return;
+    if (_isDismissedOrInvalidated || _isSaved) return;
+    final store = ref.read(smartChordDraftStoreProvider);
+    if (!_isDirty) {
+      // Before the stored draft was looked at, an unchanged screen must not erase it.
+      if (_draftChecked) store.clear(userId, _draftChordId);
+      return;
+    }
+    store.save(
+      userId,
+      _draftChordId,
+      SmartChordDraft(
+        title: _titleController.text,
+        artist: _artistController.text,
+        key: _selectedKey,
+        content: _contentController.text,
+      ),
+    );
+  }
+
+  Future<void> _clearDraft() async {
+    final userId = _boundUserId;
+    if (userId == null || userId.isEmpty) return;
+    await ref.read(smartChordDraftStoreProvider).clear(userId, _draftChordId);
+  }
+
+  Future<void> _restoreDraft() async {
+    final userId = _boundUserId;
+    if (userId == null || userId.isEmpty) return;
+    final draft = await ref
+        .read(smartChordDraftStoreProvider)
+        .load(userId, _draftChordId);
+    if (!mounted || _isDismissedOrInvalidated) return;
+    _draftChecked = true;
+    if (draft == null) return;
+    final key = SmartChordParser.standardKeys.contains(draft.key)
+        ? draft.key
+        : _selectedKey;
+    final same = draft.title == _initialTitle &&
+        draft.artist == _initialArtist &&
+        draft.content == _initialContent &&
+        key == _initialKey;
+    if (same) {
+      await _clearDraft();
+      return;
+    }
+    // Something was typed meanwhile: the screen in front of the user wins.
+    if (_isDirty) return;
+    setState(() {
+      _selectedKey = key;
+      _titleController.text = draft.title;
+      _artistController.text = draft.artist;
+      _contentController.text = draft.content;
+    });
+    _onFormFieldChanged();
+    _recoveredMessenger = ScaffoldMessenger.maybeOf(context);
+    _recoveredMessenger?.showSnackBar(
+      SnackBar(
+        content: const Text('Recuperamos o que você não tinha salvo.'),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'Descartar',
+          onPressed: _discardDraft,
+        ),
+      ),
+    );
+  }
+
+  /// Goes back to what was loaded and forgets the draft.
+  void _discardDraft() {
+    if (!mounted) return;
+    setState(() {
+      _selectedKey = _initialKey;
+      _titleController.text = _initialTitle;
+      _artistController.text = _initialArtist;
+      _contentController.text = _initialContent;
+    });
+    _onFormFieldChanged();
+    _clearDraft();
+  }
+
   @override
   void initState() {
     super.initState();
+    _detailsOpen = widget.initialChord == null;
+    _lifecycle = AppLifecycleListener(
+      // Leaving the app is the last moment the system promises to run code.
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) _persistDraft();
+      },
+    );
     final authUser = ref.read(authNotifierProvider).user;
     _boundUserId = authUser?.id;
     _boundMinistryId = ref.read(ministryContextNotifierProvider).selectedMinistry?.id;
@@ -98,6 +206,8 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
     _songTitle = chord?.songTitle ?? widget.prefillSongTitle;
     _versionId = chord?.versionId ?? widget.prefillVersionId;
     _artistId = chord?.artistId ?? widget.prefillArtistId;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDraft());
   }
 
   void _onFormFieldChanged() {
@@ -111,6 +221,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
         _isDirty = dirtyNow;
       });
     }
+    _persistDraft();
   }
 
   Future<bool> _showDiscardDialog() async {
@@ -162,6 +273,9 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
 
   @override
   void dispose() {
+    _recoveredMessenger?.hideCurrentSnackBar();
+    _lifecycle.dispose();
+    _editorController.dispose();
     _clearDraftControllers();
     _titleController.dispose();
     _artistController.dispose();
@@ -191,7 +305,19 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
 
   Future<void> _submit() async {
     if (_isDismissedOrInvalidated) return;
-    if (!_formKey.currentState!.validate()) return;
+    if (_showPreview) {
+      // The form is not on screen in the preview: bring it back to validate.
+      setState(() => _showPreview = false);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || _isDismissedOrInvalidated) return;
+    }
+    if (!_formKey.currentState!.validate()) {
+      // The title field may be folded away: show it so the error is seen.
+      if (_titleController.text.trim().isEmpty && !_detailsOpen) {
+        setState(() => _detailsOpen = true);
+      }
+      return;
+    }
 
     final isEditing = widget.initialChord != null;
     final formNotifier = ref.read(smartChordFormNotifierProvider.notifier);
@@ -248,6 +374,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
     switch (mutationResult.outcome) {
       case MutationOutcome.success:
         _isSaved = true;
+        _clearDraft();
         final result = mutationResult.data;
         if (result != null) {
           ref.read(smartChordListNotifierProvider.notifier).upsertChord(result);
@@ -306,9 +433,11 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
     final theme = Theme.of(context);
     final formState = ref.watch(smartChordFormNotifierProvider);
     final isSubmitting = formState.isSubmitting;
-    final isEditing = widget.initialChord != null;
     final harmonicField = SmartChordParser.getHarmonicFieldChords(_selectedKey);
     final visualMode = ref.watch(smartChordVisualModeProvider);
+    final editorFont = ChordFontFamilyResolver.resolve(
+      ref.watch(chordFontPreferenceProvider),
+    );
     final initialCapo = widget.initialChord?.capo;
     final initialDisplayedKey = widget.initialChord?.displayedKey;
     final initialSourceUrl = widget.initialChord?.sourceUrl;
@@ -323,41 +452,13 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
         final shouldDiscard = await _showDiscardDialog();
         if (shouldDiscard && context.mounted) {
           setState(() => _isDirty = false);
+          await _clearDraft();
+          if (!context.mounted) return;
           Navigator.of(context).pop();
         }
       },
       child: Scaffold(
-        appBar: serenoAppBar(
-          context,
-          title: isEditing ? 'Editar Cifra' : 'Nova Cifra',
-          actions: [
-            IconButton(
-              tooltip: _showPreview ? 'Voltar ao Editor' : 'Visualizar Prévia',
-              icon: Icon(_showPreview ? Icons.edit_note : Icons.visibility_outlined),
-              onPressed: () {
-                setState(() {
-                  _showPreview = !_showPreview;
-                });
-              },
-            ),
-          ],
-        ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: FilledButton(
-              key: const ValueKey('smart_chord_save_button'),
-              onPressed: isSubmitting ? null : _submit,
-              child: isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(isEditing ? 'Salvar Alterações' : 'Cadastrar Cifra'),
-            ),
-          ),
-        ),
+        appBar: _buildBar(context, isSubmitting: isSubmitting, visualMode: visualMode),
         body: _showPreview
             ? _buildLivePreview(theme)
             : Form(
@@ -368,63 +469,7 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                       child: ListView(
                         padding: const EdgeInsets.all(16),
                         children: [
-                          // Title Field
-                          TextFormField(
-                            key: const ValueKey('smart_chord_title_field'),
-                            controller: _titleController,
-                            enabled: !isSubmitting,
-                            decoration: const InputDecoration(
-                              labelText: 'Título da Música *',
-                              hintText: 'Ex: Oceanos, Lugar Secreto',
-                              border: serenoFieldBorder,
-                            ),
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Título é obrigatório.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Artist Field
-                          TextFormField(
-                            key: const ValueKey('smart_chord_artist_field'),
-                            controller: _artistController,
-                            enabled: !isSubmitting,
-                            decoration: const InputDecoration(
-                              labelText: 'Artista / Intérprete',
-                              hintText: 'Ex: Gabriela Rocha, Morada',
-                              border: serenoFieldBorder,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Original Key selector
-                          DropdownButtonFormField<String>(
-                            key: const ValueKey('smart_chord_key_dropdown'),
-                            initialValue: _selectedKey,
-                            decoration: const InputDecoration(
-                              labelText: 'Tom Original *',
-                              border: serenoFieldBorder,
-                            ),
-                            items: SmartChordParser.standardKeys.map((key) {
-                              return DropdownMenuItem(
-                                value: key,
-                                child: Text(key),
-                              );
-                            }).toList(),
-                            onChanged: isSubmitting
-                                ? null
-                                : (newKey) {
-                                    if (newKey != null) {
-                                      setState(() {
-                                        _selectedKey = newKey;
-                                      });
-                                      _onFormFieldChanged();
-                                    }
-                                  },
-                          ),
+                          _buildDetails(context, isSubmitting),
                           const SizedBox(height: 16),
 
                           // Optional linked song badge
@@ -497,47 +542,6 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                           ],
 
                           // Content: Visual editor (default) or the bracket text
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              Text('Cifra *', style: theme.textTheme.titleSmall),
-                              TextButton.icon(
-                                key: const ValueKey('smart_chord_paste_button'),
-                                style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-                                onPressed: isSubmitting
-                                    ? null
-                                    : () async {
-                                        final converted = await showSmartChordPasteDialog(
-                                          context,
-                                          replacesContent: _contentController.text.trim().isNotEmpty,
-                                        );
-                                        if (converted == null || !mounted) return;
-                                        setState(() => _contentController.text = converted);
-                                      },
-                                icon: const Icon(Icons.content_paste),
-                                label: const Text('Colar cifra'),
-                              ),
-                              SegmentedButton<bool>(
-                                key: const ValueKey('smart_chord_mode_toggle'),
-                                showSelectedIcon: false,
-                                style: const ButtonStyle(
-                                  minimumSize: WidgetStatePropertyAll(Size(64, 48)),
-                                ),
-                                segments: const [
-                                  ButtonSegment(value: true, label: Text('Visual')),
-                                  ButtonSegment(value: false, label: Text('Texto')),
-                                ],
-                                selected: {visualMode},
-                                onSelectionChanged: (value) => ref
-                                    .read(smartChordVisualModeProvider.notifier)
-                                    .state = value.first,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
                           if (visualMode)
                             FormField<String>(
                               validator: (_) => _contentController.text.trim().isEmpty
@@ -550,6 +554,9 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                                     content: _contentController.text,
                                     originalKey: _selectedKey,
                                     enabled: !isSubmitting,
+                                    controller: _editorController,
+                                    fontFamily: editorFont.fontFamily,
+                                    fontFamilyFallback: editorFont.fallback,
                                     onChanged: (next) {
                                       if (isSubmitting) return;
                                       setState(() => _contentController.text = next);
@@ -628,6 +635,259 @@ class _SmartChordFormScreenState extends ConsumerState<SmartChordFormScreen> {
                 ),
               ),
       ),
+    );
+  }
+
+  Future<void> _pasteCifra() async {
+    final converted = await showSmartChordPasteDialog(
+      context,
+      replacesContent: _contentController.text.trim().isNotEmpty,
+    );
+    if (converted == null || !mounted) return;
+    setState(() => _contentController.text = converted);
+  }
+
+  /// "Editando" or what is pending, undo/redo of the visual editor, Concluir
+  /// (saves and leaves) and one ⋯ menu.
+  PreferredSizeWidget _buildBar(
+    BuildContext context, {
+    required bool isSubmitting,
+    required bool visualMode,
+  }) {
+    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
+    final status = isSubmitting
+        ? 'Salvando…'
+        : (_isDirty ? 'Alterações não salvas' : 'Editando');
+    final showHistory = visualMode && !_showPreview;
+    return AppBar(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      foregroundColor: theme.colorScheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: AppTheme.systemOverlayFor(theme.brightness),
+      titleSpacing: 0,
+      title: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: Semantics(
+        liveRegion: true,
+        child: Text(
+          status,
+          key: const ValueKey('smart_chord_status'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: _isDirty ? tones.accentText : tones.muted,
+          ),
+        ),
+        ),
+      ),
+      actions: [
+        if (showHistory)
+          ListenableBuilder(
+            listenable: _editorController,
+            builder: (context, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const ValueKey('visual_undo'),
+                  tooltip: 'Desfazer',
+                  icon: const Icon(Icons.undo),
+                  onPressed: _editorController.canUndo && !isSubmitting
+                      ? _editorController.undo
+                      : null,
+                ),
+                IconButton(
+                  key: const ValueKey('visual_redo'),
+                  tooltip: 'Refazer',
+                  icon: const Icon(Icons.redo),
+                  onPressed: _editorController.canRedo && !isSubmitting
+                      ? _editorController.redo
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: FilledButton(
+            key: const ValueKey('smart_chord_save_button'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(64, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            onPressed: isSubmitting ? null : _submit,
+            child: isSubmitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Concluir'),
+          ),
+        ),
+        PopupMenuButton<String>(
+          key: const ValueKey('smart_chord_more_menu'),
+          tooltip: 'Mais ações',
+          enabled: !isSubmitting,
+          onSelected: (value) {
+            switch (value) {
+              case 'mode':
+                ref.read(smartChordVisualModeProvider.notifier).state =
+                    !visualMode;
+                break;
+              case 'paste':
+                _pasteCifra();
+                break;
+              case 'preview':
+                setState(() => _showPreview = !_showPreview);
+                break;
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: 'mode',
+              child: Text(visualMode ? 'Editar como texto' : 'Editar visualmente'),
+            ),
+            const PopupMenuItem(value: 'paste', child: Text('Colar cifra')),
+            PopupMenuItem(
+              value: 'preview',
+              child: Text(_showPreview ? 'Voltar ao editor' : 'Visualizar prévia'),
+            ),
+          ],
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  /// Title as a heading, then one line "Artista · Tom X" that unfolds into the
+  /// fields. The fields stay in the tree while folded, so validation still sees them.
+  Widget _buildDetails(BuildContext context, bool isSubmitting) {
+    final theme = Theme.of(context);
+    final tones = SerenoTones.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListenableBuilder(
+          listenable: _titleController,
+          builder: (context, _) => Semantics(
+            header: true,
+            child: Text(
+              _titleController.text.trim().isEmpty
+                  ? 'Nova cifra'
+                  : _titleController.text.trim(),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          expanded: _detailsOpen,
+          child: InkWell(
+            key: const ValueKey('smart_chord_details_summary'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _detailsOpen = !_detailsOpen),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: _artistController,
+                      builder: (context, _) => Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: _artistController.text.trim().isEmpty
+                                  ? 'Sem artista'
+                                  : _artistController.text.trim(),
+                            ),
+                            const TextSpan(text: ' · Tom '),
+                            TextSpan(
+                              text: _selectedKey,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: tones.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _detailsOpen ? Icons.expand_less : Icons.expand_more,
+                    color: tones.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Visibility(
+          visible: _detailsOpen,
+          maintainState: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              children: [
+                TextFormField(
+                  key: const ValueKey('smart_chord_title_field'),
+                  controller: _titleController,
+                  enabled: !isSubmitting,
+                  decoration: const InputDecoration(
+                    labelText: 'Título da Música *',
+                    hintText: 'Ex: Oceanos, Lugar Secreto',
+                    border: serenoFieldBorder,
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Título é obrigatório.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const ValueKey('smart_chord_artist_field'),
+                  controller: _artistController,
+                  enabled: !isSubmitting,
+                  decoration: const InputDecoration(
+                    labelText: 'Artista / Intérprete',
+                    hintText: 'Ex: Gabriela Rocha, Morada',
+                    border: serenoFieldBorder,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('smart_chord_key_dropdown'),
+                  initialValue: _selectedKey,
+                  decoration: const InputDecoration(
+                    labelText: 'Tom Original *',
+                    border: serenoFieldBorder,
+                  ),
+                  items: SmartChordParser.standardKeys.map((key) {
+                    return DropdownMenuItem(value: key, child: Text(key));
+                  }).toList(),
+                  onChanged: isSubmitting
+                      ? null
+                      : (newKey) {
+                          if (newKey != null) {
+                            setState(() {
+                              _selectedKey = newKey;
+                            });
+                            _onFormFieldChanged();
+                          }
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
