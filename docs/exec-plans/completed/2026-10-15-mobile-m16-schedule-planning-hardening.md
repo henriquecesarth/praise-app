@@ -97,20 +97,20 @@ MINISTRY_ONBOARDING_INVITES = DEFERRED
 - **Device**: Lenovo Tab P11 Plus (TB-J607F / Android 12 / API 31 / ADB: `HND29KG9`)
 - **APK Target**: Standalone Release APK (`APP_ENV=production`, `API_BASE_URL=https://praise-app-gray.vercel.app/api/v1`)
 - **Backend**: Production Vercel Express API (`https://praise-app-gray.vercel.app/api/health` -> `status: ok`)
-- **Authentication**: `Henrique Teixeira` (`teix.code@gmail.com` — Administrador in `LouvAIO Sandbox Test`)
+- **Authentication**: `usuário de teste` (Administrador in `LouvAIO Sandbox Test`)
 
 ### Test Cases Summary
 | Test ID | Case Description | Result | Evidence / Notes |
 |---|---|---|---|
 | **CT-M16-01** | Schedule create form open | `PASS_PHYSICAL` | Nova Escala form opened with date 15/10/2026, time 19:00, duration 2h, empty participants. |
 | **CT-M16-02** | Member picker sheet open | `PASS_PHYSICAL` | Tapped "Adicionar"; `_MemberPickerSheet` bottom sheet opened with available ministry members. |
-| **CT-M16-03** | Unavailable member badge in picker | `PASS_PHYSICAL` | `Henrique Teixeira` displayed amber badge `Indisponível` (`Icons.warning_amber_rounded`). |
+| **CT-M16-03** | Unavailable member badge in picker | `PASS_PHYSICAL` | `usuário de teste` displayed amber badge `Indisponível` (`Icons.warning_amber_rounded`). |
 | **CT-M16-04** | Available members in picker | `PASS_PHYSICAL` | Other members (`Maria Santos`, `Pedro Oliveira`, `João Silva`) displayed without conflict badge. |
-| **CT-M16-05** | Select unavailable member | `PASS_PHYSICAL` | Selected `Henrique Teixeira`; selected conflict count became 1; inline `Indisponível` badge rendered next to role. |
+| **CT-M16-05** | Select unavailable member | `PASS_PHYSICAL` | Selected `usuário de teste`; selected conflict count became 1; inline `Indisponível` badge rendered next to role. |
 | **CT-M16-06** | Advisory warning banner rendered | `PASS_PHYSICAL` | Advisory banner rendered: `"1 integrante escalado está indisponível neste horário."` + `"Aviso informativo: você ainda pode salvar a escala normalmente."`. Private reason `"Consulta medica privada M16"` strictly OMITTED (`UNAVAILABILITY_REASON_EXPOSURE = NONE`). |
 | **CT-M16-07** | Add available member | `PASS_PHYSICAL` | Added `Maria Santos`; total participants = 2; selected conflict count remained 1 (`SELECTED_CONFLICT_COUNT_SCOPE = SELECTED_PARTICIPANTS_ONLY`). |
-| **CT-M16-08** | Remove unavailable member | `PASS_PHYSICAL` | Tapped `Remover integrante` for `Henrique Teixeira`; conflict count became 0, warning banner disappeared, badge disappeared synchronously (0ms latency, zero extra API calls) (`REMOVED_PARTICIPANT_SELECTED_CONFLICT = CLEARED_PHYSICAL`). |
-| **CT-M16-09** | Re-add unavailable member | `PASS_PHYSICAL` | Re-opened picker, `Henrique Teixeira` still showed `Indisponível`, re-added him, conflict count returned to 1, warning banner returned. |
+| **CT-M16-08** | Remove unavailable member | `PASS_PHYSICAL` | Tapped `Remover integrante` for `usuário de teste`; conflict count became 0, warning banner disappeared, badge disappeared synchronously (0ms latency, zero extra API calls) (`REMOVED_PARTICIPANT_SELECTED_CONFLICT = CLEARED_PHYSICAL`). |
+| **CT-M16-09** | Re-add unavailable member | `PASS_PHYSICAL` | Re-opened picker, `usuário de teste` still showed `Indisponível`, re-added him, conflict count returned to 1, warning banner returned. |
 | **CT-M16-10** | Change date away from conflict | `PASS_PHYSICAL` | Changed date from `15/10/2026` to `20/10/2026`; debounced API check resolved, warning banner disappeared, conflict count became 0 (`DATE_REEVALUATION = PASS`). |
 | **CT-M16-11** | Change date back into conflict | `PASS_PHYSICAL` | Changed date back to `15/10/2026`; debounced API check resolved, warning banner and conflict badge returned. |
 | **CT-M16-12** | Change time outside conflict | `AUTOMATED_ONLY` | Test unavailability was registered as all-day interval (`15/10/2026 • Dia inteiro`); dynamic time re-evaluation verified with 100% assertion parity in widget test `schedule_form_conflict_widget_test.dart` and controller test `schedule_form_conflict_test.dart`. |

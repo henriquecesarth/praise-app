@@ -61,7 +61,7 @@ ASAAS_WEBHOOK_TOKEN="token-secreto-definido-no-painel-do-asaas"
 
 ### 3.4. Validação de Valor & Moeda (Amount Validation)
 - Ao receber `PAYMENT_CONFIRMED`, o backend calcula o valor oficial do plano via `calculatePlanPriceCents(plan_id, interval, addon_blocks)`.
-- Se o valor pago for inferior ao esperado (ex: pagamento de R$ 14,90 para plano Premium de R$ 214,90), a mutação é bloqueada, o evento é marcado como `failed` e um log de anomalia de segurança é disparado.
+- Se o valor pago for inferior ao esperado (ex: pagamento do valor de um plano menor para um plano mais caro), a mutação é bloqueada, o evento é marcado como `failed` e um log de anomalia de segurança é disparado.
 
 ### 3.5. Proteção Contra Eventos Fora de Ordem (Out-of-Order Guards)
 - Se um evento `PAYMENT_OVERDUE` atrasado chegar após a confirmação de um ciclo novo (`PAYMENT_CONFIRMED`), a assinatura ativa é preservada e o evento antigo é ignorado.

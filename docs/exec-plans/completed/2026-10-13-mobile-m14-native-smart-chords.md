@@ -153,7 +153,7 @@ Furthermore, the backend audit identifies areas for hardening:
 - **Device**: Lenovo Tab P11 Plus / TB-J616F (Android 12, API 31, Serial `HND29KG9`)
 - **App Build**: Debug APK with `--dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1`
 - **Backend**: Local Express backend (`status = ok` on `http://127.0.0.1:3000/api/health`), port forwarding via `adb reverse tcp:3000 tcp:3000`
-- **Authenticated User**: `XnpmlGGY6PZCRT90U0hYlLrEwjf2` (`teix.code@gmail.com` / Henrique Teixeira)
+- **Authenticated User**: `<uid-de-teste>` (usuário de teste)
 - **Ministry Contexts**: `LouvAIO Sandbox Test` (ID `5kL2qssw4PCi2irzC25X`, empty repertoire) & `Louvor IBBP` (repertoire with songs)
 
 ### Execution Matrix

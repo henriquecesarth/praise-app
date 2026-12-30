@@ -5,7 +5,7 @@
 - **Target Hardware**: Lenovo Tab P11 Plus (Lenovo TB-J616F / Serial `HND29KG9`, Android 12, Build TB-J616F_S240166_221104_ROW)
 - **Network Environment**: Gnirehtet USB Reverse Tethering (`tcp:31416`) + ADB Reverse Proxy (`tcp:3000 -> tcp:3000`)
 - **Backend Environment**: Express API on Node.js (`http://127.0.0.1:3000/api/v1`), direct Cloud Firestore integration (without emulator)
-- **Authenticated Test Identity**: `XnpmlGGY6PZCRT90U0hYlLrEwjf2` (`teix.code@gmail.com`), Ministry Admin in `LouvAIO Sandbox Test` (`5kL2qssw4PCi2irzC25X`) and `Louvor IBBP` (`9lxhjzz3OV1JrqTV6B3q`)
+- **Authenticated Test Identity**: `<uid-de-teste>` (usuário de teste), Ministry Admin in `LouvAIO Sandbox Test` (`5kL2qssw4PCi2irzC25X`) and `Louvor IBBP` (`9lxhjzz3OV1JrqTV6B3q`)
 
 ---
 
@@ -59,7 +59,7 @@ The actual reason remains available only through the separate authorized manual-
 
 | Test ID | Description | Hardware / Verdict | Observed Evidence & Findings |
 |---|---|---|---|
-| **CT-A01** | Admin Member Directory Rendering | Physical Tablet — **PASS** | Directory loaded active members (`Henrique Teixeira`), role chips, search, and FAB "Adicionar integrante". |
+| **CT-A01** | Admin Member Directory Rendering | Physical Tablet — **PASS** | Directory loaded active members (`usuário de teste`), role chips, search, and FAB "Adicionar integrante". |
 | **CT-A02** | Create Manual Member | Physical Tablet — **PASS** | Created `M12 TEST Manual` (`m12test@louvaio.test`, Violão). Persisted with `is_manual: true`, `user_id: null`. |
 | **CT-A03** | Shared / Duplicate Email Tolerance | Physical Tablet — **PASS** | Created `M12 TEST Manual 2` with identical email `m12test@louvaio.test` (Vocalista); both co-exist cleanly without conflict. |
 | **CT-A04** | Member Detail Sheet (Admin) | Physical Tablet — **PASS** | Displayed avatar, name, security role, email, musical roles, and action buttons ("Fechar", "Editar", "Remover") without leaking Firestore doc IDs. |
@@ -67,7 +67,7 @@ The actual reason remains available only through the separate authorized manual-
 | **CT-A06** | Ordinary Member Peer Privacy | **NOT_EXECUTED** | Ordinary member account unavailable in test fixture. Covered 100% in automated unit/widget suites (`member_detail_screen_test.dart`). |
 | **CT-A07** | Ordinary Member Self Detail | **NOT_EXECUTED** | Ordinary member account unavailable in test fixture. Covered 100% in automated unit/widget suites. |
 | **CT-A08** | Privilege Escalation Protection | **NOT_EXECUTED** | Non-owner admin account unavailable. Covered 100% in automated unit/widget suites and backend RBAC middleware. |
-| **CT-A09** | Last-Admin Protection | Physical Tablet — **PASS** | Tested on `Henrique Teixeira` (sole admin). System blocked both removal and demotion to member with explicit error dialog. |
+| **CT-A09** | Last-Admin Protection | Physical Tablet — **PASS** | Tested on `usuário de teste` (sole admin). System blocked both removal and demotion to member with explicit error dialog. |
 | **CT-A10** | Soft-Removal Invariant | Physical Tablet — **PASS** | Removed `M12 TEST Manual Editado`. Disappeared from UI directory; verified in Firestore with `status: 'removed'`, `removed_at: 2026-10-05T15:24:50.420Z`. Quotas decremented. |
 | **CT-A11** | Removed-User Access Revocation | **NOT_EXECUTED** | Safe linked test user unavailable. Covered 100% in automated backend middleware test suite. |
 | **CT-A12** | Historical Schedule Integrity | **NOT_EXECUTED** | Historical schedule preconditions not staged. Covered 100% in automated backend integration suite. |
@@ -90,7 +90,7 @@ The actual reason remains available only through the separate authorized manual-
 | **CT-B05** | Preset Switching | Physical Tablet — **PASS** | Switched between `7 dias`, `15 dias`, `30 dias`; query re-executed seamlessly and dynamically updated results. |
 | **CT-B06** | Custom Date Range Picker | **AUTOMATED_COVERAGE_ONLY** | Covered in `admin_availability_screen_test.dart`. |
 | **CT-B07** | Manual Member Availability Entry Point | Physical Tablet — **PASS** | "Gerenciar manual" shortcut in AppBar and "Gerenciar indisponibilidade" button in member details rendered for manual member `M12 TEST Manual 2`. |
-| **CT-B08** | Linked Member Self-Service Boundary | Physical Tablet — **PASS** | "Gerenciar indisponibilidade" button strictly hidden for linked real-user member `Henrique Teixeira`. |
+| **CT-B08** | Linked Member Self-Service Boundary | Physical Tablet — **PASS** | "Gerenciar indisponibilidade" button strictly hidden for linked real-user member `usuário de teste`. |
 | **CT-B09** | Create All-Day Unavailability | Physical Tablet — **PASS** | Created `05/10/2026 • Dia inteiro`, `M12 TEST All Day`. Rendered in list with edit/delete buttons. |
 | **CT-B10** | Create Timed Unavailability | Physical Tablet — **PASS** | Created `05/10/2026 das 19:00 às 21:00`, `M12 TEST Timed`. Rendered in list with edit/delete buttons. |
 | **CT-B11** | Edit Timed → All-Day Conversion | Physical Tablet — **PASS** | Converted `19:00 - 21:00` entry to "Dia inteiro" with updated reason `M12 TEST Timed`. Persisted cleanly. |
@@ -120,7 +120,7 @@ The actual reason remains available only through the separate authorized manual-
 
 ## 4. Post-Test Hygiene & Verification
 
-1. **Member Directory Cleanliness**: Soft-removed test member `M12 TEST Manual 2` via the mobile UI. Confirmed directory now lists only the primary admin (`Henrique Teixeira`).
+1. **Member Directory Cleanliness**: Soft-removed test member `M12 TEST Manual 2` via the mobile UI. Confirmed directory now lists only the primary admin (`usuário de teste`).
 2. **Data Preservation**: Firestore documents for `M12 TEST Manual` and `M12 TEST Manual 2` preserved with `status: 'removed'`, `removed_at: <ISO>`, maintaining strict non-destructive compliance.
 3. **Repository State**: `git status` clean on `feat/mobile-m12` (zero untracked changes, zero accidental edits).
 

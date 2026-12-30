@@ -174,7 +174,7 @@ Furthermore:
 - **Device**: Lenovo Tab P11 Plus (TB-J616F / Android 12 / API 31 / ADB: `HND29KG9`)
 - **APK Target**: Debug build (`APP_ENV=development`, `API_BASE_URL=http://127.0.0.1:3000/api/v1` via ADB reverse `tcp:3000 tcp:3000`)
 - **Backend**: Express API healthy (`http://127.0.0.1:3000/api/health` -> `status: ok`)
-- **Authentication**: `Henrique Teixeira` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
+- **Authentication**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
 
 ### Test Cases Summary
 | Test ID | Case Description | Result | Evidence / Notes |
@@ -278,7 +278,7 @@ Furthermore:
 - **APK Target**: Debug build (`APP_ENV=development`, `API_BASE_URL=http://127.0.0.1:3000/api/v1` via ADB reverse `tcp:3000 tcp:3000`)
 - **Target HEAD SHA**: `1b46ada648d1f1b21035a7d28a87bfbb9dd5ce21`
 - **Backend API**: Local Express server running (`http://127.0.0.1:3000/api/health` -> `status: ok`)
-- **Active User**: `Henrique Teixeira` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
+- **Active User**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
 
 ### Retest Cases & Observations
 | Test ID | Case Description | Invariant / Requirement | Result | Physical Evidence / Verification |
