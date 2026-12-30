@@ -231,7 +231,7 @@ stateDiagram-v2
 A Phase 0B é estruturada em estágios progressivos para descobrir empiricamente o fluxo ideal:
 
 ### H.1 STAGE 0B.1 — Hosted Checkout DETACHED Adjustment Test
-1. **Objetivo**: Criar e liquidar uma cobrança avulsa de ajuste via Hosted Checkout (`chargeTypes: ['DETACHED']`) com valor de teste (ex: R$ 27,50).
+1. **Objetivo**: Criar e liquidar uma cobrança avulsa de ajuste via Hosted Checkout (`chargeTypes: ['DETACHED']`) com valor de teste (ex: R$ [valor omitido]).
 2. **Auditoria Pós-Liquidação**:
    - Confirmar liquidação exata do ajuste (`status: 'CONFIRMED'`);
    - Observar webhooks recebidos (`PAYMENT_CONFIRMED`);
@@ -239,7 +239,7 @@ A Phase 0B é estruturada em estágios progressivos para descobrir empiricamente
 
 ### H.2 STAGE 0B.2A — Token Reuse Path (Se Token Disponível)
 - Se o Stage 0B.1 fornecer um `creditCardToken` reutilizável:
-  - Invocar `POST /v3/subscriptions` via API com `creditCardToken` e `nextDueDate = effective_billing_date` (D+7) no valor de R$ 89,90.
+  - Invocar `POST /v3/subscriptions` via API com `creditCardToken` e `nextDueDate = effective_billing_date` (D+7) no valor de R$ [valor omitido].
   - Após validar prontidão da futura $\to$ inativar assinatura antiga no gateway.
   - **Resultado de UX**: **1 Interação de Checkout**.
 
@@ -361,7 +361,7 @@ Para garantir as invariantes **No Two Live Renewals**, **No Unsafe Zero Renewals
 
 | Dimensão Avaliada | Resultado Esperado (PASS) | Condição de Reprovação (FAIL) |
 | :--- | :--- | :--- |
-| **Capacidade Financeira do Provedor** | Ajuste cobrado agora + Recorrência futura agendada para D+7 sem captura antecipada integral. | Cobrança integral antecipada de R$ 89,90 no momento do upgrade. |
+| **Capacidade Financeira do Provedor** | Ajuste cobrado agora + Recorrência futura agendada para D+7 sem captura antecipada integral. | Cobrança integral antecipada de R$ [valor omitido] no momento do upgrade. |
 | **Experiência de Checkout (1 vs 2)** | Classificada como `ONE_CHECKOUT_SUPPORTED` ou `TWO_CHECKOUT_FALLBACK_REQUIRED`. | Fluxo bloqueado ou sem suporte a agendamento futuro. |
 | **Reuso de Token de Cartão** | Classificado como `TOKEN_REUSE_AVAILABLE` ou `TOKEN_NOT_EXPOSED_BY_HOSTED_CHECKOUT`. | N/A (resultado empírico do spike). |
 | **Isolamento de Entitlements** | Nenhum plano de ministério real alterado no LouvAIO. | Quotas reais mutadas. |
@@ -803,7 +803,7 @@ Para garantir as invariantes **No Two Live Renewals**, **No Unsafe Zero Renewals
         - **Phase 3C.5A (Early Activation Known-Checkout Reconciliation Worker & Final Hardening)**: **COMPLETE & TEST MATRIX VALIDATED**.
         - **Phase 3C.5B (Checkout Expiry / Cancellation Cleanup — Terminal Monotonicity & Lifecycle Hardening)**: **COMPLETE & HARDENED**.
         - **Phase 3C.6 (Early Activation End-to-End Sandbox Homologation)**: **COMPLETE & SANDBOX HOMOLOGATED**.
-          - *Scenario A3 (Authoritative Canonical Entitlement E2E Proof)*: Homologação canônica ponta a ponta sem intervenção manual no Asaas Sandbox. Transição criada exclusivamente via helpers de domínio de produção (`buildTransitionCommercialSnapshot`, `buildBillingTransitionV1Record`, `createTransitionAndClaimSlot`). Provou as cotas reais do catálogo `PLANS_CATALOG`: Lite (20 membros / 100 músicas) -> Essential (40 membros / 200 músicas). Cotação pró-rata sob relógio real em 1267 centavos (R$ 12,67 sobre 19/30 dias). Checkout avulso único com cardinalidade 1. Liquidação operada por `PAYMENT_CONFIRMED`. Exatamente 1 `BillingTransaction` canônica no ledger contábil. Cotas bloqueadas persistidas em `ministry_subscriptions` (`locked_member_quota = 40`, `locked_song_quota = 200`) e validadas em `SubscriptionService.getSubscriptionSummary` (Essential 40/200). Preservação estrita do ciclo de origem (`current_period_end` inalterado), transição mantida `scheduled`, slot global retido em `HELD`, recorrências intactas e reconciliador 100% idempotente (NO-OP).
+          - *Scenario A3 (Authoritative Canonical Entitlement E2E Proof)*: Homologação canônica ponta a ponta sem intervenção manual no Asaas Sandbox. Transição criada exclusivamente via helpers de domínio de produção (`buildTransitionCommercialSnapshot`, `buildBillingTransitionV1Record`, `createTransitionAndClaimSlot`). Provou as cotas reais do catálogo `PLANS_CATALOG`: Lite (20 membros / 100 músicas) -> Essential (40 membros / 200 músicas). Cotação pró-rata sob relógio real em 1267 centavos (R$ [valor omitido] sobre 19/30 dias). Checkout avulso único com cardinalidade 1. Liquidação operada por `PAYMENT_CONFIRMED`. Exatamente 1 `BillingTransaction` canônica no ledger contábil. Cotas bloqueadas persistidas em `ministry_subscriptions` (`locked_member_quota = 40`, `locked_song_quota = 200`) e validadas em `SubscriptionService.getSubscriptionSummary` (Essential 40/200). Preservação estrita do ciclo de origem (`current_period_end` inalterado), transição mantida `scheduled`, slot global retido em `HELD`, recorrências intactas e reconciliador 100% idempotente (NO-OP).
           - *Scenario A2 Quota Fixture Contamination Disclosure*: O Scenario A2 homologou com sucesso o fluxo financeiro de checkout, pagamento no Sandbox, liquidação, ledger e idempotência sem nenhum reparo manual no Firestore. Porém, a fixture de teste montou manualmente os snapshots copiando valores arbitrários de testes unitários (`5/50 -> 15/200`). O Scenario A2 NÃO é a prova canônica das quotas do catálogo de produtos. Causa-raiz: reutilização acidental de mocks de teste unitário no script de teste; regra de homologação: *SANDBOX HOMOLOGATION FIXTURES MUST NOT COPY UNIT-TEST SNAPSHOTS*.
           - *Scenario A1 Slot Contamination Disclosure*: Retido como contaminado por formato incorreto de slot ID no script de teste (separador simples `_`), corrigido no A2 e A3 pela função canônica `buildActiveTransitionSlotId(ministryId, provider)` (`__`).
           - *Snapshot Authority Chain*: `PLANS_CATALOG (Lite 20/100 -> Essential 40/200)` -> `buildTransitionCommercialSnapshot` -> `target_entitlement_snapshot (40/200)` -> `PAYMENT_CONFIRMED` -> `processEarlyActivationAdjustmentSettlement` -> `applyLockedEntitlementSnapshot` -> `ministry_subscriptions (locked_member_quota = 40, locked_song_quota = 200)` -> `SubscriptionService.getSubscriptionSummary` -> `Essential (40/200)`.

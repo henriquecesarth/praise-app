@@ -27,7 +27,7 @@
    - Preservam dados na revogação (aplicam carência/restrição caso o uso exceda a capacidade do plano de fallback).
    - Suporte a expiração com prazo (`expires_at`) ou sem prazo (`expires_at = null`).
 6. **Validação de Valor e Moeda (Amount Validation)**:
-   - Pagamento de R$ 14,90 não pode ativar plano Premium de R$ 214,90. Rejeição de mutação e log de anomalia se houver divergência.
+   - Pagamento de R$ [valor omitido] não pode ativar plano Premium de R$ [valor omitido]. Rejeição de mutação e log de anomalia se houver divergência.
 7. **Proteção contra Eventos Fora de Ordem**:
    - Eventos antigos de atraso (`PAYMENT_OVERDUE`) não sobrescrevem faturamentos confirmados mais recentes.
 

@@ -321,7 +321,7 @@ $$\text{PREMISSAS} \longrightarrow \text{MODELO POR PLANO} \longrightarrow \text
 | **Free** | 10 | 50 | 9 | 3,5 | 112 | **2.148** | **24.720** | 120 | 266 KB | 49,5 MB | 8,8 MB |
 | **Lite** | 20 | 100 | 18 | 7,0 | 224 | **4.291** | **83.020** | 220 | 479 KB | 181,0 MB | 17,5 MB |
 | **Lite+** | 30 | 150 | 27 | 10,5 | 336 | **6.434** | **175.256** | 310 | 688 KB | 394,6 MB | 26,3 MB |
-| **Essential** | 40 | 200 | 36 | 14,0 | 448 | **8.577** | **300.868** | 420 | 903 KB | 690,2 MB | 35,0 MB |
+| **Essential** | 40 | 200 | 36 | 14,0 | 448 | **8.577** | **300.868** | 420 | 903 KB | [valor omitido],2 MB | 35,0 MB |
 | **Pro** | 100 | 500 | 90 | 35,0 | 1.120 | **21.430** | **1.762.360** | 980 | 2.151 KB | 4.186,3 MB | 87,5 MB |
 | **Premium (Comercial)**| 300 | 1.500 | 270 | 105,0 | 3.360 | **63.840** | **15.387.040** | 2.600 | 6.155 KB | 37.168,4 MB | 262,5 MB |
 | *Legacy Analysis (1k)* | 200 | 1.000 | 180 | 70,0 | 2.240 | **42.860** | **6.889.200** | 1.950 | 4.255 KB | 16.575,8 MB | 175,0 MB |
@@ -408,7 +408,7 @@ Na distribuição de 60% Free e 40% Pagantes (Lite a Premium 300/1.500):
 ### Conclusões sobre a Distribuição de Carga:
 1. **Participação de Leituras do Free (2,25%)**: O plano Free representa apenas 2,25% de todas as leituras de banco de dados do sistema.
 2. **Participação de HTTP (19,33%) e MAU (19,23%) do Free**: Como responde por 60% das organizações, o Free representa cerca de 19% do tráfego web e dos usuários ativos.
-3. **Concentração nos Planos Pro e Premium**: Apenas **10% dos ministérios (Pro + Premium Comercial) respondem por 88,7% de todas as leituras de banco de dados** e **88,2% de todo o egress do Firestore**, justificando economicamente as mensalidades de R$ 89,90 e R$ 214,90.*78,33 Milhões / mês**| **783,35 Milhões / mês**| **7,83 Bilhões / mês** | **78,33 Bilhões / mês** |
+3. **Concentração nos Planos Pro e Premium**: Apenas **10% dos ministérios (Pro + Premium Comercial) respondem por 88,7% de todas as leituras de banco de dados** e **88,2% de todo o egress do Firestore**, justificando economicamente as mensalidades de R$ [valor omitido] e R$ [valor omitido].*78,33 Milhões / mês**| **783,35 Milhões / mês**| **7,83 Bilhões / mês** | **78,33 Bilhões / mês** |
 | **Firestore Writes Mensais**| **29.630 / mês** | **296.300 / mês** | **2,96 Milhões / mês** | **29,63 Milhões / mês** |
 | **Armazenamento Estruturado** | 63,39 MB | 633,91 MB | 6,34 GB | 63,39 GB |
 | **Bandwidth de API** | 23,52 GB / mês | 235,22 GB / mês | 2,35 TB / mês | 23,52 TB / mês |
@@ -654,7 +654,7 @@ Para preservar a simplicidade e a disciplina de escopo da arquitetura atual, **N
 |---|:---:|:---:|:---:|:---:|
 | **Lite** (20M / 100S) | R$ 2,80 / **R$ 6,60** | R$ 3,73 / **R$ 8,80** | R$ 5,60 / **R$ 13,20** | R$ 11,20 / **R$ 26,40** |
 | **Lite+** (30M / 150S) | R$ 5,65 / **R$ 8,05** | R$ 7,53 / **R$ 10,73** | R$ 11,30 / **R$ 16,10** | R$ 22,60 / **R$ 32,20** |
-| **Essential** (40M / 200S) | R$ 9,45 / **R$ 9,90** | R$ 12,60 / **R$ 13,20** | R$ 18,90 / **R$ 19,80** | R$ 37,80 / **R$ 39,60** |
+| **Essential** (40M / 200S) | R$ 9,45 / **R$ [valor omitido]** | R$ 12,60 / **R$ 13,20** | R$ 18,90 / **R$ 19,80** | R$ 37,80 / **R$ 39,60** |
 | **Pro** (100M / 500S) | R$ 52,05 / **R$ 31,30** | R$ 69,40 / **R$ 41,73** | R$ 104,10 / **R$ 62,60** | R$ 208,20 / **R$ 125,20** |
 | **Premium** (300M / 1.5kS) | R$ 440,55 / **R$ 226,05** | R$ 587,40 / **R$ 301,40** | R$ 881,10 / **R$ 452,10** | R$ 1.762,20 / **R$ 904,20** |
 
@@ -697,11 +697,11 @@ Esta seção consolida os dados técnicos de entrada para a modelagem comercial 
 
 | Plano Comercial | Preço Oficial v1 | Direct Infrastructure Cost | Direct Infrastructure Ratio | Contribution after Direct Modeled Infra | Scenario Allocated Cost (100 min) | Scenario Allocated Ratio | Contribution after Scenario-Allocated Infra |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Lite** (20M / 100S) | R$ 14,90 | **R$ 0,56 / mês** | **3,76%** | **R$ 14,34 / mês** | **R$ 1,32 / mês** | **8,86%** | **R$ 13,58 / mês** |
-| **Lite+** (30M / 150S) | R$ 24,90 | **R$ 1,13 / mês** | **4,54%** | **R$ 23,77 / mês** | **R$ 1,61 / mês** | **6,47%** | **R$ 23,29 / mês** |
-| **Essential** (40M / 200S) | R$ 34,90 | **R$ 1,89 / mês** | **5,42%** | **R$ 33,01 / mês** | **R$ 1,98 / mês** | **5,67%** | **R$ 32,92 / mês** |
-| **Pro** (100M / 500S) | R$ 89,90 | **R$ 10,41 / mês** | **11,58%** | **R$ 79,49 / mês** | **R$ 6,26 / mês** | **6,96%** | **R$ 83,64 / mês** |
-| **Premium** (300M / 1.5kS) | R$ 214,90 | **R$ 88,11 / mês** | **41,00%** | **R$ 126,79 / mês** | **R$ 45,21 / mês** | **21,04%** | **R$ 169,69 / mês** |
+| **Lite** (20M / 100S) | R$ [valor omitido] | **R$ 0,56 / mês** | **3,76%** | **R$ 14,34 / mês** | **R$ 1,32 / mês** | **8,86%** | **R$ 13,58 / mês** |
+| **Lite+** (30M / 150S) | R$ [valor omitido] | **R$ 1,13 / mês** | **4,54%** | **R$ 23,77 / mês** | **R$ 1,61 / mês** | **6,47%** | **R$ 23,29 / mês** |
+| **Essential** (40M / 200S) | R$ [valor omitido] | **R$ 1,89 / mês** | **5,42%** | **R$ 33,01 / mês** | **R$ 1,98 / mês** | **5,67%** | **R$ 32,92 / mês** |
+| **Pro** (100M / 500S) | R$ [valor omitido] | **R$ 10,41 / mês** | **11,58%** | **R$ 79,49 / mês** | **R$ 6,26 / mês** | **6,96%** | **R$ 83,64 / mês** |
+| **Premium** (300M / 1.5kS) | R$ [valor omitido] | **R$ 88,11 / mês** | **41,00%** | **R$ 126,79 / mês** | **R$ 45,21 / mês** | **21,04%** | **R$ 169,69 / mês** |
 
 > **Advertência Terminológica Rigorosa**: As métricas de *Contribution after Direct Modeled Infrastructure* ($\text{Preço} - \text{Direct Infra}$) e *Contribution after Scenario-Allocated Infrastructure* ($\text{Preço} - \text{Allocated Infra}$) refletem **exclusivamente a dedução de custos modelados de computação, banco e rede**. Elas **NÃO representam** lucro líquido, lucro operacional, EBITDA, margem contábil ou margem de contribuição final, pois despesas com gateway de pagamento (cartão/PIX), tributos e impostos, marketing, folha de pagamento e suporte ainda não foram deduzidas.
 
@@ -720,7 +720,7 @@ Esta seção consolida os dados técnicos de entrada para a modelagem comercial 
 
 ---
 
-## 21. Análise de Sensibilidade de Busca do Plano Premium (300 Membros / 1.500 Músicas / R$ 214,90)
+## 21. Análise de Sensibilidade de Busca do Plano Premium (300 Membros / 1.500 Músicas / R$ [valor omitido])
 
 `[Derived]` (3.360 sessões/mês em 300 membros ativos; componente não-busca derivado em **R$ 2,82 / mês**):
 

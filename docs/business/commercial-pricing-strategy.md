@@ -17,7 +17,7 @@ A precificação comercial do **LouvAIO** (*anteriormente Praise App*) foi ofici
 
 ### 1.1 Posicionamento Estratégico: `Competitive Parity + Product Differentiation`
 O LouvAIO não adota uma estratégia de *premium pricing* descolada da realidade local nem uma guerra predatória de preços. A estratégia oficial é de **Paridade Competitiva com Diferenciação de Produto**:
-- **Preços em paridade direta** com o benchmark nacional de referência (com variação de centavos para redução de atrito de comparação: ex: R$ 14,90 vs R$ 14,99; R$ 34,90 vs R$ 34,99; R$ 89,90 vs R$ 89,99; R$ 214,90 vs R$ 214,99);
+- **Preços em paridade direta** com o benchmark nacional de referência (com variação de centavos para redução de atrito de comparação: ex: R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]);
 - **Competitividade baseada em produto e experiência**: O LouvAIO se diferencia pela arquitetura moderna (PWA instalável, multi-ministry, confirmação de escalas, chat interno e **Smart Chords com transposição inteligente em tempo real** no browser);
 - **Modelo `Capacity-led Pricing v1`**: No lançamento, todos os recursos principais da plataforma estão disponíveis em todos os planos, sem *feature gating* artificial (sem travar Smart Chords, chat, templates ou equipes em planos superiores). A diferenciação é estritamente volumétrica (capacidade de integrantes e músicas).
 
@@ -28,14 +28,14 @@ O LouvAIO não adota uma estratégia de *premium pricing* descolada da realidade
 `[Derived from cost-model.md]`
 
 ### 2.1 Pisos Inegociáveis de Infraestrutura (Custo Marginal Médio)
-- **Free (10M / 50S)**: $\mathbf{R\$\ 0,20 / mês}$ (Custo alocado no cenário 100 min: $\text{R\$ } 1,21$).
-- **Lite (20M / 100S)**: $\mathbf{R\$\ 0,62 / mês}$ (Custo alocado no cenário 100 min: $\text{R\$ } 1,55$).
-- **Lite+ (30M / 150S)**: $\mathbf{R\$\ 1,27 / mês}$ (Custo alocado no cenário 100 min: $\text{R\$ } 2,09$).
-- **Essential (40M / 200S)**: $\mathbf{R\$\ 2,21 / mês}$ (Custo alocado no cenário 100 min: $\text{R\$ } 2,86$).
-- **Pro (100M / 500S)**: $\mathbf{R\$\ 12,43 / mês}$ (Custo alocado no cenário 100 min: $\text{R\$ } 11,32$).
-- **Premium (300M / 1.500S)**: $\approx \mathbf{R\$\ 50,15 / mês}$ (estimado no patamar de 200M/1kS).
-- **Add-on Essential (+10)**: $\mathbf{R\$\ 0,55 / mês}$.
-- **Add-on Pro (+10)**: $\mathbf{R\$\ 1,25 / mês}$.
+- **Free (10M / 50S)**: $\mathbf{R$ [valor omitido] / mês}$ (Custo alocado no cenário 100 min: $\text{R$ [valor omitido]}$).
+- **Lite (20M / 100S)**: $\mathbf{R$ [valor omitido] / mês}$ (Custo alocado no cenário 100 min: $\text{R$ [valor omitido]}$).
+- **Lite+ (30M / 150S)**: $\mathbf{R$ [valor omitido] / mês}$ (Custo alocado no cenário 100 min: $\text{R$ [valor omitido]}$).
+- **Essential (40M / 200S)**: $\mathbf{R$ [valor omitido] / mês}$ (Custo alocado no cenário 100 min: $\text{R$ [valor omitido]}$).
+- **Pro (100M / 500S)**: $\mathbf{R$ [valor omitido] / mês}$ (Custo alocado no cenário 100 min: $\text{R$ [valor omitido]}$).
+- **Premium (300M / 1.500S)**: $\approx \mathbf{R$ [valor omitido] / mês}$ (estimado no patamar de 200M/1kS).
+- **Add-on Essential (+10)**: $\mathbf{R$ [valor omitido] / mês}$.
+- **Add-on Pro (+10)**: $\mathbf{R$ [valor omitido] / mês}$.
 
 ### 2.2 Esclarecimento Arquitetural: Full Repertoire Scan vs. Heavy Storage
 É fundamental registrar a natureza técnica do consumo do LouvAIO:
@@ -54,11 +54,11 @@ Abaixo está a estrutura oficial de planos e preços aprovada para o LouvAIO:
 | Plano | Membros do Louvor | Músicas | Mensalidade | Regra Anual (10% OFF) | Anual Calculado | Mensal Equivalente | Add-ons de Membros |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Free** | **10** | **50** | **R$ 0,00** | — | **R$ 0,00** | R$ 0,00 | Não permite |
-| **Lite** | **20** | **100** | **R$ 14,90** | -10% anual | **R$ 160,92 / ano** | R$ 13,41 / mês | Não permite |
-| **Lite+** | **30** | **150** | **R$ 24,90** | -10% anual | **R$ 268,92 / ano** | R$ 22,41 / mês | Não permite |
-| **Essential** | **40** | **200** | **R$ 34,90** | -10% anual | **R$ 376,92 / ano** | R$ 31,41 / mês | **+10 por R$ 9,90 / mês** (Máx 4 blocos) |
-| **Pro** | **100** | **500** | **R$ 89,90** | -10% anual | **R$ 970,92 / ano** | R$ 80,91 / mês | **+10 por R$ 6,90 / mês** (Máx 10 blocos) |
-| **Premium** | **300** | **1.500** | **R$ 214,90** | -10% anual | **R$ 2.320,92 / ano** | R$ 193,41 / mês | Não permite |
+| **Lite** | **20** | **100** | **R$ [valor omitido]** | -10% anual | **R$ [valor omitido] / ano** | R$ [valor omitido] / mês | Não permite |
+| **Lite+** | **30** | **150** | **R$ [valor omitido]** | -10% anual | **R$ [valor omitido] / ano** | R$ [valor omitido] / mês | Não permite |
+| **Essential** | **40** | **200** | **R$ [valor omitido]** | -10% anual | **R$ [valor omitido] / ano** | R$ [valor omitido] / mês | **+10 por R$ [valor omitido] / mês** (Máx 4 blocos) |
+| **Pro** | **100** | **500** | **R$ [valor omitido]** | -10% anual | **R$ [valor omitido] / ano** | R$ [valor omitido] / mês | **+10 por R$ [valor omitido] / mês** (Máx 10 blocos) |
+| **Premium** | **300** | **1.500** | **R$ [valor omitido]** | -10% anual | **R$ [valor omitido] / ano** | R$ [valor omitido] / mês | Não permite |
 | **Enterprise / Redes** | **Custom** | **Custom** | **Sob Consulta** | Negociação | **Sob Consulta** | Sob Consulta | Customizado |
 
 ---
@@ -67,27 +67,27 @@ Abaixo está a estrutura oficial de planos e preços aprovada para o LouvAIO:
 
 ### 4.1 Plano Free (10 membros / 50 músicas — R$ 0,00)
 - **Papel**: Motor de aquisição (*Product-Led Growth*), experimentação e retenção definitiva de pequenas bandas, pontos de pregação e equipes iniciantes.
-- **Sustentabilidade**: Custo marginal de **R$ 0,20 / mês**. 60 igrejas Free consomem apenas R$ 12,18/mês de recursos diretos, sendo subsidiadas confortavelmente pela base pagante.
+- **Sustentabilidade**: Custo marginal de **R$ [valor omitido] / mês**. 60 igrejas Free consomem apenas R$ [valor omitido]/mês de recursos diretos, sendo subsidiadas confortavelmente pela base pagante.
 
-### 4.2 Plano Lite (20 membros / 100 músicas — R$ 14,90 / mês)
+### 4.2 Plano Lite (20 membros / 100 músicas — R$ [valor omitido] / mês)
 - **Papel**: Porta de entrada para igrejas locais com 1 equipe de louvor consolidada.
-- **Paridade**: Posicionado em paridade exata com o plano de 20 membros do LouveApp (R$ 14,99).
+- **Paridade**: Posicionado em paridade exata com o plano de 20 membros do LouveApp (R$ [valor omitido]).
 
-### 4.3 Plano Lite+ (30 membros / 150 músicas — R$ 24,90 / mês)
+### 4.3 Plano Lite+ (30 membros / 150 músicas — R$ [valor omitido] / mês)
 - **Decisão de Lançamento**: Mantido no catálogo para atender igrejas com 2 equipes de louvor ou louvor + técnica.
 - **Classificação**: `Future Simplification Candidate`. O plano será monitorado pós-lançamento. Caso as métricas indiquem baixa conversão ou migração direta de Lite para Essential, poderá ser consolidado em versões futuras sem prejuízo a clientes legados.
 
-### 4.4 Plano Essential (40 membros / 200 músicas — R$ 34,90 / mês) — Plano-Âncora
+### 4.4 Plano Essential (40 membros / 200 músicas — R$ [valor omitido] / mês) — Plano-Âncora
 - **Papel**: Principal recomendação comercial (*Hero Plan*) para igrejas médias padrão.
 - **Flexibilidade**: Permite até 4 blocos de add-ons de +10 membros (atingindo até 80 voluntários).
-- **Margem Técnica**: Custo marginal de R$ 2,21 $\implies$ infraestrutura representa apenas **6,33% da mensalidade**.
+- **Margem Técnica**: Custo marginal de R$ [valor omitido] $\implies$ infraestrutura representa apenas **6,33% da mensalidade**.
 
-### 4.5 Plano Pro (100 membros / 500 músicas — R$ 89,90 / mês)
+### 4.5 Plano Pro (100 membros / 500 músicas — R$ [valor omitido] / mês)
 - **Papel**: Atendimento a congregações de grande porte com múltiplos cultos e bandas.
 - **Flexibilidade**: Permite até 10 blocos de add-ons de +10 membros (atingindo até 200 voluntários).
-- **Margem Técnica**: Custo marginal de R$ 12,43 $\implies$ infraestrutura representa **13,83% da mensalidade**.
+- **Margem Técnica**: Custo marginal de R$ [valor omitido] $\implies$ infraestrutura representa **13,83% da mensalidade**.
 
-### 4.6 Plano Premium (300 membros / 1.500 músicas — R$ 214,90 / mês)
+### 4.6 Plano Premium (300 membros / 1.500 músicas — R$ [valor omitido] / mês)
 - **IMPORTANTE — Desmistificação do Ilimitado**: O plano Premium **NÃO É ILIMITADO**. O limite de 300 membros e 1.500 músicas elimina integralmente os riscos de cauda alta (*high-use tenant risk*) modelados na fase anterior.
 - **Revisão Futura**: `Premium capacity may be revisited after pre-launch query optimization and production telemetry`. Após a otimização de consultas (`GET /songs`), a capacidade poderá ser ampliada futuramente sem elevação de preço.
 
@@ -106,19 +106,19 @@ A precificação de blocos de capacidade segue o princípio de **Economia Intenc
 ┌────────────────────────────────────────┬────────────────────────────────────────┐
 │ Add-on no Essential (Máx 4 blocos)     │ Add-on no Pro (Máx 10 blocos)          │
 ├────────────────────────────────────────┼────────────────────────────────────────┤
-│ Preço: R$ 9,90 / mês por +10 membros   │ Preço: R$ 6,90 / mês por +10 membros   │
-│ - Essential Base (40): R$ 34,90        │ - Pro Base (100): R$ 89,90             │
-│ - Essential + 1 bloco (50): R$ 44,80   │ - Pro + 1 bloco (110): R$ 96,80        │
-│ - Essential + 2 blocos (60): R$ 54,70  │ - Pro + 2 blocos (120): R$ 103,70      │
-│ - Essential + 3 blocos (70): R$ 64,60  │ - Pro + 3 blocos (130): R$ 110,60      │
-│ - Essential + 4 blocos (80): R$ 74,50  │ - Pro + 4 blocos (140): R$ 117,50      │
-│ ↳ Salto para Pro 100: R$ 89,90 (+R$15) │ - Pro + 5 blocos (150): R$ 124,40      │
-│                                        │ - Pro + 10 blocos (200): R$ 158,90     │
-│                                        │ ↳ Salto para Premium 300: R$ 214,90    │
+│ Preço: R$ [valor omitido] / mês por +10 membros   │ Preço: R$ [valor omitido] / mês por +10 membros   │
+│ - Essential Base (40): R$ [valor omitido]        │ - Pro Base (100): R$ [valor omitido]             │
+│ - Essential + 1 bloco (50): R$ [valor omitido]   │ - Pro + 1 bloco (110): R$ [valor omitido]        │
+│ - Essential + 2 blocos (60): R$ [valor omitido]  │ - Pro + 2 blocos (120): R$ [valor omitido]      │
+│ - Essential + 3 blocos (70): R$ [valor omitido]  │ - Pro + 3 blocos (130): R$ [valor omitido]      │
+│ - Essential + 4 blocos (80): R$ [valor omitido]  │ - Pro + 4 blocos (140): R$ [valor omitido]      │
+│ ↳ Salto para Pro 100: R$ [valor omitido] (+R$ [valor omitido]) │ - Pro + 5 blocos (150): R$ [valor omitido]      │
+│                                        │ - Pro + 10 blocos (200): R$ [valor omitido]     │
+│                                        │ ↳ Salto para Premium 300: R$ [valor omitido]    │
 └────────────────────────────────────────┴────────────────────────────────────────┘
 ```
 
-- **Racional**: O add-on possui valores diferentes intencionalmente. No Essential (R$ 9,90), uma igreja com 80 voluntários paga R$ 74,50; ao necessitar de 90 a 100 voluntários, o salto para o Pro (R$ 89,90 por 100 membros + 500 músicas) é suave e economicamente atrativo.
+- **Racional**: O add-on possui valores diferentes intencionalmente. No Essential (R$ [valor omitido]), uma igreja com 80 voluntários paga R$ [valor omitido]; ao necessitar de 90 a 100 voluntários, o salto para o Pro (R$ [valor omitido] por 100 membros + 500 músicas) é suave e economicamente atrativo.
 - **Planos sem Add-on**: Free, Lite, Lite+ e Premium não aceitam add-ons.
 
 ---
@@ -130,13 +130,13 @@ A precificação de blocos de capacidade segue o princípio de **Economia Intenc
 ### 6.1 Desconto Anual Oficial: 10% OFF
 - **Fórmula Matemática**: $\text{Preço Anual} = \text{Preço Mensal} \times 12 \times 0,90$.
 - **Tabela Anual**:
-  - *Lite*: $\text{R\$ } 14,90 \times 12 \times 0,90 = \mathbf{R\$\ 160,92 / \text{ano}}$ (R$ 13,41/mês eq.).
-  - *Lite+*: $\text{R\$ } 24,90 \times 12 \times 0,90 = \mathbf{R\$\ 268,92 / \text{ano}}$ (R$ 22,41/mês eq.).
-  - *Essential*: $\text{R\$ } 34,90 \times 12 \times 0,90 = \mathbf{R\$\ 376,92 / \text{ano}}$ (R$ 31,41/mês eq.).
-  - *Pro*: $\text{R\$ } 89,90 \times 12 \times 0,90 = \mathbf{R\$\ 970,92 / \text{ano}}$ (R$ 80,91/mês eq.).
-  - *Premium*: $\text{R\$ } 214,90 \times 12 \times 0,90 = \mathbf{R\$\ 2.320,92 / \text{ano}}$ (R$ 193,41/mês eq.).
-  - *Add-on Essential (+10)*: $\text{R\$ } 9,90 \times 12 \times 0,90 = \mathbf{R\$\ 106,92 / \text{ano}}$.
-  - *Add-on Pro (+10)*: $\text{R\$ } 6,90 \times 12 \times 0,90 = \mathbf{R\$\ 74,52 / \text{ano}}$.
+  - *Lite*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$ (R$ [valor omitido]/mês eq.).
+  - *Lite+*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$ (R$ [valor omitido]/mês eq.).
+  - *Essential*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$ (R$ [valor omitido]/mês eq.).
+  - *Pro*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$ (R$ [valor omitido]/mês eq.).
+  - *Premium*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$ (R$ [valor omitido]/mês eq.).
+  - *Add-on Essential (+10)*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$.
+  - *Add-on Pro (+10)*: $\text{R$ [valor omitido]} \times 12 \times 0,90 = \mathbf{R$ [valor omitido] / \text{ano}}$.
 
 ### 6.2 Decisão de Trial no Lançamento: Sem Trial de Plano Pago
 - **Estratégia**: **Free permanente sem necessidade de cartão de crédito**.
@@ -153,20 +153,20 @@ Abaixo está o comparativo direto de preços entre o LouveApp e o LouvAIO:
 
 | Capacidade de Voluntários | LouveApp Benchmark | LouvAIO Decision v1 | Configuração LouvAIO | Diferença LouvAIO vs LouveApp |
 |:---:|:---:|:---:|:---:|:---:|
-| **20 membros** | R$ 14,99 / mês | **R$ 14,90 / mês** | Lite (20 membros) | **-R$ 0,09** (Praticamente igual) |
-| **30 membros** | R$ 24,99 / mês | **R$ 24,90 / mês** | Lite+ (30 membros) | **-R$ 0,09** (Praticamente igual) |
-| **40 membros** | R$ 34,99 / mês | **R$ 34,90 / mês** | Essential (40 membros) | **-R$ 0,09** (Praticamente igual) |
-| **50 membros** | R$ 44,99 / mês | **R$ 44,80 / mês** | Essential + 1 bloco | **-R$ 0,19** (Praticamente igual) |
-| **60 membros** | R$ 54,99 / mês | **R$ 54,70 / mês** | Essential + 2 blocos | **-R$ 0,29** (Praticamente igual) |
-| **70 membros** | R$ 74,99 / mês | **R$ 64,60 / mês** | Essential + 3 blocos | **-R$ 10,39 (LouvAIO mais vantajoso)** |
-| **80 membros** | *Sem tier direto* | **R$ 74,50 / mês** | Essential + 4 blocos | *Exclusivo LouvAIO* |
-| **100 membros** | R$ 89,99 / mês | **R$ 89,90 / mês** | Pro (100 membros) | **-R$ 0,09** (Praticamente igual) |
-| **150 membros** | R$ 124,99 / mês | **R$ 124,40 / mês** | Pro + 5 blocos | **-R$ 0,59** (Praticamente igual) |
-| **200 membros** | R$ 154,99 / mês | **R$ 158,90 / mês** | Pro + 10 blocos | **+R$ 3,91 (LouveApp ligeiramente menor)** |
-| **300 membros** | R$ 214,99 / mês | **R$ 214,90 / mês** | Premium (300 membros) | **-R$ 0,09** (Praticamente igual) |
-| **500 membros** | R$ 329,99 / mês | Sob Consulta | Enterprise | Sob negociação |
-| **750 membros** | R$ 449,99 / mês | Sob Consulta | Enterprise | Sob negociação |
-| **1.000 membros** | R$ 549,99 / mês | Sob Consulta | Enterprise | Sob negociação |
+| **20 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Lite (20 membros) | **-R$ [valor omitido]** (Praticamente igual) |
+| **30 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Lite+ (30 membros) | **-R$ [valor omitido]** (Praticamente igual) |
+| **40 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Essential (40 membros) | **-R$ [valor omitido]** (Praticamente igual) |
+| **50 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Essential + 1 bloco | **-R$ [valor omitido]** (Praticamente igual) |
+| **60 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Essential + 2 blocos | **-R$ [valor omitido]** (Praticamente igual) |
+| **70 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Essential + 3 blocos | **-R$ [valor omitido] (LouvAIO mais vantajoso)** |
+| **80 membros** | *Sem tier direto* | **R$ [valor omitido] / mês** | Essential + 4 blocos | *Exclusivo LouvAIO* |
+| **100 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Pro (100 membros) | **-R$ [valor omitido]** (Praticamente igual) |
+| **150 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Pro + 5 blocos | **-R$ [valor omitido]** (Praticamente igual) |
+| **200 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Pro + 10 blocos | **+R$ [valor omitido] (LouveApp ligeiramente menor)** |
+| **300 membros** | R$ [valor omitido] / mês | **R$ [valor omitido] / mês** | Premium (300 membros) | **-R$ [valor omitido]** (Praticamente igual) |
+| **500 membros** | R$ [valor omitido] / mês | Sob Consulta | Enterprise | Sob negociação |
+| **750 membros** | R$ [valor omitido] / mês | Sob Consulta | Enterprise | Sob negociação |
+| **1.000 membros** | R$ [valor omitido] / mês | Sob Consulta | Enterprise | Sob negociação |
 
 ---
 
@@ -179,16 +179,16 @@ Considerando a hipótese de distribuição de base: 60% Free, 10% Lite, 8% Lite+
 
 | Escala de Ministérios | MRR Bruto | Custo Real de Infraestrutura | Peso da Infra / MRR | Contribuição após Infraestrutura | ARPA Pagante Médio |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **100 Ministérios** (40 Pagantes / 60 Free) | **R$ 2.041,00 / mês** | **R$ 345,68 / mês** | **16,94%** | **R$ 1.695,32 / mês** | **R$ 51,03 / mês** |
-| **1.000 Ministérios** (400 Pagantes / 600 Free) | **R$ 20.410,00 / mês** | **R$ 2.565,54 / mês** | **12,57%** | **R$ 17.844,46 / mês** | **R$ 51,02 / mês** |
-| **10.000 Ministérios** (4.000 Pagantes / 6.000 Free)| **R$ 204.100,00 / mês** | **R$ 24.261,88 / mês** | **11,89%** | **R$ 179.838,12 / mês** | **R$ 51,02 / mês** |
+| **100 Ministérios** (40 Pagantes / 60 Free) | **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** | **16,94%** | **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** |
+| **1.000 Ministérios** (400 Pagantes / 600 Free) | **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** | **12,57%** | **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** |
+| **10.000 Ministérios** (4.000 Pagantes / 6.000 Free)| **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** | **11,89%** | **R$ [valor omitido] / mês** | **R$ [valor omitido] / mês** |
 
 *(Nota: O termo **Contribuição após Infraestrutura** reflete o faturamento bruto deduzido dos servidores/banco, não devendo ser confundido com lucro líquido ou margem empresarial).*
 
 ### 8.2 Break-even Técnico de Infraestrutura
-- **Custo total de infraestrutura em 100 ministérios**: R$ 345,68 / mês.
-- **Tíquete médio pagante (ARPA)**: R$ 51,02 / mês.
-- **Break-even**: $\lceil \text{R\$ 345,68} / \text{R\$ 51,02} \rceil = \mathbf{7 \text{ clientes pagantes}}$.
+- **Custo total de infraestrutura em 100 ministérios**: R$ [valor omitido] / mês.
+- **Tíquete médio pagante (ARPA)**: R$ [valor omitido] / mês.
+- **Break-even**: $\lceil \text{R$ [valor omitido]} / \text{R$ [valor omitido]} \rceil = \mathbf{7 \text{ clientes pagantes}}$.
 - *(Apenas 7 congregações pagantes cobrem 100% da infraestrutura de 100 ministérios ativos).*
 
 ---
@@ -225,16 +225,16 @@ Para planejamento financeiro, os seguintes custos não-técnicos deverão ser de
 │ Item Estratégico                              │ Status e Decisão Oficial                               │
 ├───────────────────────────────────────────────┼────────────────────────────────────────────────────────┤
 │ Preço do Plano Free                           │ DECIDIDO: R$ 0,00 (10 membros / 50 músicas)            │
-│ Preço do Plano Lite                           │ DECIDIDO: R$ 14,90 / mês (20 membros / 100 músicas)    │
-│ Preço do Plano Lite+                          │ DECIDIDO: R$ 24,90 / mês (30 membros / 150 músicas)    │
+│ Preço do Plano Lite                           │ DECIDIDO: R$ [valor omitido] / mês (20 membros / 100 músicas)    │
+│ Preço do Plano Lite+                          │ DECIDIDO: R$ [valor omitido] / mês (30 membros / 150 músicas)    │
 │ Manutenção do Lite+                           │ DECIDIDO: Mantido (Future Simplification Candidate)    │
-│ Preço do Plano Essential                      │ DECIDIDO: R$ 34,90 / mês (40 membros / 200 músicas)    │
-│ Preço do Plano Pro                            │ DECIDIDO: R$ 89,90 / mês (100 membros / 500 músicas)   │
-│ Preço e Limites do Premium                    │ DECIDIDO: R$ 214,90 / mês (300 membros / 1.500 músicas)│
+│ Preço do Plano Essential                      │ DECIDIDO: R$ [valor omitido] / mês (40 membros / 200 músicas)    │
+│ Preço do Plano Pro                            │ DECIDIDO: R$ [valor omitido] / mês (100 membros / 500 músicas)   │
+│ Preço e Limites do Premium                    │ DECIDIDO: R$ [valor omitido] / mês (300 membros / 1.500 músicas)│
 │ Premissa de Ilimitado no Premium              │ DECIDIDO: NÃO É ILIMITADO (Teto em 300M / 1.500S)      │
 │ Estratégia Enterprise                         │ DECIDIDO: Sob Consulta / Contact Sales (>300M)         │
-│ Add-on Essential                              │ DECIDIDO: +10 membros por R$ 9,90 / mês (Máx 4 blocos) │
-│ Add-on Pro                                    │ DECIDIDO: +10 membros por R$ 6,90 / mês (Máx 10 blocos)│
+│ Add-on Essential                              │ DECIDIDO: +10 membros por R$ [valor omitido] / mês (Máx 4 blocos) │
+│ Add-on Pro                                    │ DECIDIDO: +10 membros por R$ [valor omitido] / mês (Máx 10 blocos)│
 │ Regra de Desconto Anual                       │ DECIDIDO: 10% de desconto oficial                      │
 │ Trial de Planos Pagos no Lançamento           │ DECIDIDO: SEM TRIAL (Free permanente sem cartão)       │
 │ Modelo de Diferenciação                       │ DECIDIDO: Capacity-led Pricing v1 (Sem feature gating) │

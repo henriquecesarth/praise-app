@@ -33,11 +33,11 @@
 | Plano | Preço Mensal | Preço Anual (10% desc) | Membros Base | Músicas Base | Add-on Integrantes (+10 membros) | Teto de Add-on |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Free** | R$ 0,00 (0¢) | R$ 0,00 (0¢) | 10 | 50 | Não permitido | 0 blocos |
-| **Lite** | R$ 14,90 (1490¢) | R$ 160,92 (16092¢) | 20 | 100 | Não permitido | 0 blocos |
-| **Lite+** | R$ 24,90 (2490¢) | R$ 268,92 (26892¢) | 30 | 150 | Não permitido | 0 blocos |
-| **Essential** | R$ 34,90 (3490¢) | R$ 376,92 (37692¢) | 40 | 200 | R$ 9,90/mês (990¢) \| R$ 106,92/ano (10692¢) | 4 blocos (80 membros máx) |
-| **Pro** | R$ 89,90 (8990¢) | R$ 970,92 (97092¢) | 100 | 500 | R$ 6,90/mês (690¢) \| R$ 74,52/ano (7452¢) | 10 blocos (200 membros máx) |
-| **Premium** | R$ 214,90 (21490¢) | R$ 2.320,92 (232092¢) | 300 | 1.500 | Não permitido | 0 blocos |
+| **Lite** | R$ [valor omitido] ([valor omitido]¢) | R$ [valor omitido] ([valor omitido]¢) | 20 | 100 | Não permitido | 0 blocos |
+| **Lite+** | R$ [valor omitido] ([valor omitido]¢) | R$ [valor omitido] ([valor omitido]¢) | 30 | 150 | Não permitido | 0 blocos |
+| **Essential** | R$ [valor omitido] ([valor omitido]¢) | R$ [valor omitido] ([valor omitido]¢) | 40 | 200 | R$ [valor omitido]/mês ([valor omitido]¢) \| R$ [valor omitido]/ano ([valor omitido]¢) | 4 blocos (80 membros máx) |
+| **Pro** | R$ [valor omitido] ([valor omitido]¢) | R$ [valor omitido] ([valor omitido]¢) | 100 | 500 | R$ [valor omitido]/mês ([valor omitido]¢) \| R$ [valor omitido]/ano ([valor omitido]¢) | 10 blocos (200 membros máx) |
+| **Premium** | R$ [valor omitido] ([valor omitido]¢) | R$ [valor omitido] ([valor omitido]¢) | 300 | 1.500 | Não permitido | 0 blocos |
 
 ---
 

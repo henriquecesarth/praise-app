@@ -51,7 +51,7 @@ Registrar a homologação definitiva de ponta a ponta da **Phase 3C Early Activa
 
 - **Papel na Homologação**:
   - O Scenario A2 foi fundamental para validar o fluxo financeiro completo com slot canônico, eliminando 100% dos reparos manuais de dados que haviam ocorrido no A1.
-  - Provou a cotação com relógio real, cálculo exato de pró-rata em centavos inteiros (1267 centavos / R$ 12,67), criação de checkout avulso único, liquidação oficial via `PAYMENT_CONFIRMED`, gravação de exatamente 1 `BillingTransaction`, preservação do `current_period_end`, retenção do slot canônico em `held` e idempotência do reconciliador sob relógio real (`already_activated` / NO-OP).
+  - Provou a cotação com relógio real, cálculo exato de pró-rata em centavos inteiros ([valor omitido] centavos / R$ [valor omitido]), criação de checkout avulso único, liquidação oficial via `PAYMENT_CONFIRMED`, gravação de exatamente 1 `BillingTransaction`, preservação do `current_period_end`, retenção do slot canônico em `held` e idempotência do reconciliador sob relógio real (`already_activated` / NO-OP).
 - **Contaminação de Fixture (Quotas Manuais de Testes Unitários)**:
   - Apesar do mecanismo financeiro 100% válido, o scratch script de teste do A2 instanciou a transição manualmente copiando valores arbitrários de testes unitários:
     - `source_entitlement_snapshot`: `Lite 5/50`
@@ -77,18 +77,18 @@ Registrar a homologação definitiva de ponta a ponta da **Phase 3C Early Activa
 - **Verificação Pré-Pagamento dos Snapshots do Catálogo (PLANS_CATALOG)**:
   - `source_entitlement_snapshot`: `plan_id = 'lite'`, `addon_blocks = 0`, `effective_member_quota = 20`, `effective_song_quota = 100`.
   - `target_entitlement_snapshot`: `plan_id = 'essential'`, `addon_blocks = 0`, `effective_member_quota = 40`, `effective_song_quota = 200`.
-  - Preços comerciais: R$ 14,90 (1490 centavos) -> R$ 34,90 (3490 centavos).
+  - Preços comerciais: R$ [valor omitido] ([valor omitido] centavos) -> R$ [valor omitido] ([valor omitido] centavos).
   - Estado prévio no `SubscriptionService.getSubscriptionSummary`: `Lite (20 membros / 100 músicas)`.
 - **Cotação Pró-Rata & Checkout Desacoplado**:
   - Emitida com relógio real do sistema: `quot_***`.
-  - Pró-rata exata em centavos inteiros: $\text{round-half-up}\left(\frac{(3490 - 1490) \times 19}{30}\right) = 1267\text{ centavos}$ (R$ 12,67).
+  - Pró-rata exata em centavos inteiros: $\text{round-half-up}\left(\frac{([valor omitido] - [valor omitido]) \times 19}{30}\right) = [valor omitido]\text{ centavos}$ (R$ [valor omitido]).
   - Detached checkout criado no Asaas Sandbox: `chk_***` (`early_activation`, cardinalidade = 1).
 - **Liquidação Real no Asaas Sandbox**:
   - Pagamento hosted efetuado via cartão de teste do Sandbox.
-  - Cobrança detectada no gateway: `pay_***` com status `CONFIRMED` no valor de R$ 12,67.
+  - Cobrança detectada no gateway: `pay_***` com status `CONFIRMED` no valor de R$ [valor omitido].
   - Evento de liquidação: `PAYMENT_CONFIRMED` operou como a autoridade de liquidação contábil.
 - **Evidência Contábil (Ledger)**:
-  - Exatamente 1 `BillingTransaction` canônica gravada: `asaas_pay_***` (1267 centavos, tipo `prorated_early_activation_adjustment`). Zero duplicação no ministério.
+  - Exatamente 1 `BillingTransaction` canônica gravada: `asaas_pay_***` ([valor omitido] centavos, tipo `prorated_early_activation_adjustment`). Zero duplicação no ministério.
 - **Promoção Canônica de Entitlement & Quotas Bloqueadas**:
   - `processEarlyActivationAdjustmentSettlement` invocou `applyLockedEntitlementSnapshot`, gravando no documento `ministry_subscriptions`:
     - `locked_member_quota = 40`
@@ -124,7 +124,7 @@ buildTransitionCommercialSnapshot(...)
 target_entitlement_snapshot (members: 40, songs: 200)
        │
        ▼
-PAYMENT_CONFIRMED (Asaas Sandbox: pay_***, R$ 12,67)
+PAYMENT_CONFIRMED (Asaas Sandbox: pay_***, R$ [valor omitido])
        │
        ▼
 processEarlyActivationAdjustmentSettlement(...)
@@ -198,7 +198,7 @@ Effective Quotas: Essential (members: 40, songs: 200)
 | Scenario A3 Authoritative Quota Proof | PASS | Homologação canônica ponta a ponta via helpers de produção |
 | Canonical Catalog Lite 20/100 Verified | PASS | `PLANS_CATALOG.lite` validado em runtime antes e durante transição |
 | Canonical Catalog Essential 40/200 Verified | PASS | `PLANS_CATALOG.essential` validado em runtime e persistido no snapshot |
-| Exact Proration in Cents | PASS | 1267 centavos (R$ 12,67) calculado e validado sob relógio real |
+| Exact Proration in Cents | PASS | [valor omitido] centavos (R$ [valor omitido]) calculado e validado sob relógio real |
 | Detached Checkout Cardinality = 1 | PASS | 1 tentativa, 1 checkout hospedado Asaas |
 | Settlement Authority Separation | PASS | `PAYMENT_CONFIRMED` efetuou a liquidação; `CHECKOUT_PAID` foi intermediário |
 | Ledger & BillingTransaction = 1 | PASS | Exatamente 1 transação contábil criada no ajuste |

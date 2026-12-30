@@ -20,11 +20,11 @@ A estratégia comercial de precificação do **LouvAIO** foi formalmente conclu�
 | Plano | Membros | Músicas | Mensalidade | Anual Oficial (-10%) | Add-ons de Membros |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Free** | 10 | 50 | **R$ 0,00** | R$ 0,00 | — |
-| **Lite** | 20 | 100 | **R$ 14,90** | **R$ 160,92 / ano** (R$ 13,41/mês eq.) | — |
-| **Lite+** | 30 | 150 | **R$ 24,90** | **R$ 268,92 / ano** (R$ 22,41/mês eq.) | — *(Future Simplification Candidate)* |
-| **Essential** | 40 | 200 | **R$ 34,90** | **R$ 376,92 / ano** (R$ 31,41/mês eq.) | **+10 por R$ 9,90 / mês** (Máx 4 blocos = 80 membros) |
-| **Pro** | 100 | 500 | **R$ 89,90** | **R$ 970,92 / ano** (R$ 80,91/mês eq.) | **+10 por R$ 6,90 / mês** (Máx 10 blocos = 200 membros) |
-| **Premium** | 300 | 1.500 | **R$ 214,90** | **R$ 2.320,92 / ano** (R$ 193,41/mês eq.) | — *(NÃO É ILIMITADO — Limite transparente)* |
+| **Lite** | 20 | 100 | **R$ [valor omitido]** | **R$ [valor omitido] / ano** (R$ [valor omitido]/mês eq.) | — |
+| **Lite+** | 30 | 150 | **R$ [valor omitido]** | **R$ [valor omitido] / ano** (R$ [valor omitido]/mês eq.) | — *(Future Simplification Candidate)* |
+| **Essential** | 40 | 200 | **R$ [valor omitido]** | **R$ [valor omitido] / ano** (R$ [valor omitido]/mês eq.) | **+10 por R$ [valor omitido] / mês** (Máx 4 blocos = 80 membros) |
+| **Pro** | 100 | 500 | **R$ [valor omitido]** | **R$ [valor omitido] / ano** (R$ [valor omitido]/mês eq.) | **+10 por R$ [valor omitido] / mês** (Máx 10 blocos = 200 membros) |
+| **Premium** | 300 | 1.500 | **R$ [valor omitido]** | **R$ [valor omitido] / ano** (R$ [valor omitido]/mês eq.) | — *(NÃO É ILIMITADO — Limite transparente)* |
 | **Enterprise**| Custom | Custom | **Sob Consulta**| Negociação | Customizado |
 
 ---
@@ -32,13 +32,13 @@ A estratégia comercial de precificação do **LouvAIO** foi formalmente conclu�
 ## 2. Decisões Comerciais e Metodológicas Registradas
 
 1. **Paridade com Diferenciação de Produto**:
-   - Preços calibrados em paridade com o LouveApp (R$ 14,90 vs R$ 14,99; R$ 34,90 vs R$ 34,99; R$ 89,90 vs R$ 89,99; R$ 214,90 vs R$ 214,99).
+   - Preços calibrados em paridade com o LouveApp (R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]; R$ [valor omitido] vs R$ [valor omitido]).
    - Diferenciação apoiada em UX, PWA, confirmação de escalas, chat e Smart Chords nativo em tempo real no browser.
 2. **Capacity-led Pricing v1**:
    - Sem feature gating artificial no lançamento; diferenciação puramente volumétrica.
 3. **Economia Intencional de Upgrade nos Add-ons**:
-   - Essential (+10 por R$ 9,90) conduz ao Pro (R$ 89,90 por 100 membros).
-   - Pro (+10 por R$ 6,90) conduz ao Premium (R$ 214,90 por 300 membros).
+   - Essential (+10 por R$ [valor omitido]) conduz ao Pro (R$ [valor omitido] por 100 membros).
+   - Pro (+10 por R$ [valor omitido]) conduz ao Premium (R$ [valor omitido] por 300 membros).
 4. **Desconto Anual de 10%**:
    - Fórmula: $\text{Mensal} \times 12 \times 0,90$.
 5. **Trial**:
@@ -46,9 +46,9 @@ A estratégia comercial de precificação do **LouvAIO** foi formalmente conclu�
 6. **Esclarecimento Arquitetural**:
    - LouvAIO armazena dados estruturados e texto; não é storage pesado de mídia. "Full scan" é leitura de coleção no Firestore a ser otimizada.
 7. **Simulação de Receita e Break-Even**:
-   - MRR (100 min / 40 pagantes): **R$ 2.041,00 / mês** | Custo Infra: **R$ 345,68 / mês** | Infra/MRR: **16,94%** | Contribuição pós-infra: **R$ 1.695,32 / mês**.
-   - MRR (1.000 min / 400 pagantes): **R$ 20.410,00 / mês** | Custo Infra: **R$ 2.565,54 / mês** | Infra/MRR: **12,57%** | Contribuição pós-infra: **R$ 17.844,46 / mês**.
-   - MRR (10.000 min / 4.000 pagantes): **R$ 204.100,00 / mês** | Custo Infra: **R$ 24.261,88 / mês** | Infra/MRR: **11,89%** | Contribuição pós-infra: **R$ 179.838,12 / mês**.
+   - MRR (100 min / 40 pagantes): **R$ [valor omitido] / mês** | Custo Infra: **R$ [valor omitido] / mês** | Infra/MRR: **16,94%** | Contribuição pós-infra: **R$ [valor omitido] / mês**.
+   - MRR (1.000 min / 400 pagantes): **R$ [valor omitido] / mês** | Custo Infra: **R$ [valor omitido] / mês** | Infra/MRR: **12,57%** | Contribuição pós-infra: **R$ [valor omitido] / mês**.
+   - MRR (10.000 min / 4.000 pagantes): **R$ [valor omitido] / mês** | Custo Infra: **R$ [valor omitido] / mês** | Infra/MRR: **11,89%** | Contribuição pós-infra: **R$ [valor omitido] / mês**.
    - Break-even técnico: **Apenas 7 clientes pagantes**.
 
 ---

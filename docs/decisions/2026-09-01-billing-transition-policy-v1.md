@@ -98,20 +98,20 @@ $$\text{Upgrade Adjustment (cents)} = \text{round}\left( \Delta P_{\text{current
 *(Apenas deltas positivos $\Delta P_{\text{current\_cycle}} > 0$ geram cobrança de ajuste proporcional).*
 
 ### 4.3 Exemplo Mensal → Mensal com Add-ons
-- Plano Atual: *Essential Mensal (R$ 34,90)* + 3 Add-ons (3 * R$ 9,90 = R$ 29,70) $\to \text{Total Origem: R\$ 64,60}$ (6460 cents).
-- Plano Alvo: *Pro Mensal (R$ 89,90)* + 0 Add-ons $\to \text{Total Destino: R\$ 89,90}$ (8990 cents).
-- Delta do Ciclo Mensal: $8990 - 6460 = 2530\text{ cents}$ (R$ 25,30).
+- Plano Atual: *Essential Mensal (R$ [valor omitido])* + 3 Add-ons (3 * R$ [valor omitido] = R$ [valor omitido]) $\to \text{Total Origem: R$ [valor omitido]}$ ([valor omitido] cents).
+- Plano Alvo: *Pro Mensal (R$ [valor omitido])* + 0 Add-ons $\to \text{Total Destino: R$ [valor omitido]}$ ([valor omitido] cents).
+- Delta do Ciclo Mensal: $[valor omitido] - [valor omitido] = [valor omitido]\text{ cents}$ (R$ [valor omitido]).
 - Fração Restante: $15 / 30 = 0,50$ (50% restante).
-- **Ajuste Pró-rata Imediato**: $\text{round}(2530 \times 0,50) = 1265\text{ cents} = \text{R\$ } 12,65$.
-- **Resultado**: Cobrança imediata de R$ 12,65. Após `PAYMENT_CONFIRMED`, Pro (100 membros, 500 músicas) liberado imediatamente. Em `current_period_end`, renovação Pro por R$ 89,90.
+- **Ajuste Pró-rata Imediato**: $\text{round}([valor omitido] \times 0,50) = [valor omitido]\text{ cents} = \text{R$ [valor omitido]}$.
+- **Resultado**: Cobrança imediata de R$ [valor omitido]. Após `PAYMENT_CONFIRMED`, Pro (100 membros, 500 músicas) liberado imediatamente. Em `current_period_end`, renovação Pro por R$ [valor omitido].
 
 ### 4.4 Exemplo Anual → Anual
-- Plano Atual: *Essential Anual* (R$ 376,92 / ano)
-- Plano Alvo: *Pro Anual* (R$ 970,92 / ano)
+- Plano Atual: *Essential Anual* (R$ [valor omitido] / ano)
+- Plano Alvo: *Pro Anual* (R$ [valor omitido] / ano)
 - Fração Restante: Ex. $120 / 365 \approx 0,328767$ (baseada em dias comerciais exatos).
-- Diferença do Ciclo Anual: $\text{R\$ } 970,92 - \text{R\$ } 376,92 = \text{R\$ } 594,00$ (59400 cents).
-- **Ajuste Pró-rata Imediato**: $\text{round}(59400 \times 0,328767) = 19529\text{ centavos} = \text{R\$ } 195,29$.
-- **Resultado**: Cobrança de R$ 195,29. Pro liberado imediatamente até a data de renovação anual original.
+- Diferença do Ciclo Anual: $\text{R$ [valor omitido]} - \text{R$ [valor omitido]} = \text{R$ [valor omitido]}$ ([valor omitido] cents).
+- **Ajuste Pró-rata Imediato**: $\text{round}([valor omitido] \times 0,328767) = [valor omitido]\text{ centavos} = \text{R$ [valor omitido]}$.
+- **Resultado**: Cobrança de R$ [valor omitido]. Pro liberado imediatamente até a data de renovação anual original.
 
 ---
 
@@ -123,23 +123,23 @@ Nas transições onde **o plano e o ciclo de faturamento mudam simultaneamente**
 *Exemplo: Essential Mensal → Pro Anual em 20/09 (ciclo 05/09 a 05/10)*
 1. **Dimensão Entitlement (Upgrade Imediato)**:
    - O pró-rata imediato compara os preços na **periodicidade atual (Mensal)**:
-     $$\Delta P = \text{Pro Mensal (R\$ 89,90)} - \text{Essential Mensal (R\$ 34,90)} = \text{R\$ } 55,00$$
-   - Ajuste proporcional (50% restante): **R$ 27,50**.
+     $$\Delta P = \text{Pro Mensal (R$ [valor omitido])} - \text{Essential Mensal (R$ [valor omitido])} = \text{R$ [valor omitido]}$$
+   - Ajuste proporcional (50% restante): **R$ [valor omitido]**.
    - Após `PAYMENT_CONFIRMED`: Entitlement do **Pro entra imediatamente**.
 2. **Dimensão Periodicidade (Ciclo Anual Futuro)**:
-   - A assinatura Pro Anual (R$ 970,92) fica **agendada para iniciar em `05/10`**.
+   - A assinatura Pro Anual (R$ [valor omitido]) fica **agendada para iniciar em `05/10`**.
    - O valor integral anual **não** é cobrado antecipadamente em 20/09.
 
 ### 5.2 Caso Híbrido 2: Upgrade de Plano + Mudança Anual → Mensal
 *Exemplo: Essential Anual → Pro Mensal (restando 120 dias de um período de 365 dias)*
 1. **Dimensão Entitlement (Upgrade Imediato)**:
    - O pró-rata compara os preços na **periodicidade atual (Anual)**:
-     $$\Delta P = \text{Pro Anual (R\$ 970,92)} - \text{Essential Anual (R\$ 376,92)} = \text{R\$ } 594,00$$
+     $$\Delta P = \text{Pro Anual (R$ [valor omitido])} - \text{Essential Anual (R$ [valor omitido])} = \text{R$ [valor omitido]}$$
    - Fração de dias: $120 / 365 \approx 0,328767$ (cálculo estritamente baseado em dias comerciais civis no fuso `America/Sao_Paulo`).
-   - Ajuste proporcional imediato: $\text{R\$ } 195,29$.
+   - Ajuste proporcional imediato: $\text{R$ [valor omitido]}$.
    - Após `PAYMENT_CONFIRMED`: Entitlement do **Pro entra imediatamente**.
 2. **Dimensão Periodicidade (Ciclo Mensal Futuro)**:
-   - A recorrência Pro Mensal (R$ 89,90/mês) inicia-se apenas no término do período anual.
+   - A recorrência Pro Mensal (R$ [valor omitido]/mês) inicia-se apenas no término do período anual.
 
 ### 5.3 Caso Híbrido 3: Downgrade de Plano + Mudança de Ciclo
 *Exemplo: Pro Mensal → Essential Anual*

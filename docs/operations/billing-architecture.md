@@ -43,11 +43,11 @@ A fonte normativa dos planos e limites é `backend/src/config/plans.config.ts`. 
 | Plano | Preço Mensal | Preço Anual (10% OFF) | Equiv. Mensal no Anual | Capacidade Base | Add-on de Membros |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Free** | R$ 0,00 (`0`) | R$ 0,00 (`0`) | R$ 0,00 | 10 membros / 50 músicas | Não permite |
-| **Lite** | R$ 14,90 (`1490`) | R$ 160,92 (`16092`) | R$ 13,41 | 20 membros / 100 músicas | Não permite |
-| **Lite+** | R$ 24,90 (`2490`) | R$ 268,92 (`26892`) | R$ 22,41 | 30 membros / 150 músicas | Não permite |
-| **Essential** | R$ 34,90 (`3490`) | R$ 376,92 (`37692`) | R$ 31,41 | 40 membros / 200 músicas | +10 membros: R$ 9,90/mês (máx 4 blocos = 80 membros) |
-| **Pro** | R$ 89,90 (`8990`) | R$ 970,92 (`97092`) | R$ 80,91 | 100 membros / 500 músicas | +10 membros: R$ 6,90/mês (máx 10 blocos = 200 membros) |
-| **Premium** | R$ 214,90 (`21490`) | R$ 2.320,92 (`232092`) | R$ 193,41 | 300 membros / 1.500 músicas | Não necessita |
+| **Lite** | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] | 20 membros / 100 músicas | Não permite |
+| **Lite+** | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] | 30 membros / 150 músicas | Não permite |
+| **Essential** | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] | 40 membros / 200 músicas | +10 membros: R$ [valor omitido]/mês (máx 4 blocos = 80 membros) |
+| **Pro** | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] | 100 membros / 500 músicas | +10 membros: R$ [valor omitido]/mês (máx 10 blocos = 200 membros) |
+| **Premium** | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] (`[valor omitido]`) | R$ [valor omitido] | 300 membros / 1.500 músicas | Não necessita |
 
 ### Cálculo Determinístico do Desconto Anual
 $$\text{Preço Anual} = \text{round}(\text{Preço Mensal} \times 12 \times 0.90)$$

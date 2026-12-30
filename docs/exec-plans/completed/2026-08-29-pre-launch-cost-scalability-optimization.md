@@ -35,7 +35,7 @@ Nesta frente de otimização pré-lançamento, foram implementadas e formalmente
    - Coleções de repertório (músicas, pastas, artistas) são carregadas sob demanda ao acessar as abas correspondentes.
 8. **Modelagem Formal de Busca Textual (Search Decision 1 Aprovada)**:
    - Registrada a decisão: **Strategy A (Full Scan Bounded com Debounce de 300ms)** adotada no pré-lançamento.
-   - Justificativa: No plano Premium (1.500 músicas / R$ 214,90), o custo mensal de 3 buscas/sessão é de R$ 15,69 (7,3% da mensalidade), garantindo margem bruta de 92,7% e latência de ~150ms. Roadmap pós-lançamento estabelecido para Strategy B (prefixo) ou Strategy D (Typesense).
+   - Justificativa: No plano Premium (1.500 músicas / R$ [valor omitido]), o custo mensal de 3 buscas/sessão é de R$ [valor omitido] (7,3% da mensalidade), garantindo margem bruta de 92,7% e latência de ~150ms. Roadmap pós-lançamento estabelecido para Strategy B (prefixo) ou Strategy D (Typesense).
 
 ---
 

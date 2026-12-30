@@ -113,16 +113,16 @@ Com a implementação de `query.select(...)` no `RepertoireRepository.ts`:
    - *Prós*: Full-text de alta qualidade, tolerância a erros de digitação e alta velocidade.
    - *Contras*: Adiciona serviço externo, custo fixo e complexidade de sincronização. Reservado para roadmap.
 
-### 6.3 Modelo de Custo e Sensibilidade da Busca Textual no Plano Premium (300M / 1.500S / R$ 214,90)
+### 6.3 Modelo de Custo e Sensibilidade da Busca Textual no Plano Premium (300M / 1.500S / R$ [valor omitido])
 
 | Frequência de Busca / Sessão | Buscas / Mês | Reads de Busca / Mês | Custo Busca (BRL) | Custo Não-Busca Direto (BRL) | Custo Total Direto Infra (BRL) | Direct Infra Ratio | Contribution after Direct Modeled Infra |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **1 busca / sessão** | 3.360 | 5.040.000 | R$ 28,43 | R$ 2,82 | **R$ 31,25 / mês** | **14,54%** | **R$ 183,65 / mês** |
-| **2 buscas / sessão** | 6.720 | 10.080.000 | R$ 56,86 | R$ 2,82 | **R$ 59,68 / mês** | **27,77%** | **R$ 155,22 / mês** |
-| **3 buscas / sessão** (Baseline) | 10.080 | 15.120.000 | R$ 85,28 | R$ 2,82 | **R$ 88,11 / mês** | **41,00%** | **R$ 126,79 / mês** |
-| **4 buscas / sessão** | 13.440 | 20.160.000 | R$ 113,71 | R$ 2,82 | **R$ 116,53 / mês** | **54,23%** | **R$ 98,37 / mês** |
-| **5 buscas / sessão** | 16.800 | 25.200.000 | R$ 142,14 | R$ 2,82 | **R$ 144,96 / mês** | **67,45%** | **R$ 69,94 / mês** |
-| **10 buscas / sessão** | 33.600 | 50.400.000 | R$ 284,28 | R$ 2,82 | **R$ 287,10 / mês** | **133,60%** | **-R$ 72,20 / mês** (Déficit operacional de infra) |
+| **1 busca / sessão** | 3.360 | 5.040.000 | R$ 28,43 | R$ 2,82 | **R$ 31,25 / mês** | [valor omitido] | [valor omitido] |
+| **2 buscas / sessão** | 6.720 | 10.080.000 | R$ 56,86 | R$ 2,82 | **R$ 59,68 / mês** | [valor omitido] | [valor omitido] |
+| **3 buscas / sessão** (Baseline) | 10.080 | 15.120.000 | R$ 85,28 | R$ 2,82 | **R$ 88,11 / mês** | [valor omitido] | [valor omitido] |
+| **4 buscas / sessão** | 13.440 | 20.160.000 | R$ 113,71 | R$ 2,82 | **R$ 116,53 / mês** | [valor omitido] | [valor omitido] |
+| **5 buscas / sessão** | 16.800 | 25.200.000 | R$ 142,14 | R$ 2,82 | **R$ 144,96 / mês** | [valor omitido] | [valor omitido] |
+| **10 buscas / sessão** | 33.600 | 50.400.000 | R$ 284,28 | R$ 2,82 | **R$ 287,10 / mês** | [valor omitido] | [valor omitido] |
 
 ### 6.4 Latência Estimada de Busca `[Assumption / Estimated]`
 - Em uma base Premium de 1.500 músicas, o download compactado de dados consome **~120ms a 220ms** de latência de rede no Firestore e **~5ms** de CPU Node.js para filtragem em memória.
@@ -130,7 +130,7 @@ Com a implementação de `query.select(...)` no `RepertoireRepository.ts`:
 
 ### 6.5 Decisão Técnica Oficial de Busca (Search Decision 1 Aprovada)
 - **Decisão**: Adotar **Strategy A (Full Scan com Debounce)** para o lançamento v1.
-- **Justificativa Quantitativa**: No plano Premium (mensalidade de R$ 214,90), o custo mensal total direto de infraestrutura no baseline de 3 buscas/sessão é de **R$ 88,11 (41,00% do preço)**, preservando uma contribuição positiva direta de **R$ 126,79 / mês**. As quotas comerciais de catálogo (50 a 1.500 músicas) garantem que a base nunca cresça sem controle.
+- **Justificativa Quantitativa**: No plano Premium (mensalidade de R$ [valor omitido]), o custo mensal total direto de infraestrutura no baseline de 3 buscas/sessão é de **R$ 88,11**, preservando uma contribuição positiva direta (valor omitido). As quotas comerciais de catálogo (50 a 1.500 músicas) garantem que a base nunca cresça sem controle.
 
 ---
 
