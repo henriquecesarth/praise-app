@@ -103,7 +103,7 @@ class FakeScheduleRepo implements ScheduleRepository {
           ScheduleParticipant(
             id: 'p1',
             userId: 'user_1',
-            name: 'Henrique Teixeira',
+            name: 'Marcos Almeida',
             role: 'member',
             confirmed: answer,
           ),
@@ -155,8 +155,8 @@ class FakeAuthRepo implements AuthRepository {
   @override
   Future<AuthUser> getMe() async => const AuthUser(
         id: 'user_1',
-        email: 'henrique@louvaio.com',
-        name: 'Henrique Teixeira',
+        email: 'marcos@louvaio.com',
+        name: 'Marcos Almeida',
       );
   @override
   Future<UserCredential> signInWithEmailAndPassword({
@@ -186,8 +186,8 @@ void main() {
 
   const testUser = AuthUser(
     id: 'user_1',
-    email: 'henrique@louvaio.com',
-    name: 'Henrique Teixeira',
+    email: 'marcos@louvaio.com',
+    name: 'Marcos Almeida',
   );
 
   Widget createWidget({
@@ -249,7 +249,7 @@ void main() {
       await tester.pumpWidget(createWidget(repo: repo));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining(', Henrique'), findsOneWidget);
+      expect(find.textContaining(', Marcos'), findsOneWidget);
       expect(find.text('Ministério Central'), findsOneWidget);
       expect(find.text('MINISTÉRIO CENTRAL'), findsOneWidget);
       expect(find.text('ADMINISTRADOR'), findsOneWidget);
@@ -488,7 +488,7 @@ void main() {
           time: '19:30',
           participants: [
             DashboardScheduleParticipant(
-                id: 'p1', name: 'Henrique', role: 'Ministro', confirmed: true),
+                id: 'p1', name: 'Marcos', role: 'Ministro', confirmed: true),
           ],
         ),
       ];
@@ -637,7 +637,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.textContaining('Henrique'), findsWidgets);
+          expect(find.textContaining('Marcos'), findsWidgets);
           expect(
             find.byKey(const ValueKey('dashboard_members_button')),
             findsOneWidget,

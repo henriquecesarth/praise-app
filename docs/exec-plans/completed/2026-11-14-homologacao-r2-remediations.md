@@ -1,7 +1,7 @@
 # ExecPlan: Homologação R2 — Correções Funcionais, Musicais e Responsivas
 
 - **Branch:** `fix/louvaio-audit-remediation-20261113`
-- **Worktree:** `/Users/henrique/Documents/code projects/praise-app/praise-app-audit-remediation`
+- **Worktree:** `<checkout local>`
 - **Base SHA:** `5f62bc90bcf929d681cab76d3174fee4b6816ec6`
 - **Owner / Orchestrator:** Gemini 4 Hydrogen + Codex (revisão independente e integridade de dados/backend)
 

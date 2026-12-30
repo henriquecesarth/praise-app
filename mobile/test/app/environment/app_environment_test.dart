@@ -125,6 +125,22 @@ void main() {
       );
     });
 
+    // The release workflow runs this with the production defines it builds
+    // with; in a normal run (no defines) it does nothing.
+    test('validates production dart-defines when APP_ENV=production', () {
+      const rawEnv = String.fromEnvironment('APP_ENV');
+      if (rawEnv.trim().toLowerCase() != 'production') {
+        return;
+      }
+      final env = AppEnvironment.fromDartDefines();
+      expect(env.isProduction, true);
+      expect(env.apiBaseUrl, 'https://praise-app-gray.vercel.app/api/v1');
+      expect(
+        AppEnvironment.isAuthorizedStagingApiBaseUrl(env.apiBaseUrl),
+        false,
+      );
+    });
+
     test('reports correct booleans for production', () {
       const env = AppEnvironment(
         env: AppEnv.production,

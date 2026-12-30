@@ -3,7 +3,7 @@
 Definição oficial dos planos de assinatura, limites base, preços e add-ons de membros do **LouvAIO**.
 
 > [!IMPORTANT]
-> **Fonte Única da Verdade Técnica**: O arquivo [`backend/src/config/plans.config.ts`](file:///Users/henrique/Documents/code%20projects/praise-app/praise-app/backend/src/config/plans.config.ts) é a autoridade normativa para identificadores técnicos, preços em centavos, limites base e fórmulas de cálculo.
+> **Fonte Única da Verdade Técnica**: O arquivo `backend/src/config/plans.config.ts` é a autoridade normativa para identificadores técnicos, preços em centavos, limites base e fórmulas de cálculo.
 
 ---
 

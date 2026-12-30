@@ -3,7 +3,7 @@
 - **Data de início:** 10/11/2026
 - **Baseline R17 Web/API:** `5947309d67841ef28f13b7d859695a51b2e0a34c`
 - **Branch de trabalho:** `feature/mobile-r17-full-parity-20261110`
-- **Worktree isolado:** `C:/Users/henrique.hermogenes/Documents/p/praise/worktrees/mobile-r17-full-parity-20261110`
+- **Worktree isolado:** `<worktrees locais>/mobile-r17-full-parity-20261110`
 - **Toolchain verificada:** Flutter `3.47.5` • Dart `3.13.4`
 
 ---
@@ -32,8 +32,8 @@
 ### Fase A — Preflight, Auditoria e Matriz de Paridade
 - **Status:** `COMPLETED`
 - **Resumo:**
-  - Worktree isolado criado em `C:/Users/henrique.hermogenes/Documents/p/praise/worktrees/mobile-r17-full-parity-20261110` a partir do commit `5947309d67841ef28f13b7d859695a51b2e0a34c` na branch `feature/mobile-r17-full-parity-20261110`.
-  - Repositório principal (`C:/Users/henrique.hermogenes/Documents/p/praise/praise-app`) preservado intacto sem modificações.
+  - Worktree isolado criado em `<worktrees locais>/mobile-r17-full-parity-20261110` a partir do commit `5947309d67841ef28f13b7d859695a51b2e0a34c` na branch `feature/mobile-r17-full-parity-20261110`.
+  - Repositório principal (`<repositório principal local>`) preservado intacto sem modificações.
   - Auditoria comparativa concluída entre Web R17, Backend R17 e Mobile Flutter.
 - **Próximo passo:** Executar Fase B (M21 Exercícios Vocais Completos + Ambiente Staging R17).
 
@@ -82,7 +82,7 @@
   - **Suíte completa de testes Flutter (`flutter test`):** **`1194/1194 PASS`** (100% verde).
   - **Testes unitários Kotlin JVM Android (`.\gradlew.bat :app:testProductionDebugUnitTest --tests "com.louvaio.louvaio_mobile.vocal.SampledPianoMixerTest"`):** **`7/7 PASS`** (`0.564s`, incluindo `testDescendingExerciseAndExtendedDurationHeadroom`).
   - **Build Android Debug APK (Staging):** **`PASS`**
-    - Caminho: `C:/Users/henrique.hermogenes/Documents/p/praise/worktrees/mobile-r17-full-parity-20261110/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk`
+    - Caminho: `<worktrees locais>/mobile-r17-full-parity-20261110/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk`
     - Comando: `flutter build apk --debug --flavor staging --dart-define=APP_ENV=staging --dart-define=FIREBASE_ENV=staging --dart-define=FIREBASE_STAGING_PROJECT_ID=louvaio-staging --dart-define=API_BASE_URL=https://louvaio-r17-api-staging.vercel.app/api/v1 --target-platform android-arm64 --no-pub`
     - Tamanho: `129915273` bytes (~123.9 MB)
     - SHA-256: `BDF2A56238252651055A9065DCEB7F0BE9FA1F0149C1AFAB2735E5D78735B9F9`
@@ -101,7 +101,7 @@
    ```
 2. Instalar o APK de Debug Staging gerado nesta execução:
    ```powershell
-   adb install -r "C:/Users/henrique.hermogenes/Documents/p/praise/worktrees/mobile-r17-full-parity-20261110/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk"
+   adb install -r "<worktrees locais>/mobile-r17-full-parity-20261110/mobile/build/app/outputs/flutter-apk/app-staging-debug.apk"
    ```
    *(Nota: caso as chaves públicas `FIREBASE_STAGING_API_KEY` / `FIREBASE_STAGING_APP_ID` / `FIREBASE_STAGING_MESSAGING_SENDER_ID` / `FIREBASE_STAGING_STORAGE_BUCKET` sejam injetadas no momento da execução em dispositivo físico, rodar com `flutter run -d <DEVICE_ID> --flavor staging --dart-define=APP_ENV=staging --dart-define=FIREBASE_ENV=staging --dart-define=FIREBASE_STAGING_PROJECT_ID=louvaio-staging --dart-define=FIREBASE_STAGING_API_KEY=... --dart-define=API_BASE_URL=https://louvaio-r17-api-staging.vercel.app/api/v1`)*
 

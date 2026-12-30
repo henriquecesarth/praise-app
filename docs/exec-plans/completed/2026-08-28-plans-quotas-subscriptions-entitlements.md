@@ -24,14 +24,14 @@ Projetar e implementar no **LouvAIO** um sistema robusto, atômico e seguro de p
 - **Coleção `ministries`**:
   - Armazena `subscription_status: string` (preenchido com `'active'` por padrão no método `createMinistry`) e `subscription_expires_at?: string`.
   - Não possui `plan_id`, `member_addon_blocks`, `access_mode` ou `grace_period_expires_at`.
-- **Middleware Legado `requireActiveSubscription` ([backend/src/middleware/rbac.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/middleware/rbac.ts#L48-L80))**:
+- **Middleware Legado `requireActiveSubscription` (backend/src/middleware/rbac.ts)**:
   - Executava apenas `if (!['active', 'trialing'].includes(ministry.subscription_status)) throw new AppError(402, ...);`.
   - **Problema de Incompatibilidade**: Se um plano Pro for cancelado e rebaixado para Free com uso normal, um `billing_status: 'canceled'` bloquearia indevidamente o ministério caso fosse mapeado diretamente para o `subscription_status` legado.
   - **Mapeamento das Rotas com `requireActiveSubscription`**:
-    - [backend/src/features/repertoire/repertoire.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/repertoire/repertoire.routes.ts): `POST/PUT/DELETE /songs`, `POST/PUT/DELETE /artists`, `POST/PUT/DELETE /classifications`, `POST/PUT/DELETE /folders`, `POST/DELETE /folders/:id/songs`.
-    - [backend/src/features/liturgies/liturgy.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/liturgies/liturgy.routes.ts): `POST/PUT/DELETE /liturgies`.
-    - [backend/src/features/ministries/ministry.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/ministries/ministry.routes.ts): `POST /:ministryId/invites`.
-  - **Vulnerabilidades Corrigidas**: Rotas que criam membros ([POST /ministries/:ministryId/members](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/ministries/ministry.routes.ts#L41-L46) e [POST /ministries/join](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/ministries/ministry.routes.ts#L22)) foram envolvidas em transações atômicas de quota.
+    - backend/src/features/repertoire/repertoire.routes.ts: `POST/PUT/DELETE /songs`, `POST/PUT/DELETE /artists`, `POST/PUT/DELETE /classifications`, `POST/PUT/DELETE /folders`, `POST/DELETE /folders/:id/songs`.
+    - backend/src/features/liturgies/liturgy.routes.ts: `POST/PUT/DELETE /liturgies`.
+    - backend/src/features/ministries/ministry.routes.ts: `POST /:ministryId/invites`.
+  - **Vulnerabilidades Corrigidas**: Rotas que criam membros (POST /ministries/:ministryId/members e POST /ministries/join) foram envolvidas em transações atômicas de quota.
 
 ### 2.2. Tratamento Definitivo do Legado `subscription_status`
 - O campo `subscription_status` em `ministries` foi formalmente marcado como **DEPRECATED / COMPATIBILITY-ONLY**.
@@ -273,36 +273,36 @@ export function resolveAccessMode(
 ## 8. Mapeamento de Arquivos Implementados
 
 ### Backend
-- `[NEW]` [backend/src/config/plans.config.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/config/plans.config.ts): Catálogo oficial de planos e parâmetros.
-- `[NEW]` [backend/src/features/subscriptions/subscription.types.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/subscriptions/subscription.types.ts): Tipos TypeScript e schemas Zod.
-- `[NEW]` [backend/src/features/subscriptions/subscription.service.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/subscriptions/subscription.service.ts): Lógica pura de quotas, resolução de `access_mode` e reconciliação.
-- `[NEW]` [backend/src/features/subscriptions/subscription.controller.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/subscriptions/subscription.controller.ts): Handlers REST.
-- `[NEW]` [backend/src/features/subscriptions/subscription.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/subscriptions/subscription.routes.ts): Rotas `/api/v1/plans` e `/api/v1/ministries/:id/subscription`.
-- `[NEW]` [backend/src/repositories/SubscriptionRepository.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/repositories/SubscriptionRepository.ts): Acesso transacional às coleções `ministry_subscriptions` e `ministry_usage`.
-- `[NEW]` [backend/src/middleware/quota-enforcement.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/middleware/quota-enforcement.ts): Middlewares `enforceOperationalAccess`, `enforceMemberQuota` e `enforceSongQuota`.
-- `[NEW]` [backend/vitest.config.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/vitest.config.ts) & `backend/src/features/subscriptions/subscription.service.test.ts`: Testes unitários do motor de assinaturas.
-- `[MODIFY]` [backend/package.json](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/package.json): Adição de Vitest e script `npm test`.
-- `[MODIFY]` [backend/src/app.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/app.ts): Montagem das rotas de planos e assinaturas.
-- `[MODIFY]` [backend/src/repositories/MinistryRepository.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/repositories/MinistryRepository.ts): Inicialização de `ministry_usage` e transações atômicas de membros.
-- `[MODIFY]` [backend/src/repositories/RepertoireRepository.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/repositories/RepertoireRepository.ts): Transações atômicas de músicas em `ministry_usage`.
-- `[MODIFY]` [backend/src/features/ministries/ministry.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/ministries/ministry.routes.ts): Proteção transacional de quotas e substituição do middleware legado.
-- `[MODIFY]` [backend/src/features/repertoire/repertoire.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/repertoire/repertoire.routes.ts): Proteção transacional de quotas e substituição do middleware legado.
-- `[MODIFY]` [backend/src/features/schedules/schedule.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/schedules/schedule.routes.ts): Proteção de continuidade operacional em modo restrito.
-- `[MODIFY]` [backend/src/features/liturgies/liturgy.routes.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/backend/src/features/liturgies/liturgy.routes.ts): Substituição do middleware legado.
+- `[NEW]` backend/src/config/plans.config.ts: Catálogo oficial de planos e parâmetros.
+- `[NEW]` backend/src/features/subscriptions/subscription.types.ts: Tipos TypeScript e schemas Zod.
+- `[NEW]` backend/src/features/subscriptions/subscription.service.ts: Lógica pura de quotas, resolução de `access_mode` e reconciliação.
+- `[NEW]` backend/src/features/subscriptions/subscription.controller.ts: Handlers REST.
+- `[NEW]` backend/src/features/subscriptions/subscription.routes.ts: Rotas `/api/v1/plans` e `/api/v1/ministries/:id/subscription`.
+- `[NEW]` backend/src/repositories/SubscriptionRepository.ts: Acesso transacional às coleções `ministry_subscriptions` e `ministry_usage`.
+- `[NEW]` backend/src/middleware/quota-enforcement.ts: Middlewares `enforceOperationalAccess`, `enforceMemberQuota` e `enforceSongQuota`.
+- `[NEW]` backend/vitest.config.ts & `backend/src/features/subscriptions/subscription.service.test.ts`: Testes unitários do motor de assinaturas.
+- `[MODIFY]` backend/package.json: Adição de Vitest e script `npm test`.
+- `[MODIFY]` backend/src/app.ts: Montagem das rotas de planos e assinaturas.
+- `[MODIFY]` backend/src/repositories/MinistryRepository.ts: Inicialização de `ministry_usage` e transações atômicas de membros.
+- `[MODIFY]` backend/src/repositories/RepertoireRepository.ts: Transações atômicas de músicas em `ministry_usage`.
+- `[MODIFY]` backend/src/features/ministries/ministry.routes.ts: Proteção transacional de quotas e substituição do middleware legado.
+- `[MODIFY]` backend/src/features/repertoire/repertoire.routes.ts: Proteção transacional de quotas e substituição do middleware legado.
+- `[MODIFY]` backend/src/features/schedules/schedule.routes.ts: Proteção de continuidade operacional em modo restrito.
+- `[MODIFY]` backend/src/features/liturgies/liturgy.routes.ts: Substituição do middleware legado.
 
 ### Web SPA
-- `[NEW]` [web/src/components/SubscriptionPlanView.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/components/SubscriptionPlanView.tsx): Sub-página `/ministerio/plano` completa com visualização de quotas, uso, add-ons e comparativo dos 6 planos.
-- `[NEW]` [web/src/components/SubscriptionPlanView.test.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/components/SubscriptionPlanView.test.tsx): Testes unitários para SubscriptionPlanView (renderização, quotas, add-ons, ilimitado e retry).
-- `[NEW]` [web/src/components/RestrictedBanner.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/components/RestrictedBanner.tsx): Banner informativo e de alerta para estados `grace`, `restricted_over_limit` e `suspended`.
-- `[NEW]` [web/src/components/RestrictedBanner.test.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/components/RestrictedBanner.test.tsx): Testes unitários para RestrictedBanner.
-- `[NEW]` [web/src/api.test.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/api.test.ts): Testes unitários para classe `ApiError`, `getFriendlyErrorMessage`, `getPlans` e `getMinistrySubscription`.
-- `[MODIFY]` [web/src/types.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/types.ts): Tipos de planos, quotas e status de assinatura.
-- `[MODIFY]` [web/src/api.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/api.ts): Métodos de chamada a `GET /plans` e `GET /ministries/:id/subscription`, `ApiError` e `getFriendlyErrorMessage`.
-- `[MODIFY]` [web/src/App.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/App.tsx): Carregamento dinâmico de `subscriptionSummary`, renderização do `RestrictedBanner` e tratamento de bootstrap para ministérios suspensos.
-- `[MODIFY]` [web/src/components/MinistryView.tsx](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/components/MinistryView.tsx): Seção e botão de acesso a `/ministerio/plano`.
-- `[MODIFY]` [web/src/routing.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/src/routing.ts): Roteamento de deep link para `/ministerio/plano`.
-- `[MODIFY]` [web/e2e/mock-api.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/e2e/mock-api.ts): Mocks de `/plans` e `/subscription` para suíte Playwright.
-- `[MODIFY]` [web/e2e/mobile-audit.spec.ts](file:///c:/Users/henrique.hermogenes/Documents/p/praise/praise-app/web/e2e/mobile-audit.spec.ts): Teste E2E de auditoria responsiva sem overflow em `/ministerio/plano`.
+- `[NEW]` web/src/components/SubscriptionPlanView.tsx: Sub-página `/ministerio/plano` completa com visualização de quotas, uso, add-ons e comparativo dos 6 planos.
+- `[NEW]` web/src/components/SubscriptionPlanView.test.tsx: Testes unitários para SubscriptionPlanView (renderização, quotas, add-ons, ilimitado e retry).
+- `[NEW]` web/src/components/RestrictedBanner.tsx: Banner informativo e de alerta para estados `grace`, `restricted_over_limit` e `suspended`.
+- `[NEW]` web/src/components/RestrictedBanner.test.tsx: Testes unitários para RestrictedBanner.
+- `[NEW]` web/src/api.test.ts: Testes unitários para classe `ApiError`, `getFriendlyErrorMessage`, `getPlans` e `getMinistrySubscription`.
+- `[MODIFY]` web/src/types.ts: Tipos de planos, quotas e status de assinatura.
+- `[MODIFY]` web/src/api.ts: Métodos de chamada a `GET /plans` e `GET /ministries/:id/subscription`, `ApiError` e `getFriendlyErrorMessage`.
+- `[MODIFY]` web/src/App.tsx: Carregamento dinâmico de `subscriptionSummary`, renderização do `RestrictedBanner` e tratamento de bootstrap para ministérios suspensos.
+- `[MODIFY]` web/src/components/MinistryView.tsx: Seção e botão de acesso a `/ministerio/plano`.
+- `[MODIFY]` web/src/routing.ts: Roteamento de deep link para `/ministerio/plano`.
+- `[MODIFY]` web/e2e/mock-api.ts: Mocks de `/plans` e `/subscription` para suíte Playwright.
+- `[MODIFY]` web/e2e/mobile-audit.spec.ts: Teste E2E de auditoria responsiva sem overflow em `/ministerio/plano`.
 
 ---
 

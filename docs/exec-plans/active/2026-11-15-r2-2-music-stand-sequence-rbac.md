@@ -127,7 +127,7 @@ Entregar uma experiência de Estante Musical compacta, responsiva e adequada ao 
 
 ## 5. Checkpoint Atual e Evidências Verificadas (2026-11-16)
 
-- **Branch / Worktree:** `fix/louvaio-audit-remediation-20261113` (`/Users/henrique/Documents/code projects/praise-app/praise-app-audit-remediation`)
+- **Branch / Worktree:** `fix/louvaio-audit-remediation-20261113` (`<checkout local>`)
 - **SHAs de Código Publicados no GitHub:**
   - Backend RBAC/leitura compartilhada: `dad9878`
   - Web RBAC/leitura compartilhada: `10e16ad`

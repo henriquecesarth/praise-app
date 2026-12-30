@@ -1,7 +1,7 @@
 # ExecPlan: R2.1 — Refatoração UX do Player Vocal Android
 
 - **Branch:** `fix/louvaio-audit-remediation-20261113`
-- **Worktree:** `/Users/henrique/Documents/code projects/praise-app/praise-app-audit-remediation`
+- **Worktree:** `<checkout local>`
 - **Base SHA:** `5527e4e6b6b934f02a18a4af4ad86cbb96627e02`
 - **Owner / Orchestrator:** Gemini 4 Hydrogen + Codex (revisão independente)
 
