@@ -797,7 +797,7 @@ void main() {
     });
 
     testWidgets('a folded title still blocks the save and unfolds to show the error', (tester) async {
-      await tester.pumpWidget(buildApp(initialChord: SmartChord(
+      await tester.pumpWidget(buildApp(initialChord: const SmartChord(
         id: 'sc-8', userId: 'user-a', title: 'Santo', originalKey: 'C',
         content: 'Santo', createdAt: '', updatedAt: '',
       )));

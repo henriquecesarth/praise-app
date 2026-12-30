@@ -257,7 +257,7 @@ void main() {
     final node = tester.getSemantics(find.bySemanticsLabel('Acorde $chord').first);
     final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
     expect(node.getSemanticsData().customSemanticsActionIds, contains(id));
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.customAction, id);
+    tester.binding.rootPipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.customAction, id);
   }
 
   testWidgets('a screen reader moves a chord one syllable with its actions, without opening anything', (tester) async {
@@ -352,7 +352,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 600);
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
-    final keyboardTop = 2000 - 600.0;
+    const keyboardTop = 2000 - 600.0;
     expect(tester.getRect(find.byKey(const ValueKey('chord_input'))).bottom, lessThanOrEqualTo(keyboardTop));
     expect(tester.getRect(find.byKey(const ValueKey('chord_apply'))).bottom, lessThanOrEqualTo(keyboardTop));
   });
