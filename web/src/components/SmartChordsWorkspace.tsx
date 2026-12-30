@@ -180,7 +180,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
   const pdfCloseButtonRef = useRef<HTMLButtonElement>(null);
   const pdfSheetRef = useRef<HTMLDivElement>(null);
   // The PDF uses the same chord-over-syllable rule as the editor and the reader (collisions only).
-  const pdfPads = useChordLeadPads(pdfSheetRef, readerChordGap(pdfFontSize));
+  const pdfPads = useChordLeadPads(pdfSheetRef, readerChordGap(pdfFontSize), true);
   const pdfModalOpenerRef = useRef<HTMLElement | null>(null);
   const exportingPdfRef = useRef(false);
   const isPrintModalOpenRef = useRef(false);
@@ -1697,7 +1697,49 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                           pageBreakInside: 'avoid'
                         }}
                       >
-                        {chordWords(text.split('').map((char, charIdx) => {
+                        {(() => {
+                        const extraCell = (() => {
+                          const hasExtraChord = visual.chords[text.length] !== undefined;
+                          const extraChord = visual.chords[text.length] || '';
+                          const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
+                          const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
+
+                          return hasExtraChord ? (
+                            <div
+                              key="extra"
+                              data-chord-cell=""
+                              data-chord-key={`${lineIdx}:${text.length}`}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                position: 'relative',
+                                marginLeft: (pdfPads[`${lineIdx}:${text.length}`] ?? 0) > 0 ? `${pdfPads[`${lineIdx}:${text.length}`]}px` : undefined
+                              }}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="print-chord-span"
+                                data-chord-display
+                                data-chord-tier=""
+                                style={{
+                                  position: 'absolute',
+                                  bottom: '100%',
+                                  left: (pdfPads[`${lineIdx}:${text.length}`] ?? 0) < 0 ? `${-pdfPads[`${lineIdx}:${text.length}`]}px` : 0,
+                                  color: 'black',
+                                  fontWeight: 'bold',
+                                  fontSize: `${Math.round(pdfFontSize * 0.9)}px`,
+                                  whiteSpace: 'nowrap',
+                                  padding: '0 1px'
+                                }}
+                              >
+                                {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black' }}>{item.displayText}</span>)}
+                                {transposeNotationChord(extraChord, semitones, preferFlats)}
+                              </span>
+                              <span aria-hidden="true" data-chord-text="" style={{ visibility: 'hidden' }}>{'\u200B'}</span>
+                            </div>
+                          ) : null;
+                        })();
+                        return chordWords([...text.split('').map((char, charIdx) => {
                           const hasChord = visual.chords[charIdx] !== undefined;
                           const chord = visual.chords[charIdx] || '';
                           const transposedChord = hasChord ? transposeNotationChord(chord, semitones, preferFlats) : '';
@@ -1714,7 +1756,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                                 display: 'flex',
                                 flexDirection: 'column',
                                 position: 'relative',
-                                marginLeft: pdfPads[padKey] ? `${pdfPads[padKey]}px` : undefined
+                                // Positive: space opened before the cell (between words). Negative means "inside a word":
+                                // the lyric stays put and only the chord moves (the chord span below).
+                                marginLeft: pdfPads[padKey] > 0 ? `${pdfPads[padKey]}px` : undefined
                               }}
                             >
                               {hasChord && (
@@ -1726,7 +1770,7 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                                   style={{
                                     position: 'absolute',
                                     bottom: '100%',
-                                    left: 0,
+                                    left: pdfPads[padKey] < 0 ? `${-pdfPads[padKey]}px` : 0,
                                     color: 'black',
                                     fontWeight: 'bold',
                                     fontSize: `${Math.round(pdfFontSize * 0.9)}px`,
@@ -1751,50 +1795,9 @@ export const SmartChordsWorkspace: React.FC<SmartChordsWorkspaceProps> = ({
                               </span>
                             </div>
                           );
-                        }), text.split('').map(char => /\s/.test(char)))}
-                        {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black', marginInlineStart: 8 }}>{item.displayText}</span>)}
-
-                        {/* Extra cell chord at the end */}
-                        {(() => {
-                          const hasExtraChord = visual.chords[text.length] !== undefined;
-                          const extraChord = visual.chords[text.length] || '';
-                          const extraChordOrdinal = visualChordIndexes.indexOf(text.length);
-                          const extraTargetAnnotations = anchoredInstructions.filter(item => targetChordOrdinal(item) === extraChordOrdinal);
-
-                          return hasExtraChord ? (
-                            <div
-                              data-chord-cell=""
-                              data-chord-key={`${lineIdx}:${text.length}`}
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                position: 'relative',
-                                marginLeft: `${4 + (pdfPads[`${lineIdx}:${text.length}`] ?? 0)}px`
-                              }}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="print-chord-span"
-                                data-chord-display
-                                data-chord-tier=""
-                                style={{
-                                  position: 'absolute',
-                                  bottom: '100%',
-                                  left: 0,
-                                  color: 'black',
-                                  fontWeight: 'bold',
-                                  fontSize: `${Math.round(pdfFontSize * 0.9)}px`,
-                                  whiteSpace: 'nowrap',
-                                  padding: '0 1px'
-                                }}
-                              >
-                                {extraTargetAnnotations.map((item, idx) => <span key={`anchor-${idx}`} data-notation-anchor data-notation-annotation data-annotation-placement="above-next-chord" data-annotation-target-token={item.target?.token} style={{ position: 'absolute', bottom: '100%', left: 0, whiteSpace: 'nowrap', fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black' }}>{item.displayText}</span>)}
-                                {transposeNotationChord(extraChord, semitones, preferFlats)}
-                              </span>
-                              <span aria-hidden="true" style={{ visibility: 'hidden' }}>➕</span>
-                            </div>
-                          ) : null;
+                        }), ...(extraCell ? [extraCell] : [])], [...text.split('').map((char, charIdx, chars) => /\s/.test(char) && !(extraCell && charIdx === chars.length - 1)), true]);
                         })()}
+                        {lineInstructions.filter(item => item.placement !== 'above-next-chord' || !item.target).map((item, idx) => <span key={`instruction-${idx}`} data-notation-annotation data-annotation-kind={item.kind} data-annotation-placement={item.placement} data-annotation-target-line={item.target?.line} data-annotation-target-token={item.target?.token} style={{ fontSize: `${Math.round(pdfFontSize * item.fontScale)}px`, color: 'black', marginInlineStart: 8 }}>{item.displayText}</span>)}
                       </div>
                     );
                   })}

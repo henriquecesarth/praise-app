@@ -35,10 +35,61 @@ function within(cell: HTMLElement, selector: string): HTMLElement | null {
 }
 
 /**
+ * A chord wider than the lyric it covers sticks out to the right. Where that would draw it past the end of the line
+ * (the PDF cuts there), its word (or, outside a word, its cell) reserves the chord's width, so the line wraps before it
+ * instead of cutting or overlapping it. The space a box reserves is already between its chord and the next one, so the
+ * following pads and shifts shrink by it (`pads` and `shifts` are updated in place). Only for surfaces that cannot
+ * scroll sideways.
+ */
+function reserveChordOverhang(cells: HTMLElement[], slots: { tier: number | null; inWord: boolean }[], pads: number[], shifts: number[]) {
+  // Measure with nothing reserved, on the real (fractional) boxes: rounded widths would leave a pixel or two of overlap.
+  const owners = new Map<HTMLElement, { left: number; width: number }>();
+  const ownerOf = (cell: HTMLElement) => (cell.parentElement?.hasAttribute('data-chord-word') ? cell.parentElement : cell);
+  cells.forEach(cell => { ownerOf(cell).style.minWidth = ''; });
+  cells.forEach(cell => {
+    const owner = ownerOf(cell);
+    if (!owners.has(owner)) { const rect = owner.getBoundingClientRect(); owners.set(owner, { left: rect.left, width: rect.width }); }
+  });
+  let carried = 0; // space reserved by the boxes already closed
+  let boxOffset = 0; // how far the current box sits from where the unreserved model put it
+  let offsetOfLastChord = 0; // the same, for the last chord placed
+  let box: HTMLElement | null = null;
+  let need = 0;
+  const close = () => {
+    if (!box) return;
+    const { width } = owners.get(box)!;
+    if (need - width > 0.5) { box.style.minWidth = `${Math.ceil(need)}px`; carried += Math.ceil(need) - width; }
+    box = null;
+  };
+  cells.forEach((cell, index) => {
+    const owner = ownerOf(cell);
+    if (owner !== box) { close(); box = owner; need = 0; boxOffset = carried; }
+    const slot = slots[index];
+    if (slot.tier === null) return;
+    const delta = Math.max(0, boxOffset - offsetOfLastChord);
+    if (slot.inWord) {
+      // Inside a word only the chord moves; the box (and its other chords) stay where they are.
+      const applied = Math.min(shifts[index], delta);
+      shifts[index] -= applied;
+      offsetOfLastChord = boxOffset - applied;
+    } else {
+      // The pad is the box's margin: reducing it moves the whole box (and every chord in it) left.
+      const applied = Math.min(pads[index], delta);
+      pads[index] -= applied;
+      carried -= applied; // everything after it moves left too
+      boxOffset = carried;
+      offsetOfLastChord = boxOffset;
+    }
+    need = Math.max(need, cell.getBoundingClientRect().left - owners.get(owner)!.left + shifts[index] + slot.tier);
+  });
+  close();
+}
+
+/**
  * Measures every `[data-chord-line]` under `root` and returns, per `data-chord-key` that needs it, the space (px) opened
  * before the cell (positive) or, inside a word, the distance (negative, `-px`) the chord alone moves to the right.
  */
-export function measureChordPads(root: HTMLElement, gap: number): Record<string, number> {
+export function measureChordPads(root: HTMLElement, gap: number, reserveOverhang = false): Record<string, number> {
   const next: Record<string, number> = {};
   root.querySelectorAll<HTMLElement>('[data-chord-line]').forEach(lineEl => {
     // A line that is not laid out (jsdom, display:none) has no widths to go by.
@@ -50,6 +101,7 @@ export function measureChordPads(root: HTMLElement, gap: number): Record<string,
       return { width: within(cell, '[data-chord-text]')?.offsetWidth ?? 0, tier: tier ? tier.offsetWidth : null, inWord };
     });
     const { pads, shifts } = chordPlacement(slots, gap);
+    if (reserveOverhang) reserveChordOverhang(cells, slots, pads, shifts);
     cells.forEach((cell, index) => {
       const key = cell.dataset.chordKey;
       if (!key) return;
@@ -64,14 +116,14 @@ export function measureChordPads(root: HTMLElement, gap: number): Record<string,
  * Pads per cell key for the lines under `rootRef`, re-measured after every render and once the web fonts are ready
  * (the widths depend on them).
  */
-export function useChordLeadPads(rootRef: RefObject<HTMLElement>, gap: number): Record<string, number> {
+export function useChordLeadPads(rootRef: RefObject<HTMLElement>, gap: number, reserveOverhang = false): Record<string, number> {
   const [pads, setPads] = useState<Record<string, number>>({});
   const apply = (next: Record<string, number>) => setPads(previous => {
     const keys = Object.keys(next);
     return keys.length === Object.keys(previous).length && keys.every(key => previous[key] === next[key]) ? previous : next;
   });
   useLayoutEffect(() => {
-    if (rootRef.current) apply(measureChordPads(rootRef.current, gap));
+    if (rootRef.current) apply(measureChordPads(rootRef.current, gap, reserveOverhang));
   });
   useLayoutEffect(() => {
     let cancelled = false;
@@ -79,7 +131,7 @@ export function useChordLeadPads(rootRef: RefObject<HTMLElement>, gap: number): 
     // right away so that a PDF capture started afterwards sees the final spacing.
     const remeasure = () => {
       if (cancelled || !rootRef.current) return;
-      const next = measureChordPads(rootRef.current, gap);
+      const next = measureChordPads(rootRef.current, gap, reserveOverhang);
       flushSync(() => apply(next));
     };
     const fonts = (document as Document & { fonts?: { ready?: Promise<unknown>; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void } }).fonts;

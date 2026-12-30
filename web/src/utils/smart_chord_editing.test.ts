@@ -154,7 +154,7 @@ describe('chord editing (web specifics)', () => {
 describe('chordPlacement (shared fixture)', () => {
   for (const c of corpus.chordPlacement) {
     it(c.id, () => {
-      const slots = c.cells.map(([width, tier, inWord]: [number, number | null, boolean]) => ({ width, tier, inWord }));
+      const slots = (c.cells as [number, number | null, boolean][]).map(([width, tier, inWord]) => ({ width, tier, inWord }));
       expect(chordPlacement(slots, c.gap)).toEqual(c.expected);
     });
   }
