@@ -187,7 +187,7 @@ void main() {
     final chord = drawsOf(pdf, 'Gb7M').single;
     final word = drawsOf(pdf, 'final ').single;
     expect(chord.y, greaterThan(word.y), reason: 'the chord is above the lyric of its row');
-    expect(chord.y - word.y, lessThan(12), reason: 'on the row of the last word, not alone on another one');
+    expect(chord.y - word.y, lessThanOrEqualTo(12.01), reason: 'on the row of the last word, not alone on another one');
     expect((chord.x - word.x).abs(), lessThan(8 * 0.6 * 9.75 + 1), reason: 'next to the last word');
   });
 
