@@ -1008,14 +1008,16 @@ class _SmartChordVisualEditorState extends State<SmartChordVisualEditor> {
                         fontFamilyFallback: widget.fontFamilyFallback,
                         trailing: trailing,
                       )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(mark.value, style: chordStyle),
-                          if (trailing != null) trailing,
-                        ],
-                      ),
+                    : trailing == null
+                        ? Text(mark.value, style: chordStyle)
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Flexible(child: Text(mark.value, style: chordStyle)),
+                              trailing,
+                            ],
+                          ),
               ),
             );
         lastBar = build;

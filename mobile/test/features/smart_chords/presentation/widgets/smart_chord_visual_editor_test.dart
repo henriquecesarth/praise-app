@@ -410,6 +410,10 @@ void main() {
     await tester.pumpAndSettle();
     final bars = tester.getRect(find.byType(MusicalProgressionLine));
     final end = tester.getRect(find.text('＋'));
+    // The cell is inside the progression block (it travels with the last bar),
+    // not beside it or on a row below it.
+    expect(end.left, greaterThanOrEqualTo(bars.left));
+    expect(end.right, lessThanOrEqualTo(bars.right + 0.5));
     expect(end.top, greaterThanOrEqualTo(bars.top - 4));
     expect(end.bottom, lessThanOrEqualTo(bars.bottom + 4), reason: 'same block as the last bar');
     expect(tester.takeException(), isNull);

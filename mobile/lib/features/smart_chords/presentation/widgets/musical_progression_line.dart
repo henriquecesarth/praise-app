@@ -115,23 +115,32 @@ class MusicalProgressionLine extends StatelessWidget {
               ),
             );
         final extra = trailing;
+        // A closing bar line alone would take the trailing widget by itself:
+        // it joins the bar before it, so both wrap together.
+        final shown = [for (final g in groups) g];
+        if (extra != null &&
+            shown.length > 1 &&
+            shown.last.every((t) => t.isDelimiter)) {
+          final closing = shown.removeLast();
+          shown.last = [...shown.last, ...closing];
+        }
         return Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,
           children: [
-            for (var i = 0; i < groups.length; i++)
+            for (var i = 0; i < shown.length; i++)
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-                child: extra != null && i == groups.length - 1
+                child: extra != null && i == shown.length - 1
                     // The trailing widget travels with the last bar.
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Flexible(child: groupWidget(groups[i])),
+                          Flexible(child: groupWidget(shown[i])),
                           extra,
                         ],
                       )
-                    : groupWidget(groups[i]),
+                    : groupWidget(shown[i]),
               ),
           ],
         );
