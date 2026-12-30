@@ -1,0 +1,318 @@
+name: Android Release AAB (production, no Play upload)
+
+# Builds and verifies the signed production AAB and keeps it as a workflow
+# artifact. It NEVER uploads to Google Play: the owner downloads the artifact,
+# checks it and uploads it by hand.
+#
+# Gates, in order:
+#   1. Manual start only (workflow_dispatch) and only from refs/heads/main.
+#   2. The job runs in the "play-production" environment, which must require a
+#      reviewer's approval (configured in GitHub: Settings > Environments) and
+#      hold the four signing secrets below. Secrets never reach the repository.
+#   3. The signing certificate must start with the approved SHA-256 prefix, or
+#      the run fails before anything is built.
+#   4. The AAB is validated and its package, versionCode, versionName and
+#      targetSdk, production API, production Firebase and signer are checked.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-aab
+  cancel-in-progress: false
+
+env:
+  EXPECTED_PACKAGE: com.louvaio.app
+  EXPECTED_TARGET_SDK: '36'
+  EXPECTED_CERT_PREFIX: '4E:5B:70:85'
+  PRODUCTION_API_BASE_URL: https://praise-app-gray.vercel.app/api/v1
+  PRODUCTION_FIREBASE_PROJECT_ID: praise-app-7a362
+  BUNDLETOOL_VERSION: '1.18.3'
+  BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+
+jobs:
+  build-production-aab:
+    name: Build and verify the production AAB
+    # A run started from any other ref is skipped before the environment
+    # approval is even requested.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: play-production
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Refuse anything that is not main
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=wrong ref::The production AAB is built only from refs/heads/main (got $GITHUB_REF)."
+            exit 1
+          fi
+
+      - name: Checkout the commit of this run (main)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter 3.47.7
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+
+      - name: Read and check the version in pubspec.yaml
+        run: |
+          set -euo pipefail
+          line=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -1 | tr -d '[:space:]')
+          if ! printf '%s' "$line" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$'; then
+            echo "::error title=version::pubspec.yaml version must look like 1.2.3+4 (got '$line')."
+            exit 1
+          fi
+          echo "EXPECTED_VERSION_NAME=${line%%+*}" >> "$GITHUB_ENV"
+          echo "EXPECTED_VERSION_CODE=${line##*+}" >> "$GITHUB_ENV"
+          echo "pubspec version: ${line%%+*} (versionCode ${line##*+})"
+
+      - name: Check the production Firebase file and the Android configuration
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, sys
+          expected_project = os.environ['PRODUCTION_FIREBASE_PROJECT_ID']
+          expected_package = os.environ['EXPECTED_PACKAGE']
+          data = json.load(open('android/app/google-services.json'))
+          project = data['project_info']['project_id']
+          packages = [c['client_info']['android_client_info']['package_name'] for c in data['client']]
+          if project != expected_project or expected_package not in packages:
+              print(f"::error title=firebase::google-services.json is for project '{project}' and packages {packages}; expected '{expected_project}' / '{expected_package}'.")
+              sys.exit(1)
+          print('google-services.json: production project and package match')
+          PY
+          grep -q 'applicationId = "com.louvaio.app"' android/app/build.gradle.kts
+      - name: Install the signing key and check its certificate
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # No `set -x` anywhere in this job: secrets must never be echoed.
+          for name in UPLOAD_KEYSTORE_BASE64 UPLOAD_STORE_PASSWORD UPLOAD_KEY_ALIAS UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=signing secrets::The environment secret for $name is not set."
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          umask 077
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$keystore"
+          echo "SIGNING_KEYSTORE=$keystore" >> "$GITHUB_ENV"
+          # English output so the fingerprint label never depends on the runner locale.
+          KT_EN=(-J-Duser.language=en -J-Duser.country=US)
+          # The password goes through the environment, never the command line.
+          export STORE_PASS="$UPLOAD_STORE_PASSWORD"
+          cert=$(keytool "${KT_EN[@]}" -list -v -keystore "$keystore" -alias "$UPLOAD_KEY_ALIAS" -storepass:env STORE_PASS 2>/dev/null \
+            | sed -n 's/^[[:space:]]*SHA-\{0,1\}256:[[:space:]]*//p' | head -1) || cert=''
+          if [ -z "$cert" ]; then
+            echo "::error title=signing key::The keystore could not be read with the given alias and password."
+            exit 1
+          fi
+          case "$cert" in
+            "$EXPECTED_CERT_PREFIX"*) echo "Signing certificate SHA-256 starts with $EXPECTED_CERT_PREFIX (full: $cert)" ;;
+            *)
+              echo "::error title=wrong signing key::The certificate SHA-256 does not start with $EXPECTED_CERT_PREFIX. Refusing to build."
+              exit 1
+              ;;
+          esac
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Production environment gate (tests)
+        run: |
+          set -euo pipefail
+          flutter test \
+            --dart-define=APP_ENV=production \
+            --dart-define=API_BASE_URL="$PRODUCTION_API_BASE_URL" \
+            test/app/environment/app_environment_test.dart
+
+      - name: Build the production AAB
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Gradle reads the signing data from android/key.properties (gitignored);
+          # it exists only for this step and is removed at the end of the job.
+          umask 077
+          {
+            printf 'storeFile=%s\n' "$SIGNING_KEYSTORE"
+            printf 'storePassword=%s\n' "$UPLOAD_STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$UPLOAD_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$UPLOAD_KEY_PASSWORD"
+          } > android/key.properties
+          echo "SIGNING_KEY_PROPERTIES=$PWD/android/key.properties" >> "$GITHUB_ENV"
+          # No FIREBASE_ENV: the app then uses the production Firebase options.
+          flutter build appbundle --release \
+            --flavor production \
+            --target lib/main.dart \
+            --dart-define=APP_ENV=production \
+            --dart-define=API_BASE_URL="$PRODUCTION_API_BASE_URL"
+          aab=build/app/outputs/bundle/productionRelease/app-production-release.aab
+          test -s "$aab"
+          echo "AAB_PATH=$PWD/$aab" >> "$GITHUB_ENV"
+
+      - name: Download bundletool (pinned)
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          curl -fsSL -o "$jar" "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $jar" | sha256sum -c -
+          echo "BUNDLETOOL_JAR=$jar" >> "$GITHUB_ENV"
+
+      - name: Verify the AAB (bundle, manifest, signer, production endpoints)
+        run: |
+          set -euo pipefail
+          java -jar "$BUNDLETOOL_JAR" validate --bundle="$AAB_PATH"
+          java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$AAB_PATH" --module=base > "$RUNNER_TEMP/manifest.xml"
+          python3 - <<'PY'
+          import os, re, sys
+          xml = open(os.path.join(os.environ['RUNNER_TEMP'], 'manifest.xml'), encoding='utf-8').read()
+          def attr(name):
+              m = re.search(r'%s="([^"]*)"' % re.escape(name), xml)
+              return m.group(1) if m else None
+          found = {
+              'package': attr('package'),
+              'versionCode': attr('android:versionCode'),
+              'versionName': attr('android:versionName'),
+              'targetSdkVersion': attr('android:targetSdkVersion'),
+          }
+          wanted = {
+              'package': os.environ['EXPECTED_PACKAGE'],
+              'versionCode': os.environ['EXPECTED_VERSION_CODE'],
+              'versionName': os.environ['EXPECTED_VERSION_NAME'],
+              'targetSdkVersion': os.environ['EXPECTED_TARGET_SDK'],
+          }
+          bad = {k: (found[k], wanted[k]) for k in wanted if found[k] != wanted[k]}
+          if attr('android:debuggable') == 'true':
+              bad['debuggable'] = ('true', 'absent')
+          if attr('android:usesCleartextTraffic') == 'true':
+              bad['usesCleartextTraffic'] = ('true', 'absent or false')
+          print('manifest:', found)
+          if bad:
+              for key, (got, want) in bad.items():
+                  print(f"::error title=manifest::{key} is '{got}', expected '{want}'.")
+              sys.exit(1)
+          PY
+
+          # The AAB must be signed with the approved certificate.
+          jarsigner -verify "$AAB_PATH" > "$RUNNER_TEMP/jarsigner.txt" 2>&1 || true
+          grep -q "jar verified" "$RUNNER_TEMP/jarsigner.txt" || {
+            echo "::error title=signature::jarsigner could not verify the AAB signature."
+            exit 1
+          }
+          KT_EN=(-J-Duser.language=en -J-Duser.country=US)
+          signer=$(keytool "${KT_EN[@]}" -printcert -jarfile "$AAB_PATH" 2>/dev/null | sed -n 's/^[[:space:]]*SHA-\{0,1\}256:[[:space:]]*//p' | head -1)
+          case "$signer" in
+            "$EXPECTED_CERT_PREFIX"*) echo "AAB signer SHA-256: $signer" ;;
+            *)
+              echo "::error title=signer::The AAB signer ($signer) does not start with $EXPECTED_CERT_PREFIX."
+              exit 1
+              ;;
+          esac
+
+          # The compiled app must point to production and nowhere else.
+          work="$RUNNER_TEMP/aab-strings"
+          mkdir -p "$work"
+          unzip -o -q "$AAB_PATH" 'base/lib/*/libapp.so' -d "$work"
+          libs=$(find "$work" -name libapp.so | wc -l)
+          if [ "$libs" -lt 1 ]; then
+            echo "::error title=libapp::No libapp.so found in the AAB."
+            exit 1
+          fi
+          find "$work" -name libapp.so -print0 | xargs -0 strings -n 8 > "$RUNNER_TEMP/app-strings.txt"
+          grep -qF "$PRODUCTION_API_BASE_URL" "$RUNNER_TEMP/app-strings.txt" || {
+            echo "::error title=api url::The production API URL is not in the compiled app."
+            exit 1
+          }
+          grep -qF "$PRODUCTION_FIREBASE_PROJECT_ID" "$RUNNER_TEMP/app-strings.txt" || {
+            echo "::error title=firebase::The production Firebase project is not in the compiled app."
+            exit 1
+          }
+          # The app carries staging HOSTS as an allowlist, so only a full URL
+          # (https://...) of staging, R17, a temporary deploy or the Asaas
+          # sandbox counts as a reference.
+          if grep -Eiq 'https?://[a-z0-9.-]*(louvaio-staging|louvaio-r17|louvaio-m20|-henriquecesarths-projects|sandbox\.asaas)' "$RUNNER_TEMP/app-strings.txt"; then
+            echo "::error title=staging reference::The compiled app has a staging, R17, temporary-deploy or sandbox URL."
+            exit 1
+          fi
+          echo "Compiled app: production API and Firebase present, no staging or sandbox reference."
+
+      - name: Hash and manifest of the artifact
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/aab-out"
+          mkdir -p "$out"
+          cp "$AAB_PATH" "$out/louvaio-production.aab"
+          (cd "$out" && sha256sum louvaio-production.aab > aab-sha256.txt)
+          cat > "$out/build-manifest.json" <<EOF
+          {
+            "commit": "$GITHUB_SHA",
+            "ref": "$GITHUB_REF",
+            "run": "$GITHUB_RUN_ID",
+            "package": "$EXPECTED_PACKAGE",
+            "versionName": "$EXPECTED_VERSION_NAME",
+            "versionCode": "$EXPECTED_VERSION_CODE",
+            "targetSdk": "$EXPECTED_TARGET_SDK",
+            "apiBaseUrl": "$PRODUCTION_API_BASE_URL",
+            "firebaseProject": "$PRODUCTION_FIREBASE_PROJECT_ID",
+            "signerCertificatePrefix": "$EXPECTED_CERT_PREFIX",
+            "uploadedToPlay": false
+          }
+          EOF
+          echo "AAB_OUT=$out" >> "$GITHUB_ENV"
+          {
+            echo "### Production AAB"
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- package \`$EXPECTED_PACKAGE\`, versionName \`$EXPECTED_VERSION_NAME\`, versionCode \`$EXPECTED_VERSION_CODE\`, targetSdk \`$EXPECTED_TARGET_SDK\`"
+            echo "- SHA-256: \`$(cut -d' ' -f1 "$out/aab-sha256.txt")\`"
+            echo "- NOT uploaded to Google Play. Download the artifact and upload it by hand."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Runs even when an earlier step failed, so the key never stays on the runner.
+      - name: Remove the signing key
+        if: always()
+        run: |
+          set +e
+          for f in "${SIGNING_KEYSTORE:-}" "${SIGNING_KEY_PROPERTIES:-}" "$RUNNER_TEMP/upload-keystore.jks" "$PWD/android/key.properties"; do
+            [ -n "$f" ] && [ -e "$f" ] && { shred -u "$f" 2>/dev/null || rm -f "$f"; }
+          done
+          if [ -e "$RUNNER_TEMP/upload-keystore.jks" ] || [ -e "$PWD/android/key.properties" ]; then
+            echo "::error title=cleanup::The signing material could not be removed."
+            exit 1
+          fi
+          echo "Signing material removed."
+
+      - name: Upload the AAB as a workflow artifact (not to Play)
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: louvaio-production-aab
+          path: |
+            ${{ env.AAB_OUT }}/louvaio-production.aab
+            ${{ env.AAB_OUT }}/aab-sha256.txt
+            ${{ env.AAB_OUT }}/build-manifest.json
+          retention-days: 14
+          if-no-files-found: error
