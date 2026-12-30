@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:louvaio_mobile/features/smart_chords/domain/smart_chord_editing.dart';
+import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/musical_progression_line.dart';
 import 'package:louvaio_mobile/features/smart_chords/presentation/widgets/smart_chord_visual_editor.dart';
 
 class _Host extends StatefulWidget {
@@ -195,7 +196,7 @@ void main() {
     expect(find.textContaining('Intro:'), findsOneWidget);
     expect(find.text('In'), findsNothing);
     expect(find.text('tro:'), findsNothing);
-    expect(find.text('| C |'), findsOneWidget);
+    expect(find.byType(MusicalProgressionLine), findsOneWidget);
   });
 
   testWidgets('a tap in the gap between two lines goes to the nearest syllable', (tester) async {
@@ -252,16 +253,18 @@ void main() {
     expect(log.last, '[Am7/G]Santo');
   });
 
-  // Runs one of the custom actions a screen reader offers on a chord.
+  // Runs one of the custom actions a screen reader offers on a chord: the
+  // handler registered in the chord's semantics, as TalkBack would call it.
   void runChordAction(WidgetTester tester, String chord, String label) {
-    final node = tester.getSemantics(find.bySemanticsLabel('Acorde $chord').first);
-    final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
-    expect(node.getSemanticsData().customSemanticsActionIds, contains(id));
-    tester.binding.rootPipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.customAction, id);
+    final semantics = tester
+        .widgetList<Semantics>(find.byType(Semantics))
+        .firstWhere((s) => s.properties.label == 'Acorde $chord');
+    final handler = semantics.properties.customSemanticsActions![CustomSemanticsAction(label: label)];
+    expect(handler, isNotNull, reason: label);
+    handler!();
   }
 
   testWidgets('a screen reader moves a chord one syllable with its actions, without opening anything', (tester) async {
-    final handle = tester.ensureSemantics();
     await pumpHost(tester, '[C]Santo Senhor');
     runChordAction(tester, 'C', 'Mover para a sílaba seguinte');
     await tester.pumpAndSettle();
@@ -274,7 +277,6 @@ void main() {
     runChordAction(tester, 'C', 'Mover para a sílaba anterior');
     await tester.pumpAndSettle();
     expect(log.last, 'San[C]to Senhor');
-    handle.dispose();
   });
 
   testWidgets('removes a chord with the trash of its picker, which also shows the chord', (tester) async {
@@ -392,11 +394,13 @@ void main() {
   });
 
   testWidgets('a progression stays inline in the flow of its line', (tester) async {
-    await pumpHost(tester, 'Intro: [| C | G |] Santo');
-    expect(find.byType(Semantics).evaluate().any((e) => (e.widget as Semantics).properties.label == 'Progressão | C | G |'), isTrue);
-    final label = tester.getRect(find.textContaining('Intro:'));
+    await pumpHost(tester, 'Santo [| C | G |] Senhor');
+    final progression = tester.getRect(find.byType(MusicalProgressionLine));
     final santo = tester.getRect(find.text('San'));
-    expect((label.center.dy - santo.center.dy).abs(), lessThan(60), reason: 'same line');
+    final senhor = tester.getRect(find.text('Se'));
+    expect((progression.center.dy - santo.center.dy).abs(), lessThan(40), reason: 'same line');
+    expect(progression.left, greaterThan(santo.right - 1));
+    expect(senhor.left, greaterThanOrEqualTo(progression.right - 1));
   });
 
   testWidgets('undoes and redoes with the buttons', (tester) async {

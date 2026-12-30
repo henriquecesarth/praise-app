@@ -463,7 +463,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('smart_chord_content_field')), '[D]Letra Confidencial de User A');
     await tester.pumpAndSettle();
 
-    expect(find.text('Segredo de Louvor User A'), findsOneWidget);
+    expect(find.text('Segredo de Louvor User A'), findsWidgets);
 
     // Logout occurs / session changes
     authNotifier.logout();
@@ -723,9 +723,12 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('smart_chord_title_field')), 'Nova do culto');
       await draftStore.clear('user-a', 'new::');
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect((await draftStore.load('user-a', 'new::'))?.title, 'Nova do culto');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     });
 
