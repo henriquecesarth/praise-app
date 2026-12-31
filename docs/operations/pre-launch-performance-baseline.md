@@ -4,8 +4,8 @@
 **Versão**: 4.0.0 (Reconciliação Final Pós-Otimização: Premium 300/1.500, Egress Decomposto, Index-Entry Billing Derivado, Tipo Persistido e Governança de Busca)  
 **Status**: Concluído e Reconciliado  
 **Documentos de Referência**:  
-- `docs/operations/cost-model.md` (v3.2.0)  
-- `docs/business/commercial-pricing-strategy.md` (v3.0.0)  
+- `cost-model.md` (privado, fora do repositório) (v3.2.0)
+- `commercial-pricing-strategy.md` (privado, fora do repositório) (v3.0.0)
 - `backend/firestore.indexes.json`  
 - `firebase.json` (Raiz — canônico) e `backend/firebase.json` (Cópia local)  
 - `docs/exec-plans/active/2026-08-29-pre-launch-cost-scalability-optimization.md`  

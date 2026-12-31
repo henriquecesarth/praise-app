@@ -6,7 +6,7 @@
 
 > [!NOTE]
 > **Nota Histórica e Refinamento Posterior**:
-> Esta decisão histórica de 28/08/2026 estabeleceu a matriz inicial de 6 planos. Posteriormente, com a formalização da precificação comercial v1 ([`commercial-pricing-strategy.md`](../business/commercial-pricing-strategy.md)) e a integração com gateway de faturamento ([`plans.config.ts`](../../backend/src/config/plans.config.ts)):
+> Esta decisão histórica de 28/08/2026 estabeleceu a matriz inicial de 6 planos. Posteriormente, com a formalização da precificação comercial v1 (`commercial-pricing-strategy.md`, documento privado fora do repositório) e a integração com gateway de faturamento ([`plans.config.ts`](../../backend/src/config/plans.config.ts)):
 > 1. O plano **Premium** foi posteriormente refinado de ilimitado para **300 membros base e 1.500 músicas** para proteção de custos de infraestrutura;
 > 2. A cobrança recorrente de planos e add-ons foi estruturada via gateway Asaas.
 

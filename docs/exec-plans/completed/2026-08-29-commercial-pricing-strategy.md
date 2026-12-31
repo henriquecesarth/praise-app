@@ -5,9 +5,9 @@
 **Created**: 2026-08-29  
 **Completed**: 2026-08-29  
 **Deliverables**:  
-- `docs/business/commercial-pricing-strategy.md` (v3.0.0 — Commercial Pricing Decision v1)  
-- `docs/analysis/simulate-commercial-pricing.mjs` (v3.0.0 — Script Determinístico de Simulação Comercial)  
-- `docs/operations/cost-model.md` (v3.0.0 — Guardrails Técnicos de Infraestrutura)  
+- `commercial-pricing-strategy.md` (privado, fora do repositório) (v3.0.0 — Commercial Pricing Decision v1)
+- `simulate-commercial-pricing.mjs` (privado, fora do repositório) (v3.0.0 — Script Determinístico de Simulação Comercial)
+- `cost-model.md` (privado, fora do repositório) (v3.0.0 — Guardrails Técnicos de Infraestrutura)
 
 ---
 
@@ -70,4 +70,4 @@ A estratégia comercial de precificação do **LouvAIO** foi formalmente conclu�
 - **Nenhum código funcional foi alterado.**
 - **Nenhum checkout, gateway de pagamento ou tela de cobrança foi implementada nesta fase.**
 - **Nenhuma alteração em runtime ou banco de dados foi realizada.**
-- Validações executadas: `node docs/analysis/calculate-pricing.mjs`, `node docs/analysis/simulate-commercial-pricing.mjs` e `git diff --check`.
+- Validações executadas: `node calculate-pricing.mjs (script privado, fora do repositório)`, `node simulate-commercial-pricing.mjs (script privado, fora do repositório)` e `git diff --check`.

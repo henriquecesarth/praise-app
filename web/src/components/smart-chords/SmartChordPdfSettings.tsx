@@ -149,7 +149,7 @@ export function SmartChordPdfSettings({ open, dirty, onClose, onGenerate, pdfFon
                         id="modal-pdf-marker-input"
                         data-testid="modal-pdf-marker-input"
                         type="text"
-                        placeholder="Ex.: Min. Infantil IBBP"
+                        placeholder="Ex.: Ministério Infantil"
                         aria-label="Marcador do PDF"
                         value={pdfCustomMarker}
                         onChange={(e) => handlePdfCustomMarkerChange(e.target.value)}

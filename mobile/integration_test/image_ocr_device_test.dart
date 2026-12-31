@@ -21,14 +21,14 @@ Future<Uint8List> sheetImage({
 }) async {
   const text =
       'Tom:  Bb\nIntro: Bb\nBb  Eb        F     Eb/G     Ab      Db9     F/A     Ab/Bb\n'
-      'Em cada canto deste mundo\n[Interlúdio]\nBb  Eb        Gm      Eb\n'
+      'Pela estrada desta terra\n[Interlúdio]\nBb  Eb        Gm      Eb\n'
       'Uma palavra inteira\n[Final]\nAb/Bb Eb/Bb Bb';
   // Exact spacing from the user text excerpts, without widening chord gaps.
   const compactText =
       'Tom: Bb\nEb   F   Eb/G  Ab\n'
       '[Interlúdio] Bb  Eb  Gm  Eb\nDb9\nF     Gm   Ab F/A\n'
       '[Final]\nAb/Bb\nEb/Bb  Eb  Dm Cm  Bb\nCmaj7 Dm7\n'
-      'Em cada canto deste mundo\nUma palavra inteira';
+      'Pela estrada desta terra\nUma palavra inteira';
   final painter = TextPainter(
     text: TextSpan(
       text: List.filled(
@@ -128,7 +128,7 @@ void main() {
           reason: 'Every ${entry.key} occurrence',
         );
       }
-      expect(draft.content, contains('Em cada canto deste mundo'));
+      expect(draft.content, contains('Pela estrada desta terra'));
       expect(draft.content, contains('Uma palavra inteira'));
       expect(draft.content, isNot(contains('[EbF]')));
       expect(draft.content, isNot(contains('[EbGm]')));
@@ -171,7 +171,7 @@ void main() {
         expect(draft.content, contains('[$chord]'), reason: chord);
       }
       expect(draft.content, contains('Uma palavra inteira'));
-      expect(draft.content, contains('Em cada canto deste mundo'));
+      expect(draft.content, contains('Pela estrada desta terra'));
       expect(draft.originalText, isNotEmpty);
       expect(draft.requiresManualPaste, isFalse);
     }, timeout: const Timeout(Duration(minutes: 3)));

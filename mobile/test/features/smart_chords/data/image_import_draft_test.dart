@@ -7,7 +7,7 @@ import 'package:louvaio_mobile/features/smart_chords/data/image_import_draft.dar
 void main() {
   test('compact ambiguous tokens remain editable without losing any chord', () {
     const source =
-        'Tom: Bb\nEbF EbGm Eb/G F/A Ab/Bb Db9 Cmaj7 Dm7\nEm cada canto';
+        'Tom: Bb\nEbF EbGm Eb/G F/A Ab/Bb Db9 Cmaj7 Dm7\nPela estrada desta terra';
     final draft = imageDraftFromRecognizedText(source, 'compact.png');
     expect(draft.originalText, source);
     expect(draft.content, source);
@@ -17,17 +17,17 @@ void main() {
     expect(warning.message, contains('EbF'));
     expect(warning.message, contains('EbGm'));
     final clear = imageDraftFromRecognizedText(
-      'Eb F Eb Gm Eb/G F/A Ab/Bb Db9 Cmaj7 Dm7\nEm cada canto',
+      'Eb F Eb Gm Eb/G F/A Ab/Bb Db9 Cmaj7 Dm7\nPela estrada desta terra',
       'clear.png',
     );
     expect(
       clear.content,
-      '[Eb] [F] [Eb] [Gm] [Eb/G] [F/A] [Ab/Bb] [Db9] [Cmaj7] [Dm7]\nEm cada canto',
+      '[Eb] [F] [Eb] [Gm] [Eb/G] [F/A] [Ab/Bb] [Db9] [Cmaj7] [Dm7]\nPela estrada desta terra',
     );
   });
-  test('exact user Bb sheet retains every word, chord and repetition', () {
+  test('invented Bb sheet retains every word, chord and repetition', () {
     final source = File(
-      '../fixtures/smart-chords/m20-user-bb.txt',
+      '../fixtures/smart-chords/cifra-inventada-bb.txt',
     ).readAsStringSync();
     final draft = imageDraftFromRecognizedText(source, 'minha-cifra.png');
     expect(draft.originalKey, 'Bb');
@@ -66,7 +66,7 @@ void main() {
     expect(draft.content, contains('[Final]'));
     expect(draft.content, contains('Intro: [Bb]'));
     expect(draft.content, contains('([Bb])'));
-    expect(draft.content, contains('Glo__ri__fi____car'));
+    expect(draft.content, contains('A__gra__de____cer'));
     expect(
       draft.warnings.map((w) => w.code),
       contains('CHORD_ALIGNMENT_UNCERTAIN'),
@@ -101,7 +101,7 @@ void main() {
   test('merged OCR chord candidates are preserved and flagged by line', () {
     const row = 'Bb EbF Eb/G Ab Db9 F/A Ab/Bb';
     final draft = imageDraftFromRecognizedText(
-      'Tom: Bb\n$row\nEm cada canto deste mundo',
+      'Tom: Bb\n$row\nPela estrada desta terra',
       'sheet.png',
     );
     expect(draft.originalKey, 'Bb');

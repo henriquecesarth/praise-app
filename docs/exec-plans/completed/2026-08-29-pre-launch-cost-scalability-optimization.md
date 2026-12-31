@@ -4,7 +4,7 @@
 **Author**: Antigravity  
 **Created**: 2026-08-29  
 **Completed**: 2026-08-29 (Extensão de Hardening Final Concluída)  
-**Technical Baseline**: `docs/operations/cost-model.md` (v3.2.0), `docs/operations/pre-launch-performance-baseline.md` (v3.0.0), `firebase.json` e `backend/firestore.indexes.json`  
+**Technical Baseline**: `cost-model.md` (privado, fora do repositório) (v3.2.0), `docs/operations/pre-launch-performance-baseline.md` (v3.0.0), `firebase.json` e `backend/firestore.indexes.json`
 
 ---
 

@@ -5,10 +5,10 @@
 **Created**: 2026-08-28  
 **Completed**: 2026-08-29  
 **Deliverables**:  
-- `docs/operations/cost-model.md` (v3.0.0)  
-- `docs/operations/infrastructure-pricing-snapshot.md` (v3.0.0)  
-- `docs/analysis/reconcile-cost-model.mjs` (Consumo e Volumes Técnicos)  
-- `docs/analysis/calculate-pricing.mjs` (Precificação Monetária e Cenários Financeiros)  
+- `cost-model.md` (privado, fora do repositório) (v3.0.0)
+- `infrastructure-pricing-snapshot.md` (privado, fora do repositório) (v3.0.0)
+- `reconcile-cost-model.mjs` (privado, fora do repositório) (Consumo e Volumes Técnicos)
+- `calculate-pricing.mjs` (privado, fora do repositório) (Precificação Monetária e Cenários Financeiros)
 
 ---
 
@@ -30,7 +30,7 @@ A auditoria e modelagem quantitativa de custos de infraestrutura do LouvAIO foi 
 1. **Rigor Epistemológico**:
    - Classificação estrita entre `[Observed from code]`, `[Observed Pricing]`, `[Derived]`, `[Assumption]` e `[Unknown / must verify in provider dashboards]`.
 2. **Cadeia Determinística de Cálculo**:
-   - `docs/analysis/reconcile-cost-model.mjs` unifica todas as premissas de DAU, sessões, buscas, cadastros e volumes técnicos com linearidade estrita ($10\times, 100\times, 1.000\times$).
+   - `reconcile-cost-model.mjs` (privado, fora do repositório) unifica todas as premissas de DAU, sessões, buscas, cadastros e volumes técnicos com linearidade estrita ($10\times, 100\times, 1.000\times$).
 3. **Modelagem Financeira Oficial (Snapshot 2026-08-29)**:
    - Coleta de tarifas públicas oficiais do Google Cloud Firestore, VPC Network Pricing, Firebase Identity Platform e Vercel Pro.
    - Câmbio mid-market: 1 USD = 5,19 BRL.
@@ -57,4 +57,4 @@ A auditoria e modelagem quantitativa de custos de infraestrutura do LouvAIO foi 
 - **Nenhum código funcional foi alterado.**
 - **Nenhum gateway de pagamento ou migração de banco foi implementado.**
 - **Nenhum preço comercial foi selecionado ou alterado no sistema.**
-- Validação executada via `node docs/analysis/calculate-pricing.mjs` e `git diff --check`.
+- Validação executada via `node calculate-pricing.mjs (script privado, fora do repositório)` e `git diff --check`.
