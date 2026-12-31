@@ -100,9 +100,9 @@ While web has a liturgy view (`LiturgiesView.tsx`), the native Flutter mobile cl
 
 ---
 
-## 3. Physical Acceptance on Lenovo Tab P11 Plus (Android 12 / TB-J616F / HND29KG9)
+## 3. Physical Acceptance on Lenovo Tab P11 Plus (Android 12 / TB-J616F / <serial-do-tablet>)
 
-- **Device**: Lenovo Tab P11 Plus / TB-J616F (Android 12, API 31, ADB `HND29KG9`)
+- **Device**: Lenovo Tab P11 Plus / TB-J616F (Android 12, API 31, ADB `<serial-do-tablet>`)
 - **Backend**: Local Express API active (`http://127.0.0.1:3000/api/health` -> ok) with ADB reverse port forwarding `tcp:3000 tcp:3000`.
 - **Verdict**: `M13_PHYSICAL_ACCEPTANCE_PASS`
 
@@ -116,7 +116,7 @@ While web has a liturgy view (`LiturgiesView.tsx`), the native Flutter mobile cl
 | `FORM_TENANT_AUTO_DISMISS` | **AUTOMATED_ONLY** | Sem alternador concorrente em formulário na UI física; coberto por testes automatizados em `liturgy_form_screen_test.dart`. |
 | `SONG_PICKER_TENANT_AUTO_DISMISS` | **AUTOMATED_ONLY** | Modal bottom sheet bloqueia shell na UI física; coberto por testes automatizados de widget. |
 | `MEMBER_READ_ONLY` | **NOT_EXECUTED — SAFE TEST ACCOUNT UNAVAILABLE** | Usuário de teste disponível possui role admin em todos os ministérios. Coberto por testes automatizados em `liturgies_screen_test.dart` e `liturgy_detail_screen_test.dart`. |
-| `LINKED_SONG_NAVIGATION` | **PASS_PHYSICAL** | Toque no item de múlsica vinculada (`Ao Teu rosto vir`) em `LiturgyDetailScreen` obriu o `SongDetailScreen` nativo existente do repertório; ministério ativo preservado (`Louvor IBBP`); botão Voltar retornou com perfeição à liturgia. |
+| `LINKED_SONG_NAVIGATION` | **PASS_PHYSICAL** | Toque no item de múlsica vinculada (`Ao Teu rosto vir`) em `LiturgyDetailScreen` obriu o `SongDetailScreen` nativo existente do repertório; ministério ativo preservado (`Louvor Exemplo`); botão Voltar retornou com perfeição à liturgia. |
 | `PORTRAIT` | **PASS_PHYSICAL** | Rotação para retrato (`1200x2000`) testada físicamente. Zero overflow horizontal ou exceções `RenderFlex`. |
 | `LANDSCAPE` | **PASS_PHYSICAL** | Rotação para paisagem (`2000x1200`) testada físicamente. Zero overflow, layout responsivo. |
 | `LONG_CONTENT_UX` | **PASS_PHYSICAL** | Título longo de liturgia, título longo de item e observações longas testados físicamente. Texto quebra adequadamente, rolagem vertical funcional, botões acessíveis e zero overflow no Logcat. |

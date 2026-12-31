@@ -12,13 +12,13 @@ Chromium headed 151.0.7922.34, AudioContext real 48 kHz. Captura paralela AudioW
 - Pause congela relogio de audio (delta0); Retomar avanca0,339s; Stop deixou12800frames de silencio digital. Reinicio, faixa invalida e indicador da nota verificados. Sem pageerror nos casos. Console de deprecacao do capturador ScriptProcessor motivou substituicao por Worklet; primeira captura foi descartada e sobrescrita.
 - Web offline: shell carregado online, pagina fechada, rede do contexto desativada, pagina nova reaberta, outro exercicio selecionado e PCM nao zero. Service worker controlador ativo; fetch sem cache falhou. Chromium manteve navigator.onLine=true sob emulacao: evidencia e bloqueio de rede do contexto, nao desligamento fisico do adaptador do computador.
 
-Artefatos locais em `evidence/m21-2/`: WAVs reais, screenshots, JSONs, analises Python. Scripts reproduziveis `web/scripts/m21-*.mjs`. Validador `node scripts/m21-validate-web-evidence.mjs`: PASS_TECHNICAL_WEB_EVIDENCE. Evidencia antes do DAC; audição humana e timbre agradavel: **Unknown / Not yet verified**.
+Artefatos locais (WAVs reais, screenshots, JSONs, analises Python), scripts `web/scripts/m21-*.mjs` e o validador `m21-validate-web-evidence.mjs` foram removidos da árvore e ficam no histórico do git até cbab48f. Resultado do validador: PASS_TECHNICAL_WEB_EVIDENCE. Evidencia antes do DAC; audição humana e timbre agradavel: **Unknown / Not yet verified**.
 
 ## Correcoes Web e testes
 Adicionados pausa/retomada e indicador da nota pelo relogio AudioContext; conclusao segue tempo de audio em vez de timer de parede. Teste de suspend/stop/restart e unmount durante resume pendente. `npm run test -- --run src/components/VocalExercisePlayer.test.tsx src/routing.test.ts`: PASS10/10. `npm run build -- --mode test`: PASS, PWA34entradas ~2166KiB; warnings existentes de chunks/imports. Nenhum deploy.
 
 ## Android fisico: bloqueio de build
-Tablet ADB conectado: Lenovo TB-J616F / HND29KG9, ABIarm64-v8a. Pacotes existentes production `com.louvaio.app` e staging `com.louvaio.app.staging` verificados sem alteracao. Novo flavor local `vocal`, applicationId exclusivo `com.louvaio.app.m21vocal`, entrada `main_vocal.dart` sem bootstrap Firebase. Nenhum APK instalado.
+Tablet ADB conectado: Lenovo TB-J616F / <serial-do-tablet>, ABIarm64-v8a. Pacotes existentes production `com.louvaio.app` e staging `com.louvaio.app.staging` verificados sem alteracao. Novo flavor local `vocal`, applicationId exclusivo `com.louvaio.app.m21vocal`, entrada `main_vocal.dart` sem bootstrap Firebase. Nenhum APK instalado.
 
 Comando `flutter build apk --debug --flavor vocal -t lib/main_vocal.dart --no-pub`: BLOCKED/ABORTED por disco. Iniciou com~4,63GB; interrompido quando livre~1,82GB, antes do piso1,5GB. Sem assemble concluido. Espaco recuperado apos aborto~3,56GB. Sem limpeza global. Nao repetir build emC sem margem comprovada; nenhuma outra unidade local adequada confirmada. ARM64 isolado pode reduzir Flutter mas nao garante reduzir intermediarios Gradle suficientes.
 

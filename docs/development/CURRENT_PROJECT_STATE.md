@@ -142,7 +142,7 @@ Atualizado em 2026-12-29. Atualize ao fim de cada marco.
 - Editor visual de cifras (plano `docs/exec-plans/active/2026-12-16-editor-visual-cifras.md`): S1 `1defa78`, S2 `1d67e49`, S3 `b1644ff`, pushados sem force. CI PASS: S1 `1defa78` (Backend, Web, Unified); S2 `1d67e49` (Web 49854687722); S3 `b1644ff` (Unified Staging CI & APK 49860883792, suíte Flutter completa, 2715 testes). Web CI e Backend CI não disparam para `b1644ff` porque o commit só toca `mobile/` e `docs/` e os dois workflows filtram por `web/**`/`backend/**`/`shared/**`. A S2 não tem run Unified próprio; o Unified de `b1644ff` já cobre o código mobile de S1 a S3. E2E Playwright (o CI não o roda): `smart-chord-gate2` falha 8/8 em `gap`, pré-existente, igual em `1defa78`.
 - S4 (`feaf50f`, pushado sem force): Backend CI 49874051331, Web CI 49874051313 e Unified Staging CI & APK 49874051230 PASS. A S4 e a S5 foram para o staging junto, em `d842b67` (ver "Troca de computador").
 - Staging em 2026-12-16 (commit `b1644ff`, Preview, sem `--prod`, `.vercelignore` com `mobile/`, `.env`, `.env.local`, `.env*.local`, `.env.local` do `vercel link` apagado antes do deploy): API `praise-379xhz7jg` (`dpl_6qoSpEaGWBfLkRXquCp6mjjDxF8S`) em `louvaio-staging-api` e web `praise-app-m7tn-lpv6oc578` (`dpl_6gyBnSBWpgaxtsEBnzxfjveMepe9`) em `louvaio-staging-web`. Arquivos enviados conferidos por nome nas duas: só `backend/.env.example`. Smoke: `/api/health` 200, `/auth/me` 401, preflight 204 com a origem da web; web 200 com o bundle contendo a chave do modo do editor e apontando para a API de staging. Houve um deploy duplicado da API (`vercel deploy` repetido por engano), sem alias. Rollback: alvos anteriores `praise-bfbylsimv` (API) e `praise-app-m7tn-8jzpouyfk` (web).
-- APK do run 49860883792 (SHA-256 conferido contra `apk-sha256.txt`; manifesto: commit `b1644ff`, API de staging) instalado por cima no tablet HND29KG9; o app abriu, sem entrada no log de crash. O editor visual no aparelho (toque, arrastar): NOT_EXECUTED.
+- APK do run 49860883792 (SHA-256 conferido contra `apk-sha256.txt`; manifesto: commit `b1644ff`, API de staging) instalado por cima no tablet <serial-do-tablet>; o app abriu, sem entrada no log de crash. O editor visual no aparelho (toque, arrastar): NOT_EXECUTED.
 - Contrato T2 alterado (power chord, 7M/7+ e apelidos) com os vetores compartilhados em TypeScript e Dart; grafia de acordes por tom com preferência local.
 - Validação e limites no plano.
 
@@ -217,7 +217,7 @@ Atualizado em 2026-12-29. Atualize ao fim de cada marco.
 - `8ff8dc7`: os 4 subagentes de `.claude/agents/` ganharam `PowerShell` em `tools:` (Windows).
 - `220c0af`: ferramental do M22 (6 scripts de `backend/scripts/m22*` para R2/MP3 e 7 testes de integração Android, mais `support/`) versionado.
 - Backup local `backup/poc-m22-20261209` (`74482a6`): `poc/m22c5-mp3` sem `node_modules` nem `out/` (WAV/MP3 gerados, reproduzíveis); `poc/` removido da árvore de trabalho (38,69 MB liberados).
-- `docs/exec-plans/evidence/m20-c14-gate3/` (evidência do gate 3 do M20-C14: capturas de tela, JSONs de tempo e `multipage.pdf`) versionado em seguida.
+- Evidência do gate 3 do M20-C14 (capturas de tela, JSONs de tempo e `multipage.pdf`) versionada em seguida; removida da árvore na limpeza de 2026-12-31 (fica no histórico do git até cbab48f).
 
 ## Em andamento: novidades para a demonstração, 2026-12-08 (sem push)
 

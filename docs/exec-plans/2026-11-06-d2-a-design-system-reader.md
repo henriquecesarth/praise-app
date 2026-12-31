@@ -55,7 +55,7 @@
   - `src/components/smart-chords/SmartChordDedicatedReader.test.tsx`: `PASS` (5/5)
   - `src/components/SmartChordsWorkspace.test.tsx`: `PASS` (57/57)
   - **Total:** `4 passed (4), 65 passed (65)`.
-- **Capturas reais do navegador (Playwright Chromium em `docs/exec-plans/evidence/d2-a/`):**
+- **Capturas reais do navegador (Playwright Chromium; arquivos removidos da árvore, ficam no histórico do git até cbab48f):**
   - `01-desktop-library-light.png` (`1366×860`, Modo Claro, Biblioteca)
   - `02-desktop-reader-light.png` (`1366×860`, Modo Claro, Leitor Dedicado)
   - `03-desktop-reader-autoscroll-active.png` (`1366×860`, Rolagem Automática em execução)

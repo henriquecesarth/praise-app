@@ -216,7 +216,7 @@ Regras em `AGENTS.md` (importado por `CLAUDE.md`) e subagentes em `.claude/agent
    - `docs/design/D1_Design_Review_Package.md`
    - `docs/design/prototypes/repertorio-desktop-mobile.html`
    - `docs/design/prototypes/cifras-inteligentes-desktop-mobile.html`
-3. As evidências reais de navegador da etapa **D2-A** estão em `docs/exec-plans/evidence/d2-a/` e o relatório técnico em `docs/exec-plans/2026-11-06-d2-a-design-system-reader.md`.
+3. As capturas de navegador da etapa **D2-A** foram removidas da árvore (ficam no histórico do git até cbab48f); o relatório técnico está em `docs/exec-plans/2026-11-06-d2-a-design-system-reader.md`.
 4. **Próximos passos imediatos no novo computador:**
    - **Passo 1:** Realizar a integração seletiva das branches paralelas **P1–P8** do Smart Chords (`origin/parallel/regression-musical-20261107`, `origin/parallel/smart-chords-notation-20261107`, `origin/parallel/smart-chords-notation-p3-20261107`, `origin/parallel/smart-chords-p4-p6-20261107`, `origin/parallel/smart-chords-p7-p8-20261107`), preservando o **D2-A** como referência canônica para o leitor e editor visual.
    - **Passo 2:** Após revisão visual do proprietário, avançar para a etapa **D2-B** (Redesign da Biblioteca de Repertório — lista densa inspirada no Linear + painel/detalhe de música e versões musicais).

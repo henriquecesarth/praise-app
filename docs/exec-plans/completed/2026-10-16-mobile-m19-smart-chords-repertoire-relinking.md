@@ -216,7 +216,7 @@ TEST_GAP = 0
 - **Offline Data Migration**: `NONE` (`OFFLINE_DATA_MIGRATION_REQUIRED = NO`)
 
 ### 5.2 Physical Acceptance Hardware & Build Details
-- **Device**: Lenovo Tab P11 Plus (`TB-J616F`, Android 12 / API 31, ADB serial `HND29KG9`, landscape & portrait)
+- **Device**: Lenovo Tab P11 Plus (`TB-J616F`, Android 12 / API 31, ADB serial `<serial-do-tablet>`, landscape & portrait)
 - **Production APK**:
   - `APP_ENV = production`
   - `API = https://praise-app-gray.vercel.app/api/v1`

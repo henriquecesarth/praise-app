@@ -1111,7 +1111,7 @@ describe('SmartChordsWorkspace', () => {
     it('simplifies PDF header to "Tom: {key}", renders custom right-aligned marker, isolates preference per user, and omits marker when empty', async () => {
       localStorage.clear();
       localStorage.setItem('louvaio_last_auth_user_id', 'user-alpha');
-      localStorage.setItem('louvaio_pdf_marker_user_user-alpha', 'Min. Infantil IBBP');
+      localStorage.setItem('louvaio_pdf_marker_user_user-alpha', 'Min. Infantil ABC');
 
       getSmartChords.mockResolvedValue([
         {
@@ -1173,10 +1173,10 @@ describe('SmartChordsWorkspace', () => {
 
       // Verified: custom marker loaded from user-alpha preference
       const markerInput = screen.getByTestId('modal-pdf-marker-input') as HTMLInputElement;
-      expect(markerInput.value).toBe('Min. Infantil IBBP');
+      expect(markerInput.value).toBe('Min. Infantil ABC');
 
       const markerSpan = screen.getByTestId('pdf-header-custom-marker');
-      expect(markerSpan).toHaveTextContent('Min. Infantil IBBP');
+      expect(markerSpan).toHaveTextContent('Min. Infantil ABC');
       expect(markerSpan.style.textAlign).toBe('right');
       expect(markerSpan.style.marginLeft).toBe('auto');
 

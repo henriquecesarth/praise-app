@@ -150,11 +150,11 @@ Furthermore, the backend audit identifies areas for hardening:
 ## 6. Physical Device Acceptance (Lenovo Tab P11 Plus / TB-J616F)
 
 - **Date**: 2026-10-14
-- **Device**: Lenovo Tab P11 Plus / TB-J616F (Android 12, API 31, Serial `HND29KG9`)
+- **Device**: Lenovo Tab P11 Plus / TB-J616F (Android 12, API 31, Serial `<serial-do-tablet>`)
 - **App Build**: Debug APK with `--dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1`
 - **Backend**: Local Express backend (`status = ok` on `http://127.0.0.1:3000/api/health`), port forwarding via `adb reverse tcp:3000 tcp:3000`
 - **Authenticated User**: `<uid-de-teste>` (usuário de teste)
-- **Ministry Contexts**: `LouvAIO Sandbox Test` (ID `5kL2qssw4PCi2irzC25X`, empty repertoire) & `Louvor IBBP` (repertoire with songs)
+- **Ministry Contexts**: `LouvAIO Sandbox Test` (ID `<id-do-ministerio-sandbox>`, empty repertoire) & `Louvor Exemplo` (repertoire with songs)
 
 ### Execution Matrix
 
@@ -171,7 +171,7 @@ Furthermore, the backend audit identifies areas for hardening:
 | `SEARCH` | `PASS_PHYSICAL` | 300ms debounced server-side search filtered by title, clear button reset library immediately |
 | `SONG_DETAIL_INTEGRATION` | `PASS_PHYSICAL` | "Cifras Inteligentes" section on SongDetail renders linked chords and add button |
 | `MULTIPLE_CHORDS_PER_SONG` | `PASS_PHYSICAL` | 2 chords linked to "Ao Teu rosto vir" rendered independently (`MODEL_N` verified) |
-| `LINKED_RELATION_SAFETY` | `PASS_PHYSICAL` / `AUTOMATED_ONLY` | Repertoire chords isolated between Louvor IBBP and Sandbox Test (`PASS_PHYSICAL`); concurrent switch during pushed route handled by route modal barrier (`AUTOMATED_ONLY`) |
+| `LINKED_RELATION_SAFETY` | `PASS_PHYSICAL` / `AUTOMATED_ONLY` | Repertoire chords isolated between Louvor Exemplo and Sandbox Test (`PASS_PHYSICAL`); concurrent switch during pushed route handled by route modal barrier (`AUTOMATED_ONLY`) |
 | `USER_SESSION_PRIVACY` | `AUTOMATED_ONLY` | Logout not reachable from pushed route modal shell; covered by 74/74 automated widget tests |
 | `LONG_CONTENT` | `PASS_PHYSICAL` | 4-verse Portuguese chord sheet scrolled smoothly with pinned reader controls |
 | `PORTRAIT` | `PASS_PHYSICAL` | 1200x1976 layout verified: readable margins, action buttons right-aligned, no RenderFlex overflow |
@@ -233,4 +233,4 @@ Furthermore, the backend audit identifies areas for hardening:
 - **Flutter Analyze**: PASS (clean, 0 issues)
 - **Web Tests**: 400/400 PASS
 - **Web Build**: PASS
-- **Physical Acceptance**: 28 physical passes on Lenovo Tab P11 Plus (Android 12 / API 31 / TB-J616F / ADB `HND29KG9`), 5 automated-only cases, 1 safe second account not executed (34 total CT-M14 cases). All temporary test records cleaned up (`total = 0`).
+- **Physical Acceptance**: 28 physical passes on Lenovo Tab P11 Plus (Android 12 / API 31 / TB-J616F / ADB `<serial-do-tablet>`), 5 automated-only cases, 1 safe second account not executed (34 total CT-M14 cases). All temporary test records cleaned up (`total = 0`).

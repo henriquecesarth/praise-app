@@ -7,12 +7,12 @@ import { installMockApi, seedAuthenticatedSession } from './mock-api';
 
 const directory = resolve(process.env.MARKER_R8_EVIDENCE_DIR || 'test-results/evidence/m20-c14-r8');
 const cases = [
-  { id: 'reported', marker: 'Min. Infantil IBBP', title: 'Meu universo', font: 'Arial', size: 13 },
-  { id: 'short', marker: 'IBBP', title: 'Meu universo', font: 'Georgia', size: 10 },
-  { id: 'long', marker: 'Ministério Infantil IBBP — Celebração especial com todas as equipes e famílias participantes', title: 'Meu universo', font: 'Verdana', size: 24 },
+  { id: 'reported', marker: 'Min. Infantil ABC', title: 'Meu universo', font: 'Arial', size: 13 },
+  { id: 'short', marker: 'ABC', title: 'Meu universo', font: 'Georgia', size: 10 },
+  { id: 'long', marker: 'Ministério Infantil ABC — Celebração especial com todas as equipes e famílias participantes', title: 'Meu universo', font: 'Verdana', size: 24 },
   { id: 'empty', marker: '', title: 'Meu universo', font: 'Times New Roman', size: 16 },
-  { id: 'long-both', marker: 'MinistérioInfantilIBBP'.repeat(10), title: 'MeuUniversoLouvorCelebração'.repeat(12), font: 'Courier New', size: 20 },
-  { id: 'mono', marker: 'Min. Infantil IBBP', title: 'Meu universo', font: 'monospace', size: 24 },
+  { id: 'long-both', marker: 'MinistérioInfantilABC'.repeat(10), title: 'MeuUniversoLouvorCelebração'.repeat(12), font: 'Courier New', size: 20 },
+  { id: 'mono', marker: 'Min. Infantil ABC', title: 'Meu universo', font: 'monospace', size: 24 },
 ];
 for (const sample of cases) test(`R8 actual marker ${sample.id}`, async ({ page }) => {
   test.setTimeout(90000); mkdirSync(directory, { recursive: true });

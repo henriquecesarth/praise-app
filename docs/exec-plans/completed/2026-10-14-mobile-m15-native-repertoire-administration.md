@@ -171,10 +171,10 @@ Furthermore:
 
 ## 7. Physical Device Acceptance Matrix (Lenovo Tab P11 Plus / Android 12)
 
-- **Device**: Lenovo Tab P11 Plus (TB-J616F / Android 12 / API 31 / ADB: `HND29KG9`)
+- **Device**: Lenovo Tab P11 Plus (TB-J616F / Android 12 / API 31 / ADB: `<serial-do-tablet>`)
 - **APK Target**: Debug build (`APP_ENV=development`, `API_BASE_URL=http://127.0.0.1:3000/api/v1` via ADB reverse `tcp:3000 tcp:3000`)
 - **Backend**: Express API healthy (`http://127.0.0.1:3000/api/health` -> `status: ok`)
-- **Authentication**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
+- **Authentication**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor Exemplo`)
 
 ### Test Cases Summary
 | Test ID | Case Description | Result | Evidence / Notes |
@@ -204,7 +204,7 @@ Furthermore:
 | **CT-M15-23** | Delete personal Smart Chord preservation | `PASS_PHYSICAL` | Created `M15 TEST Chord Song` with personal Smart Chord, deleted repertoire song, opened `Cifras Inteligentes` from Profile, Smart Chord was preserved and opened in reader without crashing. |
 | **CT-M15-24** | Delete schedule snapshot preservation | `AUTOMATED_ONLY` | Automated backend integration suite proves historical schedule items retain copied metadata when repertoire song is deleted. |
 | **CT-M15-25** | Delete liturgy snapshot preservation | `AUTOMATED_ONLY` | Automated backend integration suite proves liturgy items retain snapshotted metadata when repertoire song is deleted. |
-| **CT-M15-26** | Ministry switch cleanses repertoire list | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor IBBP` -> displayed only `Louvor IBBP` songs, zero leakage; switched back -> displayed clean Sandbox state. |
+| **CT-M15-26** | Ministry switch cleanses repertoire list | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor Exemplo` -> displayed only `Louvor Exemplo` songs, zero leakage; switched back -> displayed clean Sandbox state. |
 | **CT-M15-27** | Ministry switch dismisses song form | `AUTOMATED_ONLY` | Fullscreen route pushes over Shell; automated widget test `TEST_GAP-01` proves immediate dismissal on tenant switch without dirty discard guard blocking. |
 | **CT-M15-28** | In-flight create/edit discarded on ministry switch | `AUTOMATED_ONLY` | Fencing in `SongFormNotifier` and `repertoire_controllers_test.dart` proves generation fencing. |
 | **CT-M15-29** | Logout dismisses song form and clears draft | `AUTOMATED_ONLY` | Logout not reachable from pushed fullscreen route; automated widget test `TEST_GAP-02` proves immediate unmount and draft wipe. |
@@ -274,11 +274,11 @@ Furthermore:
 ## 9. Focused Physical Retest Matrix (Lenovo Tab P11 Plus / Android 12)
 
 - **Execution Date**: 2026-10-14
-- **Device**: Lenovo Tab P11 Plus (TB-J616F / Android 12 / API 31 / ADB: `HND29KG9`)
+- **Device**: Lenovo Tab P11 Plus (TB-J616F / Android 12 / API 31 / ADB: `<serial-do-tablet>`)
 - **APK Target**: Debug build (`APP_ENV=development`, `API_BASE_URL=http://127.0.0.1:3000/api/v1` via ADB reverse `tcp:3000 tcp:3000`)
 - **Target HEAD SHA**: `1b46ada648d1f1b21035a7d28a87bfbb9dd5ce21`
 - **Backend API**: Local Express server running (`http://127.0.0.1:3000/api/health` -> `status: ok`)
-- **Active User**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor IBBP`)
+- **Active User**: `usuário de teste` (ADMINISTRADOR in `LouvAIO Sandbox Test` and `Louvor Exemplo`)
 
 ### Retest Cases & Observations
 | Test ID | Case Description | Invariant / Requirement | Result | Physical Evidence / Verification |
@@ -289,7 +289,7 @@ Furthermore:
 | **RETEST-M15-04** | Search after delete | Deleted record does not appear; empty search state | `PASS_PHYSICAL` | In `RepertoireView`, typed `M15 RETEST Editada` into search field. Result: `Nenhuma música encontrada`; zero cached/resurrected items; no spinner deadlock. |
 | **RETEST-M15-05** | Filter/list state smoke | Category chips responsive; no tenant/state mismatch | `PASS_PHYSICAL` | Tapped `Limpar busca e filtros`, then switched between `Adoração` and `Todos` classification chips. List remained responsive; zero loading deadlocks. |
 | **RETEST-M15-06** | Second create cycle | `REPEATED_CREATE_CONVERGENCE = PASS` | `PASS_PHYSICAL` | Created `M15 RETEST Second Cycle` (Key G, 80 BPM). Save returned immediately to working `RepertoireView` without remount; song appeared; no spinner deadlock; then cleanly deleted to purge test data. |
-| **RETEST-M15-07** | Quick tenant smoke | Mutual tenant isolation & no cross-tenant leakage | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor IBBP`. `Louvor IBBP` loaded its 4 repertoire songs cleanly. Switched back to `LouvAIO Sandbox Test`; loaded clean empty repertoire state. Zero leakage; zero deadlocks. |
+| **RETEST-M15-07** | Quick tenant smoke | Mutual tenant isolation & no cross-tenant leakage | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor Exemplo`. `Louvor Exemplo` loaded its 4 repertoire songs cleanly. Switched back to `LouvAIO Sandbox Test`; loaded clean empty repertoire state. Zero leakage; zero deadlocks. |
 
 ### Retest Verdict & Lifecycle Finalization
 - **UI List Refresh Convergence Defect**: RESOLVED & PHYSICALLY VALIDATED.

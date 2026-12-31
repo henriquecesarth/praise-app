@@ -33,7 +33,7 @@ Chromium 151 sem janela, build de teste, 8 faixas sintéticas de 600 s: abertura
 ### Web (Chromium 151 sem janela, build de teste)
 - 5 medições com 60 s de reprodução: abertura **1,95 / 1,93 / 2,59 / 2,00 / 1,96 s**; pico da aba na abertura **335 / 354 / 399 / 361 / 362 MB**; pico tocando 293–357 MB; 71–76 MB depois de fechar. PASS (metas < 5 s e < 600 MB). Repetições posteriores na mesma máquina, com menos memória livre: 3,1–4,2 s e 295–404 MB. Soma de todos os processos do navegador: 397–459 MB nas 5 primeiras.
 - Chrome 158: 2,5 s e pico 371 MB; Edge 158: 2,0 s e 364 MB (1 execução cada).
-- Sincronismo (`web/scripts/m22g-multitrack-web-sync.mjs`, Chromium 151 e Edge 158, PASS): saída capturada do worklet igual à soma das faixas decodificadas inteiras por `decodeAudioData` (diferença 0) em janelas no início, nos cliques de 1, 300 e 599 s e no fim; pausa mantém a posição; ao fim volta a 0.
+- Sincronismo (script `m22g-multitrack-web-sync.mjs`, removido da árvore após o encerramento; fica no histórico do git até cbab48f, Chromium 151 e Edge 158, PASS): saída capturada do worklet igual à soma das faixas decodificadas inteiras por `decodeAudioData` (diferença 0) em janelas no início, nos cliques de 1, 300 e 599 s e no fim; pausa mantém a posição; ao fim volta a 0.
 - Regressão dos formatos no Chromium (abrem e tocam em tempo real): WAV v1 10,3–10,7 s e pico 780 MB; MP3 v2 20,6 s e pico 1096 MB; WAV v3 1,7 s e 218 MB. Esses caminhos não mudaram. Numa primeira tentativa o WAV v1 não chegou a `playing` em 15 s (script encerrou); duas repetições passaram; causa Unknown / Not yet verified.
 - Safari: Unknown / Not yet verified (sem Mac).
 

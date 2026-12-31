@@ -4,7 +4,7 @@
 - **Bases Auditadas:**
   - **Web/Backend R16:** commit `29d09f1` (`release/m20-r16-web-backend`)
   - **Android M20:** commit `11b5797` (`release/m20-r16-android-production`)
-  - **M21 Vocal:** checkpoint `f3aed6cd` (`m21-vocal-checkpoint-r3`, branch `feat/m21-vocal`) e homologação Android `docs/exec-plans/evidence/m21-2/android-homologation-r4.json`
+  - **M21 Vocal:** checkpoint `f3aed6cd` (`m21-vocal-checkpoint-r3`, branch `feat/m21-vocal`) e homologação Android (JSON `android-homologation-r4` removido da árvore; fica no histórico do git até cbab48f)
 - **Referência do Proprietário:** `docs/design/LouvAIO_Design_System_v0_1.md` e ADR `docs/decisions/2026-08-28-louvaio-visual-identity.md`
 
 ---

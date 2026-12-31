@@ -35,7 +35,7 @@ Comprimento e soma atraso+corte não detectariam um par deslocado em k quadros (
 
 A PoC histórica `poc/m22c5-mp3/` **não foi transferida** para este computador; seus números continuam apenas como registrados em `m22c5a-audio-contract-v2.md` e nas fixtures compartilhadas (30 s, 44,1 kHz, mediabunny/LAME, atraso 1105, corte 695). Nada dela foi reproduzido ou inferido.
 
-A PoC nova está em `web/scripts/m22c5b-poc/` (ffmpeg 9.0.1 + libmp3lame do sistema, sem dependência no projeto): sinal estéreo sintético (ruído de baixo nível + cliques em quadros distintos por canal, início, meio e fim), CBR 256 kbps, sem ID3, com Info/LAME.
+A PoC nova (script `m22c5b-poc` removido da árvore após o encerramento; fica no histórico do git até cbab48f) (ffmpeg 9.0.1 + libmp3lame do sistema, sem dependência no projeto): sinal estéreo sintético (ruído de baixo nível + cliques em quadros distintos por canal, início, meio e fim), CBR 256 kbps, sem ID3, com Info/LAME.
 
 Medido no Chrome 150.0.7871.125 (macOS 12.7.6, headless, `OfflineAudioContext`):
 

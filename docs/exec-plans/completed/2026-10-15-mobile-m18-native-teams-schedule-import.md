@@ -168,9 +168,9 @@ NEW_MOBILE_DEPENDENCY = NO
 
 ---
 
-## 5. Physical Device Acceptance Matrix (Lenovo Tab P11 Plus — Android 12 / API 31 — HND29KG9)
+## 5. Physical Device Acceptance Matrix (Lenovo Tab P11 Plus — Android 12 / API 31 — <serial-do-tablet>)
 
-- **Physical Device**: Lenovo Tab P11 Plus (`HND29KG9`), Android 12 / API 31.
+- **Physical Device**: Lenovo Tab P11 Plus (`<serial-do-tablet>`), Android 12 / API 31.
 - **Production APK Build**: `flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://praise-app-gray.vercel.app/api/v1`
 - **Backend Production Target**: `https://praise-app-gray.vercel.app/api/v1` (Deployment `dpl_7qNXN7TrA9reEYJRgu6jubVQYU8v`).
 - **Test User Account**: `m18_admin_test_1016@louvaio.test` (Admin in `M18 TEST MINISTRY`).

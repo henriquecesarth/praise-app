@@ -196,7 +196,7 @@ No visit to Web/PWA required for basic ministry lifecycle.
 ## 6. Physical Hardware Acceptance Evidence (Lenovo Tab P11 Plus)
 
 - **Date**: 2026-10-15
-- **Device**: Lenovo Tab P11 Plus (`HND29KG9`), Android 12 (API 31)
+- **Device**: Lenovo Tab P11 Plus (`<serial-do-tablet>`), Android 12 (API 31)
 - **Target Release Build**: `APP_ENV=production`, `API_BASE_URL=https://praise-app-gray.vercel.app/api/v1`
 - **ADB Reverse**: `PRODUCTION_SMOKE_USES_ADB_REVERSE = NO`
 - **Decision**: `M17_PHYSICAL_ACCEPTANCE_PASS`

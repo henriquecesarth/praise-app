@@ -42,3 +42,15 @@ Thumbs.db
 # Logs
 *-debug.log
 .aider*
+
+# Secrets and binaries (never versioned)
+.env.*
+!.env.example
+*.p12
+*.pem
+*.zip
+*.apk
+*.aab
+
+# Local evidence (kept files stay tracked; regenerate locally, do not commit new ones)
+docs/exec-plans/evidence/

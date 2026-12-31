@@ -37,7 +37,7 @@ describe('Liturgy Feature & Security Test Suite (M13)', () => {
       const validItem1 = {
         title: 'Porque Ele Vive',
         type: 'song',
-        songId: '5kL2qssw4PCi2irzC25X',
+        songId: 'song-exemplo-00000001',
         position: 0,
       };
       const validItem2 = {

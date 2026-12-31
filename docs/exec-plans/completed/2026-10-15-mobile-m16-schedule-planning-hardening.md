@@ -94,7 +94,7 @@ MINISTRY_ONBOARDING_INVITES = DEFERRED
 
 ## 5. Physical Device Acceptance Matrix (Lenovo Tab P11 Plus / Android 12)
 
-- **Device**: Lenovo Tab P11 Plus (TB-J607F / Android 12 / API 31 / ADB: `HND29KG9`)
+- **Device**: Lenovo Tab P11 Plus (TB-J607F / Android 12 / API 31 / ADB: `<serial-do-tablet>`)
 - **APK Target**: Standalone Release APK (`APP_ENV=production`, `API_BASE_URL=https://praise-app-gray.vercel.app/api/v1`)
 - **Backend**: Production Vercel Express API (`https://praise-app-gray.vercel.app/api/health` -> `status: ok`)
 - **Authentication**: `usuário de teste` (Administrador in `LouvAIO Sandbox Test`)
@@ -121,7 +121,7 @@ MINISTRY_ONBOARDING_INVITES = DEFERRED
 | **CT-M16-17** | Availability change after creation | `AUTOMATED_ONLY` | Covered by backend schedule planning test suite; schedule snapshots remain independent from later availability mutations. |
 | **CT-M16-18** | Network failure during conflict check | `AUTOMATED_ONLY` | Error handling and non-blocking retry banner proven in widget test `shows retry banner on check failure and does not block save`. |
 | **CT-M16-19** | Retry button works | `AUTOMATED_ONLY` | Manual retry triggers `retryConflictCheck()`; proven in controller and widget tests. |
-| **CT-M16-20** | Ministry switch after form use | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor IBBP`; schedule list updated cleanly with zero cross-tenant leak; switched back to `LouvAIO Sandbox Test` cleanly. |
+| **CT-M16-20** | Ministry switch after form use | `PASS_PHYSICAL` | Switched from `LouvAIO Sandbox Test` to `Louvor Exemplo`; schedule list updated cleanly with zero cross-tenant leak; switched back to `LouvAIO Sandbox Test` cleanly. |
 | **CT-M16-21** | Ministry switch during active conflict request | `AUTOMATED_ONLY` | Generation and tenant fencing in `_executeConflictCheck` discards late responses; proven in controller race tests Race B/D. |
 | **CT-M16-22** | Logout during active conflict request | `AUTOMATED_ONLY` | Session fencing invalidates form permanently upon logout; proven in `session_tenant_hardening_test.dart`. |
 | **CT-M16-23** | Cross-tenant conflict isolation | `AUTOMATED_ONLY` | Backend validates membership against active ministry tenant; foreign members return 403/404; proven in `availability.feature.test.ts`. |
@@ -164,7 +164,7 @@ MINISTRY_ONBOARDING_INVITES = DEFERRED
    - Tenant switch and session logout discard in-flight responses silently (CONFLICT_TENANT_FENCING = PASS, CONFLICT_SESSION_FENCING = PASS).
    - Edit mode re-evaluates conflicts against current server availability upon form initialization (EDIT_MODE_CONFLICT_REEVALUATION = PASS).
 6. **Physical Hardware Acceptance**:
-   - Homologated on Lenovo Tab P11 Plus (TB-J607F / Android 12 / API 31 / ADB HND29KG9).
+   - Homologated on Lenovo Tab P11 Plus (TB-J607F / Android 12 / API 31 / ADB <serial-do-tablet>).
    - 29 test cases verified (19 PASS_PHYSICAL, 10 AUTOMATED_ONLY, 0 NOT_EXECUTED).
    - Status: M16_PHYSICAL_ACCEPTANCE_PASS.
 7. **Deferred Modules**:

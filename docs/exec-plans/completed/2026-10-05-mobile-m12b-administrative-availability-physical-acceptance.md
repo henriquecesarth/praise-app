@@ -2,10 +2,10 @@
 
 - **Date**: 2026-10-05
 - **Branch**: `feat/mobile-m12` (HEAD: `90c7702`, clean working tree)
-- **Target Hardware**: Lenovo Tab P11 Plus (Lenovo TB-J616F / Serial `HND29KG9`, Android 12, Build TB-J616F_S240166_221104_ROW)
+- **Target Hardware**: Lenovo Tab P11 Plus (Lenovo TB-J616F / Serial `<serial-do-tablet>`, Android 12, Build TB-J616F_S240166_221104_ROW)
 - **Network Environment**: Gnirehtet USB Reverse Tethering (`tcp:31416`) + ADB Reverse Proxy (`tcp:3000 -> tcp:3000`)
 - **Backend Environment**: Express API on Node.js (`http://127.0.0.1:3000/api/v1`), direct Cloud Firestore integration (without emulator)
-- **Authenticated Test Identity**: `<uid-de-teste>` (usuário de teste), Ministry Admin in `LouvAIO Sandbox Test` (`5kL2qssw4PCi2irzC25X`) and `Louvor IBBP` (`9lxhjzz3OV1JrqTV6B3q`)
+- **Authenticated Test Identity**: `<uid-de-teste>` (usuário de teste), Ministry Admin in `LouvAIO Sandbox Test` (`<id-do-ministerio-sandbox>`) and `Louvor Exemplo` (`<id-do-ministerio>`)
 
 ---
 
@@ -71,7 +71,7 @@ The actual reason remains available only through the separate authorized manual-
 | **CT-A10** | Soft-Removal Invariant | Physical Tablet — **PASS** | Removed `M12 TEST Manual Editado`. Disappeared from UI directory; verified in Firestore with `status: 'removed'`, `removed_at: 2026-10-05T15:24:50.420Z`. Quotas decremented. |
 | **CT-A11** | Removed-User Access Revocation | **NOT_EXECUTED** | Safe linked test user unavailable. Covered 100% in automated backend middleware test suite. |
 | **CT-A12** | Historical Schedule Integrity | **NOT_EXECUTED** | Historical schedule preconditions not staged. Covered 100% in automated backend integration suite. |
-| **CT-A13** | Multi-Tenant Isolation (Alpha → Beta) | Physical Tablet — **PASS** | Member dialog scrim blocked cross-ministry touches; switching context to `Louvor IBBP` proved test members did not leak into Beta. |
+| **CT-A13** | Multi-Tenant Isolation (Alpha → Beta) | Physical Tablet — **PASS** | Member dialog scrim blocked cross-ministry touches; switching context to `Louvor Exemplo` proved test members did not leak into Beta. |
 | **CT-A14** | Audit Trail Verification | **AUTOMATED_COVERAGE_ONLY** | Covered in Vitest/Riverpod suites (`created_by`, `updated_by`). |
 | **CT-A15** | Rate Limiting & Bounds Enforcement | **AUTOMATED_COVERAGE_ONLY** | Covered in Vitest/Zod schemas and backend rate limiter tests. |
 
@@ -98,7 +98,7 @@ The actual reason remains available only through the separate authorized manual-
 | **CT-B13** | Delete Manual Unavailability | Physical Tablet — **PASS** | Deleted unavailability entry; removed synchronously from UI list and Cloud Firestore. |
 | **CT-B14** | Form Validation (Date/Time Bounds) | **AUTOMATED_COVERAGE_ONLY** | Covered in `manual_availability_form_modal_test.dart`. |
 | **CT-B15** | Reason Privacy Contrast | Physical Tablet — **PASS** | The actual reason remains available only through the separate authorized manual-member management contract (`ManualMemberAvailabilityScreen`). It never enters the consolidated mobile state or `ConsolidatedAvailabilityItem`, where only a static privacy label is rendered. |
-| **CT-B16** | Multi-Tenant Availability Isolation | Physical Tablet — **PASS** | Switched ministry context to `Louvor IBBP`. Verified team availability and member directory were completely isolated; no test records leaked. |
+| **CT-B16** | Multi-Tenant Availability Isolation | Physical Tablet — **PASS** | Switched ministry context to `Louvor Exemplo`. Verified team availability and member directory were completely isolated; no test records leaked. |
 | **CT-B17** | Concurrent Availability Mutation | **AUTOMATED_COVERAGE_ONLY** | Covered in backend Firestore transaction test suite. |
 | **CT-B18** | Overlapping Period Policy | **AUTOMATED_COVERAGE_ONLY** | Covered in `consolidated_availability_test.dart`. |
 
